@@ -233,21 +233,32 @@ function unassignedVariable(name, loc) {
 function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null, meta = null) {
   if (Array.isArray(value)) return value.map((item, index) => evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index))))
   if (!value || typeof value !== 'object') {
-    if (meta) meta.fromString = typeof value === 'string'
+    if (meta) {
+      meta.fromString = typeof value === 'string'
+      meta.fromBareIdent = false
+    }
     return value
   }
   if (value.kind === 'surface') return value
   if (isRandomCall(value)) {
     if (bindings.has(value.name)) throw new DslError(`'${value.name}' is a variable here and cannot be called`, value.loc)
     if (!at) throw new DslError(`A random call is not allowed here: ${value.name}()`, value.loc)
-    if (meta) meta.fromString = false
+    if (meta) {
+      meta.fromString = false
+      meta.fromBareIdent = false
+    }
     const ctx = {
       seed: bindings.scopeSeed(),
       key: at.key,
       draw: bindings.draws.draw,
       choicesFor: bindings.choicesFor,
       isShadowed: (name) => bindings.has(name),
-      onMeta: (chosenMeta) => { if (meta) meta.fromString = Boolean(chosenMeta?.fromString) },
+      onMeta: (chosenMeta) => {
+        if (meta) {
+          meta.fromString = Boolean(chosenMeta?.fromString)
+          meta.fromBareIdent = Boolean(chosenMeta?.fromBareIdent)
+        }
+      },
     }
     return resolveRandomCall(value, ctx, at.path, (item, path, defer = false, itemMeta = null) => {
       const outer = bindings.deferChains
@@ -285,7 +296,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       }
       // An effect alias used as a value stays the effect's bare name.
       if (binding.kind === 'alias') {
-        if (meta) meta.fromString = false
+        if (meta) {
+          meta.fromString = false
+          meta.fromBareIdent = false
+        }
         return binding.name
       }
       // A value binding resolves lazily at its first use. Statement order
@@ -308,7 +322,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         }
       }
       if (binding.resolved) {
-        if (meta) meta.fromString = Boolean(binding.fromString)
+        if (meta) {
+          meta.fromString = Boolean(binding.fromString)
+          meta.fromBareIdent = Boolean(binding.fromBareIdent)
+        }
         return binding.value
       }
       // An inline chain resolves its arguments afresh, so a let read again
@@ -319,21 +336,28 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
       }
       binding.evaluating = true
-      const innerMeta = { fromString: false }
+      const innerMeta = { fromString: false, fromBareIdent: false }
       try {
         binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at, innerMeta)
       } finally {
         binding.evaluating = false
       }
       binding.fromString = innerMeta.fromString
+      binding.fromBareIdent = innerMeta.fromBareIdent
       binding.resolved = true
-      if (meta) meta.fromString = binding.fromString
+      if (meta) {
+        meta.fromString = binding.fromString
+        meta.fromBareIdent = binding.fromBareIdent
+      }
       return binding.value
     }
     if (bindings.pendingNames?.has(value.name)) {
       throw unassignedVariable(value.name, value.loc)
     }
-    if (meta) meta.fromString = false
+    if (meta) {
+      meta.fromString = false
+      meta.fromBareIdent = !value.name.includes('.')
+    }
     return value.name
   }
   if (value.kind === 'vector') {
@@ -405,7 +429,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
-    const valueMeta = { fromString: false }
+    const valueMeta = { fromString: false, fromBareIdent: false }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
@@ -417,6 +441,15 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       resolved = param.default
     } else {
       resolved = evaluateValue(arg.value, bindings, 0, [], at, valueMeta)
+      if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
+          !STATE_VALUES.has(resolved) && !REFERENCE_NAME.test(resolved) &&
+          ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param?.type) &&
+          !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
+        if (param.type !== 'member') {
+          throw unassignedVariable(resolved, arg.value?.loc ?? arg.loc ?? call.loc)
+        }
+        resolved = param.default
+      }
     }
     if (param?.type === 'float' || param?.type === 'int') {
       if (typeof resolved === 'boolean') {
@@ -629,7 +662,7 @@ class CompileScope extends Map {
       const outer = this.deferChains
       this.deferChains = true
       try {
-        const valueMeta = { fromString: false }
+        const valueMeta = { fromString: false, fromBareIdent: false }
         const value = containsRandom(arg.value)
           ? evaluateValue(arg.value, this, 0, [], at, valueMeta)
           : evaluateValue(arg.value, this, 0, [], null, valueMeta)
@@ -638,7 +671,7 @@ class CompileScope extends Map {
           containsDottedIdentifier(arg.value, value, this)
           ? { kind: 'identifier', name: value, loc: arg.value?.loc }
           : value
-        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString })
+        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent })
       } finally {
         this.deferChains = outer
       }
@@ -687,7 +720,7 @@ class CompileScope extends Map {
               const effect = held?.kind === 'alias' ? { ...call, name: held.name } : call
               this.set(item.name, { kind: 'partial', call: effect, ...mark })
             } else this.set(item.name, { kind: 'chainLet', chain, letKey })
-          } else this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, at: null })
+          } else this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, at: null })
         }
       })
     } finally {
@@ -1596,9 +1629,18 @@ function declareBinding(binding, bindings) {
     bindings.set(binding.name, aliasBinding(binding.value, bindings))
     return
   }
-  if (binding.value?.kind === 'identifier' && !binding.value.name.includes('.') &&
-      !bindings.has(binding.value.name) && !bindings.registry.resolve(binding.value.name, bindings.search)) {
-    throw unassignedVariable(binding.value.name, binding.value.loc)
+  let rhs = binding.value
+  while (rhs?.kind === 'unary' && rhs.operator === '+') rhs = rhs.argument
+  if (rhs?.kind === 'identifier' && !rhs.name.includes('.')) {
+    if (!bindings.has(rhs.name) && !bindings.registry.resolve(rhs.name, bindings.search)) {
+      throw unassignedVariable(rhs.name, rhs.loc)
+    }
+    const ref = bindings.boundOf(rhs) ?? bindings.get(rhs.name)
+    if (ref?.kind === 'value' && ref.resolved && typeof ref.value === 'string' && ref.fromBareIdent &&
+        !STATE_VALUES.has(ref.value) && !REFERENCE_NAME.test(ref.value) &&
+        !bindings.registry.resolve(ref.value, bindings.search)) {
+      throw unassignedVariable(ref.value, rhs.loc)
+    }
   }
   // A value let draws once, under its own key, wherever it is used. One that
   // holds a random call draws where it is written, used or not, as upstream's
@@ -1619,13 +1661,19 @@ function declareBinding(binding, bindings) {
   checkLetCycles(entry.expr, bindings, [binding.name])
   if (containsRandom(binding.value)) {
     bindings.deferChains = true
-    const innerMeta = { fromString: false }
+    const innerMeta = { fromString: false, fromBareIdent: false }
     try {
       entry.value = evaluateValue(entry.expr, bindings, 0, [{ name: binding.name, binding: entry }], entry.at, innerMeta)
     } finally {
       bindings.deferChains = false
     }
+    if (typeof entry.value === 'string' && innerMeta.fromBareIdent &&
+        !STATE_VALUES.has(entry.value) && !REFERENCE_NAME.test(entry.value) &&
+        !bindings.registry.resolve(entry.value, bindings.search)) {
+      throw unassignedVariable(entry.value, binding.value.loc)
+    }
     entry.fromString = innerMeta.fromString
+    entry.fromBareIdent = innerMeta.fromBareIdent
     entry.resolved = true
     // An effect the let chose is compiled where the let is used, uncounted.
     if (entry.value?.kind === 'Chain') bindings.letChains.add(entry.value)
@@ -1730,6 +1778,9 @@ function checkConditionValue(value, bindings, loc, seen = new Set()) {
       if (resolveConditionEnum(binding.value.split('.'), bindings, nextSeen) === undefined) {
         throw new DslError(`Unknown enum path: '${binding.value}'`, at, 'S001')
       }
+    } else if (typeof binding.value === 'string' && binding.fromBareIdent &&
+        !STATE_VALUES.has(binding.value) && !REFERENCE_NAME.test(binding.value)) {
+      throw unassignedVariable(binding.value, at)
     }
     return
   }
@@ -1801,11 +1852,15 @@ function compileStatement(statement, bindings) {
     const condition = (node, k) => {
       checkReads(node, bindings, { condition: true })
       if (containsRandom(node)) {
-        const resolved = evaluateValue(node, bindings, 0, [], { key: bindings.scoped(ifKey, `cond${k}`), path: [] })
+        const valueMeta = { fromString: false, fromBareIdent: false }
+        const resolved = evaluateValue(node, bindings, 0, [], { key: bindings.scoped(ifKey, `cond${k}`), path: [] }, valueMeta)
         if (typeof resolved === 'string' && resolved.includes('.') && containsDottedIdentifier(node, resolved)) {
           if (resolveConditionEnum(resolved.split('.'), bindings) === undefined) {
             throw new DslError(`Unknown enum path: '${resolved}'`, node.loc, 'S001')
           }
+        } else if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
+            !STATE_VALUES.has(resolved) && !REFERENCE_NAME.test(resolved)) {
+          throw unassignedVariable(resolved, node.loc)
         }
       }
     }

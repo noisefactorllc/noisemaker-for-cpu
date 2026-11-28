@@ -163,7 +163,7 @@ function resolvePick(call, ctx, path, evaluate) {
     if (arg.value?.kind === 'Call' && arg.value.name === 'choices') {
       items.push(...resolveChoices(arg.value, ctx).map((value) => ({ value, meta: null })))
     } else {
-      const itemMeta = { fromString: false }
+      const itemMeta = { fromString: false, fromBareIdent: false }
       items.push({ value: evaluate(arg.value, [...path, pathSegment.arg(index)], true, itemMeta), meta: itemMeta })
     }
   })
