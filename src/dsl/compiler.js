@@ -1424,7 +1424,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       bindings.pending = outerPending
     }
     if (call.name === 'read') {
-      if (!start || args.length !== 1 || args[0].value?.kind !== 'surface') throw new DslError('read(surface) must begin a chain', call.loc)
+      if (!start || args.length !== 1 || args[0].value?.kind !== 'surface') throw new DslError('read(surface) must begin a chain', call.loc, 'S001')
       bindings.recordElementId(metadata._id)
       steps.push({ kind: 'read', ...metadata, surface: args[0].value.name, loc: call.loc })
       hasInput = true
@@ -1461,10 +1461,10 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       hasVolume = true
       return
     }
-    if (!definition) throw new DslError(`Unknown effect "${call.name}" in search namespaces ${namespaces.join(', ')}`, call.loc)
+    if (!definition) throw new DslError(`Unknown effect "${call.name}" in search namespaces ${namespaces.join(', ')}`, call.loc, 'S001')
     if (definition.domain === 'volume-generator') {
       if (!start && !(definition.iterated && hasVolume)) {
-        throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc)
+        throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
       }
       if (start) startsWithGenerator = true
       hasInput = true
@@ -1485,14 +1485,14 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (!hasImage) throw new DslError(`${definition.id} requires a current image`, call.loc)
       openLoop = null
     } else if (definition.kind === 'generator') {
-      if (!start) throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc)
+      if (!start) throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
       startsWithGenerator = true
       hasInput = true
       hasImage = true
     } else if (!hasImage) {
       const requiresInputTex = definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))
       if (requiresInputTex) {
-        throw new DslError(`${definition.kind} ${definition.id} requires an input; begin with a generator or read(oN)`, call.loc)
+        throw new DslError(`${definition.kind} ${definition.id} requires an input; begin with a generator or read(oN)`, call.loc, 'S005')
       }
       hasInput = true
       hasImage = true
@@ -1501,7 +1501,8 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     try {
       params = definition.normalizeArguments(args, { allowFractionalInt: true })
     } catch (error) {
-      throw new DslError(error.message, call.loc)
+      const code = error.message?.startsWith('Unknown parameter ') ? 'S001' : null
+      throw new DslError(error.message, call.loc, code)
     }
     const explicitParams = Object.freeze([...new Set(args.flatMap((arg, argumentIndex) => {
       if (arg.value === undefined) return []
@@ -1550,14 +1551,14 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         if (item.kind === 'Binding') declare(item)
         else if (item.kind === 'ChainTail' || (item.kind === 'Chain' && !writes(item))) {
           item.calls.flatMap((entry) => (entry.kind === 'Subchain' ? entry.body : [entry])).forEach((entry, offset) => processCall(entry, index + offset + 1))
-        } else throw new DslError(`part '${part.name}' holds statements; use it on its own, as use(${part.name})`, use.loc)
+        } else throw new DslError(`part '${part.name}' holds statements; use it on its own, as use(${part.name})`, use.loc, 'S005')
       }
     })
   }
   for (let index = 0; index < calls.length; index += 1) processCall(calls[index], index)
   if (openLoop) throw new DslError('loopBegin must be closed by loopEnd before the chain ends', openLoop)
   const terminal = steps.at(-1)?.kind
-  if (!inline && startsWithGenerator && terminal !== 'write' && terminal !== 'write3d') throw new DslError('Generator chain must end with write(oN)', chain.loc)
+  if (!inline && startsWithGenerator && terminal !== 'write' && terminal !== 'write3d') throw new DslError('Generator chain must end with write(oN)', chain.loc, 'S006')
   return { steps, loc: chain.loc }
 }
 
@@ -2312,7 +2313,7 @@ function compileStatement(statement, bindings) {
       for (const item of part.body) {
         if (item.kind === 'Binding') declare(item)
         else if (item.kind === 'Maybe' || item.kind === 'If' || (item.kind === 'Chain' && writes(item))) chains.push(...compileStatement(item, bindings))
-        else throw new DslError(`part '${part.name}' continues a chain; use it in a chain`, calls[0].loc)
+        else throw new DslError(`part '${part.name}' continues a chain; use it in a chain`, calls[0].loc, 'S005')
       }
     })
     return chains
@@ -2320,7 +2321,7 @@ function compileStatement(statement, bindings) {
   // A chain with a use or a maybe tail takes its write from its last written
   // element, as upstream reads it from the source.
   if (calls.some((call) => call.kind === 'Use' || call.kind === 'MaybeTail') && !writes(statement)) {
-    throw new DslError('Chain must have explicit write()', statement.loc)
+    throw new DslError('Chain must have explicit write()', statement.loc, 'S006')
   }
   return [compileChain(statement, bindings)]
 }
