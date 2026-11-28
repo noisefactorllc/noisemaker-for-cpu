@@ -1379,6 +1379,18 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     if (parameters.length !== call.args.length) call = { ...call, args: parameters }
     const namespaces = call.namespace ? [call.namespace] : search
     const definition = registry.resolve(call.name, namespaces)
+    if (definition?.paramAliases) {
+      const suppliedNames = new Set(call.args.filter((arg) => arg.name !== null).map((arg) => arg.name))
+      for (const [oldName, newName] of Object.entries(definition.paramAliases)) {
+        if (suppliedNames.has(oldName)) {
+          bindings.diagnostics.push(Object.freeze({
+            code: 'S007',
+            severity: 'warning',
+            message: `param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on 2027-06-01.`,
+          }))
+        }
+      }
+    }
     const rawArgs = definition ? effectArguments(call, definition, bindings) : call.args
     // The element's key for its draws (upstream validator): its occurrence name
     // at the top level, under its let, or under the value it is passed as. The
@@ -1622,13 +1634,32 @@ function collectIds(value, ids) {
 }
 
 // A keyword written twice keeps its last value, as upstream's keyword object
-// does, so an earlier one neither draws nor is checked.
+// does, so an earlier one neither draws nor is checked. When both a canonical
+// parameter and a deprecated alias are present, the canonical name always wins
+// regardless of source order (upstream resolveParamAliases).
 function lastOfEachName(args, definition) {
   if (!definition) return args
-  const canonical = (arg) => definition.paramAliases?.[arg.name] ?? arg.name
+  const aliases = definition.paramAliases
+  const canonical = (arg) => aliases?.[arg.name] ?? arg.name
+  const canonicalSupplied = new Set()
+  if (aliases) {
+    for (const arg of args) {
+      if (arg.name !== null && !(arg.name in aliases)) canonicalSupplied.add(arg.name)
+    }
+  }
   const last = new Map()
-  args.forEach((arg, index) => { if (arg.name !== null) last.set(canonical(arg), index) })
-  return args.filter((arg, index) => arg.name === null || last.get(canonical(arg)) === index)
+  args.forEach((arg, index) => {
+    if (arg.name === null) return
+    const target = canonical(arg)
+    if (aliases && arg.name in aliases && canonicalSupplied.has(target)) return
+    last.set(target, index)
+  })
+  return args.filter((arg, index) => {
+    if (arg.name === null) return true
+    const target = canonical(arg)
+    if (aliases && arg.name in aliases && canonicalSupplied.has(target)) return false
+    return last.get(target) === index
+  })
 }
 
 // Count the effects passed as values inside a let's arguments, where the let is
