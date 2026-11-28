@@ -574,10 +574,16 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       }
     } else if (param?.type === 'string') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
-      if (typeof resolved === 'string' && !valueMeta.fromString) {
+      if (valueMeta.fromRead3d) {
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got Read3D`, errorLoc, 'S001')
+      } else if (typeof resolved === 'string' && !valueMeta.fromString) {
         if (resolved.includes('.') &&
             (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
           throw new DslError(`String parameter '${name}' requires a quoted string literal, got Member`, errorLoc, 'S001')
+        }
+        const refKind = REFERENCE_NAME.test(resolved) ? REFERENCE_KINDS.get(resolved.replace(/\d+$/, '')) : null
+        if (refKind) {
+          throw new DslError(`String parameter '${name}' requires a quoted string literal, got ${refKind}`, errorLoc, 'S001')
         }
         if (param.choices) {
           if (!Object.hasOwn(param.choices, resolved)) {
@@ -590,6 +596,13 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Number`, errorLoc, 'S001')
       } else if (typeof resolved === 'boolean') {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Boolean`, errorLoc, 'S001')
+      } else if (resolved?.kind === 'color') {
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got Color`, errorLoc, 'S001')
+      } else if (resolved?.kind === 'vector') {
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got Call`, errorLoc, 'S001')
+      } else if (resolved?.kind === 'surface' && (resolved.fromRead || /^o\d+$/.test(resolved.name))) {
+        const surfaceKind = resolved.fromRead ? 'Read' : 'OutputRef'
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got ${surfaceKind}`, errorLoc, 'S001')
       }
     } else if (param?.type === 'bool' || param?.type === 'boolean') {
       if (typeof resolved === 'string' && valueMeta.fromString) {
@@ -1044,7 +1057,11 @@ class CompileScope extends Map {
     const compiled = compileChain(chain, this, { inline: true, keyBase, count })
     const surface = `inline:${this.inlineCount++}`
     this.pending.push(Object.freeze({ surface, chain: compiled }))
-    return { kind: 'surface', name: surface, loc: chain.loc }
+    const result = { kind: 'surface', name: surface, loc: chain.loc }
+    if (compiled.steps.length === 1 && compiled.steps[0].kind === 'read') {
+      Object.defineProperty(result, 'fromRead', { value: true })
+    }
+    return result
   }
 }
 
@@ -1926,6 +1943,15 @@ const STATE_VALUES = new Set(['time', 'frame', 'mouse', 'resolution', 'seed', 'a
 
 // Names upstream's lexer reads as references, not variables.
 const REFERENCE_NAME = /^(s|vol|geo|xyz|vel|rgba|mesh)\d+$/
+const REFERENCE_KINDS = new Map([
+  ['s', 'SourceRef'],
+  ['vol', 'VolRef'],
+  ['geo', 'GeoRef'],
+  ['xyz', 'XyzRef'],
+  ['vel', 'VelRef'],
+  ['rgba', 'RgbaRef'],
+  ['mesh', 'MeshRef'],
+])
 
 // The reads of a condition or a return value, as upstream checks them: a let
 // written later is S003 at any depth (reportReadsBeforeLet); arithmetic on a

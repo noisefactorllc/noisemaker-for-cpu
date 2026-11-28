@@ -615,7 +615,9 @@ class Parser {
         if (targets[0].name !== null && !['surface', 'tex'].includes(targets[0].name)) {
           throw new DslError('read() surface argument must be named "surface" or "tex"', targets[0].loc)
         }
-        return targets[0].value
+        const surface = { ...targets[0].value }
+        Object.defineProperty(surface, 'fromRead', { value: true })
+        return surface
       }
       if (['vec2', 'vec3', 'vec4'].includes(name) && this.match('(')) {
         const values = []
