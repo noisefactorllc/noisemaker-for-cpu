@@ -160,13 +160,19 @@ function resolvePick(call, ctx, path, evaluate) {
   // an option left out draws nothing (upstream resolves a chain to itself).
   const items = []
   call.args.filter((arg) => arg.name === null).forEach((arg, index) => {
-    if (arg.value?.kind === 'Call' && arg.value.name === 'choices') items.push(...resolveChoices(arg.value, ctx))
-    else items.push(evaluate(arg.value, [...path, pathSegment.arg(index)], true))
+    if (arg.value?.kind === 'Call' && arg.value.name === 'choices') {
+      items.push(...resolveChoices(arg.value, ctx).map((value) => ({ value, meta: null })))
+    } else {
+      const itemMeta = { fromString: false }
+      items.push({ value: evaluate(arg.value, [...path, pathSegment.arg(index)], true, itemMeta), meta: itemMeta })
+    }
   })
   if (items.length === 0) throw new DslError('pick() needs at least one value', call.loc)
   const u = drawFor(call, ctx, path)
   const chosen = items[pickIndex(u, items.length)]
-  return chosen?.kind === 'Chain' ? evaluate(chosen, path) : chosen
+  if (chosen.value?.kind === 'Chain') return evaluate(chosen.value, path)
+  if (ctx.onMeta && chosen.meta) ctx.onMeta(chosen.meta)
+  return chosen.value
 }
 
 // Seed parameters with another name that inherit as `seed` does, as upstream

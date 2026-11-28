@@ -230,19 +230,30 @@ function unassignedVariable(name, loc) {
 // `resolving` threads the chain of binding names currently being resolved so a
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
-function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null) {
+function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null, meta = null) {
   if (Array.isArray(value)) return value.map((item, index) => evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index))))
-  if (!value || typeof value !== 'object') return value
+  if (!value || typeof value !== 'object') {
+    if (meta) meta.fromString = typeof value === 'string'
+    return value
+  }
   if (value.kind === 'surface') return value
   if (isRandomCall(value)) {
     if (bindings.has(value.name)) throw new DslError(`'${value.name}' is a variable here and cannot be called`, value.loc)
     if (!at) throw new DslError(`A random call is not allowed here: ${value.name}()`, value.loc)
-    const ctx = { seed: bindings.scopeSeed(), key: at.key, draw: bindings.draws.draw, choicesFor: bindings.choicesFor, isShadowed: (name) => bindings.has(name) }
-    return resolveRandomCall(value, ctx, at.path, (item, path, defer = false) => {
+    if (meta) meta.fromString = false
+    const ctx = {
+      seed: bindings.scopeSeed(),
+      key: at.key,
+      draw: bindings.draws.draw,
+      choicesFor: bindings.choicesFor,
+      isShadowed: (name) => bindings.has(name),
+      onMeta: (chosenMeta) => { if (meta) meta.fromString = Boolean(chosenMeta?.fromString) },
+    }
+    return resolveRandomCall(value, ctx, at.path, (item, path, defer = false, itemMeta = null) => {
       const outer = bindings.deferChains
       if (defer) bindings.deferChains = true
       try {
-        return evaluateValue(item, bindings, oscDepth, resolving, { key: at.key, path })
+        return evaluateValue(item, bindings, oscDepth, resolving, { key: at.key, path }, itemMeta)
       } finally {
         bindings.deferChains = outer
       }
@@ -273,7 +284,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null)
         return bindings.compileInlineChain(chain, at, { count: true })
       }
       // An effect alias used as a value stays the effect's bare name.
-      if (binding.kind === 'alias') return binding.name
+      if (binding.kind === 'alias') {
+        if (meta) meta.fromString = false
+        return binding.name
+      }
       // A value binding resolves lazily at its first use. Statement order
       // (upstream 9cc041d0) makes a chain see only lets declared at or before
       // its own index, so a name declared by a later let is pending here and
@@ -293,7 +307,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null)
           }
         }
       }
-      if (binding.resolved) return binding.value
+      if (binding.resolved) {
+        if (meta) meta.fromString = Boolean(binding.fromString)
+        return binding.value
+      }
       // An inline chain resolves its arguments afresh, so a let read again
       // while it evaluates is a cycle too; a shadowed earlier binding is distinct.
       if (binding.evaluating) {
@@ -302,17 +319,21 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null)
         throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
       }
       binding.evaluating = true
+      const innerMeta = { fromString: false }
       try {
-        binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at)
+        binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at, innerMeta)
       } finally {
         binding.evaluating = false
       }
+      binding.fromString = innerMeta.fromString
       binding.resolved = true
+      if (meta) meta.fromString = binding.fromString
       return binding.value
     }
     if (bindings.pendingNames?.has(value.name)) {
       throw unassignedVariable(value.name, value.loc)
     }
+    if (meta) meta.fromString = false
     return value.name
   }
   if (value.kind === 'vector') {
@@ -323,7 +344,14 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null)
     return components
   }
   if (value.kind === 'unary') {
-    const input = evaluateValue(value.argument, bindings, 0, resolving, value.operator === '-' ? extend(at, pathSegment.operand(0)) : at)
+    const input = evaluateValue(
+      value.argument,
+      bindings,
+      0,
+      resolving,
+      value.operator === '-' ? extend(at, pathSegment.operand(0)) : at,
+      value.operator === '+' ? meta : null,
+    )
     if (value.operator === '+') return input
     if (typeof input !== 'number') throw new DslError("'-' requires a numeric argument", value.loc, 'S012')
     return -input
@@ -377,6 +405,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
+    const valueMeta = { fromString: false }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
@@ -387,11 +416,17 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       }
       resolved = param.default
     } else {
-      resolved = evaluateValue(arg.value, bindings, 0, [], at)
+      resolved = evaluateValue(arg.value, bindings, 0, [], at, valueMeta)
     }
     if (param?.type === 'float' || param?.type === 'int') {
       if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
+      } else if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for numeric parameter '${name}' - strings are only valid for type: "string" parameters`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
       } else if (typeof resolved === 'string' && resolved.includes('.') &&
           (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
         const enumValue = resolveConditionEnum(resolved.split('.'), bindings)
@@ -399,7 +434,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           resolved = enumValue
         } else if (typeof enumValue === 'boolean') {
           resolved = enumValue ? 1 : 0
-        } else if (param.choices) {
+        } else {
           throw new DslError(`Cannot resolve enum value for '${name}': '${resolved}'`, arg.value?.loc ?? arg.loc ?? call.loc, 'S001')
         }
       }
@@ -1577,11 +1612,13 @@ function declareBinding(binding, bindings) {
   checkLetCycles(entry.expr, bindings, [binding.name])
   if (containsRandom(binding.value)) {
     bindings.deferChains = true
+    const innerMeta = { fromString: false }
     try {
-      entry.value = evaluateValue(entry.expr, bindings, 0, [{ name: binding.name, binding: entry }], entry.at)
+      entry.value = evaluateValue(entry.expr, bindings, 0, [{ name: binding.name, binding: entry }], entry.at, innerMeta)
     } finally {
       bindings.deferChains = false
     }
+    entry.fromString = innerMeta.fromString
     entry.resolved = true
     // An effect the let chose is compiled where the let is used, uncounted.
     if (entry.value?.kind === 'Chain') bindings.letChains.add(entry.value)

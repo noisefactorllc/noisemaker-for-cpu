@@ -1,0 +1,104 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { compileDsl } from '../src/dsl/compiler.js'
+import { createDefaultRegistry } from '../src/effects/catalog.js'
+
+const registry = createDefaultRegistry()
+
+function compileProgram(body) {
+  const source = `search synth, filter, mixer\nseed 3\n${body}\nrender(o0)`
+  return compileDsl(source, registry)
+}
+
+function assertAuthorityError(body, code, message) {
+  assert.throws(
+    () => compileProgram(body),
+    (error) => {
+      assert.equal(error.code, code, `${body}: expected ${code}, got ${error.code ?? 'none'} (${error.message})`)
+      assert.equal(error.message, `${error.sourceName}:${error.line}:${error.column}: ${message}`, body)
+      return true
+    },
+    body,
+  )
+}
+
+// GAP-069 fail-first regression matrix verified against noisemaker 2.x
+// 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
+
+for (const [label, body, parameter, path] of [
+  ['direct float unknown namespace', 'noise(scaleX: foo.bar).write(o0)', 'scaleX', 'foo.bar'],
+  ['direct float unknown member on known enum', 'noise(scaleX: oscKind.nope).write(o0)', 'scaleX', 'oscKind.nope'],
+  ['direct int unknown namespace', 'noise(octaves: foo.bar).write(o0)', 'octaves', 'foo.bar'],
+  ['direct int unknown member on known enum', 'noise(octaves: oscKind.nope).write(o0)', 'octaves', 'oscKind.nope'],
+  ['direct filter float unknown namespace', 'noise().tint(alpha: foo.bar).write(o0)', 'alpha', 'foo.bar'],
+  ['positional float unknown namespace', 'noise(1, 2, foo.bar).write(o0)', 'scaleX', 'foo.bar'],
+  ['positional int unknown member', 'noise(1, oscKind.nope).write(o0)', 'octaves', 'oscKind.nope'],
+  ['mixed positional and named int unknown namespace', 'noise(1, foo.bar, scaleX: 50).write(o0)', 'octaves', 'foo.bar'],
+  ['let-bound float unknown namespace', 'let k = foo.bar\nnoise(scaleX: k).write(o0)', 'scaleX', 'foo.bar'],
+  ['let-bound int unknown member', 'let k = oscKind.nope\nnoise(octaves: k).write(o0)', 'octaves', 'oscKind.nope'],
+  ['let-bound positional float unknown namespace', 'let k = foo.bar\nnoise(1, 2, k).write(o0)', 'scaleX', 'foo.bar'],
+  ['let-bound pick unknown namespace', 'let a = foo.bar\nlet b = pick(a, baz.qux)\nnoise(scaleX: b).write(o0)', 'scaleX', 'foo.bar'],
+  ['partial declaration unknown namespace', 'let n = noise(scaleX: foo.bar)\nn().write(o0)', 'scaleX', 'foo.bar'],
+  ['partial call unknown namespace', 'let n = noise()\nn(scaleX: foo.bar).write(o0)', 'scaleX', 'foo.bar'],
+  ['inline chain unknown namespace', 'noise().blendMode(tex: noise(scaleX: foo.bar)).write(o0)', 'scaleX', 'foo.bar'],
+  ['unary plus unknown namespace', 'noise(scaleX: +foo.bar).write(o0)', 'scaleX', 'foo.bar'],
+]) {
+  test(`GAP-069 unresolved enum path (${label}) reports S001`, () => {
+    assertAuthorityError(body, 'S001', `Cannot resolve enum value for '${parameter}': '${path}'`)
+  })
+}
+
+for (const [label, body, parameter] of [
+  ['direct float enum-like string', 'noise(scaleX: "oscKind.sine").write(o0)', 'scaleX'],
+  ['direct float boolean-like string', 'noise(scaleX: "true").write(o0)', 'scaleX'],
+  ['direct int numeric string', 'noise(octaves: "3").write(o0)', 'octaves'],
+  ['direct filter float numeric string', 'noise().tint(alpha: "0.5").write(o0)', 'alpha'],
+  ['direct choice-bearing int matching choice string', 'noise(colorMode: "rgb").write(o0)', 'colorMode'],
+  ['direct choice-bearing int unknown string', 'noise(colorMode: "nope").write(o0)', 'colorMode'],
+  ['direct choice-bearing float matching choice string', 'noise().palette(rotation: "fwd").write(o0)', 'rotation'],
+  ['positional float string', 'noise(1, 2, "75").write(o0)', 'scaleX'],
+  ['positional int string', 'noise(1, "2").write(o0)', 'octaves'],
+  ['let-bound float string', 'let s = "oscKind.sine"\nnoise(scaleX: s).write(o0)', 'scaleX'],
+  ['let-bound int string', 'let s = "3"\nnoise(octaves: s).write(o0)', 'octaves'],
+  ['let-bound choice-bearing int string', 'let s = "rgb"\nnoise(colorMode: s).write(o0)', 'colorMode'],
+  ['let-bound positional float string', 'let s = "75"\nnoise(1, 2, s).write(o0)', 'scaleX'],
+  ['let-bound pick float string', 'let s = "oscKind.sine"\nlet p = pick(s, "oscKind.tri")\nnoise(scaleX: p).write(o0)', 'scaleX'],
+  ['pick choice-bearing string options', 'noise(colorMode: pick("rgb", "mono")).write(o0)', 'colorMode'],
+  ['pick selects quoted string over bare choice', 'noise(colorMode: pick("rgb", mono)).write(o0)', 'colorMode'],
+  ['pick selects quoted string over same-named bare choice', 'noise(colorMode: pick("rgb", rgb)).write(o0)', 'colorMode'],
+  ['let-bound pick selects quoted string over valid enum', 'let k = pick("3", oscKind.tri)\nnoise(scaleX: k).write(o0)', 'scaleX'],
+  ['unary plus quoted string', 'noise(scaleX: +"oscKind.sine").write(o0)', 'scaleX'],
+  ['partial declaration float string', 'let n = noise(scaleX: "50")\nn().write(o0)', 'scaleX'],
+  ['partial declaration choice-bearing string', 'let n = noise(colorMode: "rgb")\nn().write(o0)', 'colorMode'],
+]) {
+  test(`GAP-069 string literal (${label}) reports S001`, () => {
+    assertAuthorityError(
+      body,
+      'S001',
+      `String literal not allowed for numeric parameter '${parameter}' - strings are only valid for type: "string" parameters`,
+    )
+  })
+}
+
+test('GAP-069 controls: valid enums, bare choices, choice unresolved paths, S003, duplicate keywords, and direct API remain unchanged', () => {
+  assertAuthorityError('noise(colorMode: foo.bar).write(o0)', 'S001', "Cannot resolve enum value for 'colorMode': 'foo.bar'")
+  assertAuthorityError('noise(scaleX: zzz).write(o0)', 'S003', "Variable used before assignment: 'zzz'")
+
+  assert.equal(compileProgram('noise(colorMode: rgb).write(o0)').chains[0].steps[0].params.colorMode, 1)
+  assert.equal(compileProgram('noise().palette(rotation: fwd).write(o0)').chains[0].steps[1].params.rotation, 1)
+  assert.equal(compileProgram('noise(scaleX: oscKind.tri).write(o0)').chains[0].steps[0].params.scaleX, 1)
+  assert.equal(compileProgram('noise(octaves: oscKind.tri).write(o0)').chains[0].steps[0].params.octaves, 1)
+  assert.equal(compileProgram('noise(scaleX: foo.bar, scaleX: 50).write(o0)').chains[0].steps[0].params.scaleX, 50)
+  assert.equal(compileProgram('noise(scaleX: "oscKind.sine", scaleX: 50).write(o0)').chains[0].steps[0].params.scaleX, 50)
+  assert.doesNotThrow(() => compileProgram('noise(colorMode: pick(rgb, mono)).write(o0)'))
+  assert.equal(compileProgram('noise(colorMode: pick(mono, "rgb")).write(o0)').chains[0].steps[0].params.colorMode, 0)
+  assert.equal(compileProgram('noise(colorMode: pick(rgb, "rgb")).write(o0)').chains[0].steps[0].params.colorMode, 1)
+  assert.equal(compileProgram('let k = pick(oscKind.tri, "3")\nnoise(scaleX: k).write(o0)').chains[0].steps[0].params.scaleX, 1)
+
+  const definition = registry.resolve('noise', ['synth'])
+  assert.throws(() => definition.normalizeArguments([{ name: 'scaleX', value: 'oscKind.sine' }]), /must be a finite number/)
+  assert.throws(() => definition.normalizeArguments([{ name: 'octaves', value: '3' }]), /must be an integer/)
+  assert.equal(definition.normalizeArguments([{ name: 'colorMode', value: 'rgb' }]).colorMode, 1)
+  assert.throws(() => definition.normalizeArguments([{ name: 'colorMode', value: 'nope' }]), /must be one of mono, rgb/)
+})

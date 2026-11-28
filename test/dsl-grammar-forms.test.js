@@ -80,7 +80,7 @@ const READ3D_VALUE_FORM = [
 // each one with an existing message template. A from() call that the authority
 // rejects stays a call named `from`, an unknown effect.
 const REJECTED = [
-  ['search synth\nnoise(seed: 1, scaleX: Math.E).write(o0)\nrender(o0)\n', /Parameter "scaleX" must be a finite number/],
+  ['search synth\nnoise(seed: 1, scaleX: Math.E).write(o0)\nrender(o0)\n', { code: 'S001', message: /Cannot resolve enum value for 'scaleX': 'Math\.E'/ }],
   ['search synth\nnoise(seed: 1, scaleX: Math.PI()).write(o0)\nrender(o0)\n', /Expected "\)"/],
   ['search synth, filter\nsolid(color: #000).text(text: """open\n', /Unterminated string/],
   // Upstream's validator reports S003 for a bare identifier value that names
