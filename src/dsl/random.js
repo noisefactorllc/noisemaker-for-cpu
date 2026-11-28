@@ -57,7 +57,9 @@ function numberOf(value, what, loc) {
 }
 
 function hexToColor(hex) {
-  return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255).concat(1)
+  const values = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255).concat(1)
+  Object.defineProperty(values, 'kind', { value: 'color' })
+  return values
 }
 
 // Bind a call's arguments to its signature: positionals in order, then

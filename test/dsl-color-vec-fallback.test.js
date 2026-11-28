@@ -1,0 +1,146 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { compileDsl } from '../src/dsl/compiler.js'
+import { createDefaultRegistry } from '../src/effects/catalog.js'
+
+const registry = createDefaultRegistry()
+
+function compileProgram(body, search = 'synth, filter') {
+  const source = `search ${search}\nseed 3\n${body}\nrender(o0)`
+  return compileDsl(source, registry)
+}
+
+function stepParam(compiled, effectId, parameter) {
+  return compiled.chains.flatMap((chain) => chain.steps).find((step) => step.definition?.id === effectId).params[parameter]
+}
+
+// GAP-078 regression matrix verified against noisemaker 2.x
+// 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
+
+for (const [label, body, effectId, parameter, expected, search = 'synth, filter'] of [
+  ['8-digit hex on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: #ff0000ff).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [1, 0, 0], 'classicNoisedeck'],
+  [
+    'randColor() on vec3 cellNoise.paletteOffset',
+    'cellNoise(paletteOffset: randColor()).write(o0)',
+    'classicNoisedeck/cellNoise',
+    'paletteOffset',
+    [0.043137254901960784, 0.023529411764705882, 0.01568627450980392],
+    'classicNoisedeck',
+  ],
+  ['6-digit hex on vec4 remap.zone0_bounds', 'remap(zone0_bounds: #ff0000).write(o0)', 'synth/remap', 'zone0_bounds', [1, 0, 0, 1]],
+  ['let-bound 8-digit hex on vec3 cellNoise.paletteOffset', 'let c = #ff0000ff\ncellNoise(paletteOffset: c).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [1, 0, 0], 'classicNoisedeck'],
+  ['let-bound 6-digit hex on vec4 remap.zone0_bounds', 'let c = #ff0000\nremap(zone0_bounds: c).write(o0)', 'synth/remap', 'zone0_bounds', [1, 0, 0, 1]],
+  [
+    'part use override 6-digit hex on vec4 remap.zone0_bounds',
+    'part p {\n  let k = vec4(0, 0, 1, 1)\n  remap(zone0_bounds: k)\n}\nuse(p, k: #ff0000).write(o0)',
+    'synth/remap',
+    'zone0_bounds',
+    [1, 0, 0, 1],
+  ],
+]) {
+  test(`GAP-078 color width adaptation (${label}) accepts with no diagnostics`, () => {
+    const compiled = compileProgram(body, search)
+    const actual = stepParam(compiled, effectId, parameter)
+    assert.equal(actual.length, expected.length)
+    expected.forEach((value, index) => assert.ok(Math.abs(actual[index] - value) < 1e-12, `${label}[${index}]`))
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+}
+
+for (const [label, body, effectId, parameter, expected, search = 'synth, filter'] of [
+  ['unknown bare ident on solid.color', 'solid(color: zzz).write(o0)', 'synth/solid', 'color', [0.5, 0.5, 0.5]],
+  ['unknown bare ident on cellNoise.paletteOffset', 'cellNoise(paletteOffset: zzz).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['unknown bare ident on remap.zone0_bounds', 'remap(zone0_bounds: zzz).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1]],
+]) {
+  test(`GAP-078 bare identifier fallback (${label}) resolves to default with no diagnostics`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+}
+
+for (const [label, body, effectId, callName, parameter, expected, search = 'synth, filter'] of [
+  ['number on solid.color', 'solid(color: 123).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['true on solid.color', 'solid(color: true).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['false on solid.color', 'solid(color: false).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['dotted foo.bar on solid.color', 'solid(color: foo.bar).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['dotted oscKind.tri on solid.color', 'solid(color: oscKind.tri).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['vec2 on solid.color', 'solid(color: vec2(1, 2)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['let-bound number on solid.color', 'let c = 123\nsolid(color: c).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  [
+    'part use override number on solid.color',
+    'part p {\n  let k = #ff0000\n  solid(color: k)\n}\nuse(p, k: 123).write(o0)',
+    'synth/solid',
+    'solid',
+    'color',
+    [0.5, 0.5, 0.5],
+  ],
+  ['pick selects number on solid.color', 'solid(color: pick(123, #ff0000)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['unary plus number on solid.color', 'solid(color: +123).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
+  ['number on text.color', 'noise().text(color: 123).write(o0)', 'filter/text', 'text', 'color', [1, 1, 1]],
+  ['number on fractal.bgColor', 'fractal(bgColor: 123).write(o0)', 'classicNoisedeck/fractal', 'fractal', 'bgColor', [0, 0, 0], 'classicNoisedeck'],
+  ['number on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: 123).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['bool on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: true).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['dotted foo.bar on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: foo.bar).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['vec2 on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec2(1, 2)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['vec4 on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec4(1, 0, 0, 1)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['let-bound number on vec3 cellNoise.paletteOffset', 'let v = 123\ncellNoise(paletteOffset: v).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  [
+    'part use override number on vec3 cellNoise.paletteOffset',
+    'part p {\n  let k = vec3(1, 0, 0)\n  cellNoise(paletteOffset: k)\n}\nuse(p, k: 123).write(o0)',
+    'classicNoisedeck/cellNoise',
+    'cellNoise',
+    'paletteOffset',
+    [0.5, 0.5, 0.5],
+    'classicNoisedeck',
+  ],
+  ['number on vec3 lighting.lightDirection', 'noise().lighting(lightDirection: 123).write(o0)', 'filter/lighting', 'lighting', 'lightDirection', [0.5, 0.5, 1]],
+  ['number on vec3 grade.shadowTint', 'noise().grade(shadowTint: 123).write(o0)', 'filter/grade', 'grade', 'shadowTint', [0.5, 0.5, 0.5]],
+  ['number on vec4 remap.zone0_bounds', 'remap(zone0_bounds: 123).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 1, 1]],
+  ['bool on vec4 remap.zone0_bounds', 'remap(zone0_bounds: true).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 1, 1]],
+  ['dotted foo.bar on vec4 remap.zone0_bounds', 'remap(zone0_bounds: foo.bar).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 1, 1]],
+  ['vec2 on vec4 remap.zone0_bounds', 'remap(zone0_bounds: vec2(1, 2)).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 1, 1]],
+  ['let-bound number on vec4 remap.zone0_bounds', 'let z = 123\nremap(zone0_bounds: z).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 1, 1]],
+  [
+    'part use override number on vec4 remap.zone0_bounds',
+    'part p {\n  let k = vec4(0, 0, 1, 1)\n  remap(zone0_bounds: k)\n}\nuse(p, k: 123).write(o0)',
+    'synth/remap',
+    'remap',
+    'zone0_bounds',
+    [0, 0, 1, 1],
+  ],
+]) {
+  test(`GAP-078 invalid non-string fallback (${label}) resolves to default with S002 warning`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(compiled.diagnostics, [
+      {
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${parameter}' in ${callName}()`,
+      },
+    ])
+  })
+}
+
+test('GAP-078 controls: valid hex/vector/randColor, S001 string literals, S003 pending lets, osc() rejection, and strict JS API remain intact', () => {
+  assert.deepEqual(stepParam(compileProgram('solid(color: #ff0000ff).write(o0)'), 'synth/solid', 'color'), [1, 0, 0, 1])
+  assert.deepEqual(stepParam(compileProgram('solid(color: pick(#ff0000, 123)).write(o0)'), 'synth/solid', 'color'), [1, 0, 0])
+  assert.equal(stepParam(compileProgram('remap(zone0_bounds: randColor()).write(o0)'), 'synth/remap', 'zone0_bounds').length, 4)
+  assert.throws(
+    () => compileProgram('solid(color: "#ff0000").write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for color parameter 'color'"),
+  )
+  assert.throws(
+    () => compileProgram('solid(color: zzz).write(o0)\nlet zzz = #ff0000'),
+    (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
+  )
+  assert.throws(() => compileProgram('solid(color: osc(sine)).write(o0)'), /must be an RGB or RGBA color/)
+  const solid = registry.resolve('solid', ['synth'])
+  assert.throws(() => solid.normalizeArguments([{ name: 'color', value: 123 }]), /must be an RGB or RGBA color/)
+  const cellNoise = registry.resolve('cellNoise', ['classicNoisedeck'])
+  assert.throws(() => cellNoise.normalizeArguments([{ name: 'paletteOffset', value: 123 }]), /must be a vec3/)
+  const remap = registry.resolve('remap', ['synth'])
+  assert.throws(() => remap.normalizeArguments([{ name: 'zone0_bounds', value: 123 }]), /must be a vec4/)
+})

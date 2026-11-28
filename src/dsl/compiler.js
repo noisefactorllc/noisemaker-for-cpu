@@ -231,7 +231,11 @@ function unassignedVariable(name, loc) {
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
 function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null, meta = null) {
-  if (Array.isArray(value)) return value.map((item, index) => evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index))))
+  if (Array.isArray(value)) {
+    const mapped = value.map((item, index) => evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index))))
+    if (value.kind === 'color') Object.defineProperty(mapped, 'kind', { value: 'color' })
+    return mapped
+  }
   if (!value || typeof value !== 'object') {
     if (meta) {
       meta.fromString = typeof value === 'string'
@@ -556,18 +560,48 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default !== undefined ? Boolean(param.default) : false
       }
-    } else if ((param?.type === 'color' || param?.type === 'vec4') && typeof resolved === 'string' && valueMeta.fromString) {
-      throw new DslError(
-        `String literal not allowed for color parameter '${name}'`,
-        arg.value?.loc ?? arg.loc ?? call.loc,
-        'S001',
-      )
-    } else if (param?.type === 'vec3' && typeof resolved === 'string' && valueMeta.fromString) {
-      throw new DslError(
-        `String literal not allowed for vec3 parameter '${name}'`,
-        arg.value?.loc ?? arg.loc ?? call.loc,
-        'S001',
-      )
+    } else if (param?.type === 'color' || param?.type === 'vec4') {
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for color parameter '${name}'`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
+      } else if (param.type === 'vec4' && resolved?.kind === 'color' && Array.isArray(resolved) && resolved.length === 3) {
+        resolved = [...resolved, 1]
+      } else if (typeof resolved === 'string' && valueMeta.fromBareIdent) {
+        resolved = param.default
+      } else if (resolved !== undefined && !isAutomationValue(resolved) && !(
+          Array.isArray(resolved) &&
+          (param.type === 'vec4' ? resolved.length === 4 : resolved.length === 3 || resolved.length === 4) &&
+          resolved.every((item) => typeof item === 'number'))) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default
+      }
+    } else if (param?.type === 'vec3') {
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for vec3 parameter '${name}'`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
+      } else if (resolved?.kind === 'color' && Array.isArray(resolved) && resolved.length >= 3) {
+        resolved = resolved.slice(0, 3)
+      } else if (typeof resolved === 'string' && valueMeta.fromBareIdent) {
+        resolved = param.default
+      } else if (resolved !== undefined && !isAutomationValue(resolved) && !(
+          Array.isArray(resolved) && resolved.length === 3 && resolved.every((item) => typeof item === 'number'))) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default
+      }
     } else if (param?.type === 'vec2' && typeof resolved === 'string' && valueMeta.fromString) {
       throw new DslError(
         `String literal not allowed for numeric parameter '${name}' - strings are only valid for type: "string" parameters`,
