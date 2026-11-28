@@ -53,7 +53,7 @@ export function containsRandom(value) {
 
 function numberOf(value, what, loc) {
   if (typeof value === 'number') return value
-  throw new DslError(`${what} requires a numeric argument`, loc)
+  throw new DslError(`${what} requires a numeric argument`, loc, 'S012')
 }
 
 function hexToColor(hex) {
@@ -68,13 +68,13 @@ function bindArguments(call, names) {
   const bound = {}
   const positional = call.args.filter((arg) => arg.name === null)
   if (positional.length > names.length) {
-    throw new DslError(`${call.name}() takes at most ${names.length} argument${names.length === 1 ? '' : 's'}`, call.loc)
+    throw new DslError(`${call.name}() takes at most ${names.length} argument${names.length === 1 ? '' : 's'}`, call.loc, 'S012')
   }
   positional.forEach((arg, index) => { bound[names[index]] = arg.value })
   for (const arg of call.args) {
     if (arg.name === null || arg.name === 'seed') continue
-    if (!names.includes(arg.name)) throw new DslError(`${call.name}() has no argument '${arg.name}'`, call.loc)
-    if (bound[arg.name] !== undefined) throw new DslError(`'${arg.name}' is passed twice to ${call.name}()`, call.loc)
+    if (!names.includes(arg.name)) throw new DslError(`${call.name}() has no argument '${arg.name}'`, call.loc, 'S012')
+    if (bound[arg.name] !== undefined) throw new DslError(`'${arg.name}' is passed twice to ${call.name}()`, call.loc, 'S012')
     bound[arg.name] = arg.value
   }
   return bound
@@ -86,7 +86,7 @@ function drawFor(call, ctx, path) {
   const own = call.args.find((arg) => arg.name === 'seed')
   if (own) {
     if (typeof own.value !== 'number' || !Number.isInteger(own.value) || own.value < 0 || own.value > 4294967295) {
-      throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc)
+      throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc, isRandomCall(own.value) ? 'S013' : 'S012')
     }
     return ctx.draw(own.value, PIN_KEY)
   }
@@ -94,16 +94,16 @@ function drawFor(call, ctx, path) {
 }
 
 function rangeError(call, error) {
-  if (error instanceof RangeError) return new DslError(error.message, call.loc)
+  if (error instanceof RangeError) return new DslError(error.message, call.loc, 'S012')
   return error
 }
 
 function resolveChoices(call, ctx) {
   const [effect, param] = call.args.map((arg) => arg.value)
   if (call.args.length !== 2 || call.args.some((arg) => arg.name !== null) || effect?.kind !== 'identifier' || param?.kind !== 'identifier') {
-    throw new DslError('choices(effect, parameter) requires an effect and a parameter', call.loc)
+    throw new DslError('choices(effect, parameter) requires an effect and a parameter', call.loc, 'S012')
   }
-  if (ctx.isShadowed?.('choices')) throw new DslError("'choices' is a variable here and cannot be called", call.loc)
+  if (ctx.isShadowed?.('choices')) throw new DslError("'choices' is a variable here and cannot be called", call.loc, 'S012')
   return ctx.choicesFor(effect.name, param.name, call.loc)
 }
 
@@ -114,7 +114,7 @@ function resolveChoices(call, ctx) {
 export function resolveRandomCall(call, ctx, path, evaluate) {
   if (call.name === 'choices') {
     resolveChoices(call, ctx)
-    throw new DslError('choices() produced a list where a single value was expected. Wrap it in pick()', call.loc)
+    throw new DslError('choices() produced a list where a single value was expected. Wrap it in pick()', call.loc, 'S012')
   }
   if (call.name === 'pick') return resolvePick(call, ctx, path, evaluate)
 
@@ -129,17 +129,17 @@ export function resolveRandomCall(call, ctx, path, evaluate) {
     switch (call.name) {
       case 'rand':
         if ((value.min === undefined) !== (value.max === undefined)) {
-          throw new DslError('rand(min, max) requires both bounds or neither', call.loc)
+          throw new DslError('rand(min, max) requires both bounds or neither', call.loc, 'S012')
         }
         if (value.min === undefined) return randFrom(u)
         return randFrom(u, numberOf(value.min, 'rand(min, max)', call.loc), numberOf(value.max, 'rand(min, max)', call.loc))
       case 'randInt':
         if (value.min === undefined || value.max === undefined) {
-          throw new DslError('randInt(min, max) requires exactly 2 arguments', call.loc)
+          throw new DslError('randInt(min, max) requires exactly 2 arguments', call.loc, 'S012')
         }
         return randIntFrom(u, numberOf(value.min, 'randInt(min, max)', call.loc), numberOf(value.max, 'randInt(min, max)', call.loc))
       case 'chance':
-        if (value.p === undefined) throw new DslError('chance(p) requires a probability', call.loc)
+        if (value.p === undefined) throw new DslError('chance(p) requires a probability', call.loc, 'S012')
         return chanceFrom(u, numberOf(value.p, 'chance(p)', call.loc))
       default: {
         const given = {}
@@ -156,7 +156,7 @@ export function resolveRandomCall(call, ctx, path, evaluate) {
 
 function resolvePick(call, ctx, path, evaluate) {
   const named = call.args.find((arg) => arg.name !== null && arg.name !== 'seed')
-  if (named) throw new DslError(`pick() has no argument '${named.name}'`, call.loc)
+  if (named) throw new DslError(`pick() has no argument '${named.name}'`, call.loc, 'S012')
   // An effect an option holds is kept as written: only the chosen one is
   // compiled, as the value the pick stands for, under the pick's own path, so
   // an option left out draws nothing (upstream resolves a chain to itself).
@@ -169,7 +169,7 @@ function resolvePick(call, ctx, path, evaluate) {
       items.push({ value: evaluate(arg.value, [...path, pathSegment.arg(index)], true, itemMeta), meta: itemMeta })
     }
   })
-  if (items.length === 0) throw new DslError('pick() needs at least one value', call.loc)
+  if (items.length === 0) throw new DslError('pick() needs at least one value', call.loc, 'S012')
   const u = drawFor(call, ctx, path)
   const chosen = items[pickIndex(u, items.length)]
   if (chosen.value?.kind === 'Chain') return evaluate(chosen.value, path)

@@ -254,8 +254,8 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     return value.name
   }
   if (isRandomCall(value)) {
-    if (bindings.has(value.name)) throw new DslError(`'${value.name}' is a variable here and cannot be called`, value.loc)
-    if (!at) throw new DslError(`A random call is not allowed here: ${value.name}()`, value.loc)
+    if (bindings.has(value.name)) throw new DslError(`'${value.name}' is a variable here and cannot be called`, value.loc, 'S012')
+    if (!at) throw new DslError(`A random call is not allowed here: ${value.name}()`, value.loc, 'S013')
     if (meta) {
       meta.fromString = false
       meta.fromBareIdent = false
@@ -402,7 +402,9 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
   if (value.kind === 'binary') {
     const left = evaluateValue(value.left, bindings, 0, resolving, extend(at, pathSegment.operand(0)))
     const right = evaluateValue(value.right, bindings, 0, resolving, extend(at, pathSegment.operand(1)))
-    if (typeof left !== 'number' || typeof right !== 'number') throw new DslError('Arithmetic requires numeric values', value.loc)
+    if (typeof left !== 'number' || typeof right !== 'number') {
+      throw new DslError(`'${value.operator}' requires a numeric argument`, value.loc, 'S012')
+    }
     if (value.operator === '+') return left + right
     if (value.operator === '-') return left - right
     if (value.operator === '*') return left * right
@@ -453,6 +455,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
     }
     const at = elementKey && name ? { key: joinKey(elementKey, name), path: [] } : null
+    if (call.name === 'read' && containsRandomDeep(arg.value)) {
+      throw new DslError('A random call cannot choose a surface', call.loc, 'S013')
+    }
     const param = definition?.params[name]
     const value = arg.value
     let resolved
@@ -806,13 +811,13 @@ class CompileScope extends Map {
       const candidates = parts.length === 2 ? [registry.resolve(parts[1], [parts[0]])].filter(Boolean)
         : this.search.map((namespace) => registry.resolve(effectName, [namespace])).filter(Boolean)
       if (candidates.length > 1) {
-        throw new DslError(`choices(): effect name '${effectName}' is ambiguous: ${candidates.map((item) => `${item.namespace}.${item.func}`).join(', ')}`, loc)
+        throw new DslError(`choices(): effect name '${effectName}' is ambiguous: ${candidates.map((item) => `${item.namespace}.${item.func}`).join(', ')}`, loc, 'S012')
       }
-      if (candidates.length === 0) throw new DslError(`choices(): unknown effect '${effectName}'`, loc)
+      if (candidates.length === 0) throw new DslError(`choices(): unknown effect '${effectName}'`, loc, 'S012')
       const param = candidates[0].params[paramName]
-      if (!param) throw new DslError(`choices(): effect '${effectName}' has no parameter named '${paramName}'`, loc)
+      if (!param) throw new DslError(`choices(): effect '${effectName}' has no parameter named '${paramName}'`, loc, 'S012')
       if (!param.choices || typeof param.choices !== 'object') {
-        throw new DslError(`choices(): parameter '${paramName}' of '${effectName}' has no choices`, loc)
+        throw new DslError(`choices(): parameter '${paramName}' of '${effectName}' has no choices`, loc, 'S012')
       }
       return Object.keys(param.choices)
     }
@@ -919,7 +924,7 @@ class CompileScope extends Map {
     const maybeKey = this.nextOccurrence('maybe')
     const at = { key: this.scoped(maybeKey, 'p'), path: [] }
     const p = containsRandom(node.probability) ? evaluateValue(node.probability, this, 0, [], at) : evaluateValue(node.probability, this)
-    if (typeof p !== 'number' || !(p >= 0 && p <= 1)) throw new DslError('maybe(p): the probability must be a number between 0 and 1', node.loc)
+    if (typeof p !== 'number' || !(p >= 0 && p <= 1)) throw new DslError('maybe(p): the probability must be a number between 0 and 1', node.loc, 'S012')
     const taken = chanceFrom(this.draws.draw(this.scopeSeed(), this.scoped(maybeKey, 'decide')), p)
     this.keyScope.push(maybeKey)
     try {
@@ -942,9 +947,9 @@ class CompileScope extends Map {
     let ownSeed = null
     const seedArg = use.args.findLast((arg) => arg.name === '_seed')
     if (seedArg) {
-      if (containsRandomDeep(seedArg.value)) throw new DslError('A random call cannot set _seed: it must be a literal', use.loc)
+      if (containsRandomDeep(seedArg.value)) throw new DslError('A random call cannot set _seed: it must be a literal', use.loc, 'S013')
       ownSeed = foldConstant(seedArg.value)
-      if (!Number.isInteger(ownSeed) || ownSeed < 0 || ownSeed > 4294967295) throw new DslError('_seed must be a whole number from 0 to 4294967295', use.loc)
+      if (!Number.isInteger(ownSeed) || ownSeed < 0 || ownSeed > 4294967295) throw new DslError('_seed must be a whole number from 0 to 4294967295', use.loc, 'S012')
     }
     const overrides = new Map()
     for (const arg of lastOfEachName(use.args.filter((entry) => !entry.name.startsWith('_')), null)) {
@@ -1039,25 +1044,25 @@ class CompileScope extends Map {
     const argNames = use.args.map((arg) => arg.name).filter((name) => !name.startsWith('_'))
     const lookUp = (name) => {
       const part = this.parts.get(name)
-      if (!part) throw new DslError(`No part named '${name}'. Parts: ${[...this.parts.keys()].join(', ') || 'none'}`, use.loc)
-      if ((part.planIndex ?? 0) > this.statementIndex) throw new DslError(`part '${name}' is used before it is declared`, use.loc)
+      if (!part) throw new DslError(`No part named '${name}'. Parts: ${[...this.parts.keys()].join(', ') || 'none'}`, use.loc, 'S012')
+      if ((part.planIndex ?? 0) > this.statementIndex) throw new DslError(`part '${name}' is used before it is declared`, use.loc, 'S012')
       const lets = new Set(part.body.filter((item) => item.kind === 'Binding').map((item) => item.name))
-      for (const argName of argNames) if (!lets.has(argName)) throw new DslError(`part '${name}' has no let '${argName}'`, use.loc)
+      for (const argName of argNames) if (!lets.has(argName)) throw new DslError(`part '${name}' has no let '${argName}'`, use.loc, 'S012')
       return part
     }
     let target = use.target
     if (isRandomCall(target)) {
-      if (target.name !== 'pick') throw new DslError('use() takes a part name, or pick() of part names', use.loc)
+      if (target.name !== 'pick') throw new DslError('use() takes a part name, or pick() of part names', use.loc, 'S012')
       for (const arg of target.args) {
-        if (arg.value?.kind !== 'identifier') throw new DslError('use(pick(...)) takes part names', use.loc)
+        if (arg.value?.kind !== 'identifier') throw new DslError('use(pick(...)) takes part names', use.loc, 'S012')
         lookUp(arg.value.name)
       }
       const ctx = { seed: this.scopeSeed(), key: this.scoped(useKey, 'part'), draw: this.draws.draw, choicesFor: this.choicesFor, isShadowed: () => false }
       target = { kind: 'identifier', name: resolveRandomCall(target, ctx, [], (item) => item.name) }
     }
-    if (target?.kind !== 'identifier') throw new DslError('use() takes a part name, or pick() of part names', use.loc)
+    if (target?.kind !== 'identifier') throw new DslError('use() takes a part name, or pick() of part names', use.loc, 'S012')
     const part = lookUp(target.name)
-    if (this.partStack.includes(part.name)) throw new DslError(`part nesting is circular: ${[...this.partStack, part.name].join(' -> ')}`, use.loc)
+    if (this.partStack.includes(part.name)) throw new DslError(`part nesting is circular: ${[...this.partStack, part.name].join(' -> ')}`, use.loc, 'S012')
     return part
   }
 
@@ -1350,10 +1355,10 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       // constant arithmetic folds first.
       if (arg.name === '_seed') {
         if (arg !== call.args.findLast((other) => other.name === '_seed')) return false
-        if (containsRandomDeep(arg.value)) throw new DslError('A random call cannot set _seed', call.loc)
+        if (containsRandomDeep(arg.value)) throw new DslError('A random call cannot set _seed: it must be a literal', call.loc, 'S013')
         const seed = foldConstant(arg.value)
         if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) {
-          throw new DslError('_seed must be a whole number from 0 to 4294967295', call.loc)
+          throw new DslError('_seed must be a whole number from 0 to 4294967295', call.loc, 'S012')
         }
         metadata._seed = seed === 0 ? 0 : seed
         return false
@@ -1364,6 +1369,10 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         if (arg.value === true) metadata._skip = true
         else delete metadata._skip
         return false
+      }
+      if (!isRead && arg.name === '_skip') {
+        if (arg !== call.args.findLast((other) => other.name === '_skip')) return false
+        if (containsRandomDeep(arg.value)) throw new DslError('A random call cannot set _skip', call.loc, 'S013')
       }
       return arg.name !== '_skip' || arg.value !== false
     })
@@ -1877,7 +1886,7 @@ function declareBinding(binding, bindings) {
     // A chain that reads its own let or closes a cycle is S001 at declaration.
     checkLetCycles(binding.value, bindings, [binding.name])
     if (randomInLetValue(binding.value, bindings)) {
-      throw new DslError(`Random calls in an effect held by a let are not supported yet: '${binding.name}'`, binding.loc)
+      throw new DslError(`Random calls in an effect held by a let are not supported yet: '${binding.name}'`, binding.loc, 'S013')
     }
     if (!['read', 'read3d'].includes(binding.value.calls[0]?.name)) {
       const letKey = bindings.letKey(binding.name, 'effect')
@@ -1957,7 +1966,7 @@ function declareBinding(binding, bindings) {
     written.forEach((arg) => bindCalls(arg.value, bindings))
     checkLetCycles(call, bindings, [binding.name])
     if (written.some((arg) => randomInLetValue(arg.value, bindings))) {
-      throw new DslError(`Random calls in an effect held by a let are not supported yet: '${binding.name}'`, binding.loc)
+      throw new DslError(`Random calls in an effect held by a let are not supported yet: '${binding.name}'`, binding.loc, 'S013')
     }
     if (written.some((arg) => namesChosenEffect(arg.value, bindings))) {
       throw new DslError(`A let that holds an effect cannot take another let's chosen effect yet: '${binding.name}'`, binding.loc)
@@ -2321,10 +2330,10 @@ export function compileDsl(source, registry, options = {}) {
 
   // Parts, by name (upstream partDecls). A part expands where it is used.
   for (const part of ast.parts) {
-    if (bindings.parts.has(part.name)) throw new DslError(`part '${part.name}' is declared twice`, part.loc)
+    if (bindings.parts.has(part.name)) throw new DslError(`part '${part.name}' is declared twice`, part.loc, 'S012')
     for (const item of part.body) {
       if (item.kind === 'Binding' && item.name.startsWith('_')) {
-        throw new DslError(`part '${part.name}': a let name may not start with '_': '${item.name}'`, part.loc)
+        throw new DslError(`part '${part.name}': a let name may not start with '_': '${item.name}'`, part.loc, 'S012')
       }
     }
     bindings.parts.set(part.name, part)
