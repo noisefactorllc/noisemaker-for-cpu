@@ -1471,6 +1471,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       return
     }
     if (!definition) throw new DslError(`Unknown effect "${call.name}" in search namespaces ${namespaces.join(', ')}`, call.loc, 'S001')
+    const skipped = metadata._skip === true
     if (definition.domain === 'volume-generator') {
       if (!start && !(definition.iterated && hasVolume)) {
         throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
@@ -1479,19 +1480,27 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       hasInput = true
       hasVolume = true
     } else if (definition.domain === 'volume-filter') {
-      if (!hasVolume) throw new DslError(`volume filter ${definition.id} requires a volume input`, call.loc)
-      hasInput = true
+      if (!skipped) {
+        if (!hasVolume) throw new DslError(`volume filter ${definition.id} requires a volume input`, call.loc)
+        hasInput = true
+      } else if (!hasInput) {
+        throw new DslError(`volume filter ${definition.id} requires a volume input`, call.loc, 'S005')
+      }
     } else if (definition.domain === 'volume-renderer') {
-      if (!hasVolume) throw new DslError(`volume renderer ${definition.id} requires a volume input`, call.loc)
-      hasInput = true
-      hasImage = true
+      if (!skipped) {
+        if (!hasVolume) throw new DslError(`volume renderer ${definition.id} requires a volume input`, call.loc)
+        hasInput = true
+        hasImage = true
+      } else if (!hasInput) {
+        throw new DslError(`volume renderer ${definition.id} requires a volume input`, call.loc, 'S005')
+      }
     } else if (definition.domain === 'loop-begin') {
-      if (!hasImage) throw new DslError(`${definition.id} requires a current image`, call.loc)
+      if (!skipped ? !hasImage : !hasInput) throw new DslError(`${definition.id} requires a current image`, call.loc, skipped ? 'S005' : null)
       if (openLoop) throw new DslError('nested loopBegin regions are not supported', call.loc)
       openLoop = call.loc
     } else if (definition.domain === 'loop-end') {
       if (!openLoop) throw new DslError('loopEnd has no matching loopBegin', call.loc)
-      if (!hasImage) throw new DslError(`${definition.id} requires a current image`, call.loc)
+      if (!skipped ? !hasImage : !hasInput) throw new DslError(`${definition.id} requires a current image`, call.loc, skipped ? 'S005' : null)
       openLoop = null
     } else if (definition.kind === 'generator') {
       if (!start) throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
@@ -1501,10 +1510,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     } else if (!hasImage) {
       const requiresInputTex = definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))
       if (requiresInputTex) {
-        throw new DslError(`${definition.kind} ${definition.id} requires an input; begin with a generator or read(oN)`, call.loc, 'S005')
+        if (!skipped || !hasInput) {
+          throw new DslError(`${definition.kind} ${definition.id} requires an input; begin with a generator or read(oN)`, call.loc, 'S005')
+        }
+      } else if (!skipped || !hasInput) {
+        hasInput = true
+        hasImage = true
       }
-      hasInput = true
-      hasImage = true
     }
     let params
     try {

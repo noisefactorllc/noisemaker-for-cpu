@@ -259,6 +259,70 @@ test('GAP-089 skipped typed 3D generators feed blank volume and geometry texture
   }
 })
 
+test('GAP-089 skipped effects pass through across 2D and 3D input domains while preserving structural diagnostics', async () => {
+  for (const method of ['render', 'renderAsync']) {
+    // Skipped 2D filter between a 3D volume generator and 3D renderer passes the volume through unchanged.
+    const baselineVol = await renderer[method](
+      'search synth, synth3d, filter, render\nnoise3d(volumeSize: 4).render3d().write(o0)\nrender(o0)',
+      { width: 4, height: 4, scheduler: async () => {} },
+    )
+    const skipped2dInVol = await renderer[method](
+      'search synth, synth3d, filter, render\nnoise3d(volumeSize: 4).invert(_skip: true).render3d().write(o0)\nrender(o0)',
+      { width: 4, height: 4, scheduler: async () => {} },
+    )
+    assert.deepEqual(skipped2dInVol.toRgba8(), baselineVol.toRgba8(), `${method} skipped 2D filter in volume chain pixels`)
+    assert.equal(skipped2dInVol.stats.passes, baselineVol.stats.passes, `${method} skipped 2D filter in volume chain passes`)
+
+    // Skipped 3D renderer and skipped 3D filter in a 2D chain pass the 2D image through unchanged.
+    const baseline2d = await renderer[method](
+      'search synth, synth3d, filter, filter3d, render\nsolid(color: #ff0000).invert().write(o0)\nrender(o0)',
+      { width: 2, height: 2, scheduler: async () => {} },
+    )
+    const skippedRender3dIn2d = await renderer[method](
+      'search synth, synth3d, filter, render\nsolid(color: #ff0000).render3d(_skip: true).invert().write(o0)\nrender(o0)',
+      { width: 2, height: 2, scheduler: async () => {} },
+    )
+    assert.deepEqual(skippedRender3dIn2d.toRgba8(), baseline2d.toRgba8(), `${method} skipped render3d in 2D chain pixels`)
+    assert.deepEqual(Array.from(skippedRender3dIn2d.toRgba8().slice(0, 4)), [0, 255, 255, 255], `${method} skipped render3d cyan pixel`)
+    assert.equal(skippedRender3dIn2d.stats.passes, baseline2d.stats.passes, `${method} skipped render3d in 2D chain passes`)
+
+    const skippedVolFilterIn2d = await renderer[method](
+      'search synth, synth3d, filter, filter3d, render\nsolid(color: #ff0000).flow3d(_skip: true).invert().write(o0)\nrender(o0)',
+      { width: 2, height: 2, scheduler: async () => {} },
+    )
+    assert.deepEqual(skippedVolFilterIn2d.toRgba8(), baseline2d.toRgba8(), `${method} skipped flow3d in 2D chain pixels`)
+    assert.equal(skippedVolFilterIn2d.stats.passes, baseline2d.stats.passes, `${method} skipped flow3d in 2D chain passes`)
+
+    // Skipped render3d or skipped loop markers in a volume chain keep the carried volume domain intact.
+    const skippedRender3dInVol = await renderer[method](
+      'search synth, synth3d, filter, render\nnoise3d(volumeSize: 4).render3d(_skip: true).render3d().write(o0)\nrender(o0)',
+      { width: 4, height: 4, scheduler: async () => {} },
+    )
+    assert.deepEqual(skippedRender3dInVol.toRgba8(), baselineVol.toRgba8(), `${method} skipped render3d before active render3d pixels`)
+    assert.equal(skippedRender3dInVol.stats.passes, baselineVol.stats.passes, `${method} skipped render3d before active render3d passes`)
+
+    const skippedLoopInVol = await renderer[method](
+      'search synth, synth3d, filter, render\nnoise3d(volumeSize: 4).loopBegin(_skip: true).loopEnd(_skip: true).render3d().write(o0)\nrender(o0)',
+      { width: 4, height: 4, scheduler: async () => {} },
+    )
+    assert.deepEqual(skippedLoopInVol.toRgba8(), baselineVol.toRgba8(), `${method} skipped loop markers in volume chain pixels`)
+    assert.equal(skippedLoopInVol.stats.passes, baselineVol.stats.passes, `${method} skipped loop markers in volume chain passes`)
+  }
+
+  // Structural S005 diagnostics and unskipped domain checks remain intact.
+  const compile3d = (body) => compileDsl(`search synth, synth3d, filter, filter3d, mixer, render\nseed 3\n${body}\nrender(o0)`, registry)
+  assert.throws(() => compile3d('solid(color: #ff0000).noise3d(_skip: true).write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('noise3d(volumeSize: 4).solid(_skip: true).render3d().write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('invert(_skip: true).write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('render3d(_skip: true).write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('flow3d(_skip: true).write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('noise3d(volumeSize: 4).invert().render3d().write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('solid(color: #ff0000).render3d().invert().write(o0)'), /requires a volume input/)
+  assert.throws(() => compile3d('solid(color: #ff0000).flow3d().invert().write(o0)'), /requires a volume input/)
+  assert.throws(() => compile3d('noise3d(volumeSize: 4).invert(_skip: true, bogus: 1).render3d().write(o0)'), (err) => err.code === 'S001')
+  assert.throws(() => compile3d('solid(color: #ff0000).render3d(_skip: true, bogus: 1).invert().write(o0)'), (err) => err.code === 'S001')
+})
+
 test('GAP-089 controls: _skip: false and read _skip remain intact', () => {
   const compiled = compileProgram('noise().write(o1)\nread(o1, _skip: true).invert(_skip: false).write(o0)')
   assert.deepEqual(compiled.diagnostics, [])
