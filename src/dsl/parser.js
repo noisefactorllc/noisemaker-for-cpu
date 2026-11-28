@@ -192,9 +192,9 @@ class Parser {
     const name = this.identifier('Expected binding name after let')
     this.consume('=')
     let value
-    // A random call starts a value, which arithmetic may follow.
-    const randomStart = RANDOM_FUNCTIONS.has(this.peek().lexeme)
-    if (this.peek().type === 'identifier' && this.peek(1).lexeme === '(' && !randomStart) {
+    // A random call or vector constructor starts a value, which arithmetic may follow.
+    const valueCallStart = RANDOM_FUNCTIONS.has(this.peek().lexeme) || ['vec2', 'vec3', 'vec4'].includes(this.peek().lexeme)
+    if (this.peek().type === 'identifier' && this.peek(1).lexeme === '(' && !valueCallStart) {
       value = this.toUse(this.parseCall())
       // A use on its own is a one-element chain, as upstream holds it.
       if (value.kind === 'Use' && !this.isPunctuation('.')) value = { kind: 'Chain', calls: [value], loc: value.loc }

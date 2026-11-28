@@ -385,6 +385,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     if (components.length !== value.width || components.some((item) => typeof item !== 'number')) {
       throw new DslError(`vec${value.width} requires ${value.width} numeric values`, value.loc)
     }
+    Object.defineProperty(components, 'kind', { value: 'vector' })
     return components
   }
   if (value.kind === 'unary') {
@@ -453,7 +454,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
-        ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param?.type) &&
+        ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2'].includes(param?.type) &&
         !(Object.hasOwn(param.choices ?? {}, value.name) && param.choices[value.name] !== null)) {
       if (param.type !== 'member' || bindings.pendingNames?.has(value.name)) {
         throw unassignedVariable(value.name, value.loc)
@@ -463,7 +464,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       resolved = evaluateValue(arg.value, bindings, 0, [], at, valueMeta)
       if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
           !STATE_VALUES.has(resolved) && !REFERENCE_NAME.test(resolved) &&
-          ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param?.type) &&
+          ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2'].includes(param?.type) &&
           !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
         if (param.type !== 'member') {
           throw unassignedVariable(resolved, arg.value?.loc ?? arg.loc ?? call.loc)
@@ -602,18 +603,48 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default
       }
-    } else if (param?.type === 'vec2' && typeof resolved === 'string' && valueMeta.fromString) {
-      throw new DslError(
-        `String literal not allowed for numeric parameter '${name}' - strings are only valid for type: "string" parameters`,
-        arg.value?.loc ?? arg.loc ?? call.loc,
-        'S001',
-      )
-    } else if (param?.type === 'surface' && typeof resolved === 'string' && valueMeta.fromString) {
-      throw new DslError(
-        `String literal not allowed for surface parameter '${name}'`,
-        arg.value?.loc ?? arg.loc ?? call.loc,
-        'S001',
-      )
+    } else if (param?.type === 'vec2') {
+      const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for numeric parameter '${name}' - strings are only valid for type: "string" parameters`,
+          errorLoc,
+          'S001',
+        )
+      } else if (typeof resolved === 'string' && resolved.includes('.') &&
+          (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
+        const enumValue = resolveConditionEnum(resolved.split('.'), bindings)
+        if (typeof enumValue !== 'number' && typeof enumValue !== 'boolean') {
+          throw new DslError(`Cannot resolve enum value for '${name}': '${resolved}'`, errorLoc, 'S001')
+        }
+      } else if (param.default !== undefined && (
+          resolved?.kind === 'color' ||
+          (resolved?.kind === 'vector' && resolved.length !== 2) ||
+          resolved?.kind === 'surface' ||
+          valueMeta.fromRead3d ||
+          (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved)))) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default
+      }
+    } else if (param?.type === 'surface') {
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for surface parameter '${name}'`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
+      } else if (param.default !== undefined && (
+          typeof resolved === 'number' ||
+          typeof resolved === 'boolean' ||
+          resolved?.kind === 'color' ||
+          valueMeta.fromRead3d ||
+          (typeof resolved === 'string' && resolved !== 'none' && resolved !== 'inputTex' && !/^(s|xyz|vel|rgba|mesh)\d+$/.test(resolved)))) {
+        resolved = param.default
+      }
     } else if (param?.type === 'volume') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
       if (typeof resolved === 'string' && valueMeta.fromString) {
