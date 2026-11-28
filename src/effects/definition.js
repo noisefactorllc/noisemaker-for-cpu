@@ -87,7 +87,9 @@ function normalizeValue(param, value, name, options) {
     case 'member':
     case 'palette':
       value = enumValue(param, value, name)
-      if (typeof value !== 'number' || !Number.isInteger(value)) throw new TypeError(`Parameter "${name}" must be an enum value`)
+      if (typeof value !== 'number' || !(options?.allowFractionalInt ? Number.isFinite(value) : Number.isInteger(value))) {
+        throw new TypeError(`Parameter "${name}" must be an enum value`)
+      }
       break
     case 'string': {
       if (typeof value !== 'string') throw new TypeError(`Parameter "${name}" must be a string`)

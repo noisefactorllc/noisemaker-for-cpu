@@ -483,12 +483,26 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           resolved = clamped
         }
       }
-    } else if ((param?.type === 'member' || param?.type === 'enum') && typeof resolved === 'string' && valueMeta.fromString) {
-      throw new DslError(
-        `String literal not allowed for member/enum parameter '${name}'`,
-        arg.value?.loc ?? arg.loc ?? call.loc,
-        'S001',
-      )
+    } else if (param?.type === 'member' || param?.type === 'enum') {
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for member/enum parameter '${name}'`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
+      } else if (typeof resolved === 'boolean') {
+        resolved = resolved ? 1 : 0
+      } else if (typeof resolved === 'string' && resolved.includes('.') &&
+          (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
+        const enumValue = resolveConditionEnum(resolved.split('.'), bindings)
+        if (typeof enumValue === 'number') {
+          resolved = enumValue
+        } else if (typeof enumValue === 'boolean') {
+          resolved = enumValue ? 1 : 0
+        } else {
+          resolved = param.default
+        }
+      }
     } else if (param?.type === 'string') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
       if (typeof resolved === 'string' && !valueMeta.fromString) {
