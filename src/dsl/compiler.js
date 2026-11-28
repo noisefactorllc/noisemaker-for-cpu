@@ -451,7 +451,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         resolved = param.default
       }
     }
-    if (param?.type === 'float' || param?.type === 'int') {
+    if (param?.type === 'float' || param?.type === 'int' || param?.type === 'palette') {
       if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
       } else if (typeof resolved === 'string' && valueMeta.fromString) {
@@ -482,6 +482,31 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           }))
           resolved = clamped
         }
+      }
+    } else if ((param?.type === 'member' || param?.type === 'enum') && typeof resolved === 'string' && valueMeta.fromString) {
+      throw new DslError(
+        `String literal not allowed for member/enum parameter '${name}'`,
+        arg.value?.loc ?? arg.loc ?? call.loc,
+        'S001',
+      )
+    } else if (param?.type === 'string') {
+      const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
+      if (typeof resolved === 'string' && !valueMeta.fromString) {
+        if (resolved.includes('.') &&
+            (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
+          throw new DslError(`String parameter '${name}' requires a quoted string literal, got Member`, errorLoc, 'S001')
+        }
+        if (param.choices) {
+          if (!Object.hasOwn(param.choices, resolved)) {
+            throw new DslError(`Invalid choice '${resolved}' for string parameter '${name}'`, errorLoc, 'S001')
+          }
+        } else {
+          throw new DslError(`String parameter '${name}' requires a quoted string literal, got Ident`, errorLoc, 'S001')
+        }
+      } else if (typeof resolved === 'number') {
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got Number`, errorLoc, 'S001')
+      } else if (typeof resolved === 'boolean') {
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got Boolean`, errorLoc, 'S001')
       }
     }
     diagnosticGroups.push({ index: definition?.paramNames.indexOf(name) ?? 0, entries: bindings.diagnostics.splice(diagnosticStart) })
