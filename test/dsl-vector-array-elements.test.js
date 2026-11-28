@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { compileDsl } from '../src/dsl/compiler.js'
+import { createDefaultRegistry } from '../src/effects/catalog.js'
+
+const registry = createDefaultRegistry()
+
+function compileProgram(body, search = 'synth, filter') {
+  const source = `search ${search}\nseed 3\n${body}\nrender(o0)`
+  return compileDsl(source, registry)
+}
+
+function stepParam(compiled, effectId, parameter) {
+  return compiled.chains.flatMap((chain) => chain.steps).find((step) => step.definition?.id === effectId).params[parameter]
+}
+
+// GAP-081 regression matrix verified against noisemaker 2.x
+// 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
+
+for (const [label, body, effectId, callName, parameter, expected, warningCount, search = 'synth, filter'] of [
+  ['vec2(1, true) on media.imageSize', 'media(imageSize: vec2(1, true)).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['vec2(true, false) on media.imageSize (2 warnings)', 'media(imageSize: vec2(true, false)).write(o0)', 'synth/media', 'media', 'imageSize', [0, 0], 2, 'synth'],
+  ['vec2(1, "x") on media.imageSize', 'media(imageSize: vec2(1, "x")).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['vec2(1, zzz) on media.imageSize', 'media(imageSize: vec2(1, zzz)).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['vec2(1, foo.bar) on media.imageSize', 'media(imageSize: vec2(1, foo.bar)).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['vec2(1, #ff0000) on media.imageSize', 'media(imageSize: vec2(1, #ff0000)).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['vec2(1, o0) on media.imageSize', 'media(imageSize: vec2(1, o0)).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['let-bound bool inside vec2 on media.imageSize', 'let a = true\nmedia(imageSize: vec2(1, a)).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['let-bound vec2(1, true) on media.imageSize', 'let v = vec2(1, true)\nmedia(imageSize: v).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  [
+    'part use override bool inside vec2 on media.imageSize',
+    'part p {\n  let a = 2\n  media(imageSize: vec2(1, a))\n}\nuse(p, a: true).write(o0)',
+    'synth/media',
+    'media',
+    'imageSize',
+    [1, 0],
+    1,
+    'synth',
+  ],
+  ['pick selects bool inside vec2 on media.imageSize', 'media(imageSize: vec2(1, pick(2, true))).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['vec3(1, true, "x") on solid.color (2 warnings)', 'solid(color: vec3(1, true, "x")).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0], 2, 'synth'],
+  ['vec3(1, pick(0, true), 0) on solid.color', 'solid(color: vec3(1, pick(0, true), 0)).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0], 1, 'synth'],
+  ['let-bound vec3(1, true, 0) on solid.color', 'let v = vec3(1, true, 0)\nsolid(color: v).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0], 1, 'synth'],
+  ['vec3(1, zzz, 0) on cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec3(1, zzz, 0)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 0, 0], 1, 'classicNoisedeck'],
+  ['let-bound vec3(1, true, 0) on cellNoise.paletteOffset', 'let v = vec3(1, true, 0)\ncellNoise(paletteOffset: v).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 0, 0], 1, 'classicNoisedeck'],
+  ['vec4(1, 0, true, 1) on solid.color', 'solid(color: vec4(1, 0, true, 1)).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0, 1], 1, 'synth'],
+  ['vec4(1, "a", zzz, 1) on remap.zone0_bounds (2 warnings)', 'remap(zone0_bounds: vec4(1, "a", zzz, 1)).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 0, 0, 1], 2, 'synth'],
+  ['let-bound vec4(1, 0, true, 1) on remap.zone0_bounds', 'let v = vec4(1, 0, true, 1)\nremap(zone0_bounds: v).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 0, 0, 1], 1, 'synth'],
+  // Wrong-width / wrong-arity vector constructors still take whole-parameter S002 default fallback (1 warning)
+  ['wrong-width vec2(1, true) on solid.color falls back with 1 warning', 'solid(color: vec2(1, true)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth'],
+  ['wrong-arity vec3(1, 2) on solid.color falls back with 1 warning', 'solid(color: vec3(1, 2)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth'],
+]) {
+  test(`GAP-081 vector component coercion (${label}) emits S002`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(
+      compiled.diagnostics,
+      Array.from({ length: warningCount }, () => ({
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${parameter}' in ${callName}()`,
+      })),
+    )
+  })
+}
+
+for (const [label, body, effectId, callName, parameter, expected, warningCount, search = 'synth, filter'] of [
+  ['[1, true] on media.imageSize', 'media(imageSize: [1, true]).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['[true, "x"] on media.imageSize (2 warnings)', 'media(imageSize: [true, "x"]).write(o0)', 'synth/media', 'media', 'imageSize', [0, 0], 2, 'synth'],
+  ['[1, zzz] on media.imageSize', 'media(imageSize: [1, zzz]).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  ['let-bound [1, true] on media.imageSize', 'let a = [1, true]\nmedia(imageSize: a).write(o0)', 'synth/media', 'media', 'imageSize', [1, 0], 1, 'synth'],
+  [
+    'part use override [1, true] on media.imageSize',
+    'part p {\n  let sz = [64, 64]\n  media(imageSize: sz)\n}\nuse(p, sz: [1, true]).write(o0)',
+    'synth/media',
+    'media',
+    'imageSize',
+    [1, 0],
+    1,
+    'synth',
+  ],
+  ['[1, true, 0] on solid.color', 'solid(color: [1, true, 0]).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0], 1, 'synth'],
+  ['[1, pick(0, true), 0] on solid.color', 'solid(color: [1, pick(0, true), 0]).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0], 1, 'synth'],
+  ['let-bound [1, true, 0] on solid.color', 'let a = [1, true, 0]\nsolid(color: a).write(o0)', 'synth/solid', 'solid', 'color', [1, 0, 0], 1, 'synth'],
+  ['[1, "x", 0] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, "x", 0]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 0, 0], 1, 'classicNoisedeck'],
+  ['[1, 0, true, 1] on remap.zone0_bounds', 'remap(zone0_bounds: [1, 0, true, 1]).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 0, 0, 1], 1, 'synth'],
+  [
+    'mat3 [1, 0, 0, 0, true, 0, 0, 0, 1] on renderCubemap3d.cubeBasis',
+    'cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 0, 0, 0, true, 0, 0, 0, 1]).write(o0)',
+    'render/renderCubemap3d',
+    'renderCubemap3d',
+    'cubeBasis',
+    [1, 0, 0, 0, 0, 0, 0, 0, 1],
+    1,
+    'synth3d, render',
+  ],
+]) {
+  test(`GAP-081 array literal element coercion (${label}) emits S002`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(
+      compiled.diagnostics,
+      Array.from({ length: warningCount }, () => ({
+        code: 'S002',
+        severity: 'warning',
+        message: `Array element must be a number for '${parameter}' in ${callName}()`,
+      })),
+    )
+  })
+}
+
+test('GAP-081 repeated let uses do not mutate cached vector or array bindings', () => {
+  const vecCompiled = compileProgram('let v = vec2(1, true)\nmedia(imageSize: v).write(o0)\nmedia(imageSize: v).write(o1)', 'synth')
+  assert.deepEqual(vecCompiled.chains[0].steps[0].params.imageSize, [1, 0])
+  assert.deepEqual(vecCompiled.chains[1].steps[0].params.imageSize, [1, 0])
+  assert.deepEqual(vecCompiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'imageSize' in media()" },
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'imageSize' in media()" },
+  ])
+
+  const arrCompiled = compileProgram('let a = [1, true, 0]\nsolid(color: a).write(o0)\nsolid(color: a).write(o1)', 'synth')
+  assert.deepEqual(arrCompiled.chains[0].steps[0].params.color, [1, 0, 0])
+  assert.deepEqual(arrCompiled.chains[1].steps[0].params.color, [1, 0, 0])
+  assert.deepEqual(arrCompiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'color' in solid()" },
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'color' in solid()" },
+  ])
+})
+
+test('GAP-081 controls: valid vectors/arrays, S003 pending lets, unselected pick branches, and strict JS API remain intact', () => {
+  assert.deepEqual(stepParam(compileProgram('media(imageSize: vec2(1, pick(true, 2))).write(o0)', 'synth'), 'synth/media', 'imageSize'), [1, 2])
+  assert.deepEqual(compileProgram('media(imageSize: vec2(1, pick(true, 2))).write(o0)', 'synth').diagnostics, [])
+  assert.deepEqual(stepParam(compileProgram('solid(color: [1, 0.5, 0]).write(o0)', 'synth'), 'synth/solid', 'color'), [1, 0.5, 0])
+  assert.deepEqual(compileProgram('solid(color: [1, 0.5, 0]).write(o0)', 'synth').diagnostics, [])
+
+  assert.throws(
+    () => compileProgram('media(imageSize: vec2(1, zzz)).write(o0)\nlet zzz = 2', 'synth'),
+    (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
+  )
+  assert.throws(
+    () => compileProgram('media(imageSize: [1, zzz]).write(o0)\nlet zzz = 2', 'synth'),
+    (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
+  )
+
+  const media = registry.resolve('media', ['synth'])
+  assert.throws(() => media.normalizeArguments([{ name: 'imageSize', value: [1, true] }]), /must be a vec2/)
+  const solid = registry.resolve('solid', ['synth'])
+  assert.throws(() => solid.normalizeArguments([{ name: 'color', value: [1, true, 0] }]), /must be an RGB or RGBA color/)
+  const cubemap = registry.resolve('renderCubemap3d', ['render'])
+  assert.throws(() => cubemap.normalizeArguments([{ name: 'cubeBasis', value: [1, 0, 0, 0, true, 0, 0, 0, 1] }]), /must be a mat3/)
+})

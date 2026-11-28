@@ -382,10 +382,8 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
   }
   if (value.kind === 'vector') {
     const components = value.values.map((item, index) => evaluateValue(item, bindings, 0, resolving, extend(at, pathSegment.component(index))))
-    if (components.length !== value.width || components.some((item) => typeof item !== 'number')) {
-      throw new DslError(`vec${value.width} requires ${value.width} numeric values`, value.loc)
-    }
     Object.defineProperty(components, 'kind', { value: 'vector' })
+    Object.defineProperty(components, 'vectorWidth', { value: value.width })
     return components
   }
   if (value.kind === 'unary') {
@@ -479,6 +477,39 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }
         resolved = param.default
       }
+    }
+    const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
+    const matchingArrayLength = isArrayLiteral && (
+      (param?.type === 'vec2' && resolved.length === 2) ||
+      (param?.type === 'vec3' && resolved.length === 3) ||
+      (param?.type === 'vec4' && resolved.length === 4) ||
+      (param?.type === 'color' && (resolved.length === 3 || resolved.length === 4)) ||
+      (param?.type === 'mat3' && resolved.length === 9))
+    const matchingVector = resolved?.kind === 'vector' && resolved.length === resolved.vectorWidth && (
+      (param?.type === 'vec2' && resolved.vectorWidth === 2) ||
+      (param?.type === 'vec3' && resolved.vectorWidth === 3) ||
+      (param?.type === 'vec4' && resolved.vectorWidth === 4) ||
+      (param?.type === 'color' && (resolved.vectorWidth === 3 || resolved.vectorWidth === 4)))
+    if (matchingArrayLength) {
+      resolved = resolved.map((item) => {
+        if (typeof item === 'number' && Number.isFinite(item)) return item
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Array element must be a number for '${name}' in ${call.name}()`,
+        }))
+        return 0
+      })
+    } else if (matchingVector) {
+      resolved = resolved.map((item) => {
+        if (typeof item === 'number' && Number.isFinite(item)) return item
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        return 0
+      })
     }
     if (param?.type === 'float' || param?.type === 'int' || param?.type === 'palette') {
       if (typeof resolved === 'boolean') {
@@ -591,6 +622,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         resolved = param.default
       } else if (resolved !== undefined && !isAutomationValue(resolved) && !(
           Array.isArray(resolved) &&
+          (resolved.kind !== 'vector' || (param.type === 'vec4' ? resolved.vectorWidth === 4 : resolved.vectorWidth === 3 || resolved.vectorWidth === 4)) &&
           (param.type === 'vec4' ? resolved.length === 4 : resolved.length === 3 || resolved.length === 4) &&
           resolved.every((item) => typeof item === 'number'))) {
         bindings.diagnostics.push(Object.freeze({
@@ -612,7 +644,10 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       } else if (typeof resolved === 'string' && valueMeta.fromBareIdent) {
         resolved = param.default
       } else if (resolved !== undefined && !isAutomationValue(resolved) && !(
-          Array.isArray(resolved) && resolved.length === 3 && resolved.every((item) => typeof item === 'number'))) {
+          Array.isArray(resolved) &&
+          (resolved.kind !== 'vector' || resolved.vectorWidth === 3) &&
+          resolved.length === 3 &&
+          resolved.every((item) => typeof item === 'number'))) {
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
@@ -636,7 +671,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }
       } else if (param.default !== undefined && (
           resolved?.kind === 'color' ||
-          (resolved?.kind === 'vector' && resolved.length !== 2) ||
+          (resolved?.kind === 'vector' && (resolved.vectorWidth !== 2 || resolved.length !== 2)) ||
           resolved?.kind === 'surface' ||
           valueMeta.fromRead3d ||
           (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved)))) {
