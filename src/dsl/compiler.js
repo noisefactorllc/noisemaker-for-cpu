@@ -236,6 +236,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     if (meta) {
       meta.fromString = typeof value === 'string'
       meta.fromBareIdent = false
+      meta.fromRead3d = false
     }
     return value
   }
@@ -246,6 +247,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     if (meta) {
       meta.fromString = false
       meta.fromBareIdent = false
+      meta.fromRead3d = false
     }
     const ctx = {
       seed: bindings.scopeSeed(),
@@ -257,6 +259,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         if (meta) {
           meta.fromString = Boolean(chosenMeta?.fromString)
           meta.fromBareIdent = Boolean(chosenMeta?.fromBareIdent)
+          meta.fromRead3d = Boolean(chosenMeta?.fromRead3d)
         }
       },
     }
@@ -299,6 +302,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         if (meta) {
           meta.fromString = false
           meta.fromBareIdent = false
+          meta.fromRead3d = false
         }
         return binding.name
       }
@@ -325,6 +329,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         if (meta) {
           meta.fromString = Boolean(binding.fromString)
           meta.fromBareIdent = Boolean(binding.fromBareIdent)
+          meta.fromRead3d = Boolean(binding.fromRead3d)
         }
         return binding.value
       }
@@ -336,7 +341,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
       }
       binding.evaluating = true
-      const innerMeta = { fromString: false, fromBareIdent: false }
+      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
       try {
         binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at, innerMeta)
       } finally {
@@ -344,10 +349,12 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       }
       binding.fromString = innerMeta.fromString
       binding.fromBareIdent = innerMeta.fromBareIdent
+      binding.fromRead3d = innerMeta.fromRead3d
       binding.resolved = true
       if (meta) {
         meta.fromString = binding.fromString
         meta.fromBareIdent = binding.fromBareIdent
+        meta.fromRead3d = binding.fromRead3d
       }
       return binding.value
     }
@@ -356,7 +363,8 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     }
     if (meta) {
       meta.fromString = false
-      meta.fromBareIdent = !value.name.includes('.')
+      meta.fromBareIdent = !value.name.includes('.') && !value.fromRead3d
+      meta.fromRead3d = Boolean(value.fromRead3d)
     }
     return value.name
   }
@@ -429,7 +437,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
-    const valueMeta = { fromString: false, fromBareIdent: false }
+    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
@@ -558,6 +566,36 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         arg.value?.loc ?? arg.loc ?? call.loc,
         'S001',
       )
+    } else if (param?.type === 'surface' && typeof resolved === 'string' && valueMeta.fromString) {
+      throw new DslError(
+        `String literal not allowed for surface parameter '${name}'`,
+        arg.value?.loc ?? arg.loc ?? call.loc,
+        'S001',
+      )
+    } else if (param?.type === 'volume') {
+      const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(`String literal not allowed for volume parameter '${name}'`, errorLoc, 'S001')
+      } else if (typeof resolved === 'string' && valueMeta.fromRead3d) {
+        if (!/^vol[0-7]$/.test(resolved)) {
+          throw new DslError(`Invalid volume reference '${resolved}' in read3d() for '${name}' - expected vol0-vol7`, errorLoc, 'S001')
+        }
+      } else if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
+          !REFERENCE_NAME.test(resolved) && resolved !== 'none' && !/^vol[0-7]$/.test(resolved)) {
+        throw new DslError(`Invalid volume reference '${resolved}' for '${name}' - expected vol0-vol7 or none`, errorLoc, 'S001')
+      }
+    } else if (param?.type === 'geometry') {
+      const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(`String literal not allowed for geometry parameter '${name}'`, errorLoc, 'S001')
+      } else if (typeof resolved === 'string' && valueMeta.fromRead3d) {
+        if (!/^geo[0-7]$/.test(resolved)) {
+          throw new DslError(`Invalid geometry reference '${resolved}' in read3d() for '${name}' - expected geo0-geo7`, errorLoc, 'S001')
+        }
+      } else if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
+          !REFERENCE_NAME.test(resolved) && resolved !== 'none' && !/^geo[0-7]$/.test(resolved)) {
+        throw new DslError(`Invalid geometry reference '${resolved}' for '${name}' - expected geo0-geo7 or none`, errorLoc, 'S001')
+      }
     }
     diagnosticGroups.push({ index: definition?.paramNames.indexOf(name) ?? 0, entries: bindings.diagnostics.splice(diagnosticStart) })
     return { ...arg, value: resolved }
@@ -737,7 +775,7 @@ class CompileScope extends Map {
       const outer = this.deferChains
       this.deferChains = true
       try {
-        const valueMeta = { fromString: false, fromBareIdent: false }
+        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
         const value = containsRandom(arg.value)
           ? evaluateValue(arg.value, this, 0, [], at, valueMeta)
           : evaluateValue(arg.value, this, 0, [], null, valueMeta)
@@ -746,7 +784,7 @@ class CompileScope extends Map {
           containsDottedIdentifier(arg.value, value, this)
           ? { kind: 'identifier', name: value, loc: arg.value?.loc }
           : value
-        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent })
+        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent, fromRead3d: valueMeta.fromRead3d })
       } finally {
         this.deferChains = outer
       }
@@ -795,7 +833,7 @@ class CompileScope extends Map {
               const effect = held?.kind === 'alias' ? { ...call, name: held.name } : call
               this.set(item.name, { kind: 'partial', call: effect, ...mark })
             } else this.set(item.name, { kind: 'chainLet', chain, letKey })
-          } else this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, at: null })
+          } else this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, at: null })
         }
       })
     } finally {
@@ -1707,7 +1745,7 @@ function declareBinding(binding, bindings) {
   let rhs = binding.value
   while (rhs?.kind === 'unary' && rhs.operator === '+') rhs = rhs.argument
   if (rhs?.kind === 'identifier' && !rhs.name.includes('.')) {
-    if (!bindings.has(rhs.name) && !bindings.registry.resolve(rhs.name, bindings.search)) {
+    if (!bindings.has(rhs.name) && !REFERENCE_NAME.test(rhs.name) && !rhs.fromRead3d && !bindings.registry.resolve(rhs.name, bindings.search)) {
       throw unassignedVariable(rhs.name, rhs.loc)
     }
     const ref = bindings.boundOf(rhs) ?? bindings.get(rhs.name)
@@ -1736,7 +1774,7 @@ function declareBinding(binding, bindings) {
   checkLetCycles(entry.expr, bindings, [binding.name])
   if (containsRandom(binding.value)) {
     bindings.deferChains = true
-    const innerMeta = { fromString: false, fromBareIdent: false }
+    const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
     try {
       entry.value = evaluateValue(entry.expr, bindings, 0, [{ name: binding.name, binding: entry }], entry.at, innerMeta)
     } finally {
@@ -1749,6 +1787,7 @@ function declareBinding(binding, bindings) {
     }
     entry.fromString = innerMeta.fromString
     entry.fromBareIdent = innerMeta.fromBareIdent
+    entry.fromRead3d = innerMeta.fromRead3d
     entry.resolved = true
     // An effect the let chose is compiled where the let is used, uncounted.
     if (entry.value?.kind === 'Chain') bindings.letChains.add(entry.value)
@@ -1927,7 +1966,7 @@ function compileStatement(statement, bindings) {
     const condition = (node, k) => {
       checkReads(node, bindings, { condition: true })
       if (containsRandom(node)) {
-        const valueMeta = { fromString: false, fromBareIdent: false }
+        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
         const resolved = evaluateValue(node, bindings, 0, [], { key: bindings.scoped(ifKey, `cond${k}`), path: [] }, valueMeta)
         if (typeof resolved === 'string' && resolved.includes('.') && containsDottedIdentifier(node, resolved)) {
           if (resolveConditionEnum(resolved.split('.'), bindings) === undefined) {

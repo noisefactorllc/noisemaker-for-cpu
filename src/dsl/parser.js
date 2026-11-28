@@ -202,6 +202,11 @@ class Parser {
       // A let's call continues across '.', as upstream parses its value as a chain.
       if (this.isPunctuation('.')) {
         value = this.parseExpressionChain(value)
+      } else if (value.kind === 'Call' && value.name === 'read3d') {
+        const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
+        if (targets.length === 1 && targets[0].value?.kind === 'identifier') {
+          value = { ...targets[0].value, fromRead3d: true }
+        }
       }
     } else value = this.parseValueExpression()
     this.match(';')
@@ -599,7 +604,7 @@ class Parser {
         if (this.isPunctuation('.')) return this.parseExpressionChain(call)
         const targets = call.args.filter(arg => arg.name !== '_id' && arg.name !== '_skip')
         if (name === 'read3d') {
-          if (targets.length === 1 && targets[0].value?.kind === 'identifier') return targets[0].value
+          if (targets.length === 1 && targets[0].value?.kind === 'identifier') return { ...targets[0].value, fromRead3d: true }
           return this.parseExpressionChain(call)
         }
         if (targets.length !== 1 || targets[0].value?.kind !== 'surface') {

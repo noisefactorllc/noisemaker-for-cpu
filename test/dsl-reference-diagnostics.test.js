@@ -1,0 +1,295 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { compileDsl } from '../src/dsl/compiler.js'
+import { createDefaultRegistry } from '../src/effects/catalog.js'
+
+const registry = createDefaultRegistry()
+
+function compileProgram(body, search = 'synth3d, render') {
+  const source = `search ${search}\nseed 3\n${body}\nrender(o0)`
+  return compileDsl(source, registry)
+}
+
+function assertAuthorityS001(body, message, search = 'synth3d, render') {
+  assert.throws(
+    () => compileProgram(body, search),
+    (error) => {
+      assert.equal(error.code, 'S001', `${body}: expected S001, got ${error.code ?? 'none'} (${error.message})`)
+      assert.equal(error.message, `${error.sourceName}:${error.line}:${error.column}: ${message}`, body)
+      return true
+    },
+    body,
+  )
+}
+
+// GAP-075 regression matrix verified against noisemaker 2.x
+// 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
+
+const VOL_TAIL = '\nread3d(vol0, geo0).render3d().write(o0)'
+
+for (const [label, body, parameter, search] of [
+  ['direct quoted "none" on blendMode.tex', 'noise().blendMode(tex: "none").write(o0)', 'tex', 'synth, mixer'],
+  ['direct quoted "inputTex" on blendMode.tex', 'noise().blendMode(tex: "inputTex").write(o0)', 'tex', 'synth, mixer'],
+  ['direct quoted "o1" on blendMode.tex', 'noise().write(o1)\nnoise().blendMode(tex: "o1").write(o0)', 'tex', 'synth, mixer'],
+  ['direct quoted "inputTex" on lighting.heightMap', 'noise().lighting(heightMap: "inputTex").write(o0)', 'heightMap', 'synth, filter'],
+  ['direct quoted "none" on cellNoise.tex', 'cellNoise(tex: "none").write(o0)', 'tex', 'classicNoisedeck'],
+  ['let-bound quoted "none" on blendMode.tex', 'let t = "none"\nnoise().blendMode(tex: t).write(o0)', 'tex', 'synth, mixer'],
+  [
+    'part use override quoted "none" on blendMode.tex',
+    'noise().write(o1)\npart p {\n  let k = o1\n  noise().blendMode(tex: k)\n}\nuse(p, k: "none").write(o0)',
+    'tex',
+    'synth, mixer',
+  ],
+  [
+    'part use override quoted "o1" on blendMode.tex',
+    'noise().write(o1)\npart p {\n  let k = o1\n  noise().blendMode(tex: k)\n}\nuse(p, k: "o1").write(o0)',
+    'tex',
+    'synth, mixer',
+  ],
+  ['pick selects quoted "none" on blendMode.tex', 'noise().blendMode(tex: pick("none", none)).write(o0)', 'tex', 'synth, mixer'],
+  ['unary plus quoted "none" on blendMode.tex', 'noise().blendMode(tex: +"none").write(o0)', 'tex', 'synth, mixer'],
+  ['unary plus quoted "inputTex" on lighting.heightMap', 'noise().lighting(heightMap: +"inputTex").write(o0)', 'heightMap', 'synth, filter'],
+]) {
+  test(`GAP-075 surface parameter (${label}) reports S001`, () => {
+    assertAuthorityS001(body, `String literal not allowed for surface parameter '${parameter}'`, search)
+  })
+}
+
+for (const [label, body, parameter] of [
+  ['direct quoted "vol0" on cellularAutomata3d.source', `cellularAutomata3d(source: "vol0").write3d(vol0, geo0)${VOL_TAIL}`, 'source'],
+  ['direct quoted "none" on cellularAutomata3d.source', `cellularAutomata3d(source: "none").write3d(vol0, geo0)${VOL_TAIL}`, 'source'],
+  ['direct quoted "vol0" on reactionDiffusion3d.source', `reactionDiffusion3d(source: "vol0").write3d(vol0, geo0)${VOL_TAIL}`, 'source'],
+  ['let-bound quoted "vol0" on source', `let s = "vol0"\ncellularAutomata3d(source: s).write3d(vol0, geo0)${VOL_TAIL}`, 'source'],
+  [
+    'part use override quoted "vol0" on source',
+    `part p {\n  let k = vol0\n  cellularAutomata3d(source: k).write3d(vol0, geo0)\n}\nuse(p, k: "vol0")${VOL_TAIL}`,
+    'source',
+  ],
+  ['pick selects quoted "vol0" on source', `cellularAutomata3d(source: pick(vol0, "vol0")).write3d(vol0, geo0)${VOL_TAIL}`, 'source'],
+  ['unary plus quoted "vol0" on source', `cellularAutomata3d(source: +"vol0").write3d(vol0, geo0)${VOL_TAIL}`, 'source'],
+]) {
+  test(`GAP-075 volume string literal (${label}) reports S001`, () => {
+    assertAuthorityS001(body, `String literal not allowed for volume parameter '${parameter}'`)
+  })
+}
+
+for (const [label, body, parameter] of [
+  ['direct quoted "geo0" on cellularAutomata3d.geoSource', `cellularAutomata3d(geoSource: "geo0").write3d(vol0, geo0)${VOL_TAIL}`, 'geoSource'],
+  ['direct quoted "none" on cellularAutomata3d.geoSource', `cellularAutomata3d(geoSource: "none").write3d(vol0, geo0)${VOL_TAIL}`, 'geoSource'],
+  ['direct quoted "geo0" on reactionDiffusion3d.geoSource', `reactionDiffusion3d(geoSource: "geo0").write3d(vol0, geo0)${VOL_TAIL}`, 'geoSource'],
+  ['let-bound quoted "geo0" on geoSource', `let g = "geo0"\ncellularAutomata3d(geoSource: g).write3d(vol0, geo0)${VOL_TAIL}`, 'geoSource'],
+  [
+    'part use override quoted "geo0" on geoSource',
+    `part p {\n  let k = geo0\n  cellularAutomata3d(geoSource: k).write3d(vol0, geo0)\n}\nuse(p, k: "geo0")${VOL_TAIL}`,
+    'geoSource',
+  ],
+  ['pick selects quoted "geo0" on geoSource', `cellularAutomata3d(geoSource: pick(geo0, "geo0")).write3d(vol0, geo0)${VOL_TAIL}`, 'geoSource'],
+  ['unary plus quoted "geo0" on geoSource', `cellularAutomata3d(geoSource: +"geo0").write3d(vol0, geo0)${VOL_TAIL}`, 'geoSource'],
+]) {
+  test(`GAP-075 geometry string literal (${label}) reports S001`, () => {
+    assertAuthorityS001(body, `String literal not allowed for geometry parameter '${parameter}'`)
+  })
+}
+
+for (const [label, body, message] of [
+  [
+    'direct zzz on volume source',
+    `cellularAutomata3d(source: zzz).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' for 'source' - expected vol0-vol7 or none",
+  ],
+  [
+    'direct time on volume source',
+    `cellularAutomata3d(source: time).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'time' for 'source' - expected vol0-vol7 or none",
+  ],
+  [
+    'direct vol on volume source',
+    `cellularAutomata3d(source: vol).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'vol' for 'source' - expected vol0-vol7 or none",
+  ],
+  [
+    'direct zzz on reactionDiffusion3d.source',
+    `reactionDiffusion3d(source: zzz).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' for 'source' - expected vol0-vol7 or none",
+  ],
+  [
+    'part use override zzz on volume source',
+    `part p {\n  let k = vol0\n  cellularAutomata3d(source: k).write3d(vol0, geo0)\n}\nuse(p, k: zzz)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' for 'source' - expected vol0-vol7 or none",
+  ],
+  [
+    'pick selects zzz on volume source',
+    `cellularAutomata3d(source: pick(vol0, zzz)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' for 'source' - expected vol0-vol7 or none",
+  ],
+  [
+    'direct zzz on geometry geoSource',
+    `cellularAutomata3d(geoSource: zzz).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'zzz' for 'geoSource' - expected geo0-geo7 or none",
+  ],
+  [
+    'direct time on geometry geoSource',
+    `cellularAutomata3d(geoSource: time).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'time' for 'geoSource' - expected geo0-geo7 or none",
+  ],
+  [
+    'direct geo on geometry geoSource',
+    `cellularAutomata3d(geoSource: geo).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'geo' for 'geoSource' - expected geo0-geo7 or none",
+  ],
+  [
+    'part use override zzz on geometry geoSource',
+    `part p {\n  let k = geo0\n  cellularAutomata3d(geoSource: k).write3d(vol0, geo0)\n}\nuse(p, k: zzz)${VOL_TAIL}`,
+    "Invalid geometry reference 'zzz' for 'geoSource' - expected geo0-geo7 or none",
+  ],
+  [
+    'pick selects zzz on geometry geoSource',
+    `cellularAutomata3d(geoSource: pick(geo0, zzz)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'zzz' for 'geoSource' - expected geo0-geo7 or none",
+  ],
+]) {
+  test(`GAP-075 invalid bare volume/geometry reference (${label}) reports S001`, () => {
+    assertAuthorityS001(body, message)
+  })
+}
+
+for (const [label, body, message] of [
+  [
+    'direct read3d(zzz) on volume source',
+    `cellularAutomata3d(source: read3d(zzz)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'direct read3d(vol8) on volume source',
+    `cellularAutomata3d(source: read3d(vol8)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'vol8' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'direct read3d(none) on volume source',
+    `cellularAutomata3d(source: read3d(none)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'none' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'direct read3d(geo0) on volume source',
+    `cellularAutomata3d(source: read3d(geo0)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'geo0' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'let-bound read3d(zzz) on volume source',
+    `let s = read3d(zzz)\ncellularAutomata3d(source: s).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'chained let read3d(zzz) on volume source',
+    `let a = read3d(zzz)\nlet b = a\ncellularAutomata3d(source: b).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'part use override read3d(none) on volume source',
+    `part p {\n  let k = vol0\n  cellularAutomata3d(source: k).write3d(vol0, geo0)\n}\nuse(p, k: read3d(none))${VOL_TAIL}`,
+    "Invalid volume reference 'none' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'pick selects read3d(zzz) on volume source',
+    `cellularAutomata3d(source: pick(vol0, read3d(zzz))).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'unary plus read3d(zzz) on volume source',
+    `cellularAutomata3d(source: +read3d(zzz)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'zzz' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'direct read3d(zzz) on geometry geoSource',
+    `cellularAutomata3d(geoSource: read3d(zzz)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'zzz' in read3d() for 'geoSource' - expected geo0-geo7",
+  ],
+  [
+    'direct read3d(geo8) on geometry geoSource',
+    `cellularAutomata3d(geoSource: read3d(geo8)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'geo8' in read3d() for 'geoSource' - expected geo0-geo7",
+  ],
+  [
+    'direct read3d(none) on geometry geoSource',
+    `cellularAutomata3d(geoSource: read3d(none)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'none' in read3d() for 'geoSource' - expected geo0-geo7",
+  ],
+  [
+    'direct read3d(vol0) on geometry geoSource',
+    `cellularAutomata3d(geoSource: read3d(vol0)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'vol0' in read3d() for 'geoSource' - expected geo0-geo7",
+  ],
+]) {
+  test(`GAP-075 invalid read3d() volume/geometry reference (${label}) reports S001`, () => {
+    assertAuthorityS001(body, message)
+  })
+}
+
+for (const [label, body, search, check] of [
+  [
+    'let-bound vol0 on cellularAutomata3d.source',
+    `let k = vol0\ncellularAutomata3d(source: k).write3d(vol0, geo0)${VOL_TAIL}`,
+    'synth3d, render',
+    (compiled) => assert.equal(compiled.chains[0].steps[0].params.source, 'vol0'),
+  ],
+  [
+    'let-bound geo0 on cellularAutomata3d.geoSource',
+    `let k = geo0\ncellularAutomata3d(geoSource: k).write3d(vol0, geo0)${VOL_TAIL}`,
+    'synth3d, render',
+    (compiled) => assert.equal(compiled.chains[0].steps[0].params.geoSource, 'geo0'),
+  ],
+  [
+    'part default vol0 overridden to vol1',
+    `part p {\n  let k = vol0\n  cellularAutomata3d(source: k).write3d(vol0, geo0)\n}\nuse(p, k: vol1)${VOL_TAIL}`,
+    'synth3d, render',
+    (compiled) => assert.equal(compiled.chains[0].steps[0].params.source, 'vol1'),
+  ],
+  [
+    'part default geo0 overridden to geo1',
+    `part p {\n  let k = geo0\n  cellularAutomata3d(geoSource: k).write3d(vol0, geo0)\n}\nuse(p, k: geo1)${VOL_TAIL}`,
+    'synth3d, render',
+    (compiled) => assert.equal(compiled.chains[0].steps[0].params.geoSource, 'geo1'),
+  ],
+  [
+    'unused reference-token and read3d let bindings',
+    'let v = vol0\nlet g = geo0\nlet r = s0\nlet x = xyz0\nlet u = read3d(zzz)\nnoise().write(o0)',
+    'synth, filter',
+    (compiled) => assert.equal(compiled.chains.length, 1),
+  ],
+]) {
+  test(`GAP-075 reference let binding (${label}) is accepted`, () => {
+    const compiled = compileProgram(body, search)
+    check(compiled)
+  })
+}
+
+test('GAP-075 controls: valid surface/volume/geometry references, unselected pick branches, and S003 let rules remain intact', () => {
+  const texO1 = compileProgram('noise().write(o1)\nnoise().blendMode(tex: o1).write(o0)', 'synth, mixer').chains[1].steps[1].params.tex
+  assert.equal(texO1.kind, 'surface')
+  assert.equal(texO1.name, 'o1')
+  assert.equal(compileProgram('noise().blendMode(tex: none).write(o0)', 'synth, mixer').chains[0].steps[1].params.tex, null)
+  assert.deepEqual(
+    compileProgram('noise().lighting(heightMap: inputTex).write(o0)', 'synth, filter').chains[0].steps[1].params.heightMap,
+    { kind: 'input' },
+  )
+  assert.equal(compileProgram('noise().blendMode(tex: pick(none, "none")).write(o0)', 'synth, mixer').chains[0].steps[1].params.tex, null)
+  assert.equal(compileProgram(`cellularAutomata3d(source: vol0).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.source, 'vol0')
+  assert.equal(compileProgram(`cellularAutomata3d(source: vol7).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.source, 'vol7')
+  assert.equal(compileProgram(`cellularAutomata3d(source: none).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.source, 'none')
+  assert.equal(compileProgram(`cellularAutomata3d(source: read3d(vol0)).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.source, 'vol0')
+  assert.equal(compileProgram(`cellularAutomata3d(source: pick("vol0", vol0)).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.source, 'vol0')
+  assert.equal(compileProgram(`cellularAutomata3d(geoSource: geo0).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.geoSource, 'geo0')
+  assert.equal(compileProgram(`cellularAutomata3d(geoSource: geo7).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.geoSource, 'geo7')
+  assert.equal(compileProgram(`cellularAutomata3d(geoSource: none).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.geoSource, 'none')
+  assert.equal(compileProgram(`cellularAutomata3d(geoSource: read3d(geo0)).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.geoSource, 'geo0')
+  assert.equal(compileProgram(`cellularAutomata3d(geoSource: pick("geo0", geo0)).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.geoSource, 'geo0')
+  assert.throws(
+    () => compileProgram('let k = zzz\nnoise().write(o0)', 'synth, filter'),
+    (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
+  )
+  assert.throws(
+    () => compileProgram('let k = none\nnoise().write(o0)', 'synth, filter'),
+    (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'none'"),
+  )
+})
