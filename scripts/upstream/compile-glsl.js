@@ -832,6 +832,39 @@ function poolLocalVectors(transpiled) {
   }).join('\n')
 }
 
+function scalarizeNoise4dHash(transpiled) {
+  const hash = transpiled.match(/^function hash4 \(p, k\) \{\n([\s\S]*?)^\};$/m)
+  const vectorSetup = [
+    '\tp = $runtime.copy(p);',
+    '\tk = $runtime.copy(k);',
+    '\tvar cpuSeedOffset = cpu_float((seed) * 0.10000000149011612);',
+    '\tvar cpuLatticeOffset = new $runtime.PooledFloat32Array([k[0] + cpuSeedOffset, k[1] + cpuSeedOffset, k[2] + cpuSeedOffset, k[3] + cpuSeedOffset]);',
+    '\tvar ps = new $runtime.PooledFloat32Array([p[0] + cpuLatticeOffset[0], p[1] + cpuLatticeOffset[1], p[2] + cpuLatticeOffset[2], p[3] + cpuLatticeOffset[3]]);',
+    '\tvar q = cpu_uvec4_vec4(cpu_ivec4_vec4(new $runtime.PooledFloat32Array([ps[0] * 1000, ps[1] * 1000, ps[2] * 1000, ps[3] * 1000])).map(function (_) {return _ + 65536;}));',
+    '',
+  ].join('\n')
+  if (!hash?.[1].startsWith(vectorSetup)) throw new Error('Noise3D hash4 quantization changed')
+
+  // The input copies and intermediate Float32Array stores round separately.
+  // The signed offset wraps again in the uint32 cast, so only its low 32 bits survive.
+  const setup = [
+    '\tvar cpuSeedOffset = cpu_float((seed) * 0.10000000149011612);',
+    ...[0, 1, 2, 3].flatMap((lane) => [
+      `\tvar lattice${lane} = cpu_float(cpu_float(k[${lane}]) + cpuSeedOffset);`,
+      `\tvar point${lane} = cpu_float(cpu_float(p[${lane}]) + lattice${lane});`,
+      `\tvar q${lane} = ((cpu_float(point${lane} * 1000) | 0) + 65536) >>> 0;`,
+    ]),
+  ]
+
+  // Keep the mix expressions and their evaluation order, including reads of updated lanes.
+  const mix = hash[1].slice(vectorSetup.length)
+    .replace(/\bq\[([0-3])\]/g, 'q$1')
+    .replace(/, q\);/g, ');')
+  if (/\bq\b/.test(mix)) throw new Error('Noise3D hash4 mix changed')
+  const scalarBody = `${setup.join('\n')}\n${mix}`.replace(/^\t/gm, '  ')
+  return transpiled.replace(hash[0], `function hash4 (p, k) {\n${scalarBody}};`)
+}
+
 function preserveMedianUnsignedSemantics(transpiled) {
   // These helpers only read their uvec2 arguments. The transpiler's default
   // vec2 parameter copies would coerce the normalized unsigned arrays through
@@ -1364,6 +1397,7 @@ function factorySource(index, effectId, transpiled, normalized, originalSource) 
   // the target; see scripts/upstream/vector-writes.js.
   transpiled = stageVectorComponentWrites(transpiled)
   transpiled = poolLocalVectors(transpiled)
+  if (effectId === 'synth3d/noise3d') transpiled = scalarizeNoise4dHash(transpiled)
   const called = new Set([...transpiled.matchAll(/\b([A-Za-z_$]\w*)\s*\(/g)].map((match) => match[1]))
   const defined = new Set([...transpiled.matchAll(/function\s+([A-Za-z_$]\w*)\s*\(/g)].map((match) => match[1]))
   const stdlibNames = GLSL_STDLIB_NAMES.filter((name) =>
