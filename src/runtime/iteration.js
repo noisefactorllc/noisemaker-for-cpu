@@ -82,29 +82,8 @@ export function computeIterationGroups(steps) {
     openGroup = null
   }
 
-  for (const step of steps) {
-    if (step.kind === 'effect' && step._skip === true && !step.definition?.loopRole) continue
-    if (openLoop) {
-      if (isSurfaceIo(step)) throw new Error('Loop iteration group cannot cross a read/write boundary')
-      if (step.definition?.loopRole === 'begin') throw new Error('Nested loop iteration groups are not supported')
-      openLoop.steps.push(step)
-      if (step.definition?.loopRole === 'end') {
-        groups.push({ steps: openLoop.steps, iterated: true, loop: true })
-        openLoop = null
-      }
-      continue
-    }
-    if (isSurfaceIo(step)) {
-      closeOpenGroup()
-      groups.push({ steps: [step], iterated: false })
-      continue
-    }
-    if (step.definition?.loopRole === 'end') throw new Error('loopEnd has no matching loopBegin')
-    if (step.definition?.loopRole === 'begin') {
-      closeOpenGroup()
-      openLoop = { steps: [step] }
-      continue
-    }
+  const emitNonLoopStep = (step, forceNonIterated = false) => {
+    if (step.kind === 'effect' && step._skip === true) return
     if (declaresXyz(step)) {
       closeOpenGroup()
       // The authority renders the whole chain every frame, and pointsEmit colors each
@@ -115,14 +94,14 @@ export function computeIterationGroups(steps) {
           isAnimatedImageGenerator(previous.steps[0])) {
         groups.pop()
         openGroup = { steps: [previous.steps[0], step], iterated: step.definition.iterated === true }
-        continue
+        return
       }
       openGroup = { steps: [step], iterated: step.definition.iterated === true }
-      continue
+      return
     }
     if (openGroup && referencesParticleState(step)) {
       openGroup.steps.push(step)
-      continue
+      return
     }
     // The authority re-runs animated noise3d before every flow3d tick.
     const previous = groups.at(-1)
@@ -131,10 +110,46 @@ export function computeIterationGroups(steps) {
         previous.steps[0].params.speed !== 0) {
       groups.pop()
       groups.push({ steps: [previous.steps[0], step], iterated: true })
-      continue
+      return
     }
     closeOpenGroup()
-    groups.push({ steps: [step], iterated: step.definition.iterated === true })
+    groups.push({ steps: [step], iterated: !forceNonIterated && step.definition.iterated === true })
+  }
+
+  for (const step of steps) {
+    if (openLoop) {
+      if (isSurfaceIo(step)) throw new Error('Loop iteration group cannot cross a read/write boundary')
+      if (step.definition?.loopRole === 'begin') throw new Error('Nested loop iteration groups are not supported')
+      if (step.definition?.loopRole === 'end') {
+        const endSkipped = step._skip === true
+        if (!openLoop.beginSkipped && !endSkipped) {
+          openLoop.steps.push(step)
+          groups.push({ steps: openLoop.steps, iterated: true, loop: true })
+        } else {
+          // If either loop marker is skipped, no loop iteration group forms;
+          // remaining unskipped steps run normally without loop ownership.
+          const unskipped = endSkipped ? openLoop.steps : [...openLoop.steps, step]
+          for (const member of unskipped) emitNonLoopStep(member, Boolean(member.definition?.loopRole))
+        }
+        openLoop = null
+        continue
+      }
+      if (step.kind === 'effect' && step._skip === true) continue
+      openLoop.steps.push(step)
+      continue
+    }
+    if (isSurfaceIo(step)) {
+      closeOpenGroup()
+      groups.push({ steps: [step], iterated: false })
+      continue
+    }
+    if (step.definition?.loopRole === 'end') throw new Error('loopEnd has no matching loopBegin')
+    if (step.definition?.loopRole === 'begin') {
+      closeOpenGroup()
+      openLoop = { beginSkipped: step._skip === true, steps: step._skip === true ? [] : [step] }
+      continue
+    }
+    emitNonLoopStep(step)
   }
   if (openLoop) throw new Error('loopBegin has no matching loopEnd')
   closeOpenGroup()

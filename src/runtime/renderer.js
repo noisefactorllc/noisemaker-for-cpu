@@ -851,7 +851,7 @@ export class CpuRenderer {
   runIterationGroupSync(group, groupInput, surfaces, owned, renderOptions, stats, chainResources) {
     if (!group.iterated) {
       let current = groupInput
-      for (const step of group.steps) current = this.runEffectSync(step, current, surfaces, owned, renderOptions, stats)
+      for (const step of group.steps) current = this.runEffectSync(step, current, surfaces, owned, renderOptions, stats, chainResources)
       return current
     }
     return this.runIteratedGroupSync(group, groupInput, surfaces, owned, renderOptions, stats, chainResources)
@@ -860,7 +860,7 @@ export class CpuRenderer {
   async runIterationGroupAsync(group, groupInput, surfaces, owned, renderOptions, stats, scheduler, chainResources) {
     if (!group.iterated) {
       let current = groupInput
-      for (const step of group.steps) current = await this.runEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler)
+      for (const step of group.steps) current = await this.runEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler, chainResources)
       return current
     }
     return this.runIteratedGroupAsync(group, groupInput, surfaces, owned, renderOptions, stats, scheduler, chainResources)
@@ -1304,6 +1304,16 @@ export class CpuRenderer {
   // routing particle-state names through the group-shared `groupResources`. Structurally mirrors
   // `runCanonicalEffectSync` (same three pass shapes: scatter/MRT/single-output); the divergences
   // are exactly the persistent-resources, group-routing, and selfTex bookkeeping described above.
+  seedSkippedChainInputs(definition, inputBundle, resources) {
+    const needed = new Set()
+    for (const pass of definition.passes ?? []) {
+      for (const resourceName of Object.values(pass.inputs ?? {})) needed.add(resourceName)
+    }
+    if (!inputBundle.image && needed.has('inputTex')) resources.set('inputTex', this.emptySurface)
+    if (!inputBundle.volume && needed.has('inputTex3d')) resources.set('inputTex3d', this.emptySurface)
+    if (!inputBundle.geometry && needed.has('inputGeo')) resources.set('inputGeo', this.emptySurface)
+  }
+
   runGroupStepIterationSync(state, iterationInput, stepStates, groupResources, surfaces, owned, iterationOptions, stats) {
     if (state.step._skip === true) return iterationInput
     const definition = state.definition
@@ -1312,9 +1322,7 @@ export class CpuRenderer {
     if (refreshedParams) state.params = refreshedParams
     const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions)
     for (const [name, surface] of Object.entries(bindings.textures)) state.resources.set(name, surface)
-    if (!inputBundle.image && definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
-      state.resources.set('inputTex', this.emptySurface)
-    }
+    this.seedSkippedChainInputs(definition, inputBundle, state.resources)
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) state.resources.set('inputGeo', inputBundle.geometry)
     this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned)
@@ -1432,9 +1440,7 @@ export class CpuRenderer {
     if (refreshedParams) state.params = refreshedParams
     const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions)
     for (const [name, surface] of Object.entries(bindings.textures)) state.resources.set(name, surface)
-    if (!inputBundle.image && definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
-      state.resources.set('inputTex', this.emptySurface)
-    }
+    this.seedSkippedChainInputs(definition, inputBundle, state.resources)
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) state.resources.set('inputGeo', inputBundle.geometry)
     this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned)
@@ -1545,18 +1551,19 @@ export class CpuRenderer {
     return result
   }
 
-  runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats) {
+  runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats, chainResources = null) {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
     const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle)
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
-    else if (step.definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
-      resources.set('inputTex', this.emptySurface)
+    if (step.definition.loopRole === 'begin') {
+      resources.set('global_accum', chainResources?.get('global_accum') ?? this.emptySurface)
     }
     if (inputBundle.volume) resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) resources.set('inputGeo', inputBundle.geometry)
+    this.seedSkippedChainInputs(step.definition, inputBundle, resources)
     this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned)
     this.initializeCanonicalResources(step.definition, params, resources, renderOptions, owned)
     let lastOutput = null
@@ -1682,24 +1689,34 @@ export class CpuRenderer {
 
     const result = canonicalStepOutput(step.definition, params, current, resources, lastOutput)
     const retained = new Set(chainSurfaces(result))
+    if (chainResources && step.definition.loopRole === 'end') {
+      const accum = textureSurface(resources.get('global_accum'))
+      if (accum) {
+        const previousAccum = chainResources.get('global_accum')
+        chainResources.set('global_accum', accum)
+        if (previousAccum && previousAccum !== accum && !retained.has(previousAccum)) this.releaseTransient(previousAccum, surfaces, owned)
+      }
+    }
+    if (chainResources?.has('global_accum')) retained.add(chainResources.get('global_accum'))
     for (const resource of new Set([...resources.values(), ...chainSurfaces(current)])) {
       if (!retained.has(textureSurface(resource))) this.releaseTransient(textureSurface(resource), surfaces, owned)
     }
     return result
   }
 
-  async runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler) {
+  async runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler, chainResources = null) {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
     const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle)
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
-    else if (step.definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
-      resources.set('inputTex', this.emptySurface)
+    if (step.definition.loopRole === 'begin') {
+      resources.set('global_accum', chainResources?.get('global_accum') ?? this.emptySurface)
     }
     if (inputBundle.volume) resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) resources.set('inputGeo', inputBundle.geometry)
+    this.seedSkippedChainInputs(step.definition, inputBundle, resources)
     this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned)
     this.initializeCanonicalResources(step.definition, params, resources, renderOptions, owned)
     let lastOutput = null
@@ -1826,6 +1843,15 @@ export class CpuRenderer {
 
     const result = canonicalStepOutput(step.definition, params, current, resources, lastOutput)
     const retained = new Set(chainSurfaces(result))
+    if (chainResources && step.definition.loopRole === 'end') {
+      const accum = textureSurface(resources.get('global_accum'))
+      if (accum) {
+        const previousAccum = chainResources.get('global_accum')
+        chainResources.set('global_accum', accum)
+        if (previousAccum && previousAccum !== accum && !retained.has(previousAccum)) this.releaseTransient(previousAccum, surfaces, owned)
+      }
+    }
+    if (chainResources?.has('global_accum')) retained.add(chainResources.get('global_accum'))
     for (const resource of new Set([...resources.values(), ...chainSurfaces(current)])) {
       if (!retained.has(textureSurface(resource))) this.releaseTransient(textureSurface(resource), surfaces, owned)
     }
@@ -1852,9 +1878,9 @@ export class CpuRenderer {
     }
   }
 
-  runEffectSync(step, current, surfaces, owned, renderOptions, stats) {
+  runEffectSync(step, current, surfaces, owned, renderOptions, stats, chainResources = null) {
     if (step._skip === true) return current
-    if (step.definition.passes[0].program) return this.runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats)
+    if (step.definition.passes[0].program) return this.runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats, chainResources)
     const inputWasBundle = isChainBundle(current)
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
@@ -1889,9 +1915,9 @@ export class CpuRenderer {
     return result
   }
 
-  async runEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler) {
+  async runEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler, chainResources = null) {
     if (step._skip === true) return current
-    if (step.definition.passes[0].program) return this.runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler)
+    if (step.definition.passes[0].program) return this.runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler, chainResources)
     const inputWasBundle = isChainBundle(current)
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image

@@ -170,6 +170,95 @@ test('GAP-089 skipped generators, iterated effects, and loop steps behave as pas
   assert.deepEqual([...skippedLoopBody.toRgba8()], [...plainLoopBody.toRgba8()])
 })
 
+test('GAP-089 skipped loop markers remove loop iteration ownership in sync and async renders', async () => {
+  const observeInvert = () => {
+    const calls = []
+    const def = registry.list().find((entry) => entry.id === 'filter/invert')
+    const key = `filter/invert:${def.passes[0].program}`
+    const factory = kernelFactories.get(key)
+    const wrapped = Object.assign((bindings, ...args) => {
+      calls.push({ frame: bindings.frame, time: bindings.time })
+      return factory(bindings, ...args)
+    }, factory)
+    return {
+      calls,
+      renderer: new CpuRenderer({ registry, kernels, kernelFactories: new Map([...kernelFactories, [key, wrapped]]) }),
+    }
+  }
+
+  const expectedInv = renderer.render('search synth, filter, render\nsolid(color: #ff0000).invert().write(o0)\nrender(o0)', { width: 2, height: 2, time: 0.5, frame: 99 })
+
+  for (const method of ['render', 'renderAsync']) {
+    for (const [label, body, expectedPasses, checkPixels] of [
+      ['both markers skipped', 'solid(color: #ff0000).loopBegin(_skip: true).invert().loopEnd(_skip: true).write(o0)', 2, true],
+      ['only loopBegin skipped', 'solid(color: #ff0000).loopBegin(_skip: true).invert().loopEnd().write(o0)', 4, true],
+      ['only loopEnd skipped', 'solid(color: #ff0000).loopBegin().invert().loopEnd(_skip: true).write(o0)', 3, false],
+    ]) {
+      const { calls, renderer: obs } = observeInvert()
+      const result = await obs[method](`search synth, filter, render\n${body}\nrender(o0)`, {
+        width: 2,
+        height: 2,
+        time: 0.5,
+        frame: 99,
+        scheduler: async () => {},
+      })
+      assert.equal(calls.length, 1, `${method} ${label}: expected 1 invert call, got ${calls.length}`)
+      assert.equal(calls[0].frame, 99, `${method} ${label}: frame`)
+      assert.equal(calls[0].time, Math.fround(0.5), `${method} ${label}: time`)
+      assert.equal(result.stats.passes, expectedPasses, `${method} ${label}: passes`)
+      assert.ok(result.surface.data.every(Number.isFinite), `${method} ${label}: finite pixels`)
+      if (checkPixels) assert.deepEqual([...result.toRgba8()], [...expectedInv.toRgba8()], `${method} ${label}: pixels`)
+    }
+
+    // Control: ordinary unskipped loop still iterates N times at frames 0..N-1.
+    const { calls: loopCalls, renderer: loopObs } = observeInvert()
+    await loopObs[method]('search synth, filter, render\nsolid(color: #ff0000).loopBegin(iterationCount: 3).invert().loopEnd().write(o0)\nrender(o0)', {
+      width: 2,
+      height: 2,
+      time: 0.5,
+      frame: 99,
+      scheduler: async () => {},
+    })
+    assert.deepEqual(loopCalls.map((c) => c.frame), [0, 1, 2], `${method} control loop frames`)
+  }
+
+  // Validation preserved even when loop markers carry _skip: true.
+  assert.throws(
+    () => compileProgram('solid(color: #ff0000).loopBegin(_skip: true).invert().write(o0)'),
+    /loopBegin must be closed by loopEnd before write/,
+  )
+  assert.throws(
+    () => compileProgram('solid(color: #ff0000).invert().loopEnd(_skip: true).write(o0)'),
+    /loopEnd has no matching loopBegin/,
+  )
+})
+
+test('GAP-089 skipped typed 3D generators feed blank volume and geometry textures in sync and async renders', async () => {
+  for (const method of ['render', 'renderAsync']) {
+    const render3dSkipped = await renderer[method](
+      'search synth3d, render\nnoise3d(volumeSize: 4, _skip: true).render3d().write(o0)\nrender(o0)',
+      { width: 2, height: 2, scheduler: async () => {} },
+    )
+    assert.equal(render3dSkipped.stats.passes, 1, `${method} render3d skipped generator passes`)
+    assert.ok(render3dSkipped.surface.data.every(Number.isFinite), `${method} render3d finite`)
+
+    const landscapeSkipped = await renderer[method](
+      'search synth3d, render\nnoise3d(volumeSize: 4, _skip: true).renderLandscape3d().write(o0)\nrender(o0)',
+      { width: 2, height: 2, scheduler: async () => {} },
+    )
+    assert.equal(landscapeSkipped.stats.passes, 1, `${method} renderLandscape3d skipped generator passes`)
+    assert.ok(landscapeSkipped.surface.data.every(Number.isFinite), `${method} renderLandscape3d finite`)
+
+    // Control: non-skipped 3D generator + volume filter + render3d preserves non-blank volume rendering.
+    const active3d = await renderer[method](
+      'search synth3d, render\nnoise3d(volumeSize: 4).render3d().write(o0)\nrender(o0)',
+      { width: 2, height: 2, scheduler: async () => {} },
+    )
+    assert.ok(active3d.stats.passes >= 2, `${method} active 3d passes`)
+    assert.ok(active3d.surface.data.every(Number.isFinite), `${method} active 3d finite`)
+  }
+})
+
 test('GAP-089 controls: _skip: false and read _skip remain intact', () => {
   const compiled = compileProgram('noise().write(o1)\nread(o1, _skip: true).invert(_skip: false).write(o0)')
   assert.deepEqual(compiled.diagnostics, [])
