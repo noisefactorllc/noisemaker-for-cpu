@@ -432,6 +432,14 @@ function boundExpression(value, bindings) {
   return value
 }
 
+function isNonScalarFallbackValue(resolved, valueMeta) {
+  return resolved?.kind === 'color' ||
+    resolved?.kind === 'vector' ||
+    resolved?.kind === 'surface' ||
+    Boolean(valueMeta.fromRead3d) ||
+    (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved))
+}
+
 // Each argument draws under its element's key and its canonical parameter name,
 // whether it is written by position or by name.
 function resolveArgs(args, bindings, call, definition, elementKey) {
@@ -491,6 +499,13 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         } else {
           throw new DslError(`Cannot resolve enum value for '${name}': '${resolved}'`, arg.value?.loc ?? arg.loc ?? call.loc, 'S001')
         }
+      } else if (param.default !== undefined && isNonScalarFallbackValue(resolved, valueMeta)) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default
       }
       if (typeof resolved === 'number' && Number.isFinite(resolved)) {
         const clamped = typeof param.min === 'number' && resolved < param.min ? param.min
@@ -523,6 +538,8 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         } else {
           resolved = param.default
         }
+      } else if (param.default !== undefined && isNonScalarFallbackValue(resolved, valueMeta)) {
+        resolved = param.default
       }
     } else if (param?.type === 'string') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
@@ -552,8 +569,8 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         )
       } else if (typeof resolved === 'number' && Number.isFinite(resolved)) {
         resolved = resolved !== 0
-      } else if (typeof resolved === 'string' && resolved.includes('.') &&
-          (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
+      } else if (isNonScalarFallbackValue(resolved, valueMeta) || (typeof resolved === 'string' && resolved.includes('.') &&
+          (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings)))) {
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
