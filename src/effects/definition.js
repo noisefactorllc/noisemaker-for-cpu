@@ -1,4 +1,5 @@
 import { isAutomationValue } from '../runtime/automation.js'
+import { isStateParameter } from '../runtime/state-parameter.js'
 
 // Hard removal date for every deprecated parameter alias, mirroring upstream's
 // ALIAS_EOL_DATE (shaders/src/lang/paramAliases.js).
@@ -35,6 +36,9 @@ function colorValue(value, name) {
 }
 
 function normalizeValue(param, value, name, options) {
+  if (isStateParameter(value) && ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param.type)) {
+    return cloneValue(value)
+  }
   // An `osc(...)` automation value (numeric params only, matching upstream's
   // uniformSpecs contract) is kept as-is here and resolved to a concrete number
   // per render in CpuRenderer.effectParams; static values validate as before.

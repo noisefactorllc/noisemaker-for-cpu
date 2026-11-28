@@ -3,6 +3,7 @@ import { chanceFrom, joinKey, pathSegment } from './draws.js'
 import { parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isAutomationValue } from '../runtime/automation.js'
+import { isParameterStateName } from '../runtime/state-parameter.js'
 
 // Mirrors upstream std_enums.js oscKind (sine..noise2d; noise/noise1d alias kind 5,
 // noise2d is the two-stage periodic noise added upstream at eabb537e).
@@ -482,6 +483,11 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }
         resolved = param.default
       }
+    }
+    if (valueMeta.fromBareIdent && isParameterStateName(resolved) &&
+        ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param?.type) &&
+        !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
+      resolved = Object.freeze({ type: 'StateParameter', name: resolved })
     }
     const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
     const matchingArrayLength = isArrayLiteral && (
@@ -2034,7 +2040,7 @@ function declareBinding(binding, bindings) {
   let rhs = binding.value
   while (rhs?.kind === 'unary' && rhs.operator === '+') rhs = rhs.argument
   if (rhs?.kind === 'identifier' && !rhs.name.includes('.')) {
-    if (!bindings.has(rhs.name) && !REFERENCE_NAME.test(rhs.name) && !bindings.registry.resolve(rhs.name, bindings.search)) {
+    if (!bindings.has(rhs.name) && !isParameterStateName(rhs.name) && !REFERENCE_NAME.test(rhs.name) && !bindings.registry.resolve(rhs.name, bindings.search)) {
       throw unassignedVariable(rhs.name, rhs.loc)
     }
     const ref = bindings.boundOf(rhs) ?? bindings.get(rhs.name)

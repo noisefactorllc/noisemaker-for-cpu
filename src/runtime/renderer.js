@@ -14,6 +14,7 @@ import { resolveMeshAdapter } from '../effects/cpu/mesh-render.js'
 import { externalDataSurface } from './external-textures.js'
 import { emptyMeshData } from './external-input.js'
 import { isAutomationValue, resolveAutomationUniform } from './automation.js'
+import { isStateParameter } from './state-parameter.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
 import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
 
@@ -219,25 +220,28 @@ function automationParamSpec(param) {
   return undefined
 }
 
-// Resolves `osc(...)` automation values in a step's params to concrete numbers
-// for this render, using renderOptions.time (the normalized 0..1 loop time the
-// canonical kernels receive). Returns the params object unchanged when no param
-// carries automation, so every pre-existing program keeps its exact identity
-// and byte-identical render path.
-function resolveEffectAutomation(definition, params, renderOptions) {
-  let hasAutomation = false
+// Resolve dynamic parameters for this render before texture sizing and uniform
+// binding. Direct state values keep the authority evaluator's raw numeric value
+// or boolean conversion; oscillator range mapping applies only to oscillators.
+function resolveEffectParameters(definition, params, renderOptions) {
+  let hasDynamic = false
   for (const value of Object.values(params)) {
-    if (isAutomationValue(value)) {
-      hasAutomation = true
+    if (isAutomationValue(value) || isStateParameter(value)) {
+      hasDynamic = true
       break
     }
   }
-  if (!hasAutomation) return params
+  if (!hasDynamic) return params
   const resolved = {}
   for (const [name, value] of Object.entries(params)) {
-    resolved[name] = isAutomationValue(value)
-      ? resolveAutomationUniform(value, renderOptions.time, automationParamSpec(definition.params[name]))
-      : value
+    if (isStateParameter(value)) {
+      const current = renderOptions[value.name]
+      resolved[name] = ['bool', 'boolean'].includes(definition.params[name].type) ? Boolean(current) : current
+    } else {
+      resolved[name] = isAutomationValue(value)
+        ? resolveAutomationUniform(value, renderOptions.time, automationParamSpec(definition.params[name]))
+        : value
+    }
   }
   return Object.freeze(resolved)
 }
@@ -570,7 +574,7 @@ export class CpuRenderer {
     const base = (!Object.hasOwn(step.params, 'seed') || step.explicitParams.includes('seed'))
       ? step.params
       : { ...step.params, seed: renderOptions.seed }
-    return resolveEffectAutomation(step.definition, base, renderOptions)
+    return resolveEffectParameters(step.definition, base, renderOptions)
   }
 
   cachedCpuTexture(key) {
@@ -942,7 +946,7 @@ export class CpuRenderer {
       ? ownerStateSize
       : (!declaresStateSize && declaresInheritedStateSizeTextures(definition) ? PARTICLE_STATE_FALLBACK_SIZE : undefined)
     const sourceStep = inheritsStateSize || inheritedStateSize !== undefined
-      ? { params: { ...step.params, ...(inheritedStateSize !== undefined ? { stateSize: inheritedStateSize } : {}) }, explicitParams: step.explicitParams }
+      ? { definition, params: { ...step.params, ...(inheritedStateSize !== undefined ? { stateSize: inheritedStateSize } : {}) }, explicitParams: step.explicitParams }
       : step
     const params = inheritVolumeSize(definition, this.effectParams(sourceStep, renderOptions), inputBundle)
     const usesSelfTex = (definition.passes ?? []).some((pass) =>
@@ -959,20 +963,18 @@ export class CpuRenderer {
     return { step, definition, params, rawStep: sourceStep, resources, selfTexSurface }
   }
 
-  // Automation-driven params (`osc(...)`) re-resolve against each iteration's own
-  // normalized time: the port's iteration loop rewinds time to emulate the upstream
-  // frames the persistent-texture feedback accumulated, so an osc param must read
-  // the same per-iteration time the kernels receive. Returns null when the step
-  // carries no automation, leaving the init-time params object authoritative.
+  // Oscillator and state params re-resolve against each iteration's own time and
+  // frame, matching the state the kernels receive. Static params keep the values
+  // established when the group starts.
   refreshIterationParams(state, inputBundle, iterationOptions) {
-    let hasAutomation = false
+    let hasDynamicParams = false
     for (const value of Object.values(state.rawStep.params)) {
-      if (isAutomationValue(value)) {
-        hasAutomation = true
+      if (isAutomationValue(value) || isStateParameter(value)) {
+        hasDynamicParams = true
         break
       }
     }
-    if (!hasAutomation) return null
+    if (!hasDynamicParams) return null
     return inheritVolumeSize(state.definition, this.effectParams(state.rawStep, iterationOptions), inputBundle)
   }
 
