@@ -151,6 +151,7 @@ class TextureBinding {
 function sharedStorageTargets(steps) {
   const targets = new Map()
   for (const step of steps) {
+    if (step._skip === true) continue
     for (const pass of step.definition?.passes ?? []) {
       for (const name of Object.values(pass.storageTextures ?? {})) {
         if (name.startsWith('global_') && !isParticleStateName(name) && name !== 'global_accum') targets.set(name, step)
@@ -162,6 +163,7 @@ function sharedStorageTargets(steps) {
     const users = new Set([writer.definition])
     let owner = writer
     for (const step of steps) {
+      if (step._skip === true) continue
       const definition = step.definition
       if (!definition) continue
       if (Object.hasOwn(definition.textures, name)) {
@@ -530,7 +532,7 @@ export class CpuRenderer {
       if (param.type === 'surface') {
         let surface
         if (value === null) surface = this.emptySurface
-        else if (value.kind === 'input') surface = current
+        else if (value.kind === 'input') surface = current ?? this.emptySurface
         else {
           surface = surfaces.get(value.name)
           if (!surface) throw new Error(`Surface ${value.name} has not been written`)
@@ -1208,8 +1210,8 @@ export class CpuRenderer {
         groupResources.set('global_accum', inherited)
       }
       if (!groupResources.has('global_accum')) {
-        const accum = this.pool.acquire(inputImage.width, inputImage.height)
-        accum.format = inputImage.format ?? 'rgba16f'
+        const accum = this.pool.acquire(inputImage?.width ?? renderOptions.width, inputImage?.height ?? renderOptions.height)
+        accum.format = inputImage?.format ?? 'rgba16f'
         accum.clear()
         owned.add(accum)
         groupResources.set('global_accum', accum)
@@ -1264,8 +1266,8 @@ export class CpuRenderer {
         groupResources.set('global_accum', inherited)
       }
       if (!groupResources.has('global_accum')) {
-        const accum = this.pool.acquire(inputImage.width, inputImage.height)
-        accum.format = inputImage.format ?? 'rgba16f'
+        const accum = this.pool.acquire(inputImage?.width ?? renderOptions.width, inputImage?.height ?? renderOptions.height)
+        accum.format = inputImage?.format ?? 'rgba16f'
         accum.clear()
         owned.add(accum)
         groupResources.set('global_accum', accum)
@@ -1303,12 +1305,16 @@ export class CpuRenderer {
   // `runCanonicalEffectSync` (same three pass shapes: scatter/MRT/single-output); the divergences
   // are exactly the persistent-resources, group-routing, and selfTex bookkeeping described above.
   runGroupStepIterationSync(state, iterationInput, stepStates, groupResources, surfaces, owned, iterationOptions, stats) {
+    if (state.step._skip === true) return iterationInput
     const definition = state.definition
     const inputBundle = chainBundle(iterationInput)
     const refreshedParams = this.refreshIterationParams(state, inputBundle, iterationOptions)
     if (refreshedParams) state.params = refreshedParams
     const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions)
     for (const [name, surface] of Object.entries(bindings.textures)) state.resources.set(name, surface)
+    if (!inputBundle.image && definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
+      state.resources.set('inputTex', this.emptySurface)
+    }
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) state.resources.set('inputGeo', inputBundle.geometry)
     this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned)
@@ -1419,12 +1425,16 @@ export class CpuRenderer {
   }
 
   async runGroupStepIterationAsync(state, iterationInput, stepStates, groupResources, surfaces, owned, iterationOptions, stats, scheduler) {
+    if (state.step._skip === true) return iterationInput
     const definition = state.definition
     const inputBundle = chainBundle(iterationInput)
     const refreshedParams = this.refreshIterationParams(state, inputBundle, iterationOptions)
     if (refreshedParams) state.params = refreshedParams
     const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions)
     for (const [name, surface] of Object.entries(bindings.textures)) state.resources.set(name, surface)
+    if (!inputBundle.image && definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
+      state.resources.set('inputTex', this.emptySurface)
+    }
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) state.resources.set('inputGeo', inputBundle.geometry)
     this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned)
@@ -1542,6 +1552,9 @@ export class CpuRenderer {
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
+    else if (step.definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
+      resources.set('inputTex', this.emptySurface)
+    }
     if (inputBundle.volume) resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) resources.set('inputGeo', inputBundle.geometry)
     this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned)
@@ -1682,6 +1695,9 @@ export class CpuRenderer {
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
+    else if (step.definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))) {
+      resources.set('inputTex', this.emptySurface)
+    }
     if (inputBundle.volume) resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) resources.set('inputGeo', inputBundle.geometry)
     this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned)
@@ -1837,6 +1853,7 @@ export class CpuRenderer {
   }
 
   runEffectSync(step, current, surfaces, owned, renderOptions, stats) {
+    if (step._skip === true) return current
     if (step.definition.passes[0].program) return this.runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats)
     const inputWasBundle = isChainBundle(current)
     const inputBundle = chainBundle(current)
@@ -1873,6 +1890,7 @@ export class CpuRenderer {
   }
 
   async runEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler) {
+    if (step._skip === true) return current
     if (step.definition.passes[0].program) return this.runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler)
     const inputWasBundle = isChainBundle(current)
     const inputBundle = chainBundle(current)
@@ -1942,14 +1960,24 @@ export class CpuRenderer {
   // volume and geometry; write3d stores the current bundle's volume and geometry
   // under its two names (`none` stores nothing) and passes the chain through, as
   // upstream's `_write3d` blits and passes through.
-  runSurfaceIoStep(step, current, surfaces, owned) {
+  acquireBlankSurface(renderOptions, owned) {
+    const blank = this.pool.acquire(renderOptions.width, renderOptions.height)
+    blank.format = 'rgba16f'
+    blank.clear()
+    owned.add(blank)
+    return blank
+  }
+
+  runSurfaceIoStep(step, current, surfaces, owned, renderOptions) {
     if (step.kind === 'read') {
       const surface = surfaces.get(step.surface)
       if (!surface) throw new Error(`Surface ${step.surface} has not been written`)
       return surface
     }
     if (step.kind === 'write') {
-      this.writeSurface(step.surface, chainBundle(current).image, surfaces, owned)
+      const image = chainBundle(current).image
+      if (image) this.writeSurface(step.surface, image, surfaces, owned)
+      else if (!surfaces.has(step.surface)) this.writeSurface(step.surface, this.acquireBlankSurface(renderOptions, owned), surfaces, owned)
       return current
     }
     if (step.kind === 'write3d') {
@@ -1991,12 +2019,14 @@ export class CpuRenderer {
     for (const group of computeIterationGroups(chain.steps)) {
       const only = group.steps.length === 1 ? group.steps[0] : null
       if (only && isSurfaceIo(only)) {
-        current = this.runSurfaceIoStep(only, current, surfaces, owned)
+        current = this.runSurfaceIoStep(only, current, surfaces, owned, renderOptions)
       } else {
         for (const step of group.steps) {
+          if (step._skip === true) continue
           for (const inline of step.inlineChains ?? []) {
             const value = this.runChainSync(inline.chain, surfaces, owned, renderOptions, stats)
-            this.writeSurface(inline.surface, chainBundle(value).image, surfaces, owned)
+            const image = chainBundle(value).image ?? this.acquireBlankSurface(renderOptions, owned)
+            this.writeSurface(inline.surface, image, surfaces, owned)
           }
         }
         current = this.runIterationGroupSync(group, current, surfaces, owned, renderOptions, stats, chainResources)
@@ -2014,12 +2044,14 @@ export class CpuRenderer {
     for (const group of computeIterationGroups(chain.steps)) {
       const only = group.steps.length === 1 ? group.steps[0] : null
       if (only && isSurfaceIo(only)) {
-        current = this.runSurfaceIoStep(only, current, surfaces, owned)
+        current = this.runSurfaceIoStep(only, current, surfaces, owned, renderOptions)
       } else {
         for (const step of group.steps) {
+          if (step._skip === true) continue
           for (const inline of step.inlineChains ?? []) {
             const value = await this.runChainAsync(inline.chain, surfaces, owned, renderOptions, stats, scheduler)
-            this.writeSurface(inline.surface, chainBundle(value).image, surfaces, owned)
+            const image = chainBundle(value).image ?? this.acquireBlankSurface(renderOptions, owned)
+            this.writeSurface(inline.surface, image, surfaces, owned)
           }
         }
         current = await this.runIterationGroupAsync(group, current, surfaces, owned, renderOptions, stats, scheduler, chainResources)

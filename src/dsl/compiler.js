@@ -1379,8 +1379,11 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (!isRead && arg.name === '_skip') {
         if (arg !== call.args.findLast((other) => other.name === '_skip')) return false
         if (containsRandomDeep(arg.value)) throw new DslError('A random call cannot set _skip', call.loc, 'S013')
+        if (arg.value === true) metadata._skip = true
+        else delete metadata._skip
+        return false
       }
-      return arg.name !== '_skip' || arg.value !== false
+      return true
     })
     if (parameters.length !== call.args.length) call = { ...call, args: parameters }
     const namespaces = call.namespace ? [call.namespace] : search

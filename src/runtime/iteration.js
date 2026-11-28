@@ -83,6 +83,7 @@ export function computeIterationGroups(steps) {
   }
 
   for (const step of steps) {
+    if (step.kind === 'effect' && step._skip === true && !step.definition?.loopRole) continue
     if (openLoop) {
       if (isSurfaceIo(step)) throw new Error('Loop iteration group cannot cross a read/write boundary')
       if (step.definition?.loopRole === 'begin') throw new Error('Nested loop iteration groups are not supported')
