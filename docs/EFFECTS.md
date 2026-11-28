@@ -84,4 +84,4 @@ An RGBA CPU atlas costs `16N³` bytes because storage is float32 even for a decl
 
 ## Parity status
 
-`npm run parity` keeps the established pinned-GPU-golden gate and unchanged ±2-byte RGBA threshold, and exits nonzero on any failure. The whole-port `scripts/parity-summary` grades all 210 effects: 161 byte-exact, 47 further strict passes and 2 reviewed NEAR cases (`points/buddhabrot` and `synth/navierStokes`), with no skip and no failure. `filter/crt` is a strict pass; see [CRT-PARITY.md](CRT-PARITY.md) for how its adapter follows the Metal arithmetic.
+`npm run parity` keeps the established pinned-GPU-golden gate and unchanged ±2-byte RGBA threshold, and exits nonzero on any failure. The whole-port `scripts/parity-summary` grades every authority-manifest effect as byte-exact, strict, or reviewed NEAR (`points/buddhabrot`, `points/dla`, `points/flock`, `points/hydraulic`, and `synth/navierStokes`, matching `NEAR_CASE_IDS` in `scripts/parity/near.js`), with no skip, no failure, and no missing case. `filter/crt` is a strict pass; see [CRT-PARITY.md](CRT-PARITY.md) for how its adapter follows the Metal arithmetic.
