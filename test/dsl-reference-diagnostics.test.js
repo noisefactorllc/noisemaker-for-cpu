@@ -220,6 +220,46 @@ for (const [label, body, message] of [
     `cellularAutomata3d(geoSource: read3d(vol0)).write3d(vol0, geo0)${VOL_TAIL}`,
     "Invalid geometry reference 'vol0' in read3d() for 'geoSource' - expected geo0-geo7",
   ],
+  [
+    'bound name read3d(x) on volume source keeps literal argument',
+    `let x = vol0\ncellularAutomata3d(source: read3d(x)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'x' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'bound name read3d(x) on geometry geoSource keeps literal argument',
+    `let x = geo0\ncellularAutomata3d(geoSource: read3d(x)).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'x' in read3d() for 'geoSource' - expected geo0-geo7",
+  ],
+  [
+    'let-bound read3d(x) with bound x on volume source keeps literal argument',
+    `let x = vol0\nlet r = read3d(x)\ncellularAutomata3d(source: r).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'x' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'let-bound read3d(x) with bound x on geometry geoSource keeps literal argument',
+    `let x = geo0\nlet r = read3d(x)\ncellularAutomata3d(geoSource: r).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid geometry reference 'x' in read3d() for 'geoSource' - expected geo0-geo7",
+  ],
+  [
+    'part use override read3d(x) with bound x on volume source keeps literal argument',
+    `let x = vol0\npart p {\n  let k = vol0\n  cellularAutomata3d(source: k).write3d(vol0, geo0)\n}\nuse(p, k: read3d(x))${VOL_TAIL}`,
+    "Invalid volume reference 'x' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'pick selects read3d(x) with bound x on volume source keeps literal argument',
+    `let x = vol0\ncellularAutomata3d(source: pick(vol0, read3d(x))).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'x' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'self-named let x = read3d(x) on volume source keeps literal argument',
+    `let x = read3d(x)\ncellularAutomata3d(source: x).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'x' in read3d() for 'source' - expected vol0-vol7",
+  ],
+  [
+    'let-bound read3d(noise) effect name on volume source keeps literal argument',
+    `let r = read3d(noise)\ncellularAutomata3d(source: r).write3d(vol0, geo0)${VOL_TAIL}`,
+    "Invalid volume reference 'noise' in read3d() for 'source' - expected vol0-vol7",
+  ],
 ]) {
   test(`GAP-075 invalid read3d() volume/geometry reference (${label}) reports S001`, () => {
     assertAuthorityS001(body, message)

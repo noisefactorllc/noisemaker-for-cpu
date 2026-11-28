@@ -241,6 +241,14 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     return value
   }
   if (value.kind === 'surface') return value
+  if (value.kind === 'read3d') {
+    if (meta) {
+      meta.fromString = false
+      meta.fromBareIdent = false
+      meta.fromRead3d = true
+    }
+    return value.name
+  }
   if (isRandomCall(value)) {
     if (bindings.has(value.name)) throw new DslError(`'${value.name}' is a variable here and cannot be called`, value.loc)
     if (!at) throw new DslError(`A random call is not allowed here: ${value.name}()`, value.loc)
@@ -363,8 +371,8 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     }
     if (meta) {
       meta.fromString = false
-      meta.fromBareIdent = !value.name.includes('.') && !value.fromRead3d
-      meta.fromRead3d = Boolean(value.fromRead3d)
+      meta.fromBareIdent = !value.name.includes('.')
+      meta.fromRead3d = false
     }
     return value.name
   }
@@ -1745,7 +1753,7 @@ function declareBinding(binding, bindings) {
   let rhs = binding.value
   while (rhs?.kind === 'unary' && rhs.operator === '+') rhs = rhs.argument
   if (rhs?.kind === 'identifier' && !rhs.name.includes('.')) {
-    if (!bindings.has(rhs.name) && !REFERENCE_NAME.test(rhs.name) && !rhs.fromRead3d && !bindings.registry.resolve(rhs.name, bindings.search)) {
+    if (!bindings.has(rhs.name) && !REFERENCE_NAME.test(rhs.name) && !bindings.registry.resolve(rhs.name, bindings.search)) {
       throw unassignedVariable(rhs.name, rhs.loc)
     }
     const ref = bindings.boundOf(rhs) ?? bindings.get(rhs.name)
