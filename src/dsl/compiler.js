@@ -160,6 +160,10 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   }
 }
 
+// The origin of an `_id:` written in a let's value (upstream `_letIdOrigin`).
+// An enumerable symbol, so a copy of the argument keeps the same origin.
+const ID_ORIGIN = Symbol('letIdOrigin')
+
 // The positional order of midi() and audio() arguments (upstream parser), and
 // the fields upstream resolves random calls in (randomize.js).
 const AUTOMATION_ORDER = { midi: ['channel', 'mode', 'min', 'max', 'sensitivity'], audio: ['band', 'min', 'max'] }
@@ -782,11 +786,9 @@ class CompileScope extends Map {
     this.partStack = []
     this.partScopes = []
     this.usePath = []
-    // Compiled element `_id:` entries (settled at end of compileDsl for S010),
-    // per-compile `let` `_id:` origin tracking (avoiding AST mutation across
-    // repeated part instances), and deduplicated `S014` let-name reports.
+    // Compiled element `_id:` entries (settled at end of compileDsl for S010)
+    // and deduplicated `S014` let-name reports.
     this.elementIdRecords = []
-    this.idOrigins = new WeakMap()
     this.reportedLetNames = new Set()
     // The `if` statements of the naming body, numbered from 1, and the
     // control flow the program holds.
@@ -822,7 +824,7 @@ class CompileScope extends Map {
   // An `_id:` written in a let's value is one id however the let is reached;
   // an element that takes it a second time would share it (upstream S011).
   takeId(arg, loc) {
-    const origin = this.idOrigins.get(arg)
+    const origin = arg[ID_ORIGIN]
     if (!origin) return
     if (origin.taken) throw new DslError(`_id: "${arg.value}" is in a 'let' value used more than once, so its uses would share one id`, loc, 'S011')
     origin.taken = true
@@ -875,7 +877,7 @@ class CompileScope extends Map {
     if (value.kind === 'Chain') return value.calls.forEach((call) => this.markLetIds(call.kind === 'Subchain' ? call.body : call))
     if (value.kind === 'Call') {
       for (const arg of value.args) {
-        if (arg.name === '_id' && !this.idOrigins.has(arg)) this.idOrigins.set(arg, { taken: false })
+        if (arg.name === '_id' && !arg[ID_ORIGIN]) arg[ID_ORIGIN] = { taken: false }
         this.markLetIds(arg.value)
       }
     } else if (value.kind === 'binary') { this.markLetIds(value.left); this.markLetIds(value.right) }
@@ -1652,16 +1654,16 @@ function elementDefinition(entry, bindings) {
   return bindings.registry.resolve(name, namespace ? [namespace] : bindings.search)
 }
 
-function cloneUnmarkedArgs(value, idOrigins) {
-  if (Array.isArray(value)) return value.map((item) => cloneUnmarkedArgs(item, idOrigins))
+function cloneUnmarkedArgs(value) {
+  if (Array.isArray(value)) return value.map((item) => cloneUnmarkedArgs(item))
   if (!value || typeof value !== 'object') return value
   if (value.kind === 'Chain') {
     return {
       ...value,
       calls: value.calls.map((call) => (
         call.kind === 'Subchain'
-          ? { ...call, body: call.body.map((entry) => cloneUnmarkedArgs(entry, idOrigins)) }
-          : cloneUnmarkedArgs(call, idOrigins)
+          ? { ...call, body: call.body.map((entry) => cloneUnmarkedArgs(entry)) }
+          : cloneUnmarkedArgs(call)
       )),
     }
   }
@@ -1669,13 +1671,13 @@ function cloneUnmarkedArgs(value, idOrigins) {
     return {
       ...value,
       args: value.args.map((arg) => (
-        idOrigins.has(arg) ? arg : { ...arg, value: cloneUnmarkedArgs(arg.value, idOrigins) }
+        arg[ID_ORIGIN] ? arg : { ...arg, value: cloneUnmarkedArgs(arg.value) }
       )),
     }
   }
-  if (value.kind === 'binary') return { ...value, left: cloneUnmarkedArgs(value.left, idOrigins), right: cloneUnmarkedArgs(value.right, idOrigins) }
-  if (value.kind === 'unary') return { ...value, argument: cloneUnmarkedArgs(value.argument, idOrigins) }
-  if (value.kind === 'vector') return { ...value, values: cloneUnmarkedArgs(value.values, idOrigins) }
+  if (value.kind === 'binary') return { ...value, left: cloneUnmarkedArgs(value.left), right: cloneUnmarkedArgs(value.right) }
+  if (value.kind === 'unary') return { ...value, argument: cloneUnmarkedArgs(value.argument) }
+  if (value.kind === 'vector') return { ...value, values: cloneUnmarkedArgs(value.values) }
   return value
 }
 
@@ -1685,7 +1687,7 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
   // belong to its own chain while preserving origins inherited from outer lets.
   const chain = { ...value, calls: value.calls.map((source) => {
     if (source.kind !== 'Call') return source
-    const call = bindings.letElements.has(source) ? { ...source } : cloneUnmarkedArgs(source, bindings.idOrigins)
+    const call = bindings.letElements.has(source) ? { ...source } : cloneUnmarkedArgs(source)
     const captured = bindings.boundOf(source)
     if (captured) bindings.bind(call, captured)
     const element = bindings.letElements.get(source)
