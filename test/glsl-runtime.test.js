@@ -99,6 +99,74 @@ test('integer constructors broadcast one scalar and fill components left to righ
   assert.deepEqual([...uvec3()], [0, 0, 0])
 })
 
+test('full-width integer vector casts match generic constructors at numeric boundaries', () => {
+  const { stdlib } = new GlslCpuRuntime()
+  const fixtures = [
+    {
+      Type: Float32Array,
+      values: [NaN, Infinity, -Infinity, 0, -0, 1.9, -2.9, 2147483647, 2147483648, -2147483648, -2147483904],
+      signed: [0, 0, 0, 0, 0, 1, -2, -2147483648, -2147483648, -2147483648, 2147483392],
+      unsigned: [0, 0, 0, 0, 0, 1, 4294967294, 2147483648, 2147483648, 2147483648, 2147483392],
+    },
+    {
+      Type: Int32Array,
+      values: [0, -0, 1, -1, 2147483647, -2147483648],
+      signed: [0, 0, 1, -1, 2147483647, -2147483648],
+      unsigned: [0, 0, 1, 4294967295, 2147483647, 2147483648],
+    },
+  ]
+
+  for (const { Type, values, signed, unsigned } of fixtures) {
+    for (const width of [2, 3, 4]) {
+      for (const [prefix, results] of [['ivec', signed], ['uvec', unsigned]]) {
+        const construct = stdlib[`${prefix}${width}`]
+        for (let start = 0; start < values.length; start += 1) {
+          const indices = Array.from({ length: width }, (_, lane) => (start + lane) % values.length)
+          const input = new Type(indices.map((index) => values[index]))
+          const expected = indices.map((index) => results[index])
+          const backing = new Type([123, ...input, 456])
+          for (const vector of [input, backing.subarray(1, width + 1)]) {
+            const label = `${prefix}${width} ${Type.name} start=${start} offset=${vector.byteOffset}`
+            const actual = construct(vector)
+            assert.ok(prefix === 'ivec' ? actual instanceof Int32Array : Array.isArray(actual), label)
+            assert.deepEqual([...actual], expected, label)
+            assert.deepEqual([...construct([...vector])], expected, `${label} generic array`)
+            for (const extra of [0, null]) {
+              assert.deepEqual([...construct(vector, extra)], expected, `${label} extra=${extra}`)
+            }
+          }
+        }
+      }
+    }
+  }
+})
+
+test('integer vector casts preserve typed array length and extra argument semantics', () => {
+  const { stdlib } = new GlslCpuRuntime()
+  for (const Type of [Float32Array, Int32Array]) {
+    for (const width of [2, 3, 4]) {
+      for (const [prefix, converted, tail] of [
+        ['ivec', [1, -2, 3, -4, 5], -7],
+        ['uvec', [1, 4294967294, 3, 4294967292, 5], 4294967289],
+      ]) {
+        const construct = stdlib[`${prefix}${width}`]
+        for (const length of [0, width - 1, width + 1]) {
+          const input = new Type([1, -2, 3, -4, 5].slice(0, length))
+          for (const [extra, convertedExtra] of [[undefined, 0], [0, 0], [null, 0], [-7, tail]]) {
+            const expected = converted.slice(0, length)
+            if (expected.length < width) expected.push(convertedExtra)
+            while (expected.length < width) expected.push(0)
+            expected.length = width
+            const label = `${prefix}${width} ${Type.name} length=${length} extra=${extra}`
+            assert.deepEqual([...construct(input, extra)], expected, label)
+            assert.deepEqual([...construct([...input], extra)], expected, `${label} generic array`)
+          }
+        }
+      }
+    }
+  }
+})
+
 test('GLSL array parameter copies preserve vector rows and isolate mutations', () => {
   const runtime = new GlslCpuRuntime()
   const palette = [new Float32Array([0, 0, 0]), new Float32Array([1, 0.5, 1])]
