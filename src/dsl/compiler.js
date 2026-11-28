@@ -526,6 +526,24 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default !== undefined ? Boolean(param.default) : false
       }
+    } else if ((param?.type === 'color' || param?.type === 'vec4') && typeof resolved === 'string' && valueMeta.fromString) {
+      throw new DslError(
+        `String literal not allowed for color parameter '${name}'`,
+        arg.value?.loc ?? arg.loc ?? call.loc,
+        'S001',
+      )
+    } else if (param?.type === 'vec3' && typeof resolved === 'string' && valueMeta.fromString) {
+      throw new DslError(
+        `String literal not allowed for vec3 parameter '${name}'`,
+        arg.value?.loc ?? arg.loc ?? call.loc,
+        'S001',
+      )
+    } else if (param?.type === 'vec2' && typeof resolved === 'string' && valueMeta.fromString) {
+      throw new DslError(
+        `String literal not allowed for numeric parameter '${name}' - strings are only valid for type: "string" parameters`,
+        arg.value?.loc ?? arg.loc ?? call.loc,
+        'S001',
+      )
     }
     diagnosticGroups.push({ index: definition?.paramNames.indexOf(name) ?? 0, entries: bindings.diagnostics.splice(diagnosticStart) })
     return { ...arg, value: resolved }
