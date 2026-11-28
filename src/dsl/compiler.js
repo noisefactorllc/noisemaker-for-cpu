@@ -160,10 +160,6 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   }
 }
 
-// The origin of an `_id:` written in a let's value (upstream `_letIdOrigin`).
-// An enumerable symbol, so a copy of the argument keeps the same origin.
-const ID_ORIGIN = Symbol('letIdOrigin')
-
 // The positional order of midi() and audio() arguments (upstream parser), and
 // the fields upstream resolves random calls in (randomize.js).
 const AUTOMATION_ORDER = { midi: ['channel', 'mode', 'min', 'max', 'sensitivity'], audio: ['band', 'min', 'max'] }
@@ -786,6 +782,12 @@ class CompileScope extends Map {
     this.partStack = []
     this.partScopes = []
     this.usePath = []
+    // Compiled element `_id:` entries (settled at end of compileDsl for S010),
+    // per-compile `let` `_id:` origin tracking (avoiding AST mutation across
+    // repeated part instances), and deduplicated `S014` let-name reports.
+    this.elementIdRecords = []
+    this.idOrigins = new WeakMap()
+    this.reportedLetNames = new Set()
     // The `if` statements of the naming body, numbered from 1, and the
     // control flow the program holds.
     this.ifCount = 0
@@ -820,10 +822,50 @@ class CompileScope extends Map {
   // An `_id:` written in a let's value is one id however the let is reached;
   // an element that takes it a second time would share it (upstream S011).
   takeId(arg, loc) {
-    const origin = arg[ID_ORIGIN]
+    const origin = this.idOrigins.get(arg)
     if (!origin) return
-    if (origin.taken) throw new DslError(`_id: "${arg.value}" is in a 'let' value used more than once, so its uses would share one id`, loc)
+    if (origin.taken) throw new DslError(`_id: "${arg.value}" is in a 'let' value used more than once, so its uses would share one id`, loc, 'S011')
     origin.taken = true
+  }
+
+  idScope() {
+    return this.usePath.map((entry) => entry.name).join('/')
+  }
+
+  recordElementId(id) {
+    if (id !== undefined) this.elementIdRecords.push({ scope: this.idScope(), id })
+  }
+
+  // Report S014 for a let's renamed element once per source location and name,
+  // matching upstream reportLetName across repeated part instances.
+  reportLetName(loc, name, message) {
+    if (loc) {
+      const report = `${loc.line}:${loc.column}|${name}`
+      if (this.reportedLetNames.has(report)) return
+      this.reportedLetNames.add(report)
+    }
+    this.diagnostics.push(Object.freeze({ code: 'S014', severity: 'warning', message }))
+  }
+
+  // Settle duplicate `_id:` entries after compilation in first-occurrence
+  // `(scope, id)` group order (upstream settleElementIds).
+  settleElementIds() {
+    const byId = new Map()
+    for (const record of this.elementIdRecords) {
+      const key = `${record.scope}\u0000${record.id}`
+      if (!byId.has(key)) byId.set(key, [])
+      byId.get(key).push(record)
+    }
+    for (const records of byId.values()) {
+      const id = records[0].id
+      for (let index = 1; index < records.length; index += 1) {
+        this.diagnostics.push(Object.freeze({
+          code: 'S010',
+          severity: 'warning',
+          message: `Duplicate _id: "${id}": another element, compiled before this one, keeps it`,
+        }))
+      }
+    }
   }
 
   // Mark every `_id:` written in a let's value.
@@ -833,7 +875,7 @@ class CompileScope extends Map {
     if (value.kind === 'Chain') return value.calls.forEach((call) => this.markLetIds(call.kind === 'Subchain' ? call.body : call))
     if (value.kind === 'Call') {
       for (const arg of value.args) {
-        if (arg.name === '_id' && !arg[ID_ORIGIN]) arg[ID_ORIGIN] = { taken: false }
+        if (arg.name === '_id' && !this.idOrigins.has(arg)) this.idOrigins.set(arg, { taken: false })
         this.markLetIds(arg.value)
       }
     } else if (value.kind === 'binary') { this.markLetIds(value.left); this.markLetIds(value.right) }
@@ -892,7 +934,7 @@ class CompileScope extends Map {
   // body of the instance. `body(part, declare)` compiles the part's items.
   withUse(use, body) {
     const idArg = use.args.findLast((arg) => arg.name === '_id')
-    if (idArg && validId(idArg.value) === undefined) throw new DslError("_id: takes a string literal of letters, digits and '_' that starts with a letter", use.loc)
+    if (idArg && validId(idArg.value) === undefined) throw new DslError("_id: takes a string literal of letters, digits and '_' that starts with a letter", use.loc, 'S001')
     const useKey = `use@${this.keyNameFor(this.nextOccurrence('use'), idArg?.value)}`
     const part = this.resolvePart(use, useKey)
     let ownSeed = null
@@ -951,7 +993,7 @@ class CompileScope extends Map {
       if (item.kind === 'Binding' && !shadowed.has(item.name)) shadowed.set(item.name, this.has(item.name) ? { value: this.get(item.name) } : null)
     }
     this.partStack.push(part.name)
-    this.usePath.push({ hasId: idArg !== undefined })
+    this.usePath.push({ name: useKey.slice('use@'.length), hasId: idArg !== undefined })
     this.boundMaps.push(new WeakMap())
     try {
       body(part, (item) => {
@@ -1034,6 +1076,13 @@ class CompileScope extends Map {
     let name = occurrence
     while (this.bodyIds.has(name) || this.givenNames.has(name)) name += "'"
     this.givenNames.add(name)
+    if (name !== occurrence) {
+      this.diagnostics.push(Object.freeze({
+        code: 'S014',
+        severity: 'warning',
+        message: `'${occurrence}' is another element's _id:, so this element draws as '${name}'`,
+      }))
+    }
     return name
   }
 
@@ -1264,6 +1313,9 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         bindings.claimedIds.add(siteId)
         let name = siteId
         while (partial.ownNames.has(name)) name += "'"
+        if (name !== siteId) {
+          bindings.reportLetName(call.loc, name, `'${siteId}' is the let's own name for an element, so this element draws as '${name}'`)
+        }
         heldKey = joinKey(partial.letKey, `${partial.op}@${name}`)
       }
     }
@@ -1280,13 +1332,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (arg.name === '_id') {
         // The last `_id:` is the element's; it must be an identifier string (upstream S001).
         if (arg !== call.args.findLast((other) => other.name === '_id')) return false
-        if (validId(arg.value) === undefined) throw new DslError("_id: takes a string literal of letters, digits and '_' that starts with a letter", call.loc)
+        if (validId(arg.value) === undefined) throw new DslError("_id: takes a string literal of letters, digits and '_' that starts with a letter", call.loc, 'S001')
         bindings.takeId(arg, call.loc)
         // An id inside a part names one element per instance only when every
         // enclosing use has an id of its own (upstream S001); read and write
         // elements are not checked.
         if (!['read', 'read3d', 'write', 'write3d'].includes(call.name) && bindings.usePath.some((entry) => !entry.hasId)) {
-          throw new DslError(`an _id: inside a part needs an _id: on every use of that part: '${call.name}'`, call.loc)
+          throw new DslError(`an _id: inside a part needs an _id: on every use of that part: '${call.name}'`, call.loc, 'S001')
         }
         metadata._id = arg.value
         return false
@@ -1350,6 +1402,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     if (call.name === 'read') {
       if (!start || args.length !== 1 || args[0].value?.kind !== 'surface') throw new DslError('read(surface) must begin a chain', call.loc)
+      bindings.recordElementId(metadata._id)
       steps.push({ kind: 'read', ...metadata, surface: args[0].value.name, loc: call.loc })
       hasInput = true
       hasImage = true
@@ -1358,6 +1411,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     if (call.name === 'write') {
       if (openLoop) throw new DslError('loopBegin must be closed by loopEnd before write', call.loc)
       if (!hasImage || args.length !== 1 || args[0].value?.kind !== 'surface') throw new DslError('write(surface) requires a current image', call.loc)
+      bindings.recordElementId(metadata._id)
       steps.push({ kind: 'write', ...metadata, surface: args[0].value.name, loc: call.loc })
       return
     }
@@ -1372,11 +1426,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (openLoop) throw new DslError('loopBegin must be closed by loopEnd before write', call.loc)
       const references = volumeReferences(call)
       if (!references) throw new DslError('Expected surface reference', call.loc)
+      bindings.recordElementId(metadata._id)
       steps.push({ kind: 'write3d', ...metadata, volume: references[0], geometry: references[1], loc: call.loc })
       return
     }
     if (start && call.name === 'read3d' && read3dReferences(call)) {
       const [volume, geometry] = read3dReferences(call)
+      bindings.recordElementId(metadata._id)
       steps.push({ kind: 'read3d', ...metadata, volume, geometry, loc: call.loc })
       hasInput = true
       hasVolume = true
@@ -1446,11 +1502,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     if (ownSeed) bindings.seedScopes.pop()
     const step = { kind: 'effect', ...metadata, definition, params, explicitParams, loc: call.loc }
     if (inlineChains.length > 0) step.inlineChains = Object.freeze(inlineChains)
+    bindings.recordElementId(metadata._id)
     steps.push(step)
   }
-  const state = () => ({ steps: steps.length, hasInput, hasImage, hasVolume, startsWithGenerator, openLoop })
+  const state = () => ({ steps: steps.length, elementIdRecords: bindings.elementIdRecords.length, hasInput, hasImage, hasVolume, startsWithGenerator, openLoop })
   const restore = (saved) => {
     steps.length = saved.steps
+    bindings.elementIdRecords.length = saved.elementIdRecords
     ;({ hasInput, hasImage, hasVolume, startsWithGenerator, openLoop } = saved)
   }
   // A maybe tail (upstream `maybe_<n>`): its elements compile, and draw, whether
@@ -1496,7 +1554,14 @@ function captureHexColors(value, bindings) {
     return { ...value, args: value.args.map(arg => ({ ...arg, value: captureHexColors(arg.value, bindings) })) }
   }
   if (value?.kind === 'Chain') {
-    return { ...value, calls: value.calls.map(call => captureHexColors(call, bindings)) }
+    return {
+      ...value,
+      calls: value.calls.map(call => (
+        call.kind === 'Subchain'
+          ? { ...call, body: call.body.map(entry => captureHexColors(entry, bindings)) }
+          : captureHexColors(call, bindings)
+      )),
+    }
   }
   const resolved = boundExpression(value, bindings)
   return resolved?.kind === 'color' ? resolved : value
@@ -1587,12 +1652,40 @@ function elementDefinition(entry, bindings) {
   return bindings.registry.resolve(name, namespace ? [namespace] : bindings.search)
 }
 
+function cloneUnmarkedArgs(value, idOrigins) {
+  if (Array.isArray(value)) return value.map((item) => cloneUnmarkedArgs(item, idOrigins))
+  if (!value || typeof value !== 'object') return value
+  if (value.kind === 'Chain') {
+    return {
+      ...value,
+      calls: value.calls.map((call) => (
+        call.kind === 'Subchain'
+          ? { ...call, body: call.body.map((entry) => cloneUnmarkedArgs(entry, idOrigins)) }
+          : cloneUnmarkedArgs(call, idOrigins)
+      )),
+    }
+  }
+  if (value.kind === 'Call') {
+    return {
+      ...value,
+      args: value.args.map((arg) => (
+        idOrigins.has(arg) ? arg : { ...arg, value: cloneUnmarkedArgs(arg.value, idOrigins) }
+      )),
+    }
+  }
+  if (value.kind === 'binary') return { ...value, left: cloneUnmarkedArgs(value.left, idOrigins), right: cloneUnmarkedArgs(value.right, idOrigins) }
+  if (value.kind === 'unary') return { ...value, argument: cloneUnmarkedArgs(value.argument, idOrigins) }
+  if (value.kind === 'vector') return { ...value, values: cloneUnmarkedArgs(value.values, idOrigins) }
+  return value
+}
+
 function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) {
-  // Part instances can share their parsed body. Copy the calls so that each
-  // instance's names belong to its own chain.
+  // Part instances can share their parsed body. Copy the calls (and any
+  // unmarked argument nodes) so each instance's names and `_id:` origins
+  // belong to its own chain while preserving origins inherited from outer lets.
   const chain = { ...value, calls: value.calls.map((source) => {
     if (source.kind !== 'Call') return source
-    const call = { ...source }
+    const call = bindings.letElements.has(source) ? { ...source } : cloneUnmarkedArgs(source, bindings.idOrigins)
     const captured = bindings.boundOf(source)
     if (captured) bindings.bind(call, captured)
     const element = bindings.letElements.get(source)
@@ -1636,6 +1729,9 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
     let name = explicitName ?? occurrence
     if (explicitName === null) {
       while (names.has(name)) name += "'"
+      if (name !== occurrence) {
+        bindings.reportLetName(call.loc, name, `'${occurrence}' is another element's _id: in this let, so this element draws as '${name}'`)
+      }
       names.add(name)
     }
     const op = `${definition.namespace}.${definition.func}`
@@ -2156,7 +2252,9 @@ function compileStatement(statement, bindings) {
   }
   if (statement.kind === 'Maybe') {
     let chains = []
+    const savedElementIds = bindings.elementIdRecords.length
     const taken = bindings.withMaybe(statement, () => { chains = compileBlock(statement.body, bindings) })
+    if (!taken) bindings.elementIdRecords.length = savedElementIds
     return taken ? chains : []
   }
   const calls = statement.calls ?? []
@@ -2253,6 +2351,8 @@ export function compileDsl(source, registry, options = {}) {
   // A program with control flow is not rendered; upstream finds its surface
   // only where it expands, so it compiles without one.
   if (!renderSurface && !bindings.controlFlow.length) throw new DslError('No render surface specified and no write() found - add render(oN) or write(oN)', ast.loc)
+
+  bindings.settleElementIds()
 
   return Object.freeze({ search: Object.freeze(ast.search.slice()), chains: Object.freeze(chains), renderSurface, controlFlow: Object.freeze(bindings.controlFlow.slice()), diagnostics: Object.freeze(bindings.diagnostics.slice()), ast })
 }
