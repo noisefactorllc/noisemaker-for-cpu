@@ -85,6 +85,17 @@ test('GAP-087 S007 precedes argument S002 warning on the same call', () => {
   ])
 })
 
+test('GAP-087 let-declaration checks still inspect distinct canonical and alias kwargs', () => {
+  assert.throws(
+    () => compileProgram('let d = dla(heightTex: noise(), fieldTex: solid(alpha: rand(0, 1)))\nsolid().d().write(o0)'),
+    /Random calls in an effect held by a let are not supported yet: 'd'/,
+  )
+  assert.throws(
+    () => compileProgram('let d = dla(heightTex: noise(), fieldTex: solid(alpha: d))\nsolid().d().write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(': Automation cycle detected: d -> d'),
+  )
+})
+
 test('GAP-087 controls: canonical heightTex and positional args emit no S007 warning', () => {
   for (const body of [
     'solid().dla(heightTex: noise()).write(o0)',

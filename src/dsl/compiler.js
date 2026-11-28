@@ -1415,7 +1415,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     let args
     let inlineChains
     try {
-      args = resolveArgs(lastOfEachName(rawArgs, definition), bindings, call, definition, elementKey)
+      args = resolveArgs(resolveCallParamAliases(lastOfEachName(rawArgs), definition), bindings, call, definition, elementKey)
     } catch (error) {
       if (ownSeed) bindings.seedScopes.pop()
       throw error
@@ -1634,30 +1634,36 @@ function collectIds(value, ids) {
 }
 
 // A keyword written twice keeps its last value, as upstream's keyword object
-// does, so an earlier one neither draws nor is checked. When both a canonical
-// parameter and a deprecated alias are present, the canonical name always wins
-// regardless of source order (upstream resolveParamAliases).
-function lastOfEachName(args, definition) {
-  if (!definition) return args
-  const aliases = definition.paramAliases
-  const canonical = (arg) => aliases?.[arg.name] ?? arg.name
+// does, so an earlier one neither draws nor is checked. Distinct keys (such as
+// a canonical name and its deprecated alias) remain distinct until call-time
+// alias resolution, matching upstream's parser kwargs object.
+function lastOfEachName(args) {
+  const last = new Map()
+  args.forEach((arg, index) => { if (arg.name !== null) last.set(arg.name, index) })
+  return args.filter((arg, index) => arg.name === null || last.get(arg.name) === index)
+}
+
+// Resolve deprecated parameter aliases on a compiled call (upstream
+// resolveParamAliases): when both a canonical parameter and a deprecated alias
+// are present, the canonical parameter always wins regardless of source order.
+function resolveCallParamAliases(args, definition) {
+  const aliases = definition?.paramAliases
+  if (!aliases) return args
   const canonicalSupplied = new Set()
-  if (aliases) {
-    for (const arg of args) {
-      if (arg.name !== null && !(arg.name in aliases)) canonicalSupplied.add(arg.name)
-    }
+  for (const arg of args) {
+    if (arg.name !== null && !(arg.name in aliases)) canonicalSupplied.add(arg.name)
   }
   const last = new Map()
   args.forEach((arg, index) => {
     if (arg.name === null) return
-    const target = canonical(arg)
-    if (aliases && arg.name in aliases && canonicalSupplied.has(target)) return
+    const target = aliases[arg.name] ?? arg.name
+    if (arg.name in aliases && canonicalSupplied.has(target)) return
     last.set(target, index)
   })
   return args.filter((arg, index) => {
     if (arg.name === null) return true
-    const target = canonical(arg)
-    if (aliases && arg.name in aliases && canonicalSupplied.has(target)) return false
+    const target = aliases[arg.name] ?? arg.name
+    if (arg.name in aliases && canonicalSupplied.has(target)) return false
     return last.get(target) === index
   })
 }
