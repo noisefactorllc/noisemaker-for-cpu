@@ -155,14 +155,14 @@ const POLICIES = new Map([
       size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial',
       frames: 60, frameTimeStep: 1 / 600, renderer,
     },
-    visualVerdict: 'same at the 128x128 review size: the same eroded channel structure, palette and coverage; mean difference 0.143677',
+    visualVerdict: 'same at the 128x128 review size: the same eroded channel structure, palette and coverage; mean difference 0.151199',
     mechanism: PARTICLE_VISUAL_MATCH,
     review: {
       authorityCapture: {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
         "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
-        "startedAt": "2026-10-21T00:20:48.338Z",
-        "completedAt": "2026-10-21T00:20:49.281Z",
+        "startedAt": "2026-11-28T18:36:59.307Z",
+        "completedAt": "2026-11-28T18:36:59.564Z",
         "sourceFilesVerified": 1600,
         "independentRenderers": 2,
         "readsPerRenderer": 2,
@@ -170,15 +170,15 @@ const POLICIES = new Map([
         "readbacks": [
           {
             "surface": "global_o0_read",
-            "sha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
-            "repeatSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
-            "independentSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
-            "independentRepeatSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930"
+            "sha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4",
+            "repeatSha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4",
+            "independentSha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4",
+            "independentRepeatSha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4"
           }
         ]
       },
       size: 128, frames: 60,
-      authority: { surface: 'global_o0_read', rawSha256: '2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930', pngSha256: '68cf31260eb6db16a17903f2095df912791b5988883cd287968e854dea1a9387' },
+      authority: { surface: 'global_o0_read', rawSha256: '2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4', pngSha256: '2aeaf5049e93ac9290470d995a4e096bb190815c7fafa96f9f9436e0a65f8e8c' },
       candidate: { rawSha256: '2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e' },
       candidateCapture: {
         "sourceRevision": "bd970bd115491222c7c293e95f734e77d36d9fdb",
@@ -205,8 +205,8 @@ const POLICIES = new Map([
           }
         ]
       },
-      sheetSha256: 'ae2e668b0b481a99cabbe4a9b0df91b08aaca200b8ae0255e85efe77c3ac0f7a',
-      maxError: 201, meanError: 0.1436767578125, channelsOverTolerance: 269,
+      sheetSha256: 'd93b0e6fc859e78fcf7e71dd7be95311f871e858f987daa1a0ccd908e5d962f1',
+      maxError: 201, meanError: 0.1511993408203125, channelsOverTolerance: 297,
       bounds: { maxError: 201, meanError: 0.1511993408203125, channelsOverTolerance: 297 },
     },
     captures: [
