@@ -460,7 +460,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
-        ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2'].includes(param?.type) &&
+        ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2', 'mat3'].includes(param?.type) &&
         !(Object.hasOwn(param.choices ?? {}, value.name) && param.choices[value.name] !== null)) {
       if (param.type !== 'member' || bindings.pendingNames?.has(value.name)) {
         throw unassignedVariable(value.name, value.loc)
@@ -470,7 +470,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       resolved = evaluateValue(arg.value, bindings, 0, [], at, valueMeta)
       if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
           !STATE_VALUES.has(resolved) && !REFERENCE_NAME.test(resolved) &&
-          ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2'].includes(param?.type) &&
+          ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2', 'mat3'].includes(param?.type) &&
           !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
         if (param.type !== 'member') {
           throw unassignedVariable(resolved, arg.value?.loc ?? arg.loc ?? call.loc)
@@ -670,7 +670,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default
       }
-    } else if (param?.type === 'vec2') {
+    } else if (param?.type === 'vec2' || param?.type === 'mat3') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(
@@ -686,7 +686,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }
       } else if (param.default !== undefined && (
           resolved?.kind === 'color' ||
-          (resolved?.kind === 'vector' && (resolved.vectorWidth !== 2 || resolved.length !== 2)) ||
+          (resolved?.kind === 'vector' && (param.type === 'mat3' || resolved.vectorWidth !== 2 || resolved.length !== 2)) ||
           resolved?.kind === 'surface' ||
           valueMeta.fromRead3d ||
           (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved)))) {
