@@ -629,9 +629,16 @@ class CompileScope extends Map {
       const outer = this.deferChains
       this.deferChains = true
       try {
-        const value = containsRandom(arg.value) ? evaluateValue(arg.value, this, 0, [], at) : evaluateValue(arg.value, this)
+        const valueMeta = { fromString: false }
+        const value = containsRandom(arg.value)
+          ? evaluateValue(arg.value, this, 0, [], at, valueMeta)
+          : evaluateValue(arg.value, this, 0, [], null, valueMeta)
         if (value?.kind === 'Chain') bindCalls(value, this)
-        overrides.set(arg.name, { value })
+        const expr = typeof value === 'string' && value.includes('.') && !valueMeta.fromString &&
+          containsDottedIdentifier(arg.value, value, this)
+          ? { kind: 'identifier', name: value, loc: arg.value?.loc }
+          : value
+        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString })
       } finally {
         this.deferChains = outer
       }
@@ -680,7 +687,7 @@ class CompileScope extends Map {
               const effect = held?.kind === 'alias' ? { ...call, name: held.name } : call
               this.set(item.name, { kind: 'partial', call: effect, ...mark })
             } else this.set(item.name, { kind: 'chainLet', chain, letKey })
-          } else this.set(item.name, { kind: 'value', expr: override.value, resolved: true, value: override.value, at: null })
+          } else this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, at: null })
         }
       })
     } finally {
