@@ -488,6 +488,18 @@ export class GlslCpuRuntime {
 
   #integerVector(width, unsigned, a, b, c, d) {
     const out = this.#allocInteger(width, unsigned)
+    // Generated kernels commonly cast a single full-width float or signed
+    // vector. Convert its components without walking the argument slots.
+    if (b === undefined && c === undefined && d === undefined &&
+        (a instanceof Float32Array || a instanceof Int32Array) && a.length === width) {
+      if (unsigned) {
+        for (let index = 0; index < width; index += 1) out[index] = a[index] >>> 0
+      } else {
+        for (let index = 0; index < width; index += 1) out[index] = a[index] | 0
+      }
+      return out
+    }
+
     // GLSL vector constructor: a single scalar argument broadcasts; otherwise
     // the arguments' components fill left to right, so `uvec3(uvec2 v, uint s)`
     // is (v.x, v.y, s) — scatterJitter (upstream 7aa54b54) hashes exactly that
