@@ -85,6 +85,12 @@ for (const [label, body, effectId, callName] of [
   ['vec2 on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec2(1, 2)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
   ['vec3 on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec3(1, 2, 3)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
   ['vec4 on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec4(1, 2, 3, 4)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
+  ['malformed vec2(1, true) on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec2(1, true)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
+  ['short vec3(1, 2) on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec3(1, 2)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
+  ['short vec4(1, 2, 3) on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec4(1, 2, 3)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
+  ['empty vec2() on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vec2()).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
+  ['let-bound malformed vec2(1, true) on renderCubemap3d.cubeBasis', 'let v = vec2(1, true)\ncellularAutomata3d().renderCubemap3d(cubeBasis: v).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
+  ['pick selects malformed vec2(1, true) on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: pick([1, 0, 0, 0, 1, 0, 0, 0, 1], vec2(1, true))).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
   ['o0 on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: o0).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
   ['s0 on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: s0).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
   ['vol0 on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: vol0).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
@@ -100,6 +106,10 @@ for (const [label, body, effectId, callName] of [
   ['pick selects hex on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: pick([1, 0, 0, 0, 1, 0, 0, 0, 1], #ff0000)).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d'],
   ['6-digit hex on renderCubemapSurface.cubeBasis', 'cellularAutomata3d().renderCubemapSurface(cubeBasis: #ff0000).write(o0)', 'render/renderCubemapSurface', 'renderCubemapSurface'],
   ['vec3 on renderCubemapSurface.cubeBasis', 'cellularAutomata3d().renderCubemapSurface(cubeBasis: vec3(1, 2, 3)).write(o0)', 'render/renderCubemapSurface', 'renderCubemapSurface'],
+  ['malformed vec2(1, true) on renderCubemapSurface.cubeBasis', 'cellularAutomata3d().renderCubemapSurface(cubeBasis: vec2(1, true)).write(o0)', 'render/renderCubemapSurface', 'renderCubemapSurface'],
+  ['short vec3(1, 2) on renderCubemapSurface.cubeBasis', 'cellularAutomata3d().renderCubemapSurface(cubeBasis: vec3(1, 2)).write(o0)', 'render/renderCubemapSurface', 'renderCubemapSurface'],
+  ['short vec4(1, 2, 3) on renderCubemapSurface.cubeBasis', 'cellularAutomata3d().renderCubemapSurface(cubeBasis: vec4(1, 2, 3)).write(o0)', 'render/renderCubemapSurface', 'renderCubemapSurface'],
+  ['empty vec2() on renderCubemapSurface.cubeBasis', 'cellularAutomata3d().renderCubemapSurface(cubeBasis: vec2()).write(o0)', 'render/renderCubemapSurface', 'renderCubemapSurface'],
 ]) {
   test(`GAP-083 mat3 non-scalar fallback (${label}) resolves to identity with S002 warning`, () => {
     const compiled = compileProgram(body)
