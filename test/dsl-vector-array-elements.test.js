@@ -50,6 +50,8 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   // Wrong-width / wrong-arity vector constructors still take whole-parameter S002 default fallback (1 warning)
   ['wrong-width vec2(1, true) on solid.color falls back with 1 warning', 'solid(color: vec2(1, true)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth'],
   ['wrong-arity vec3(1, 2) on solid.color falls back with 1 warning', 'solid(color: vec3(1, 2)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth'],
+  ['wrong-arity numeric vec3(1, 2, 3, 4) on solid.color falls back with 1 warning', 'solid(color: vec3(1, 2, 3, 4)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth'],
+  ['wrong-arity numeric vec4(1, 2, 3) on solid.color falls back with 1 warning', 'solid(color: vec4(1, 2, 3)).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth'],
 ]) {
   test(`GAP-081 vector component coercion (${label}) emits S002`, () => {
     const compiled = compileProgram(body, search)

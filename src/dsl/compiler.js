@@ -622,7 +622,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         resolved = param.default
       } else if (resolved !== undefined && !isAutomationValue(resolved) && !(
           Array.isArray(resolved) &&
-          (resolved.kind !== 'vector' || (param.type === 'vec4' ? resolved.vectorWidth === 4 : resolved.vectorWidth === 3 || resolved.vectorWidth === 4)) &&
+          (resolved.kind !== 'vector' || (
+            resolved.length === resolved.vectorWidth &&
+            (param.type === 'vec4' ? resolved.vectorWidth === 4 : resolved.vectorWidth === 3 || resolved.vectorWidth === 4))) &&
           (param.type === 'vec4' ? resolved.length === 4 : resolved.length === 3 || resolved.length === 4) &&
           resolved.every((item) => typeof item === 'number'))) {
         bindings.diagnostics.push(Object.freeze({
