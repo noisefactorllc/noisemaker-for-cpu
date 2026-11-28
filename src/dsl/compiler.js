@@ -508,6 +508,24 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       } else if (typeof resolved === 'boolean') {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Boolean`, errorLoc, 'S001')
       }
+    } else if (param?.type === 'bool' || param?.type === 'boolean') {
+      if (typeof resolved === 'string' && valueMeta.fromString) {
+        throw new DslError(
+          `String literal not allowed for boolean parameter '${name}'`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
+      } else if (typeof resolved === 'number' && Number.isFinite(resolved)) {
+        resolved = resolved !== 0
+      } else if (typeof resolved === 'string' && resolved.includes('.') &&
+          (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default !== undefined ? Boolean(param.default) : false
+      }
     }
     diagnosticGroups.push({ index: definition?.paramNames.indexOf(name) ?? 0, entries: bindings.diagnostics.splice(diagnosticStart) })
     return { ...arg, value: resolved }
