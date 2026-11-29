@@ -138,7 +138,7 @@ const agentTextureFields = [
 
 // A published name denotes a texture across passes. Its physical Surface changes
 // on a ping-pong write, but every alias must continue to read the same target.
-class TextureBinding {
+export class TextureBinding {
   constructor(surface) {
     this.surface = surface
   }
@@ -303,6 +303,18 @@ function canonicalStepOutput(definition, params, current, resources, lastOutput,
 function finishPixelAttachment(pass, name, surface, resources, groupResources) {
   if (pass.blend) blendPassOutput(pass.blend, surface, textureSurface(groupResources?.get(name) ?? resources.get(name)))
   quantizeTexture(surface, surface.format)
+}
+
+// Upstream clears a pass's bound colour attachments to transparent black
+// whenever the pass declares `clear`, for effect and scene passes alike
+// (matching WebGPU's render-pass colour loadOp); otherwise the port restores
+// the previous attachment contents so scatter and mesh writes accumulate
+// across iterations. A previous surface of a different shape restores as a
+// clear, as before.
+export function restorePassBackdrop(pass, destination, previous) {
+  if (pass.clear) destination.clear()
+  else if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
+  else destination.clear()
 }
 
 // `axis` selects which of `ctx.width`/`ctx.height` is this dimension's own screen-relative
@@ -632,7 +644,14 @@ export class CpuRenderer {
 
   canonicalDestination(definition, outputName, params, renderOptions, pass = null, resources = null) {
     const binding = resources?.get(outputName)
-    if (binding instanceof TextureBinding && binding.surface) {
+    // A bound output still renders through its authored pass viewport:
+    // resolve the viewport before any reuse (upstream honors authored pass
+    // viewports on texture-output passes), so the destination never exceeds
+    // the box the pass draws. Without an authored viewport the bound surface
+    // is reused at its own size, as before.
+    if (binding instanceof TextureBinding && binding.surface &&
+        pass?.viewport?.w === undefined && pass?.viewport?.width === undefined &&
+        pass?.viewport?.h === undefined && pass?.viewport?.height === undefined) {
       const target = binding.surface
       const surface = this.pool.acquire(target.width, target.height)
       surface.format = target.format
@@ -644,8 +663,14 @@ export class CpuRenderer {
     const heightSpec = pass?.viewport?.h ?? pass?.viewport?.height ?? texture.height
     const width = textureDimension(widthSpec, 'width', ctx)
     const height = textureDimension(heightSpec, 'height', ctx)
+    if (binding instanceof TextureBinding && binding.surface &&
+        binding.surface.width === width && binding.surface.height === height) {
+      const surface = this.pool.acquire(binding.surface.width, binding.surface.height)
+      surface.format = binding.surface.format
+      return surface
+    }
     const surface = this.pool.acquire(width, height)
-    surface.format = texture.format ?? 'rgba16f'
+    surface.format = texture.format ?? binding?.surface?.format ?? 'rgba16f'
     return surface
   }
 
@@ -1322,8 +1347,7 @@ export class CpuRenderer {
           const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
           const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
@@ -1438,8 +1462,7 @@ export class CpuRenderer {
           const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
           const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
@@ -1556,8 +1579,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params })
@@ -1581,8 +1603,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params, externalInputs: renderOptions.externalInputs })
@@ -1696,8 +1717,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params })
@@ -1721,8 +1741,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params, externalInputs: renderOptions.externalInputs })
