@@ -228,6 +228,12 @@ function unassignedVariable(name, loc) {
   return new DslError(message.includes(name) ? message : `${message}: '${name}'`, loc, 'S003')
 }
 
+function nullOrUndefinedAssignment(name, loc) {
+  const message = 'Cannot assign null or undefined'
+  // Upstream appends the let name only when the diagnostic does not already contain it.
+  return new DslError(message.includes(name) ? message : `${message}: '${name}'`, loc, 'S004')
+}
+
 // `resolving` threads the chain of binding names currently being resolved so a
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
@@ -2159,6 +2165,9 @@ function declareBinding(binding, bindings) {
   let rhs = binding.value
   while (rhs?.kind === 'unary' && rhs.operator === '+') rhs = rhs.argument
   if (rhs?.kind === 'identifier' && !rhs.name.includes('.')) {
+    if (!bindings.has(rhs.name) && (rhs.name === 'null' || rhs.name === 'undefined')) {
+      throw nullOrUndefinedAssignment(binding.name, binding.loc)
+    }
     if (!bindings.has(rhs.name) && !isParameterStateName(rhs.name) && !REFERENCE_NAME.test(rhs.name) && !bindings.registry.resolve(rhs.name, bindings.search)) {
       throw unassignedVariable(rhs.name, rhs.loc)
     }
@@ -2195,10 +2204,14 @@ function declareBinding(binding, bindings) {
     } finally {
       bindings.deferChains = false
     }
-    if (typeof entry.value === 'string' && innerMeta.fromBareIdent &&
-        !STATE_VALUES.has(entry.value) && !REFERENCE_NAME.test(entry.value) &&
-        !bindings.registry.resolve(entry.value, bindings.search)) {
-      throw unassignedVariable(entry.value, binding.value.loc)
+    if (typeof entry.value === 'string' && innerMeta.fromBareIdent) {
+      if (entry.value === 'null' || entry.value === 'undefined') {
+        throw nullOrUndefinedAssignment(binding.name, binding.loc)
+      }
+      if (!STATE_VALUES.has(entry.value) && !REFERENCE_NAME.test(entry.value) &&
+          !bindings.registry.resolve(entry.value, bindings.search)) {
+        throw unassignedVariable(entry.value, binding.value.loc)
+      }
     }
     entry.fromString = innerMeta.fromString
     entry.fromBareIdent = innerMeta.fromBareIdent
