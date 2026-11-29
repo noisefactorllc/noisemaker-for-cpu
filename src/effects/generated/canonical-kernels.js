@@ -29169,7 +29169,7 @@ function canonicalFactory249($bindings, $runtime) {
 canonicalFactory249.outputNames = ["fragColor","geoOut"]
 
 function canonicalFactory250($bindings, $runtime) {
-  const { float, vec3, ivec2, ivec3, sin, cos, tan, pow, abs, floor, fract, min, max, clamp, length, dot, normalize, lessThan, lessThanEqual, greaterThanEqual, any, subtract, multiply, texelFetch } = $runtime.stdlib
+  const { float, vec3, ivec2, ivec3, sin, cos, tan, pow, abs, floor, fract, min, max, clamp, length, dot, normalize, lessThan, lessThanEqual, greaterThanEqual, any, add, subtract, multiply, texelFetch, uintBitsToFloat } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -29473,15 +29473,41 @@ function canonicalFactory250($bindings, $runtime) {
   	(nextT[0] += crossed[0] * delta[0], nextT[1] += crossed[1] * delta[1], nextT[2] += crossed[2] * delta[2], nextT);
   	};
   };
+  function pin (x) {
+  	var bound = 1.0000000150474662e+30 * resolution[0];
+  	return min(max(x, -bound), bound);
+  };
+  function pin3 (v) {
+  	v = $runtime.copy(v);
+  	var bound = new $runtime.PooledFloat32Array([1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0]]);
+  	return min(max(v, new $runtime.PooledFloat32Array([-bound[0], -bound[1], -bound[2]])), bound);
+  };
+  function productError (a, b, p) {
+  	var sa = pin(4097 * a);
+  	var ah = pin(sa - pin(sa - a));
+  	var al = a - ah;
+  	var sb = pin(4097 * b);
+  	var bh = pin(sb - pin(sb - b));
+  	var bl = b - bh;
+  	return pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
+  };
+  function divRound (a, b) {
+  	var q = pin(a / b);
+  	var p = pin(q * b);
+  	var r = pin(pin(a - p) - productError(q, b, p));
+  	return pin(q + pin(r / b));
+  };
   function main () {
   	(fragColor[0] = bgColor[0] * bgAlpha, fragColor[1] = bgColor[1] * bgAlpha, fragColor[2] = bgColor[2] * bgAlpha, fragColor[3] = bgAlpha, fragColor);
   	(geoOut[0] = 0.5, geoOut[1] = 0.5, geoOut[2] = 1, geoOut[3] = 1, geoOut);
   	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0] - fullRes[0] * 0.5), fullRes[1]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1] - fullRes[1] * 0.5), fullRes[1])]);
   	if (VIEW_MODE == 2) {
+  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0] - fullRes[0] * 0.5), fullRes[1]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1] - fullRes[1] * 0.5), fullRes[1])]);
   	renderPerspective(uv);
   	} else {
   	var size = (volumeSize);
+  	if (FILTERING == 0) {
+  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0] - fullRes[0] * 0.5), fullRes[1]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1] - fullRes[1] * 0.5), fullRes[1])]);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var span = $runtime.fdiv(((max(1.632993221282959, $runtime.fdiv(1.4142135381698608, aspect))) * size) * 1.0800000429153442, max(zoom, 0.0010000000474974513));
   	var right = new $runtime.PooledFloat32Array([0.7071067690849304, 0, -0.7071067690849304]);
@@ -29494,8 +29520,6 @@ function canonicalFactory250($bindings, $runtime) {
   	return;
   	};
   	var distance = max(enter, 0);
-  	var cell = clamp(cpu_ivec3_vec3(floor(new $runtime.PooledFloat32Array([origin[0] - (distance + 0.00009999999747378752), origin[1] - (distance + 0.00009999999747378752), origin[2] - (distance + 0.00009999999747378752)]))), cpu_ivec3(0), cpu_ivec3(volumeSize - 1));
-  	var nextT = new $runtime.PooledFloat32Array([origin[0] - cell[0], origin[1] - cell[1], origin[2] - cell[2]]);
   	var normal = new $runtime.PooledFloat32Array([0, 0, 1]);
   	if ((nearT[1] >= nearT[0]) && (nearT[1] >= nearT[2])) {
   	(normal[0] = 0, normal[1] = 1, normal[2] = 0, normal);
@@ -29504,7 +29528,6 @@ function canonicalFactory250($bindings, $runtime) {
   	(normal[0] = 1, normal[1] = 0, normal[2] = 0, normal);
   	};
   	};
-  	if (FILTERING == 0) {
   	var hit = traceIsosurface(origin, new $runtime.PooledFloat32Array([-1, -1, -1]), distance, leave);
   	var hitDist = hit.distance instanceof Float32Array ? $runtime.copy(hit.distance) : hit.distance;
   	if (hitDist < 0) {
@@ -29517,6 +29540,45 @@ function canonicalFactory250($bindings, $runtime) {
   	new $runtime.PooledFloat32Array([...lighting(new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, sampleAtlasCoords(volumeCache, hit.coords, true))), normal, new $runtime.PooledFloat32Array([0.5773502588272095, 0.5773502588272095, 0.5773502588272095])), 1]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
   	new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([normal[0] * 0.5 + 0.5, normal[1] * 0.5 + 0.5, normal[2] * 0.5 + 0.5]), clamp($runtime.fdiv(hitDist, (size * 4)), 0, 1)]).reduce((res,el,i)=>(res[i] = el, res), geoOut);
   	return;
+  	};
+  	var fitHeight = uintBitsToFloat(1070663148);
+  	var fitWidth = uintBitsToFloat(1068827891);
+  	var margin = uintBitsToFloat(1066024305);
+  	var minZoom = uintBitsToFloat(981668463);
+  	var rightAxis = uintBitsToFloat(1060439283);
+  	var upXZ = uintBitsToFloat(3201369580);
+  	var upY = uintBitsToFloat(1062274540);
+  	var eps = uintBitsToFloat(953267991);
+  	var isoRight = new $runtime.PooledFloat32Array([rightAxis, 0, -rightAxis]);
+  	var isoUp = new $runtime.PooledFloat32Array([upXZ, upY, upXZ]);
+  	var coord = new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]);
+  	var ux = divRound(pin(pin(coord[0] + tileOffset[0]) - pin(fullRes[0] * 0.5)), fullRes[1]);
+  	var uy = divRound(pin(pin(coord[1] + tileOffset[1]) - pin(fullRes[1] * 0.5)), fullRes[1]);
+  	var aspect = divRound(fullRes[0], fullRes[1]);
+  	var baseFit = max(fitHeight, divRound(fitWidth, aspect));
+  	var span = divRound(pin((pin(baseFit * size)) * margin), max(zoom, minZoom));
+  	var px = pin(ux + panX);
+  	var py = pin(uy + panY);
+  	var baseOrigin = new $runtime.PooledFloat32Array([pin(size * 2.5), pin(size * 2.5), pin(size * 2.5)]);
+  	var rightOffset = pin3(pin3(new $runtime.PooledFloat32Array([isoRight[0] * px, isoRight[1] * px, isoRight[2] * px])).map(function (_) {return _ * span;}));
+  	var upOffset = pin3(pin3(new $runtime.PooledFloat32Array([isoUp[0] * py, isoUp[1] * py, isoUp[2] * py])).map(function (_) {return _ * span;}));
+  	var origin = pin3(vec3.add([], pin3(new $runtime.PooledFloat32Array([baseOrigin[0] + rightOffset[0], baseOrigin[1] + rightOffset[1], baseOrigin[2] + rightOffset[2]])), upOffset));
+  	var nearT = pin3(new $runtime.PooledFloat32Array([origin[0] - size, origin[1] - size, origin[2] - size]));
+  	var enter = max(max(nearT[0], nearT[1]), nearT[2]);
+  	var leave = min(min(origin[0], origin[1]), origin[2]);
+  	if (enter >= leave) {
+  	return;
+  	};
+  	var distance = max(enter, 0);
+  	var cell = clamp(cpu_ivec3_vec3(floor(pin3(new $runtime.PooledFloat32Array([origin[0] - pin(distance + eps), origin[1] - pin(distance + eps), origin[2] - pin(distance + eps)])))), cpu_ivec3(0), cpu_ivec3(volumeSize - 1));
+  	var nextT = pin3(new $runtime.PooledFloat32Array([origin[0] - cell[0], origin[1] - cell[1], origin[2] - cell[2]]));
+  	var normal = new $runtime.PooledFloat32Array([0, 0, 1]);
+  	if ((nearT[1] >= nearT[0]) && (nearT[1] >= nearT[2])) {
+  	(normal[0] = 0, normal[1] = 1, normal[2] = 0, normal);
+  	} else {
+  	if (nearT[0] >= nearT[2]) {
+  	(normal[0] = 1, normal[1] = 0, normal[2] = 0, normal);
+  	};
   	};
   	var crossed = new $runtime.PooledFloat32Array([false, false, false]);
   	for (var step = 0; step < (volumeSize * 3); step++) {
@@ -29544,7 +29606,7 @@ function canonicalFactory250($bindings, $runtime) {
   	};
   	};
   	cpu_ivec3(crossed).reduce((res,el,i)=>(res[i] -= el, res), cell);
-  	(nextT[0] += crossed[0], nextT[1] += crossed[1], nextT[2] += crossed[2], nextT);
+  	pin3(new $runtime.PooledFloat32Array([nextT[0] + crossed[0], nextT[1] + crossed[1], nextT[2] + crossed[2]])).reduce((res,el,i)=>(res[i] = el, res), nextT);
   	};
   	};
   };

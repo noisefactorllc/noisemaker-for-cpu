@@ -2595,10 +2595,10 @@ export const programCoverage = Object.freeze([
     "program": "landscape",
     "file": "landscape.glsl",
     "status": "generated",
-    "sourceSha256": "179f6394c13db68de0b2c0f07551c7a661380b7335421c36c4a3389792ac5f43",
-    "sourceBytes": 14915,
-    "normalizedBytes": 15539,
-    "generatedBytes": 18862
+    "sourceSha256": "2d902696294c96a9d96094102ffe40d537fa6b2d010168d10b7f5678acd66d4c",
+    "sourceBytes": 17970,
+    "normalizedBytes": 18581,
+    "generatedBytes": 21869
   },
   {
     "effectId": "render/renderLit3d",

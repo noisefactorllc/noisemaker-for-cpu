@@ -70,7 +70,8 @@ test('no compiled kernel reads a vector after an in-place component write', asyn
   const source = await kernelsSource()
   const writes = findComponentWrites(source)
   // Lowering Noise3D's hash4 to scalar words removed its two vector assignments.
-  assert.equal(writes.length, 899, 'expected the complete corpus of in-place vector writes')
+  // The isometric landscape path's separate normal selections add two more.
+  assert.equal(writes.length, 901, 'expected the complete corpus of in-place vector writes')
   assert.deepEqual(writes.filter((write) => write.hazard).map((write) => source.slice(write.index, write.end)), [])
   assert.equal((source.match(/cpu_vector_write_\d+_0 = /g) ?? []).length, 5)
 })
