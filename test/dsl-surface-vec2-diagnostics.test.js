@@ -182,7 +182,9 @@ test('GAP-079 controls: valid surface/vec2 args, S001/S003 rejections, non-fallb
     () => compileProgram('media(imageSize: zzz).write(o0)\nlet zzz = vec2(1, 2)', 'synth'),
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
   )
-  assert.throws(() => compileProgram('media(imageSize: [1, 2, 3]).write(o0)', 'synth'), /must be a vec2/)
+  const longVec2 = compileProgram('media(imageSize: [1, 2, 3]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(longVec2, 'synth/media', 'imageSize'), [1, 2, 3])
+  assert.deepEqual(longVec2.diagnostics, [])
   assert.throws(() => compileProgram('media(imageSize: 123).write(o0)', 'synth'), /must be a vec2/)
   assert.throws(() => compileProgram('media(imageSize: true).write(o0)', 'synth'), /must be a vec2/)
 

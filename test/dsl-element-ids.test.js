@@ -94,7 +94,8 @@ test('a hex colour bound through let supplies r/g/b and preserves later position
     const step = compile(`${binding}\nnoise().${call}.write(o0)`).chains[0].steps[1]
     assert.deepEqual(Object.values(step.params), want, call)
   }
-  assert.throws(() => compile('noise().rgbprobe([1, 0, 0]).write(o0)'), /finite number/)
+  const arrayStep = compile('noise().rgbprobe([1, 0, 0]).write(o0)').chains[0].steps[1]
+  assert.deepEqual(Object.values(arrayStep.params), [[1, 0, 0], 1, 1, 1, 1])
 })
 
 test('an invalid chain argument reports its parameter at the first element, including through a partial', () => {

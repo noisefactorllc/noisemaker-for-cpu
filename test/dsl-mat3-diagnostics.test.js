@@ -131,7 +131,9 @@ test('GAP-083 controls: valid 9-element array, pending let S003, wrong-length ar
     () => compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: zzz).write(o0)\nlet zzz = [1, 0, 0, 0, 1, 0, 0, 0, 1]'),
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
   )
-  assert.throws(() => compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 2, 3]).write(o0)'), /must be a mat3/)
+  const shortMat3 = compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 2, 3]).write(o0)')
+  assert.deepEqual(stepParam(shortMat3, 'render/renderCubemap3d', 'cubeBasis'), [1, 2, 3])
+  assert.deepEqual(shortMat3.diagnostics, [])
   assert.throws(() => compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: 123).write(o0)'), /must be a mat3/)
   assert.throws(() => compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: true).write(o0)'), /must be a mat3/)
 

@@ -49,6 +49,11 @@ function normalizeValue(param, value, name, options) {
   if (isAutomationValue(value) && (param.type === 'float' || param.type === 'int')) {
     return cloneValue(value)
   }
+  if (options?.allowDslArray &&
+      Array.isArray(value) && value.kind !== 'color' && value.kind !== 'vector' &&
+      value.every((item) => typeof item === 'number' || item === null)) {
+    return cloneValue(value)
+  }
   switch (param.type) {
     case 'float':
       // A float parameter may declare inline choices (the `rotation` parameter of the
@@ -115,10 +120,6 @@ function normalizeValue(param, value, name, options) {
     case 'surface':
       if (value === 'none' || value === null) return null
       if (value === 'inputTex') return Object.freeze({ kind: 'input' })
-      if (options?.allowSurfaceArray && Array.isArray(value) && value.kind !== 'color' && value.kind !== 'vector' &&
-          value.every((item) => typeof item === 'number' || item === null)) {
-        break
-      }
       if (!value || value.kind !== 'surface') throw new TypeError(`Parameter "${name}" must be a surface reference`)
       break
     case 'volume':

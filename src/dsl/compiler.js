@@ -240,13 +240,6 @@ function tupleNumber(value, fromLet) {
   return Object.is(value, -0) ? 0 : value
 }
 
-const tupleWidths = new Map([['vec2', 2], ['vec3', 3], ['vec4', 4], ['mat3', 9]])
-
-function matchingTupleLiteral(value, type) {
-  if (!Array.isArray(value) || value.kind === 'color' || value.kind === 'vector') return false
-  return type === 'color' ? value.length === 3 || value.length === 4 : tupleWidths.get(type) === value.length
-}
-
 // `resolving` threads the chain of binding names currently being resolved so a
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
@@ -260,7 +253,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromAuthoredNumber = false
     }
     const authoredNumbers = value.kind === 'color' ? null : []
-    const preserveIdentifiers = matchingTupleLiteral(value, meta?.tupleType)
+    const preserveIdentifiers = Boolean(meta?.tupleType) && value.kind !== 'color' && value.kind !== 'vector'
     const mapped = value.map((item, index) => {
       // Preserve bound identifiers as authored elements and avoid compiling
       // an effect chain whose value the validator will discard.
@@ -571,21 +564,20 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       resolved = Object.freeze({ type: 'StateParameter', name: resolved })
     }
     const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
-    const isSurfaceArrayLiteral = isArrayLiteral && param?.type === 'surface'
-    const coerceArrayLiteral = matchingTupleLiteral(resolved, param?.type)
+    const isDslArrayLiteral = isArrayLiteral && param !== undefined
     const matchingVector = resolved?.kind === 'vector' && resolved.length === resolved.vectorWidth && (
       (param?.type === 'vec2' && resolved.vectorWidth === 2) ||
       (param?.type === 'vec3' && resolved.vectorWidth === 3) ||
       (param?.type === 'vec4' && resolved.vectorWidth === 4) ||
       (param?.type === 'color' && (resolved.vectorWidth === 3 || resolved.vectorWidth === 4)))
     const clonedComponents = matchingVector ? resolved.clonedComponents : null
-    const clonedTuple = (coerceArrayLiteral || matchingVector) && (valueMeta.fromLet || clonedComponents?.some(Boolean))
-    if (isSurfaceArrayLiteral || coerceArrayLiteral) {
-      // The pinned validator retains authored Number elements in array literals
-      // without checking Number.isFinite and without substituting identifier
-      // elements; values cloned through a let binding (value, chain, partial, or
-      // part override) inherit upstream's JSON AST clone (non-finite -> null,
-      // -0 -> 0) without S002.
+    const clonedTuple = matchingVector && (valueMeta.fromLet || clonedComponents?.some(Boolean))
+    if (isDslArrayLiteral) {
+      // Upstream validator.js handles ArrayLiteral before parameter-type checks
+      // without length or type gating: authored Number elements pass through
+      // without Number.isFinite checks or identifier substitution, and values
+      // cloned through any let binding (value, chain, partial, or part override)
+      // normalize non-finite numbers to null and -0 to 0 without S002.
       const authoredNumbers = resolved.authoredNumbers
       resolved = resolved.map((item, index) => {
         if (typeof item === 'number' && (!authoredNumbers || authoredNumbers[index])) {
@@ -619,7 +611,10 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         return 0
       })
     }
-    if (param?.type === 'float' || param?.type === 'int' || param?.type === 'palette') {
+    if (isDslArrayLiteral) {
+      // Already handled by the ArrayLiteral branch above, matching upstream's
+      // early continue before parameter-type checks.
+    } else if (param?.type === 'float' || param?.type === 'int' || param?.type === 'palette') {
       if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
       } else if (typeof resolved === 'string' && valueMeta.fromString) {
@@ -1640,7 +1635,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     let params
     try {
-      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowNonFiniteNumber: true, allowSurfaceArray: true, allowDslTupleValues: true })
+      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowNonFiniteNumber: true, allowDslArray: true, allowDslTupleValues: true })
     } catch (error) {
       const code = error.message?.startsWith('Unknown parameter ') ? 'S001' : null
       throw new DslError(error.message, call.loc, code)

@@ -137,9 +137,15 @@ test('GAP-080 controls: S001/S003 rejections, array literals, unselected pick br
     () => compileProgram('noise(octaves: zzz).write(o0)', 'synth'),
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
   )
-  assert.throws(() => compileProgram('noise(wrap: [1, 2]).write(o0)', 'synth'), /must be boolean/)
-  assert.throws(() => compileProgram('noise(octaves: [1, 2]).write(o0)', 'synth'), /must be an integer/)
-  assert.throws(() => compileProgram('noise().channel(channel: [1, 2]).write(o0)', 'synth, filter'), /must be an enum value/)
+  const wrapArr = compileProgram('noise(wrap: [1, 2]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(wrapArr, 'synth/noise', 'wrap'), [1, 2])
+  assert.deepEqual(wrapArr.diagnostics, [])
+  const octavesArr = compileProgram('noise(octaves: [1, 2]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(octavesArr, 'synth/noise', 'octaves'), [1, 2])
+  assert.deepEqual(octavesArr.diagnostics, [])
+  const channelArr = compileProgram('noise().channel(channel: [1, 2]).write(o0)', 'synth, filter')
+  assert.deepEqual(stepParam(channelArr, 'filter/channel', 'channel'), [1, 2])
+  assert.deepEqual(channelArr.diagnostics, [])
 
   const noise = registry.resolve('noise', ['synth'])
   assert.throws(() => noise.normalizeArguments([{ name: 'wrap', value: [1, 0, 0] }]), /must be boolean/)
