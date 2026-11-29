@@ -276,6 +276,14 @@ function fixture() {
         { name: 'readBack', program: 'copy', inputs: { srcTex: '_scaled' }, outputs: { fragColor: 'outputTex' } },
       ],
     }),
+    // Base fill then a viewport-boxed inset over the same attachment
+    new EffectDefinition({
+      namespace: 'filter', func: 'viewportBox', kind: 'filter', params: {},
+      passes: [
+        { name: 'base', program: 'fill', uniforms: { value: 0 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'inset', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: 0, y: 0, w: 32, h: 32 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+    }),
   ]
   return new CpuRenderer({
     registry: new EffectRegistry(definitions),
@@ -297,6 +305,7 @@ function fixture() {
       ['filter/highPrecision:copy', copyFactory],
       ['filter/viewportScale:writeResolution', writeResolutionFactory],
       ['filter/viewportScale:copy', copyFactory],
+      ['filter/viewportBox:fill', fillFactory],
     ]),
     tileRows: 2,
   })
@@ -397,14 +406,40 @@ test('rgba32f textures are not quantized', () => {
 
 test('viewport w/h and scale dimension specifications resolve correctly', () => {
   const result = fixture().render('search filter\nviewportScale().write(o0)\nrender(o0)', { width: 64, height: 64 })
-  assert.equal(result.surface.data[0], 32)
-  assert.equal(result.surface.data[1], 16)
+  const at = (surface, x, y) => {
+    const base = (y * surface.width + x) * 4
+    return [...surface.data.slice(base, base + 4)]
+  }
+  // Box { w: 32, h: 16 } covers presented rows 48..63, columns 0..31.
+  assert.deepEqual(at(result.surface, 0, 63), [64, 64, 0, 1])
+  assert.deepEqual(at(result.surface, 31, 48), [64, 64, 0, 1])
+  assert.deepEqual(at(result.surface, 32, 63), [0, 0, 0, 0])
+  assert.deepEqual(at(result.surface, 0, 47), [0, 0, 0, 0])
 
   // Test min clamping: width 8 -> 8 * 0.5 = 4, clamped up to min: 8
   const clampedMin = fixture().render('search filter\nviewportScale().write(o0)\nrender(o0)', { width: 8, height: 8 })
-  assert.equal(clampedMin.surface.data[0], 8)
+  assert.deepEqual(at(clampedMin.surface, 0, 7), [8, 8, 0, 1])
+  assert.deepEqual(at(clampedMin.surface, 0, 5), [0, 0, 0, 0])
 
   // Test max clamping: width 512 -> 512 * 0.5 = 256, clamped down to max: 128
   const clampedMax = fixture().render('search filter\nviewportScale().write(o0)\nrender(o0)', { width: 512, height: 512 })
-  assert.equal(clampedMax.surface.data[0], 128)
+  assert.deepEqual(at(clampedMax.surface, 0, 511), [512, 512, 0, 1])
+  assert.deepEqual(at(clampedMax.surface, 128, 511), [0, 0, 0, 0])
+})
+
+test('a viewport-boxed pass renders the full frame and keeps the base content outside the box', () => {
+  const result = fixture().render('search filter\nviewportBox().write(o0)\nrender(o0)', { width: 64, height: 64 })
+  assert.equal(result.surface.width, 64)
+  assert.equal(result.surface.height, 64)
+  const at = (x, y) => {
+    const base = (y * 64 + x) * 4
+    return [...result.surface.data.slice(base, base + 4)]
+  }
+  // Bottom-of-presented-image convention: authored y=0 addresses the bottom row,
+  // so the box { x: 0, y: 0, w: 32, h: 32 } covers presented rows 32..63.
+  assert.deepEqual(at(0, 63), [1, 0, 0, 1])
+  assert.deepEqual(at(31, 32), [1, 0, 0, 1])
+  assert.deepEqual(at(0, 0), [0, 0, 0, 1])
+  assert.deepEqual(at(31, 31), [0, 0, 0, 1])
+  assert.deepEqual(at(63, 63), [0, 0, 0, 1])
 })

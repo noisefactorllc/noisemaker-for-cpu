@@ -44,6 +44,7 @@ export function runPass(options) {
     seed = 1,
     tileRows = 32,
     onTile = null,
+    viewport = null,
   } = options
 
   if (typeof kernel !== 'function') throw new TypeError('kernel must be a function')
@@ -63,8 +64,13 @@ export function runPass(options) {
   const data = destination.data
   let tiles = 0
 
-  for (let yStart = 0; yStart < height; yStart += tileRows) {
-    const yEnd = Math.min(yStart + tileRows, height)
+  const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
+  const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
+  const colStart = viewport ? Math.max(0, viewport.x) : 0
+  const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+
+  for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
+    const yEnd = Math.min(yStart + tileRows, rowEnd)
     if (onTile) onTile({ yStart, yEnd })
     tiles += 1
     for (let y = yStart; y < yEnd; y += 1) {
@@ -73,8 +79,8 @@ export function runPass(options) {
       const fy = height - y - 0.5
       fragCoord[1] = fy
       uv[1] = fy * inverseHeight
-      let destinationIndex = (y * width) * 4
-      for (let x = 0; x < width; x += 1) {
+      let destinationIndex = (y * width + colStart) * 4
+      for (let x = colStart; x < colEnd; x += 1) {
         const fx = x + 0.5
         fragCoord[0] = fx
         uv[0] = fx * inverseWidth
@@ -88,7 +94,7 @@ export function runPass(options) {
     }
   }
 
-  return { pixels: width * height, tiles, elapsedMs: performance.now() - start }
+  return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
 }
 
 export async function runPassAsync(options) {
@@ -102,6 +108,7 @@ export async function runPassAsync(options) {
     tileRows = 32,
     onTile = null,
     scheduler = () => new Promise((resolve) => setTimeout(resolve, 0)),
+    viewport = null,
   } = options
 
   if (typeof kernel !== 'function') throw new TypeError('kernel must be a function')
@@ -122,16 +129,21 @@ export async function runPassAsync(options) {
   const data = destination.data
   let tiles = 0
 
-  for (let yStart = 0; yStart < height; yStart += tileRows) {
-    const yEnd = Math.min(yStart + tileRows, height)
+  const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
+  const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
+  const colStart = viewport ? Math.max(0, viewport.x) : 0
+  const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+
+  for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
+    const yEnd = Math.min(yStart + tileRows, rowEnd)
     if (onTile) onTile({ yStart, yEnd })
     tiles += 1
     for (let y = yStart; y < yEnd; y += 1) {
       const fy = height - y - 0.5
       fragCoord[1] = fy
       uv[1] = fy * inverseHeight
-      let destinationIndex = (y * width) * 4
-      for (let x = 0; x < width; x += 1) {
+      let destinationIndex = (y * width + colStart) * 4
+      for (let x = colStart; x < colEnd; x += 1) {
         const fx = x + 0.5
         fragCoord[0] = fx
         uv[0] = fx * inverseWidth
@@ -146,5 +158,5 @@ export async function runPassAsync(options) {
     await scheduler()
   }
 
-  return { pixels: width * height, tiles, elapsedMs: performance.now() - start }
+  return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
 }

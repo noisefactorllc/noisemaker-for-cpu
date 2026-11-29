@@ -270,51 +270,32 @@ test('CpuRenderer passes each sink its own isolated configure, deferRender and s
 test('restorePassBackdrop clears a pass that declares clear and otherwise restores the previous attachment', () => {
   const previous = new Surface(2, 2)
   previous.data.fill(0.5)
-
-  // A `clear` pass matches upstream's colour loadOp: the attachment starts
-  // transparent black even when a previous attachment of the same shape exists.
   const cleared = new Surface(2, 2)
   cleared.data.fill(0.25)
   restorePassBackdrop({ clear: true }, cleared, previous)
   assert.deepEqual([...cleared.data], new Array(16).fill(0))
-
-  // Without `clear` the previous contents accumulate across iterations.
   const restored = new Surface(2, 2)
   restorePassBackdrop({}, restored, previous)
   assert.deepEqual([...restored.data], [...previous.data])
-
-  // A previous attachment of a different shape restores as a clear, as before.
   const mismatch = new Surface(2, 1)
   mismatch.data.fill(0.75)
   restorePassBackdrop({}, mismatch, previous)
   assert.deepEqual([...mismatch.data], new Array(8).fill(0))
 })
 
-test('canonicalDestination resolves an authored pass viewport even for a bound output', () => {
+test('canonicalDestination reuses a bound output at its own size regardless of an authored viewport', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels: new Map() })
   const definition = { id: 'test/effect', textures: { state: { width: 8, height: 8, format: 'rgba16f' } } }
   const renderOptions = { width: 16, height: 16 }
   const bound = new Surface(8, 8)
   bound.format = 'rgba32f'
   const resources = new Map([['state', new TextureBinding(bound)]])
-
-  // Without an authored viewport the bound surface is reused at its own size.
-  const reused = renderer.canonicalDestination(definition, 'state', {}, renderOptions, null, resources)
+  const reused = renderer.canonicalDestination(definition, 'state', {}, renderOptions, { viewport: { w: 3, h: 2 } }, resources)
   assert.equal(reused.width, 8)
   assert.equal(reused.height, 8)
   assert.equal(reused.format, 'rgba32f')
-
-  // An authored viewport smaller than the bound surface sizes the destination
-  // to the viewport box: the pass never writes outside its viewport. The
-  // declared texture format wins over the recycled surface's format.
-  const boxed = renderer.canonicalDestination(definition, 'state', {}, renderOptions, { viewport: { w: 3, h: 2 } }, resources)
-  assert.equal(boxed.width, 3)
-  assert.equal(boxed.height, 2)
-  assert.equal(boxed.format, 'rgba16f')
-
-  // An authored viewport matching the bound surface reuses it.
-  const matched = renderer.canonicalDestination(definition, 'state', {}, renderOptions, { viewport: { w: 8, h: 8 } }, resources)
-  assert.equal(matched.width, 8)
-  assert.equal(matched.height, 8)
-  assert.equal(matched.format, 'rgba32f')
+  const plain = renderer.canonicalDestination(definition, 'state', {}, renderOptions, null, resources)
+  assert.equal(plain.width, 8)
+  assert.equal(plain.height, 8)
+  assert.equal(plain.format, 'rgba32f')
 })
