@@ -237,10 +237,20 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromString = false
       meta.fromBareIdent = false
       meta.fromRead3d = false
-      meta.fromLet = false
+      meta.fromLet = bindings.letClonedArrays.has(value)
+      meta.fromAuthoredNumber = false
     }
-    const mapped = value.map((item, index) => evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index))))
+    const authoredNumbers = value.kind === 'color' ? null : []
+    const mapped = value.map((item, index) => {
+      const itemMeta = authoredNumbers
+        ? { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
+        : null
+      const evaluated = evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index)), itemMeta)
+      if (authoredNumbers) authoredNumbers.push(itemMeta.fromAuthoredNumber)
+      return evaluated
+    })
     if (value.kind === 'color') Object.defineProperty(mapped, 'kind', { value: 'color' })
+    else Object.defineProperty(mapped, 'authoredNumbers', { value: authoredNumbers })
     return mapped
   }
   if (!value || typeof value !== 'object') {
@@ -249,6 +259,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromBareIdent = false
       meta.fromRead3d = false
       meta.fromLet = false
+      meta.fromAuthoredNumber = typeof value === 'number'
     }
     return value
   }
@@ -259,6 +270,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromBareIdent = false
       meta.fromRead3d = true
       meta.fromLet = false
+      meta.fromAuthoredNumber = false
     }
     return value.name
   }
@@ -270,6 +282,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromBareIdent = false
       meta.fromRead3d = false
       meta.fromLet = false
+      meta.fromAuthoredNumber = value.name === 'rand' || value.name === 'randInt'
     }
     const ctx = {
       seed: bindings.scopeSeed(),
@@ -283,6 +296,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromBareIdent = Boolean(chosenMeta?.fromBareIdent)
           meta.fromRead3d = Boolean(chosenMeta?.fromRead3d)
           meta.fromLet = Boolean(chosenMeta?.fromLet)
+          meta.fromAuthoredNumber = Boolean(chosenMeta?.fromAuthoredNumber)
         }
       },
     }
@@ -327,6 +341,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromBareIdent = false
           meta.fromRead3d = false
           meta.fromLet = false
+          meta.fromAuthoredNumber = false
         }
         return binding.name
       }
@@ -355,6 +370,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromBareIdent = Boolean(binding.fromBareIdent)
           meta.fromRead3d = Boolean(binding.fromRead3d)
           meta.fromLet = true
+          meta.fromAuthoredNumber = false
         }
         return binding.value
       }
@@ -366,7 +382,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
       }
       binding.evaluating = true
-      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
+      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
       try {
         binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at, innerMeta)
       } finally {
@@ -381,6 +397,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         meta.fromBareIdent = binding.fromBareIdent
         meta.fromRead3d = binding.fromRead3d
         meta.fromLet = true
+        meta.fromAuthoredNumber = false
       }
       return binding.value
     }
@@ -392,6 +409,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromBareIdent = !value.name.includes('.')
       meta.fromRead3d = false
       meta.fromLet = false
+      meta.fromAuthoredNumber = false
     }
     return value.name
   }
@@ -412,6 +430,13 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     )
     if (value.operator === '+') return input
     if (typeof input !== 'number') throw new DslError("'-' requires a numeric argument", value.loc, 'S012')
+    if (meta) {
+      meta.fromString = false
+      meta.fromBareIdent = false
+      meta.fromRead3d = false
+      meta.fromLet = false
+      meta.fromAuthoredNumber = true
+    }
     return -input
   }
   if (value.kind === 'binary') {
@@ -419,6 +444,13 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     const right = evaluateValue(value.right, bindings, 0, resolving, extend(at, pathSegment.operand(1)))
     if (typeof left !== 'number' || typeof right !== 'number') {
       throw new DslError(`'${value.operator}' requires a numeric argument`, value.loc, 'S012')
+    }
+    if (meta) {
+      meta.fromString = false
+      meta.fromBareIdent = false
+      meta.fromRead3d = false
+      meta.fromLet = false
+      meta.fromAuthoredNumber = true
     }
     if (value.operator === '+') return left + right
     if (value.operator === '-') return left - right
@@ -517,11 +549,14 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       (param?.type === 'vec4' && resolved.vectorWidth === 4) ||
       (param?.type === 'color' && (resolved.vectorWidth === 3 || resolved.vectorWidth === 4)))
     if (isSurfaceArrayLiteral) {
-      // Upstream validator.js retains Number elements on surface arrays without
-      // checking Number.isFinite; values routed through a let binding inherit
-      // upstream's JSON AST clone (non-finite -> null, -0 -> 0) without S002.
-      resolved = resolved.map((item) => {
-        if (typeof item === 'number') {
+      // Upstream validator.js retains authored Number elements on surface arrays
+      // without checking Number.isFinite and without substituting identifier
+      // elements; values cloned through a let binding (value, chain, partial, or
+      // part override) inherit upstream's JSON AST clone (non-finite -> null,
+      // -0 -> 0) without S002.
+      const authoredNumbers = resolved.authoredNumbers
+      resolved = resolved.map((item, index) => {
+        if (typeof item === 'number' && (!authoredNumbers || authoredNumbers[index])) {
           if (!valueMeta.fromLet) return item
           if (!Number.isFinite(item)) return null
           return Object.is(item, -0) ? 0 : item
@@ -813,6 +848,7 @@ class CompileScope extends Map {
     // Effects passed as values inside a let that holds an effect: counted once,
     // where the let is written, and not again where the let is called.
     this.letChains = new WeakSet()
+    this.letClonedArrays = new WeakSet()
     this.letElements = new WeakMap()
     this.deferChains = false
     // Key names (upstream: the naming body's _id: values, the ids already
@@ -1055,12 +1091,18 @@ class CompileScope extends Map {
             const held = call && this.boundOf(call)
             const mark = call && this.letElements.get(call)
             if (held?.kind === 'partial') {
-              this.set(item.name, { ...held, call: mergePartial(held.call, call) })
+              const merged = mergePartial(held.call, call)
+              markLetClonedArrays(merged, this)
+              this.set(item.name, { ...held, call: merged })
             } else if (mark) {
               const effect = held?.kind === 'alias' ? { ...call, name: held.name } : call
+              markLetClonedArrays(effect, this)
               this.set(item.name, { kind: 'partial', call: effect, ...mark })
             } else this.set(item.name, { kind: 'chainLet', chain, letKey })
-          } else this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, at: null })
+          } else {
+            markLetClonedArrays(override.value, this)
+            this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, at: null })
+          }
         }
       })
     } finally {
@@ -1801,6 +1843,7 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
   bindCalls(chain, bindings)
   bindings.markLetIds(chain)
   bindings.letChains.add(chain)
+  markLetClonedArrays(chain, bindings)
 
   const elements = []
   const names = new Set()
@@ -1878,6 +1921,30 @@ function markLetChains(value, bindings) {
     bindings.letChains.add(value)
     for (const entry of value.calls) if (entry.kind === 'Call') entry.args.forEach((arg) => markLetChains(arg.value, bindings))
   } else if (value.kind === 'Call') value.args.forEach((arg) => markLetChains(arg.value, bindings))
+}
+
+// Every authored array literal nested inside a let binding (value, chain,
+// partial, or part-use override) inherits upstream validator.js's JSON AST
+// clone behavior on surface parameters (non-finite -> null, -0 -> 0).
+function markLetClonedArrays(value, bindings) {
+  if (!value || typeof value !== 'object') return
+  if (Array.isArray(value)) {
+    if (value.kind !== 'color' && value.kind !== 'vector') bindings.letClonedArrays.add(value)
+    value.forEach((item) => markLetClonedArrays(item, bindings))
+    return
+  }
+  if (value.kind === 'Chain') {
+    value.calls.forEach((call) => markLetClonedArrays(call.kind === 'Subchain' || call.kind === 'MaybeTail' ? call.body : call, bindings))
+  } else if (value.kind === 'Call' || value.kind === 'Use') {
+    value.args.forEach((arg) => markLetClonedArrays(arg.value, bindings))
+  } else if (value.kind === 'binary') {
+    markLetClonedArrays(value.left, bindings)
+    markLetClonedArrays(value.right, bindings)
+  } else if (value.kind === 'unary') {
+    markLetClonedArrays(value.argument, bindings)
+  } else if (value.kind === 'vector') {
+    value.values.forEach((item) => markLetClonedArrays(item, bindings))
+  }
 }
 
 // Check a let's authored expression for declaration-time cycles, matching
@@ -2081,6 +2148,7 @@ function declareBinding(binding, bindings) {
     const key = element ? joinKey(letKey, element) : null
     countLetValues(written, bindings)
     bindings.markLetIds(call)
+    markLetClonedArrays(call, bindings)
     bindings.set(binding.name, { kind: 'partial', call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), body: bindings.partScope() })
     return
   }
@@ -2113,6 +2181,7 @@ function declareBinding(binding, bindings) {
   // Bound before the let's own name is set, so the value sees the earlier binding of that name.
   bindCalls(entry.expr, bindings)
   bindings.markLetIds(entry.expr)
+  markLetClonedArrays(entry.expr, bindings)
   // A read chain's elements were counted where it is written; the chain it
   // stores is not counted again where it is used.
   if (entry.expr?.kind === 'Chain') markLetChains(entry.expr, bindings)
@@ -2120,7 +2189,7 @@ function declareBinding(binding, bindings) {
   checkLetCycles(entry.expr, bindings, [binding.name])
   if (containsRandom(binding.value)) {
     bindings.deferChains = true
-    const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
+    const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
     try {
       entry.value = evaluateValue(entry.expr, bindings, 0, [{ name: binding.name, binding: entry }], entry.at, innerMeta)
     } finally {
@@ -2136,7 +2205,10 @@ function declareBinding(binding, bindings) {
     entry.fromRead3d = innerMeta.fromRead3d
     entry.resolved = true
     // An effect the let chose is compiled where the let is used, uncounted.
-    if (entry.value?.kind === 'Chain') bindings.letChains.add(entry.value)
+    if (entry.value?.kind === 'Chain') {
+      bindings.letChains.add(entry.value)
+      markLetClonedArrays(entry.value, bindings)
+    }
   }
 }
 

@@ -132,6 +132,29 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['let [0 / 0] on lighting.heightMap', 'let a = [0 / 0]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [null], 0, 'synth, filter'],
   ['let [-0] on lighting.heightMap', 'let a = [-0]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0], 0, 'synth, filter'],
   ['let mixed [1 / 0, true] on lighting.heightMap', 'let a = [1 / 0, true]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [null, 0], 1, 'synth, filter'],
+
+  // Authored element node kind preservation: scalar let identifiers inside surface arrays are Ident, not Number
+  ['scalar let [x] on blendMode.tex', 'let x = 2\nnoise().blendMode(tex: [x]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['non-finite scalar let [x] on blendMode.tex', 'let x = 1 / 0\nnoise().blendMode(tex: [x]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['mixed authored number and scalar let [1, x, 3] on blendMode.tex', 'let x = 2\nnoise().blendMode(tex: [1, x, 3]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 0, 3], 1, 'synth, mixer'],
+  ['let-bound array of scalar let [x] on blendMode.tex', 'let x = 2\nlet a = [x]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['pick selecting scalar let [pick(x, x)] on blendMode.tex', 'let x = 2\nnoise().blendMode(tex: [pick(x, x)]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['pick selecting authored number [pick(x, 5)] on blendMode.tex', 'let x = 2\nnoise().blendMode(tex: [pick(x, 5)]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [5], 0, 'synth, mixer'],
+  ['pick selecting scalar let [pick(5, x)] on blendMode.tex', 'let x = 2\nnoise().blendMode(tex: [pick(5, x)]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['unary +scalar let [+x] on blendMode.tex', 'let x = 2\nnoise().blendMode(tex: [+x]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['part let scalar [x] on blendMode.tex', 'part p {\n  let x = 2\n  blendMode(tex: [x])\n}\nnoise().use(p).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['part override scalar [x] on blendMode.tex', 'part p {\n  let x = 1\n  blendMode(tex: [x])\n}\nnoise().use(p, x: 2).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['part override array of scalar let [x] on blendMode.tex', 'let x = 2\npart p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: [x]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
+  ['random arithmetic [1 + rand(0, 0), -rand(0, 0), 1 / rand(0, 0)] on blendMode.tex', 'noise().blendMode(tex: [1 + rand(0, 0), -rand(0, 0), 1 / rand(0, 0)]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, -0, Infinity], 0, 'synth, mixer'],
+  ['let random arithmetic [1 / rand(0, 0)] on blendMode.tex', 'let a = [1 / rand(0, 0)]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['scalar let [x] on lighting.heightMap', 'let x = 2\nnoise().lighting(heightMap: [x]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0], 1, 'synth, filter'],
+  ['non-finite scalar let [x] on lighting.heightMap', 'let x = 1 / 0\nnoise().lighting(heightMap: [x]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0], 1, 'synth, filter'],
+
+  // Clone provenance through let-held partial effects and call-site overrides
+  ['let partial blendMode(tex: [1 / 0]) clones to [null]', 'let b = blendMode(tex: [1 / 0])\nnoise().b().write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['aliased let partial blendMode(tex: [1 / 0]) clones to [null]', 'let b = blendMode(tex: [1 / 0])\nlet b2 = b\nnoise().b2().write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['let partial overridden at call site with direct [2 / 0] stays [Infinity]', 'let b = blendMode(tex: [1 / 0])\nnoise().b(tex: [2 / 0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['let partial blendMode(tex: [x]) preserves Ident S002', 'let x = 2\nlet b = blendMode(tex: [x])\nnoise().b().write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0], 1, 'synth, mixer'],
 ]) {
   test(`GAP-084 surface array literal (${label}) matches authority`, () => {
     const compiled = compileProgram(body, search)
@@ -171,6 +194,21 @@ test('GAP-084 repeated let uses, definition-order warnings, and deprecated surfa
   assert.deepEqual(repeatedNonFinite.chains[1].steps[1].params.tex, [null, 0])
   assert.deepEqual(
     repeatedNonFinite.diagnostics,
+    Array.from({ length: 2 }, () => ({
+      code: 'S002',
+      severity: 'warning',
+      message: "Array element must be a number for 'tex' in blendMode()",
+    })),
+  )
+
+  const repeatedScalarIdent = compileProgram(
+    'let x = 2\nlet a = [x]\nnoise().blendMode(tex: a).write(o0)\nnoise().blendMode(tex: a).write(o1)',
+    'synth, mixer',
+  )
+  assert.deepEqual(repeatedScalarIdent.chains[0].steps[1].params.tex, [0])
+  assert.deepEqual(repeatedScalarIdent.chains[1].steps[1].params.tex, [0])
+  assert.deepEqual(
+    repeatedScalarIdent.diagnostics,
     Array.from({ length: 2 }, () => ({
       code: 'S002',
       severity: 'warning',
@@ -230,6 +268,105 @@ test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, a
   )
   assert.equal(innerBlend.params.tex, null)
   assert.deepEqual(hexInlineChain.diagnostics, [])
+
+  // Clone history and authored element kinds inside inline chains (direct vs let-held vs part override)
+  const directInlineNonFinite = compileProgram(
+    'noise().blendMode(tex: noise().blendMode(tex: [1 / 0, -1 / 0, 0 / 0, -0])).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    directInlineNonFinite.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [Infinity, -Infinity, NaN, -0],
+  )
+  assert.deepEqual(directInlineNonFinite.diagnostics, [])
+
+  const letInlineNonFinite = compileProgram(
+    'let c = noise().blendMode(tex: [1 / 0, -1 / 0, 0 / 0, -0])\nnoise().blendMode(tex: c).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    letInlineNonFinite.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [null, null, null, 0],
+  )
+  assert.deepEqual(letInlineNonFinite.diagnostics, [])
+
+  const letInlineAliased = compileProgram(
+    'let c = noise().blendMode(tex: [1 / 0])\nlet d = c\nnoise().blendMode(tex: d).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    letInlineAliased.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [null],
+  )
+  assert.deepEqual(letInlineAliased.diagnostics, [])
+
+  const letInlineLighting = compileProgram(
+    'let c = noise().lighting(heightMap: [1 / 0])\nnoise().blendMode(tex: c).write(o0)',
+    'synth, filter, mixer',
+  )
+  assert.deepEqual(
+    letInlineLighting.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'filter/lighting',
+    ).params.heightMap,
+    [null],
+  )
+  assert.deepEqual(letInlineLighting.diagnostics, [])
+
+  const letInlineIdent = compileProgram(
+    'let x = 2\nlet c = noise().blendMode(tex: [x])\nnoise().blendMode(tex: c).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    letInlineIdent.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [0],
+  )
+  assert.deepEqual(letInlineIdent.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'tex' in blendMode()" },
+  ])
+
+  const partOverrideInline = compileProgram(
+    'part p {\n  let c = o0\n  blendMode(tex: c)\n}\nnoise().use(p, c: noise().blendMode(tex: [1 / 0])).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    partOverrideInline.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [null],
+  )
+  assert.deepEqual(partOverrideInline.diagnostics, [])
+
+  const letPickInline = compileProgram(
+    'let c = pick(noise().blendMode(tex: [1 / 0]), noise().blendMode(tex: [1 / 0]))\nnoise().blendMode(tex: c).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    letPickInline.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [null],
+  )
+  assert.deepEqual(letPickInline.diagnostics, [])
+
+  const directPartInline = compileProgram(
+    'part p {\n  blendMode(tex: noise().blendMode(tex: [1 / 0]))\n}\nnoise().use(p).write(o0)',
+    'synth, mixer',
+  )
+  assert.deepEqual(
+    directPartInline.chains[0].steps[1].inlineChains[0].chain.steps.find(
+      (step) => step.definition?.id === 'mixer/blendMode',
+    ).params.tex,
+    [Infinity],
+  )
+  assert.deepEqual(directPartInline.diagnostics, [])
 
   // Non-array errors and pending forward-let errors remain unchanged
   assert.throws(
