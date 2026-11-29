@@ -284,6 +284,14 @@ function fixture() {
         { name: 'inset', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: 0, y: 0, w: 32, h: 32 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
       ],
     }),
+    // A null viewport origin resolves to 0,0 like an omitted one
+    new EffectDefinition({
+      namespace: 'filter', func: 'viewportNullOrigin', kind: 'filter', params: {},
+      passes: [
+        { name: 'base', program: 'fill', uniforms: { value: 0 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'inset', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: null, y: null, w: 16, h: 16 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+    }),
   ]
   return new CpuRenderer({
     registry: new EffectRegistry(definitions),
@@ -306,6 +314,7 @@ function fixture() {
       ['filter/viewportScale:writeResolution', writeResolutionFactory],
       ['filter/viewportScale:copy', copyFactory],
       ['filter/viewportBox:fill', fillFactory],
+      ['filter/viewportNullOrigin:fill', fillFactory],
     ]),
     tileRows: 2,
   })
@@ -442,4 +451,18 @@ test('a viewport-boxed pass renders the full frame and keeps the base content ou
   assert.deepEqual(at(0, 0), [0, 0, 0, 1])
   assert.deepEqual(at(31, 31), [0, 0, 0, 1])
   assert.deepEqual(at(63, 63), [0, 0, 0, 1])
+})
+
+test('a null viewport origin resolves to 0,0', () => {
+  const result = fixture().render('search filter\nviewportNullOrigin().write(o0)\nrender(o0)', { width: 64, height: 64 })
+  const at = (x, y) => {
+    const base = (y * 64 + x) * 4
+    return [...result.surface.data.slice(base, base + 4)]
+  }
+  // Box { x: 0, y: 0, w: 16, h: 16 } covers presented rows 48..63, columns 0..15.
+  assert.deepEqual(at(0, 63), [1, 0, 0, 1])
+  assert.deepEqual(at(15, 48), [1, 0, 0, 1])
+  assert.deepEqual(at(16, 63), [0, 0, 0, 1])
+  assert.deepEqual(at(0, 47), [0, 0, 0, 1])
+  assert.deepEqual(at(0, 0), [0, 0, 0, 1])
 })

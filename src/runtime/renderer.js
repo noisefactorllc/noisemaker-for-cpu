@@ -320,8 +320,8 @@ function passViewportBox(pass, width, height, params, renderOptions) {
   const spec = pass?.viewport
   if (!spec || typeof spec !== 'object') return null
   const ctx = { params, width: renderOptions.width, height: renderOptions.height, resources: null }
-  const x = spec.x !== undefined ? textureDimension(spec.x, 'width', ctx, 0) : 0
-  const y = spec.y !== undefined ? textureDimension(spec.y, 'height', ctx, 0) : 0
+  const x = spec.x != null ? textureDimension(spec.x, 'width', ctx, 0) : 0
+  const y = spec.y != null ? textureDimension(spec.y, 'height', ctx, 0) : 0
   const w = spec.w !== undefined ? textureDimension(spec.w, 'width', ctx)
     : spec.width !== undefined ? textureDimension(spec.width, 'width', ctx) : width
   const h = spec.h !== undefined ? textureDimension(spec.h, 'height', ctx)
