@@ -1,0 +1,198 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import { compileDsl } from '../src/dsl/compiler.js'
+import { createDefaultRegistry } from '../src/effects/catalog.js'
+
+const registry = createDefaultRegistry()
+
+function compileProgram(body, search = 'synth, filter, mixer') {
+  const source = `search ${search}\nseed 3\n${body}\nrender(o0)`
+  return compileDsl(source, registry)
+}
+
+function stepParam(compiled, effectId, parameter) {
+  return compiled.chains.flatMap((chain) => chain.steps).find((step) => step.definition?.id === effectId).params[parameter]
+}
+
+// GAP-084 regression matrix verified against noisemaker 2.x
+// 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
+
+for (const [label, body, effectId, callName, parameter, expected, warningCount, search = 'synth, filter, mixer'] of [
+  // mixer/blendMode.tex — direct, let, pick across numeric, boolean, and empty arrays
+  ['direct [1, 2] on blendMode.tex', 'noise().blendMode(tex: [1, 2]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 2], 0, 'synth, mixer'],
+  ['direct [true, false] on blendMode.tex', 'noise().blendMode(tex: [true, false]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0, 0], 2, 'synth, mixer'],
+  ['direct [] on blendMode.tex', 'noise().blendMode(tex: []).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [], 0, 'synth, mixer'],
+  ['let [1, 2] on blendMode.tex', 'let a = [1, 2]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 2], 0, 'synth, mixer'],
+  ['let [true, false] on blendMode.tex', 'let a = [true, false]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0, 0], 2, 'synth, mixer'],
+  ['let [] on blendMode.tex', 'let a = []\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [], 0, 'synth, mixer'],
+  ['pick [1, 2] on blendMode.tex', 'noise().blendMode(tex: pick([1, 2], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 2], 0, 'synth, mixer'],
+  ['pick [true, false] on blendMode.tex', 'noise().blendMode(tex: pick([true, false], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0, 0], 2, 'synth, mixer'],
+  ['pick [] on blendMode.tex', 'noise().blendMode(tex: pick([], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [], 0, 'synth, mixer'],
+
+  // filter/lighting.heightMap — direct, let, pick across numeric, boolean, and empty arrays
+  ['direct [1, 2] on lighting.heightMap', 'noise().lighting(heightMap: [1, 2]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [1, 2], 0, 'synth, filter'],
+  ['direct [true, false] on lighting.heightMap', 'noise().lighting(heightMap: [true, false]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0, 0], 2, 'synth, filter'],
+  ['direct [] on lighting.heightMap', 'noise().lighting(heightMap: []).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [], 0, 'synth, filter'],
+  ['let [1, 2] on lighting.heightMap', 'let a = [1, 2]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [1, 2], 0, 'synth, filter'],
+  ['let [true, false] on lighting.heightMap', 'let a = [true, false]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0, 0], 2, 'synth, filter'],
+  ['let [] on lighting.heightMap', 'let a = []\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [], 0, 'synth, filter'],
+  ['pick [1, 2] on lighting.heightMap', 'noise().lighting(heightMap: pick([1, 2], o0)).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [1, 2], 0, 'synth, filter'],
+  ['pick [true, false] on lighting.heightMap', 'noise().lighting(heightMap: pick([true, false], o0)).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0, 0], 2, 'synth, filter'],
+  ['pick [] on lighting.heightMap', 'noise().lighting(heightMap: pick([], o0)).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [], 0, 'synth, filter'],
+
+  // Additional forms: part/use overrides, unary +, arithmetic, mixed non-numbers, positional, parallax
+  [
+    'part use override [1, 2] on blendMode.tex',
+    'part p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: [1, 2]).write(o0)',
+    'mixer/blendMode',
+    'blendMode',
+    'tex',
+    [1, 2],
+    0,
+    'synth, mixer',
+  ],
+  [
+    'part use override [true, false] on blendMode.tex',
+    'part p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: [true, false]).write(o0)',
+    'mixer/blendMode',
+    'blendMode',
+    'tex',
+    [0, 0],
+    2,
+    'synth, mixer',
+  ],
+  [
+    'part use override [] on blendMode.tex',
+    'part p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: []).write(o0)',
+    'mixer/blendMode',
+    'blendMode',
+    'tex',
+    [],
+    0,
+    'synth, mixer',
+  ],
+  ['unary +[1, 2] on blendMode.tex', 'noise().blendMode(tex: +[1, 2]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 2], 0, 'synth, mixer'],
+  ['unary +[true, false] on blendMode.tex', 'noise().blendMode(tex: +[true, false]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [0, 0], 2, 'synth, mixer'],
+  ['negative and float elements [-1, 2.5] on blendMode.tex', 'noise().blendMode(tex: [-1, 2.5]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [-1, 2.5], 0, 'synth, mixer'],
+  ['arithmetic elements [1 + 2, 3 * 4] on blendMode.tex', 'noise().blendMode(tex: [1 + 2, 3 * 4]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [3, 12], 0, 'synth, mixer'],
+  [
+    'mixed non-number elements on blendMode.tex',
+    'noise().blendMode(tex: [1, true, "x", zzz, #ff0000, o0, vec2(1, 2), [3]]).write(o0)',
+    'mixer/blendMode',
+    'blendMode',
+    'tex',
+    [1, 0, 0, 0, 0, 0, 0, 0],
+    7,
+    'synth, mixer',
+  ],
+  ['positional [1, 2] on blendMode', 'noise().blendMode([1, 2]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 2], 0, 'synth, mixer'],
+  ['direct [1, 2] on parallax.heightMap', 'noise().parallax(heightMap: [1, 2]).write(o0)', 'filter/parallax', 'parallax', 'heightMap', [1, 2], 0, 'synth, filter'],
+]) {
+  test(`GAP-084 surface array literal (${label}) matches authority`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(
+      compiled.diagnostics,
+      Array.from({ length: warningCount }, () => ({
+        code: 'S002',
+        severity: 'warning',
+        message: `Array element must be a number for '${parameter}' in ${callName}()`,
+      })),
+    )
+  })
+}
+
+test('GAP-084 repeated let uses, definition-order warnings, and deprecated surface aliases', () => {
+  const repeated = compileProgram(
+    'let a = [true, false]\nnoise().blendMode(tex: a).write(o0)\nnoise().blendMode(tex: a).write(o1)',
+    'synth, mixer',
+  )
+  assert.deepEqual(repeated.chains[0].steps[1].params.tex, [0, 0])
+  assert.deepEqual(repeated.chains[1].steps[1].params.tex, [0, 0])
+  assert.deepEqual(
+    repeated.diagnostics,
+    Array.from({ length: 4 }, () => ({
+      code: 'S002',
+      severity: 'warning',
+      message: "Array element must be a number for 'tex' in blendMode()",
+    })),
+  )
+
+  const ordered = compileProgram('noise().alphaMask(baseTex: [true], tex: [false]).write(o0)', 'synth, mixer')
+  assert.deepEqual(stepParam(ordered, 'mixer/alphaMask', 'tex'), [0])
+  assert.deepEqual(stepParam(ordered, 'mixer/alphaMask', 'baseTex'), [0])
+  assert.deepEqual(ordered.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'tex' in alphaMask()" },
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'baseTex' in alphaMask()" },
+  ])
+
+  const aliased = compileProgram('noise().dla(fieldTex: [true, false]).write(o0)', 'synth, points')
+  assert.deepEqual(stepParam(aliased, 'points/dla', 'heightTex'), [0, 0])
+  assert.equal(aliased.diagnostics.some((entry) => entry.code === 'S007'), true)
+  assert.deepEqual(
+    aliased.diagnostics.filter((entry) => entry.code === 'S002'),
+    [
+      { code: 'S002', severity: 'warning', message: "Array element must be a number for 'heightTex' in dla()" },
+      { code: 'S002', severity: 'warning', message: "Array element must be a number for 'heightTex' in dla()" },
+    ],
+  )
+})
+
+test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, and strict JS API remain intact', () => {
+  // Valid surface references and unselected pick branches
+  const directRef = compileProgram('noise().blendMode(tex: read(o1)).write(o0)', 'synth, mixer')
+  assert.equal(stepParam(directRef, 'mixer/blendMode', 'tex').name, 'o1')
+  assert.deepEqual(directRef.diagnostics, [])
+
+  const lightingRef = compileProgram('noise().lighting(heightMap: read(o1)).write(o0)', 'synth, filter')
+  assert.equal(stepParam(lightingRef, 'filter/lighting', 'heightMap').name, 'o1')
+  assert.deepEqual(lightingRef.diagnostics, [])
+
+  const unselectedBlend = compileProgram('noise().blendMode(tex: pick(o0, [true, false])).write(o0)', 'synth, mixer')
+  assert.equal(stepParam(unselectedBlend, 'mixer/blendMode', 'tex').name, 'o0')
+  assert.deepEqual(unselectedBlend.diagnostics, [])
+
+  const unselectedLighting = compileProgram('noise().lighting(heightMap: pick(o0, [true, false])).write(o0)', 'synth, filter')
+  assert.equal(stepParam(unselectedLighting, 'filter/lighting', 'heightMap').name, 'o0')
+  assert.deepEqual(unselectedLighting.diagnostics, [])
+
+  // Hex color literals stay color fallbacks (including inside cloned inline chains)
+  const hexDirect = compileProgram('noise().blendMode(tex: #ff0000).write(o0)', 'synth, mixer')
+  assert.equal(stepParam(hexDirect, 'mixer/blendMode', 'tex'), null)
+  assert.deepEqual(hexDirect.diagnostics, [])
+
+  const hexInlineChain = compileProgram(
+    'let c = noise().blendMode(tex: #ff0000)\nnoise().blendMode(tex: c).write(o0)',
+    'synth, mixer',
+  )
+  const innerBlend = hexInlineChain.chains[0].steps[1].inlineChains[0].chain.steps.find(
+    (step) => step.definition?.id === 'mixer/blendMode',
+  )
+  assert.equal(innerBlend.params.tex, null)
+  assert.deepEqual(hexInlineChain.diagnostics, [])
+
+  // Non-array errors and pending forward-let errors remain unchanged
+  assert.throws(
+    () => compileProgram('noise().blendMode(tex: "o0").write(o0)', 'synth, mixer'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for surface parameter 'tex'"),
+  )
+  assert.throws(
+    () => compileProgram('noise().blendMode(tex: [1, zzz]).write(o0)\nlet zzz = 2', 'synth, mixer'),
+    (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
+  )
+  assert.throws(() => compileProgram('noise().blendMode(tex: vec2(1, 2)).write(o0)', 'synth, mixer'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(tex: vec3(1, 2, 3)).write(o0)', 'synth, mixer'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(tex: osc(sine)).write(o0)', 'synth, mixer'), /must be a surface reference/)
+
+  // Strict JavaScript API validation still rejects array arguments on surface parameters
+  const blendMode = registry.resolve('blendMode', ['mixer'])
+  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: [1, 2] }]), /must be a surface reference/)
+  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: [true, false] }]), /must be a surface reference/)
+  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: [] }]), /must be a surface reference/)
+
+  const lighting = registry.resolve('lighting', ['filter'])
+  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: [1, 2] }]), /must be a surface reference/)
+  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: [true, false] }]), /must be a surface reference/)
+  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: [] }]), /must be a surface reference/)
+})

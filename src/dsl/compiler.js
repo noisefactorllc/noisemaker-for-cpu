@@ -490,7 +490,8 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       resolved = Object.freeze({ type: 'StateParameter', name: resolved })
     }
     const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
-    const matchingArrayLength = isArrayLiteral && (
+    const coerceArrayLiteral = isArrayLiteral && (
+      param?.type === 'surface' ||
       (param?.type === 'vec2' && resolved.length === 2) ||
       (param?.type === 'vec3' && resolved.length === 3) ||
       (param?.type === 'vec4' && resolved.length === 4) ||
@@ -501,7 +502,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       (param?.type === 'vec3' && resolved.vectorWidth === 3) ||
       (param?.type === 'vec4' && resolved.vectorWidth === 4) ||
       (param?.type === 'color' && (resolved.vectorWidth === 3 || resolved.vectorWidth === 4)))
-    if (matchingArrayLength) {
+    if (coerceArrayLiteral) {
       resolved = resolved.map((item) => {
         if (typeof item === 'number' && Number.isFinite(item)) return item
         bindings.diagnostics.push(Object.freeze({
@@ -1520,7 +1521,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     let params
     try {
-      params = definition.normalizeArguments(args, { allowFractionalInt: true })
+      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowSurfaceArray: true })
     } catch (error) {
       const code = error.message?.startsWith('Unknown parameter ') ? 'S001' : null
       throw new DslError(error.message, call.loc, code)
@@ -1723,7 +1724,11 @@ function elementDefinition(entry, bindings) {
 }
 
 function cloneUnmarkedArgs(value) {
-  if (Array.isArray(value)) return value.map((item) => cloneUnmarkedArgs(item))
+  if (Array.isArray(value)) {
+    const cloned = value.map((item) => cloneUnmarkedArgs(item))
+    if (value.kind === 'color') Object.defineProperty(cloned, 'kind', { value: 'color' })
+    return cloned
+  }
   if (!value || typeof value !== 'object') return value
   if (value.kind === 'Chain') {
     return {
