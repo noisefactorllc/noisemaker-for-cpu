@@ -646,7 +646,12 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default
       }
-      if (typeof resolved === 'number' && Number.isFinite(resolved)) {
+      const allowNonFinite = param.type === 'float' || param.type === 'int'
+      if (typeof resolved === 'number' && (allowNonFinite || Number.isFinite(resolved))) {
+        if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg))) {
+          if (!Number.isFinite(resolved)) resolved = null
+          else if (Object.is(resolved, -0)) resolved = 0
+        }
         const clamped = typeof param.min === 'number' && resolved < param.min ? param.min
           : typeof param.max === 'number' && resolved > param.max ? param.max : resolved
         if (clamped !== resolved) {
@@ -879,6 +884,7 @@ class CompileScope extends Map {
     // where the let is written, and not again where the let is called.
     this.letChains = new WeakSet()
     this.letClonedArrays = new WeakSet()
+    this.letClonedArgs = new WeakSet()
     this.letElements = new WeakMap()
     this.deferChains = false
     // Key names (upstream: the naming body's _id: values, the ids already
@@ -1260,6 +1266,11 @@ function mergePartial(stored, call) {
 
 function effectArguments(call, definition, bindings) {
   let args = call.args
+  const copyArg = (arg, patch) => {
+    const next = { ...arg, ...patch }
+    if (bindings.letClonedArgs.has(arg)) bindings.letClonedArgs.add(next)
+    return next
+  }
   if (call.argMode === 'mixed') {
     const positional = args.filter((arg) => arg.name === null)
     const named = args.filter((arg) => arg.name !== null)
@@ -1294,9 +1305,9 @@ function effectArguments(call, definition, bindings) {
       if (fromKeyword) {
         bound.push(...namedByCanonical.get(paramName))
       } else if (splatValues && paramName in splatValues) {
-        bound.push({ ...splatArg, name: paramName, value: splatValues[paramName] })
+        bound.push(copyArg(splatArg, { name: paramName, value: splatValues[paramName] }))
       } else if (posCursor < positional.length) {
-        bound.push({ ...positional[posCursor++], name: paramName })
+        bound.push(copyArg(positional[posCursor++], { name: paramName }))
       }
     }
     if (posCursor < positional.length) {
@@ -1325,7 +1336,7 @@ function effectArguments(call, definition, bindings) {
     if (color?.kind === 'color') {
       // A hex colour stands in three indexed slots. Positionals at the g
       // and b indexes are ignored; a fourth positional keeps its own index.
-      positional.splice(r, 3, ...color.slice(0, 3).map(value => ({ ...arg, value })))
+      positional.splice(r, 3, ...color.slice(0, 3).map(value => copyArg(arg, { value })))
       if (call.argMode !== 'merged') return positional
     }
   }
@@ -1333,7 +1344,7 @@ function effectArguments(call, definition, bindings) {
     // Discard overridden values before resolving them or compiling inline chains.
     const named = args.filter(arg => arg.name !== null)
     const overridden = new Set(named.map(arg => definition.paramAliases?.[arg.name] ?? arg.name))
-    return positional.map((arg, index) => ({ ...arg, name: definition.paramNames[index] }))
+    return positional.map((arg, index) => copyArg(arg, { name: definition.paramNames[index] }))
       .filter(arg => !overridden.has(arg.name)).concat(named)
   }
   return args
@@ -1629,7 +1640,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     let params
     try {
-      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowSurfaceArray: true, allowDslTupleValues: true })
+      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowNonFiniteNumber: true, allowSurfaceArray: true, allowDslTupleValues: true })
     } catch (error) {
       const code = error.message?.startsWith('Unknown parameter ') ? 'S001' : null
       throw new DslError(error.message, call.loc, code)
@@ -1970,7 +1981,10 @@ function markLetClonedArrays(value, bindings) {
   if (value.kind === 'Chain') {
     value.calls.forEach((call) => markLetClonedArrays(call.kind === 'Subchain' || call.kind === 'MaybeTail' ? call.body : call, bindings))
   } else if (value.kind === 'Call' || value.kind === 'Use') {
-    value.args.forEach((arg) => markLetClonedArrays(arg.value, bindings))
+    value.args.forEach((arg) => {
+      bindings.letClonedArgs.add(arg)
+      markLetClonedArrays(arg.value, bindings)
+    })
   } else if (value.kind === 'binary') {
     markLetClonedArrays(value.left, bindings)
     markLetClonedArrays(value.right, bindings)

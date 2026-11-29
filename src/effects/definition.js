@@ -55,10 +55,12 @@ function normalizeValue(param, value, name, options) {
       // palette filters). Upstream's validator resolves a bare identifier against them
       // and its unparser writes the choice name, so they resolve here as for `int`.
       value = param.choices ? enumValue(param, value, name) : value
+      if (options?.allowNonFiniteNumber && (typeof value === 'number' || value === null)) break
       if (typeof value !== 'number' || !Number.isFinite(value)) throw new TypeError(`Parameter "${name}" must be a finite number`)
       break
     case 'int':
       value = param.choices ? enumValue(param, value, name) : value
+      if (options?.allowNonFiniteNumber && (typeof value === 'number' || value === null)) break
       if (typeof value !== 'number' || !(options?.allowFractionalInt ? Number.isFinite(value) : Number.isInteger(value))) {
         throw new TypeError(`Parameter "${name}" must be an integer`)
       }
