@@ -108,7 +108,7 @@ function normalizeValue(param, value, name, options) {
       if (value === 'none' || value === null) return null
       if (value === 'inputTex') return Object.freeze({ kind: 'input' })
       if (options?.allowSurfaceArray && Array.isArray(value) && value.kind !== 'color' && value.kind !== 'vector' &&
-          value.every((item) => typeof item === 'number' && Number.isFinite(item))) {
+          value.every((item) => typeof item === 'number' || item === null)) {
         break
       }
       if (!value || value.kind !== 'surface') throw new TypeError(`Parameter "${name}" must be a surface reference`)

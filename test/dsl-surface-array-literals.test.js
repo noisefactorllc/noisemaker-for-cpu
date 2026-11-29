@@ -88,6 +88,50 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ],
   ['positional [1, 2] on blendMode', 'noise().blendMode([1, 2]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [1, 2], 0, 'synth, mixer'],
   ['direct [1, 2] on parallax.heightMap', 'noise().parallax(heightMap: [1, 2]).write(o0)', 'filter/parallax', 'parallax', 'heightMap', [1, 2], 0, 'synth, filter'],
+
+  // Non-finite numeric elements and -0 on mixer/blendMode.tex (direct, pick, let, part/use, unary +)
+  ['direct [1 / 0] on blendMode.tex', 'noise().blendMode(tex: [1 / 0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['direct [-1 / 0] on blendMode.tex', 'noise().blendMode(tex: [-1 / 0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [-Infinity], 0, 'synth, mixer'],
+  ['direct [0 / 0] on blendMode.tex', 'noise().blendMode(tex: [0 / 0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [NaN], 0, 'synth, mixer'],
+  ['direct [-(1 / 0), +(1 / 0), -0] on blendMode.tex', 'noise().blendMode(tex: [-(1 / 0), +(1 / 0), -0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [-Infinity, Infinity, -0], 0, 'synth, mixer'],
+  ['direct mixed [1 / 0, true] on blendMode.tex', 'noise().blendMode(tex: [1 / 0, true]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity, 0], 1, 'synth, mixer'],
+  ['direct mixed [0 / 0, false] on blendMode.tex', 'noise().blendMode(tex: [0 / 0, false]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [NaN, 0], 1, 'synth, mixer'],
+  ['direct mixed [-1 / 0, "x"] on blendMode.tex', 'noise().blendMode(tex: [-1 / 0, "x"]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [-Infinity, 0], 1, 'synth, mixer'],
+  ['unary +[1 / 0] on blendMode.tex', 'noise().blendMode(tex: +[1 / 0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['pick [1 / 0] on blendMode.tex', 'noise().blendMode(tex: pick([1 / 0], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['pick [-1 / 0] on blendMode.tex', 'noise().blendMode(tex: pick([-1 / 0], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [-Infinity], 0, 'synth, mixer'],
+  ['pick [0 / 0] on blendMode.tex', 'noise().blendMode(tex: pick([0 / 0], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [NaN], 0, 'synth, mixer'],
+  ['pick mixed [1 / 0, true] on blendMode.tex', 'noise().blendMode(tex: pick([1 / 0, true], o0)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity, 0], 1, 'synth, mixer'],
+  ['element pick [pick(1 / 0, 1 / 0)] on blendMode.tex', 'noise().blendMode(tex: [pick(1 / 0, 1 / 0)]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['part body direct [1 / 0] on blendMode.tex', 'part p {\n  blendMode(tex: [1 / 0])\n}\nnoise().use(p).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['let [1 / 0] on blendMode.tex', 'let a = [1 / 0]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['let [-1 / 0] on blendMode.tex', 'let a = [-1 / 0]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['let [0 / 0] on blendMode.tex', 'let a = [0 / 0]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['let [1 / 0, -1 / 0, 0 / 0, -0] on blendMode.tex', 'let a = [1 / 0, -1 / 0, 0 / 0, -0]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null, null, null, 0], 0, 'synth, mixer'],
+  ['let mixed [1 / 0, true] on blendMode.tex', 'let a = [1 / 0, true]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null, 0], 1, 'synth, mixer'],
+  ['chained let alias [1 / 0] on blendMode.tex', 'let a = [1 / 0]\nlet b = a\nnoise().blendMode(tex: b).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['unary +let [1 / 0] on blendMode.tex', 'let a = [1 / 0]\nnoise().blendMode(tex: +a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['pick selecting let [1 / 0] over direct [2 / 0]', 'let a = [1 / 0]\nnoise().blendMode(tex: pick(a, [2 / 0])).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['pick selecting direct [2 / 0] over let [1 / 0]', 'let a = [1 / 0]\nnoise().blendMode(tex: pick([2 / 0], a)).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [Infinity], 0, 'synth, mixer'],
+  ['let holding pick([1 / 0], [1 / 0]) on blendMode.tex', 'let a = pick([1 / 0], [1 / 0])\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['let holding [pick(1 / 0, 1 / 0)] on blendMode.tex', 'let a = [pick(1 / 0, 1 / 0)]\nnoise().blendMode(tex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['part let default [1 / 0] on blendMode.tex', 'part p {\n  let t = [1 / 0]\n  blendMode(tex: t)\n}\nnoise().use(p).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+  ['part use override [1 / 0] on blendMode.tex', 'part p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: [1 / 0]).write(o0)', 'mixer/blendMode', 'blendMode', 'tex', [null], 0, 'synth, mixer'],
+
+  // Non-finite numeric elements and -0 on filter/lighting.heightMap (direct, pick, let)
+  ['direct [1 / 0] on lighting.heightMap', 'noise().lighting(heightMap: [1 / 0]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [Infinity], 0, 'synth, filter'],
+  ['direct [-1 / 0] on lighting.heightMap', 'noise().lighting(heightMap: [-1 / 0]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [-Infinity], 0, 'synth, filter'],
+  ['direct [0 / 0] on lighting.heightMap', 'noise().lighting(heightMap: [0 / 0]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [NaN], 0, 'synth, filter'],
+  ['direct [-0] on lighting.heightMap', 'noise().lighting(heightMap: [-0]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [-0], 0, 'synth, filter'],
+  ['direct mixed [1 / 0, true] on lighting.heightMap', 'noise().lighting(heightMap: [1 / 0, true]).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [Infinity, 0], 1, 'synth, filter'],
+  ['pick [1 / 0] on lighting.heightMap', 'noise().lighting(heightMap: pick([1 / 0], o0)).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [Infinity], 0, 'synth, filter'],
+  ['pick [-1 / 0] on lighting.heightMap', 'noise().lighting(heightMap: pick([-1 / 0], o0)).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [-Infinity], 0, 'synth, filter'],
+  ['pick [0 / 0] on lighting.heightMap', 'noise().lighting(heightMap: pick([0 / 0], o0)).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [NaN], 0, 'synth, filter'],
+  ['let [1 / 0] on lighting.heightMap', 'let a = [1 / 0]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [null], 0, 'synth, filter'],
+  ['let [-1 / 0] on lighting.heightMap', 'let a = [-1 / 0]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [null], 0, 'synth, filter'],
+  ['let [0 / 0] on lighting.heightMap', 'let a = [0 / 0]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [null], 0, 'synth, filter'],
+  ['let [-0] on lighting.heightMap', 'let a = [-0]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [0], 0, 'synth, filter'],
+  ['let mixed [1 / 0, true] on lighting.heightMap', 'let a = [1 / 0, true]\nnoise().lighting(heightMap: a).write(o0)', 'filter/lighting', 'lighting', 'heightMap', [null, 0], 1, 'synth, filter'],
 ]) {
   test(`GAP-084 surface array literal (${label}) matches authority`, () => {
     const compiled = compileProgram(body, search)
@@ -113,6 +157,21 @@ test('GAP-084 repeated let uses, definition-order warnings, and deprecated surfa
   assert.deepEqual(
     repeated.diagnostics,
     Array.from({ length: 4 }, () => ({
+      code: 'S002',
+      severity: 'warning',
+      message: "Array element must be a number for 'tex' in blendMode()",
+    })),
+  )
+
+  const repeatedNonFinite = compileProgram(
+    'let a = [1 / 0, true]\nnoise().blendMode(tex: a).write(o0)\nnoise().blendMode(tex: a).write(o1)',
+    'synth, mixer',
+  )
+  assert.deepEqual(repeatedNonFinite.chains[0].steps[1].params.tex, [null, 0])
+  assert.deepEqual(repeatedNonFinite.chains[1].steps[1].params.tex, [null, 0])
+  assert.deepEqual(
+    repeatedNonFinite.diagnostics,
+    Array.from({ length: 2 }, () => ({
       code: 'S002',
       severity: 'warning',
       message: "Array element must be a number for 'tex' in blendMode()",
@@ -187,12 +246,24 @@ test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, a
 
   // Strict JavaScript API validation still rejects array arguments on surface parameters
   const blendMode = registry.resolve('blendMode', ['mixer'])
-  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: [1, 2] }]), /must be a surface reference/)
-  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: [true, false] }]), /must be a surface reference/)
-  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: [] }]), /must be a surface reference/)
+  for (const invalid of [[1, 2], [true, false], [], [Infinity], [-Infinity], [NaN], [null]]) {
+    assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: invalid }]), /must be a surface reference/)
+  }
 
   const lighting = registry.resolve('lighting', ['filter'])
-  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: [1, 2] }]), /must be a surface reference/)
-  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: [true, false] }]), /must be a surface reference/)
-  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: [] }]), /must be a surface reference/)
+  for (const invalid of [[1, 2], [true, false], [], [Infinity], [-Infinity], [NaN], [null]]) {
+    assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: invalid }]), /must be a surface reference/)
+  }
+
+  // Non-surface array literal coercion stays unchanged (non-finite elements still coerce to 0 with S002)
+  const vec2NonFinite = compileProgram('media(imageSize: [1 / 0, 2]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(vec2NonFinite, 'synth/media', 'imageSize'), [0, 2])
+  assert.deepEqual(vec2NonFinite.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'imageSize' in media()" },
+  ])
+  const colorNonFinite = compileProgram('solid(color: [1 / 0, 0.5, 0]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(colorNonFinite, 'synth/solid', 'color'), [0, 0.5, 0])
+  assert.deepEqual(colorNonFinite.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'color' in solid()" },
+  ])
 })

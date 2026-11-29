@@ -233,6 +233,12 @@ function unassignedVariable(name, loc) {
 // as upstream's validator substitution detects the same cycle.
 function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null, meta = null) {
   if (Array.isArray(value)) {
+    if (meta) {
+      meta.fromString = false
+      meta.fromBareIdent = false
+      meta.fromRead3d = false
+      meta.fromLet = false
+    }
     const mapped = value.map((item, index) => evaluateValue(item, bindings, oscDepth, resolving, extend(at, pathSegment.component(index))))
     if (value.kind === 'color') Object.defineProperty(mapped, 'kind', { value: 'color' })
     return mapped
@@ -242,6 +248,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromString = typeof value === 'string'
       meta.fromBareIdent = false
       meta.fromRead3d = false
+      meta.fromLet = false
     }
     return value
   }
@@ -251,6 +258,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromString = false
       meta.fromBareIdent = false
       meta.fromRead3d = true
+      meta.fromLet = false
     }
     return value.name
   }
@@ -261,6 +269,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromString = false
       meta.fromBareIdent = false
       meta.fromRead3d = false
+      meta.fromLet = false
     }
     const ctx = {
       seed: bindings.scopeSeed(),
@@ -273,6 +282,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromString = Boolean(chosenMeta?.fromString)
           meta.fromBareIdent = Boolean(chosenMeta?.fromBareIdent)
           meta.fromRead3d = Boolean(chosenMeta?.fromRead3d)
+          meta.fromLet = Boolean(chosenMeta?.fromLet)
         }
       },
     }
@@ -316,6 +326,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromString = false
           meta.fromBareIdent = false
           meta.fromRead3d = false
+          meta.fromLet = false
         }
         return binding.name
       }
@@ -343,6 +354,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromString = Boolean(binding.fromString)
           meta.fromBareIdent = Boolean(binding.fromBareIdent)
           meta.fromRead3d = Boolean(binding.fromRead3d)
+          meta.fromLet = true
         }
         return binding.value
       }
@@ -354,7 +366,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
       }
       binding.evaluating = true
-      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
+      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
       try {
         binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at, innerMeta)
       } finally {
@@ -368,6 +380,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         meta.fromString = binding.fromString
         meta.fromBareIdent = binding.fromBareIdent
         meta.fromRead3d = binding.fromRead3d
+        meta.fromLet = true
       }
       return binding.value
     }
@@ -378,6 +391,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromString = false
       meta.fromBareIdent = !value.name.includes('.')
       meta.fromRead3d = false
+      meta.fromLet = false
     }
     return value.name
   }
@@ -462,7 +476,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
-    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
+    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
@@ -490,8 +504,8 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       resolved = Object.freeze({ type: 'StateParameter', name: resolved })
     }
     const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
+    const isSurfaceArrayLiteral = isArrayLiteral && param?.type === 'surface'
     const coerceArrayLiteral = isArrayLiteral && (
-      param?.type === 'surface' ||
       (param?.type === 'vec2' && resolved.length === 2) ||
       (param?.type === 'vec3' && resolved.length === 3) ||
       (param?.type === 'vec4' && resolved.length === 4) ||
@@ -502,7 +516,24 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       (param?.type === 'vec3' && resolved.vectorWidth === 3) ||
       (param?.type === 'vec4' && resolved.vectorWidth === 4) ||
       (param?.type === 'color' && (resolved.vectorWidth === 3 || resolved.vectorWidth === 4)))
-    if (coerceArrayLiteral) {
+    if (isSurfaceArrayLiteral) {
+      // Upstream validator.js retains Number elements on surface arrays without
+      // checking Number.isFinite; values routed through a let binding inherit
+      // upstream's JSON AST clone (non-finite -> null, -0 -> 0) without S002.
+      resolved = resolved.map((item) => {
+        if (typeof item === 'number') {
+          if (!valueMeta.fromLet) return item
+          if (!Number.isFinite(item)) return null
+          return Object.is(item, -0) ? 0 : item
+        }
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Array element must be a number for '${name}' in ${call.name}()`,
+        }))
+        return 0
+      })
+    } else if (coerceArrayLiteral) {
       resolved = resolved.map((item) => {
         if (typeof item === 'number' && Number.isFinite(item)) return item
         bindings.diagnostics.push(Object.freeze({
@@ -971,7 +1002,7 @@ class CompileScope extends Map {
       const outer = this.deferChains
       this.deferChains = true
       try {
-        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
+        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
         const value = containsRandom(arg.value)
           ? evaluateValue(arg.value, this, 0, [], at, valueMeta)
           : evaluateValue(arg.value, this, 0, [], null, valueMeta)
@@ -2089,7 +2120,7 @@ function declareBinding(binding, bindings) {
   checkLetCycles(entry.expr, bindings, [binding.name])
   if (containsRandom(binding.value)) {
     bindings.deferChains = true
-    const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
+    const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
     try {
       entry.value = evaluateValue(entry.expr, bindings, 0, [{ name: binding.name, binding: entry }], entry.at, innerMeta)
     } finally {
@@ -2290,7 +2321,7 @@ function compileStatement(statement, bindings) {
     const condition = (node, k) => {
       checkReads(node, bindings, { condition: true })
       if (containsRandom(node)) {
-        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false }
+        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
         const resolved = evaluateValue(node, bindings, 0, [], { key: bindings.scoped(ifKey, `cond${k}`), path: [] }, valueMeta)
         if (typeof resolved === 'string' && resolved.includes('.') && containsDottedIdentifier(node, resolved)) {
           if (resolveConditionEnum(resolved.split('.'), bindings) === undefined) {
