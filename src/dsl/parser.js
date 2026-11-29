@@ -439,18 +439,43 @@ class Parser {
     const start = this.tokens[this.current++]
     this.consume('(')
     const meta = { name: null, id: null }
+    const diagnostics = []
+    const seen = new Set()
     if (this.peek().type === 'string') {
       meta.name = this.tokens[this.current++].value
     } else {
       while (this.peek().type === 'identifier' && this.peek(1).lexeme === ':') {
-        const key = this.identifier().lexeme
+        const keyToken = this.identifier()
+        const key = keyToken.lexeme
         this.consume(':')
         // A value that is not a string ends the arguments, so the closing ')'
         // check below reports it.
         if (this.peek().type !== 'string') break
         const value = this.tokens[this.current++].value
+        if (key !== 'name' && key !== 'id') {
+          diagnostics.push(Object.freeze({
+            code: 'P008',
+            severity: 'warning',
+            message: `Unknown subchain argument '${key}' at line ${keyToken.line} col ${keyToken.column}. Valid keys: name, id. The value is discarded.`,
+          }))
+        } else if (seen.has(key)) {
+          diagnostics.push(Object.freeze({
+            code: 'P009',
+            severity: 'warning',
+            message: `Duplicate subchain argument '${key}' at line ${keyToken.line} col ${keyToken.column}. The last value wins.`,
+          }))
+        } else {
+          seen.add(key)
+        }
         if (key === 'name' || key === 'id') meta[key] = value
-        this.match(',')
+        if (!this.match(',') && this.peek().type === 'identifier' && this.peek(1).lexeme === ':') {
+          const next = this.peek()
+          diagnostics.push(Object.freeze({
+            code: 'P010',
+            severity: 'warning',
+            message: `Missing ',' between subchain arguments at line ${next.line} col ${next.column}`,
+          }))
+        }
       }
     }
     this.consume(')')
@@ -465,7 +490,14 @@ class Parser {
       body.push(call)
     } while (!this.check('}'))
     this.consume('}')
-    return { kind: 'Subchain', name: meta.name || null, id: meta.id || null, body, loc: location(start) }
+    return {
+      kind: 'Subchain',
+      name: meta.name || null,
+      id: meta.id || null,
+      body,
+      ...(diagnostics.length > 0 ? { diagnostics: Object.freeze(diagnostics) } : {}),
+      loc: location(start),
+    }
   }
 
   parseCall(allowWrite = false) {

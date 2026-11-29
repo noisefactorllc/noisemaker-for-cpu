@@ -1354,17 +1354,22 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
   let hasVolume = false
   let startsWithGenerator = false
   let openLoop = null
-  // A subchain block contributes its body calls in place. Upstream's validator
-  // wraps them in `_subchain_begin`/`_subchain_end` markers, which its expander
-  // passes through without a render pass.
-  const calls = chain.calls.flatMap((element) => element.kind === 'Subchain' ? element.body : [element])
-  // One element of the chain. A use or a maybe tail feeds its own elements
+  // A subchain block emits its argument warnings and contributes its body calls
+  // in place. Upstream's validator wraps them in `_subchain_begin`/`_subchain_end`
+  // markers, which its expander passes through without a render pass.
+  const calls = chain.calls
+  // One element of the chain. A use, subchain or maybe tail feeds its own elements
   // through this in place, as upstream expands them.
   // An element starts the chain when the chain has no element yet, whether
   // it is written first or comes first from a use or a maybe (upstream reads
   // whether the chain has an input).
   const atStart = () => steps.length === 0 && !hasInput
   const processCall = (call, index) => {
+    if (call.kind === 'Subchain') {
+      if (call.diagnostics) bindings.diagnostics.push(...call.diagnostics)
+      call.body.forEach((entry, offset) => processCall(entry, index + offset))
+      return
+    }
     if (call.kind === 'Use') return expandUse(call, index)
     if (call.kind === 'MaybeTail') return expandMaybeTail(call, index)
     const start = atStart()
@@ -1651,7 +1656,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         // this chain; a maybe block or a chain that writes cannot (upstream).
         if (item.kind === 'Binding') declare(item)
         else if (item.kind === 'ChainTail' || (item.kind === 'Chain' && !writes(item))) {
-          item.calls.flatMap((entry) => (entry.kind === 'Subchain' ? entry.body : [entry])).forEach((entry, offset) => processCall(entry, index + offset + 1))
+          item.calls.forEach((entry, offset) => processCall(entry, index + offset + 1))
         } else throw new DslError(`part '${part.name}' holds statements; use it on its own, as use(${part.name})`, use.loc, 'S005')
       }
     })
