@@ -234,6 +234,19 @@ function nullOrUndefinedAssignment(name, loc) {
   return new DslError(message.includes(name) ? message : `${message}: '${name}'`, loc, 'S004')
 }
 
+function tupleNumber(value, fromLet) {
+  if (!fromLet) return value
+  if (!Number.isFinite(value)) return null
+  return Object.is(value, -0) ? 0 : value
+}
+
+const tupleWidths = new Map([['vec2', 2], ['vec3', 3], ['vec4', 4], ['mat3', 9]])
+
+function matchingTupleLiteral(value, type) {
+  if (!Array.isArray(value) || value.kind === 'color' || value.kind === 'vector') return false
+  return type === 'color' ? value.length === 3 || value.length === 4 : tupleWidths.get(type) === value.length
+}
+
 // `resolving` threads the chain of binding names currently being resolved so a
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
@@ -247,7 +260,14 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromAuthoredNumber = false
     }
     const authoredNumbers = value.kind === 'color' ? null : []
+    const preserveIdentifiers = matchingTupleLiteral(value, meta?.tupleType)
     const mapped = value.map((item, index) => {
+      // Preserve bound identifiers as authored elements and avoid compiling
+      // an effect chain whose value the validator will discard.
+      if (preserveIdentifiers && item?.kind === 'identifier' && (bindings.boundOf(item) || bindings.has(item.name))) {
+        authoredNumbers.push(false)
+        return item.name
+      }
       const itemMeta = authoredNumbers
         ? { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
         : null
@@ -310,6 +330,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       const outer = bindings.deferChains
       if (defer) bindings.deferChains = true
       try {
+        if (itemMeta) itemMeta.tupleType = meta?.tupleType
         return evaluateValue(item, bindings, oscDepth, resolving, { key: at.key, path }, itemMeta)
       } finally {
         bindings.deferChains = outer
@@ -388,7 +409,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
       }
       binding.evaluating = true
-      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
+      const innerMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false, tupleType: meta?.tupleType }
       try {
         binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, { name: value.name, binding }], binding.at, innerMeta)
       } finally {
@@ -420,9 +441,17 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     return value.name
   }
   if (value.kind === 'vector') {
-    const components = value.values.map((item, index) => evaluateValue(item, bindings, 0, resolving, extend(at, pathSegment.component(index))))
+    const clonedComponents = []
+    const components = value.values.map((item, index) => {
+      const componentMeta = { fromLet: false }
+      const component = evaluateValue(item, bindings, 0, resolving, extend(at, pathSegment.component(index)), componentMeta)
+      clonedComponents.push(componentMeta.fromLet)
+      return component
+    })
     Object.defineProperty(components, 'kind', { value: 'vector' })
     Object.defineProperty(components, 'vectorWidth', { value: value.width })
+    Object.defineProperty(components, 'clonedComponents', { value: clonedComponents })
+    if (meta) meta.fromLet = bindings.letClonedArrays.has(value)
     return components
   }
   if (value.kind === 'unary') {
@@ -514,7 +543,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
-    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
+    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, tupleType: param?.type }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
@@ -543,19 +572,16 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     }
     const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
     const isSurfaceArrayLiteral = isArrayLiteral && param?.type === 'surface'
-    const coerceArrayLiteral = isArrayLiteral && (
-      (param?.type === 'vec2' && resolved.length === 2) ||
-      (param?.type === 'vec3' && resolved.length === 3) ||
-      (param?.type === 'vec4' && resolved.length === 4) ||
-      (param?.type === 'color' && (resolved.length === 3 || resolved.length === 4)) ||
-      (param?.type === 'mat3' && resolved.length === 9))
+    const coerceArrayLiteral = matchingTupleLiteral(resolved, param?.type)
     const matchingVector = resolved?.kind === 'vector' && resolved.length === resolved.vectorWidth && (
       (param?.type === 'vec2' && resolved.vectorWidth === 2) ||
       (param?.type === 'vec3' && resolved.vectorWidth === 3) ||
       (param?.type === 'vec4' && resolved.vectorWidth === 4) ||
       (param?.type === 'color' && (resolved.vectorWidth === 3 || resolved.vectorWidth === 4)))
-    if (isSurfaceArrayLiteral) {
-      // Upstream validator.js retains authored Number elements on surface arrays
+    const clonedComponents = matchingVector ? resolved.clonedComponents : null
+    const clonedTuple = (coerceArrayLiteral || matchingVector) && (valueMeta.fromLet || clonedComponents?.some(Boolean))
+    if (isSurfaceArrayLiteral || coerceArrayLiteral) {
+      // The pinned validator retains authored Number elements in array literals
       // without checking Number.isFinite and without substituting identifier
       // elements; values cloned through a let binding (value, chain, partial, or
       // part override) inherit upstream's JSON AST clone (non-finite -> null,
@@ -563,9 +589,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       const authoredNumbers = resolved.authoredNumbers
       resolved = resolved.map((item, index) => {
         if (typeof item === 'number' && (!authoredNumbers || authoredNumbers[index])) {
-          if (!valueMeta.fromLet) return item
-          if (!Number.isFinite(item)) return null
-          return Object.is(item, -0) ? 0 : item
+          return tupleNumber(item, valueMeta.fromLet)
         }
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
@@ -574,19 +598,19 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         return 0
       })
-    } else if (coerceArrayLiteral) {
-      resolved = resolved.map((item) => {
-        if (typeof item === 'number' && Number.isFinite(item)) return item
-        bindings.diagnostics.push(Object.freeze({
-          code: 'S002',
-          severity: 'warning',
-          message: `Array element must be a number for '${name}' in ${call.name}()`,
-        }))
-        return 0
-      })
+    } else if (matchingVector && param.type === 'color' &&
+        (resolved.vectorWidth !== 4 || param.default?.length !== 4) &&
+        resolved.some((item) => typeof item === 'number' && !Number.isFinite(item))) {
+      // The pinned authority falls back for these non-finite color constructors.
+      bindings.diagnostics.push(Object.freeze({
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${name}' in ${call.name}()`,
+      }))
+      resolved = param.default
     } else if (matchingVector) {
-      resolved = resolved.map((item) => {
-        if (typeof item === 'number' && Number.isFinite(item)) return item
+      resolved = resolved.map((item, index) => {
+        if (typeof item === 'number') return tupleNumber(item, valueMeta.fromLet || clonedComponents?.[index])
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
@@ -723,7 +747,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
             resolved.length === resolved.vectorWidth &&
             (param.type === 'vec4' ? resolved.vectorWidth === 4 : resolved.vectorWidth === 3 || resolved.vectorWidth === 4))) &&
           (param.type === 'vec4' ? resolved.length === 4 : resolved.length === 3 || resolved.length === 4) &&
-          resolved.every((item) => typeof item === 'number'))) {
+          resolved.every((item) => typeof item === 'number' || (clonedTuple && item === null)))) {
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
@@ -746,7 +770,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           Array.isArray(resolved) &&
           (resolved.kind !== 'vector' || resolved.vectorWidth === 3) &&
           resolved.length === 3 &&
-          resolved.every((item) => typeof item === 'number'))) {
+          resolved.every((item) => typeof item === 'number' || (clonedTuple && item === null)))) {
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
@@ -1605,7 +1629,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     let params
     try {
-      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowSurfaceArray: true })
+      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowSurfaceArray: true, allowDslTupleValues: true })
     } catch (error) {
       const code = error.message?.startsWith('Unknown parameter ') ? 'S001' : null
       throw new DslError(error.message, call.loc, code)
@@ -1934,9 +1958,8 @@ function markLetChains(value, bindings) {
   } else if (value.kind === 'Call') value.args.forEach((arg) => markLetChains(arg.value, bindings))
 }
 
-// Every authored array literal nested inside a let binding (value, chain,
-// partial, or part-use override) inherits upstream validator.js's JSON AST
-// clone behavior on surface parameters (non-finite -> null, -0 -> 0).
+// Array literals and vector constructors nested inside a let binding inherit
+// the pinned validator's JSON AST clone (non-finite -> null, -0 -> 0).
 function markLetClonedArrays(value, bindings) {
   if (!value || typeof value !== 'object') return
   if (Array.isArray(value)) {
@@ -1954,6 +1977,7 @@ function markLetClonedArrays(value, bindings) {
   } else if (value.kind === 'unary') {
     markLetClonedArrays(value.argument, bindings)
   } else if (value.kind === 'vector') {
+    bindings.letClonedArrays.add(value)
     value.values.forEach((item) => markLetClonedArrays(item, bindings))
   }
 }

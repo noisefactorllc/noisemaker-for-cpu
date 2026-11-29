@@ -35,6 +35,10 @@ function colorValue(value, name) {
   return value
 }
 
+function isTupleComponent(value, options) {
+  return typeof value === 'number' || (value === null && options?.allowDslTupleValues)
+}
+
 function normalizeValue(param, value, name, options) {
   if (isStateParameter(value) && ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param.type)) {
     return cloneValue(value)
@@ -65,7 +69,7 @@ function normalizeValue(param, value, name, options) {
       break
     case 'color':
       value = colorValue(value, name)
-      if (!Array.isArray(value) || (value.length !== 3 && value.length !== 4) || value.some((item) => typeof item !== 'number')) {
+      if (!Array.isArray(value) || (value.length !== 3 && value.length !== 4) || value.some((item) => !isTupleComponent(item, options))) {
         throw new TypeError(`Parameter "${name}" must be an RGB or RGBA color`)
       }
       break
@@ -73,13 +77,15 @@ function normalizeValue(param, value, name, options) {
     case 'vec3':
     case 'vec4': {
       const width = Number(param.type.at(-1))
-      if (!Array.isArray(value) || value.length !== width || value.some((item) => typeof item !== 'number')) {
+      if (!Array.isArray(value) || value.length !== width || value.some((item) => !isTupleComponent(item, options))) {
         throw new TypeError(`Parameter "${name}" must be a ${param.type}`)
       }
       break
     }
     case 'mat3':
-      if (!Array.isArray(value) || value.length !== 9 || value.some((item) => typeof item !== 'number' || !Number.isFinite(item))) {
+      if (!Array.isArray(value) || value.length !== 9 || value.some((item) => (
+        options?.allowDslTupleValues ? !isTupleComponent(item, options) : !Number.isFinite(item)
+      ))) {
         throw new TypeError(`Parameter "${name}" must be a mat3`)
       }
       break

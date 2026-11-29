@@ -152,3 +152,121 @@ test('GAP-081 controls: valid vectors/arrays, S003 pending lets, unselected pick
   const cubemap = registry.resolve('renderCubemap3d', ['render'])
   assert.throws(() => cubemap.normalizeArguments([{ name: 'cubeBasis', value: [1, 0, 0, 0, true, 0, 0, 0, 1] }]), /must be a mat3/)
 })
+
+const tupleCases = [
+  ['synth/media', 'imageSize', '', 'synth', [2]],
+  ['classicNoisedeck/fractal', 'paletteOffset', '', 'classicNoisedeck', [2, 3]],
+  ['synth/remap', 'zone0_bounds', '', 'synth', [2, 3, 4]],
+  ['synth/solid', 'color', '', 'synth', [0.5, 0]],
+  ['render/renderCubemap3d', 'cubeBasis', 'noise3d().', 'synth3d, render', [0, 0, 0, 1, 0, 0, 0, 1]],
+]
+
+for (const [effectId, parameter, prefix, search, tail] of tupleCases) {
+  const callName = effectId.split('/')[1]
+  const effect = (argument) => `${prefix}${callName}(${parameter}: ${argument}).write(o0)`
+  const array = (first) => `[${[first, ...tail].join(', ')}]`
+
+  test(`GAP-091 ${effectId}.${parameter} retains inline non-finite numeric elements`, () => {
+    for (const [expression, expected] of [['1 / 0', Infinity], ['-1 / 0', -Infinity], ['0 / 0', NaN]]) {
+      const program = compileProgram(effect(array(expression)), search)
+      assert.deepEqual(stepParam(program, effectId, parameter), [expected, ...tail])
+      assert.deepEqual(program.diagnostics, [])
+    }
+  })
+
+  test(`GAP-091 ${effectId}.${parameter} keeps cloned elements and reports array identifiers`, () => {
+    const cloned = compileProgram(`let components = ${array('1 / 0')}\n${effect('components')}`, search)
+    assert.deepEqual(stepParam(cloned, effectId, parameter), [null, ...tail])
+    assert.deepEqual(cloned.diagnostics, [])
+
+    const identifier = compileProgram(`let component = 2\n${effect(array('component'))}`, search)
+    assert.deepEqual(stepParam(identifier, effectId, parameter), [0, ...tail])
+    assert.deepEqual(identifier.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: `Array element must be a number for '${parameter}' in ${callName}()`,
+    }])
+  })
+}
+
+for (const [effectId, parameter, , search, tail] of tupleCases.slice(0, 3)) {
+  const callName = effectId.split('/')[1]
+  const constructor = `vec${tail.length + 1}(${['1 / 0', ...tail].join(', ')})`
+  const effect = (argument) => `${callName}(${parameter}: ${argument}).write(o0)`
+
+  test(`GAP-091 ${effectId}.${parameter} preserves inline and cloned constructor values`, () => {
+    const inline = compileProgram(effect(constructor), search)
+    const cloned = compileProgram(`let components = ${constructor}\n${effect('components')}`, search)
+    assert.deepEqual(stepParam(inline, effectId, parameter), [Infinity, ...tail])
+    assert.deepEqual(stepParam(cloned, effectId, parameter), [null, ...tail])
+    assert.deepEqual(inline.diagnostics, [])
+    assert.deepEqual(cloned.diagnostics, [])
+  })
+
+  test(`GAP-091 ${effectId}.${parameter} clones each let-bound scalar component`, () => {
+    const width = tail.length + 1
+    for (const [expression, expected] of [['1 / 0', null], ['-1 / 0', null], ['0 / 0', null], ['-0', 0]]) {
+      const constructor = `vec${width}(${['value', ...tail].join(', ')})`
+      const program = compileProgram(`let value = ${expression}\n${effect(constructor)}`, search)
+      assert.deepEqual(stepParam(program, effectId, parameter), [expected, ...tail])
+      assert.deepEqual(program.diagnostics, [])
+    }
+  })
+}
+
+test('GAP-091 scalar component cloning preserves neighboring inline numbers and part overrides', () => {
+  const inline = compileProgram('let value = 1 / 0\nmedia(imageSize: vec2(+value, 1 / 0)).write(o0)', 'synth')
+  const part = compileProgram(
+    'part p {\n  let value = 1\n  media(imageSize: vec2(value, 2))\n}\nuse(p, value: 1 / 0).write(o0)',
+    'synth',
+  )
+  assert.deepEqual(stepParam(inline, 'synth/media', 'imageSize'), [null, Infinity])
+  assert.deepEqual(stepParam(part, 'synth/media', 'imageSize'), [null, 2])
+  assert.deepEqual(inline.diagnostics, [])
+  assert.deepEqual(part.diagnostics, [])
+})
+
+test('GAP-091 non-finite RGB and RGBA constructors follow the pinned color fallback', () => {
+  for (const constructor of ['vec3(1 / 0, 0.5, 0)', 'vec4(1 / 0, 0.5, 0, 1)']) {
+    for (const body of [
+      `solid(color: ${constructor}).write(o0)`,
+      `let color = ${constructor}\nsolid(color: color).write(o0)`,
+    ]) {
+      const program = compileProgram(body, 'synth')
+      assert.deepEqual(stepParam(program, 'synth/solid', 'color'), [0.5, 0.5, 0.5])
+      assert.deepEqual(program.diagnostics, [{
+        code: 'S002',
+        severity: 'warning',
+        message: "Argument out of range for 'color' in solid()",
+      }])
+    }
+  }
+})
+
+test('GAP-091 array identifiers do not compile the bound effect as an inline chain', () => {
+  for (const body of [
+    'let source = noise()\nmedia(imageSize: [source, 2]).write(o0)',
+    'let source = noise()\nlet size = [source, 2]\nmedia(imageSize: size).write(o0)',
+  ]) {
+    const program = compileProgram(body, 'synth')
+    const media = program.chains[0].steps[0]
+    assert.deepEqual(media.params.imageSize, [0, 2])
+    assert.deepEqual(media.inlineChains ?? [], [])
+    assert.deepEqual(program.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: "Array element must be a number for 'imageSize' in media()",
+    }])
+  }
+})
+
+test('GAP-091 direct JavaScript validation still checks component types and matrix finiteness', () => {
+  for (const [effectId, parameter, , , tail] of tupleCases) {
+    const definition = registry.get(...effectId.split('/'))
+    const validate = (first) => definition.normalizeArguments([{ name: parameter, value: [first, ...tail] }])[parameter]
+    assert.throws(() => validate(null), TypeError)
+    assert.throws(() => validate(true), TypeError)
+    if (parameter === 'cubeBasis') assert.throws(() => validate(Infinity), TypeError)
+    else assert.deepEqual(validate(Infinity), [Infinity, ...tail])
+  }
+})

@@ -392,15 +392,11 @@ test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, a
     assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: invalid }]), /must be a surface reference/)
   }
 
-  // Non-surface array literal coercion stays unchanged (non-finite elements still coerce to 0 with S002)
+  // GAP-091 preserves authored non-finite numeric elements in matching array literals.
   const vec2NonFinite = compileProgram('media(imageSize: [1 / 0, 2]).write(o0)', 'synth')
-  assert.deepEqual(stepParam(vec2NonFinite, 'synth/media', 'imageSize'), [0, 2])
-  assert.deepEqual(vec2NonFinite.diagnostics, [
-    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'imageSize' in media()" },
-  ])
+  assert.deepEqual(stepParam(vec2NonFinite, 'synth/media', 'imageSize'), [Infinity, 2])
+  assert.deepEqual(vec2NonFinite.diagnostics, [])
   const colorNonFinite = compileProgram('solid(color: [1 / 0, 0.5, 0]).write(o0)', 'synth')
-  assert.deepEqual(stepParam(colorNonFinite, 'synth/solid', 'color'), [0, 0.5, 0])
-  assert.deepEqual(colorNonFinite.diagnostics, [
-    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'color' in solid()" },
-  ])
+  assert.deepEqual(stepParam(colorNonFinite, 'synth/solid', 'color'), [Infinity, 0.5, 0])
+  assert.deepEqual(colorNonFinite.diagnostics, [])
 })
