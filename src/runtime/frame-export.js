@@ -126,6 +126,7 @@ export class FrameExportQueue {
         onFrame(frame, timestamp, context)
         this.stats.completed += 1
       } catch (error) {
+        if (this._closed) return
         this.stats.failed += 1
         this._report(error)
       }

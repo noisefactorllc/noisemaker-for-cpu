@@ -331,5 +331,22 @@ test('FrameExportQueue handles re-entrant close during enqueue and poll', () => 
   cbQueue.poll()
   assert.deepEqual(cbDelivered, ['first'])
   assert.deepEqual(cbQueue.stats, { accepted: 2, dropped: 0, completed: 1, failed: 0 })
+
+  for (const backendLost of [false, true]) {
+    const raiseErrors = []
+    const raiseAdapter = new FakeAdapter()
+    const raiseQueue = new api.FrameExportQueue(raiseAdapter, { slots: 2, onError(err) { raiseErrors.push(err) } })
+    raiseQueue.configure({ width: 4, height: 4 })
+    raiseQueue.enqueue('first', 1, () => {
+      raiseQueue.close({ backendLost })
+      throw new Error('callback failed after close')
+    })
+    raiseQueue.enqueue('second', 2, () => {})
+    raiseAdapter.slots[0].ready = true
+    raiseAdapter.slots[1].ready = true
+    raiseQueue.poll()
+    assert.deepEqual(raiseErrors, [])
+    assert.deepEqual(raiseQueue.stats, { accepted: 2, dropped: 0, completed: 0, failed: 0 })
+  }
 })
 
