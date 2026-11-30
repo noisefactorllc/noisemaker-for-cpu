@@ -180,3 +180,172 @@ test('CpuFrameExportAdapter directly handles createSlot, begin, poll, read, and 
   assert.throws(() => adapter.read(slot), /not usable/)
 })
 
+test('FrameExportQueue handles re-entrant close during configure while preserving backendLost semantics', () => {
+  const events = []
+  let queue
+  const adapter = {
+    createSlot(index) {
+      events.push(['create', index])
+      queue.close()
+      return { index }
+    },
+    begin() {},
+    poll() { return false },
+    read() { return null },
+    destroySlot(slot) { events.push(['destroy', slot.index]) },
+  }
+  queue = new api.FrameExportQueue(adapter, { slots: 2 })
+  queue.configure({ width: 4, height: 4 })
+  assert.deepEqual(events, [['create', 0], ['destroy', 0]])
+  assert.equal(queue.adapter, null)
+  assert.equal(queue.available, false)
+
+  const lostEvents = []
+  let lostQueue
+  const lostAdapter = {
+    createSlot(index) {
+      lostEvents.push(['create', index])
+      if (index === 1) lostQueue.close({ backendLost: true })
+      return { index }
+    },
+    begin() {},
+    poll() { return false },
+    read() { return null },
+    destroySlot(slot) { lostEvents.push(['destroy', slot.index]) },
+  }
+  lostQueue = new api.FrameExportQueue(lostAdapter, { slots: 2 })
+  lostQueue.configure({ width: 4, height: 4 })
+  assert.deepEqual(lostEvents, [['create', 0], ['create', 1]])
+  assert.equal(lostQueue.adapter, null)
+  assert.equal(lostQueue.available, false)
+
+  const reconfEvents = []
+  let reconfQueue
+  const reconfAdapter = {
+    createSlot(index, descriptor) {
+      reconfEvents.push(['create', index, descriptor.width])
+      return { index }
+    },
+    begin() {},
+    poll() { return false },
+    read() { return null },
+    destroySlot(slot) {
+      reconfEvents.push(['destroy', slot.index])
+      reconfQueue.close()
+    },
+  }
+  reconfQueue = new api.FrameExportQueue(reconfAdapter, { slots: 2 })
+  reconfQueue.configure({ width: 4, height: 4 })
+  reconfQueue.configure({ width: 8, height: 8 })
+  assert.deepEqual(reconfEvents, [
+    ['create', 0, 4],
+    ['create', 1, 4],
+    ['destroy', 0],
+    ['destroy', 1],
+  ])
+  assert.equal(reconfQueue.adapter, null)
+  assert.equal(reconfQueue.available, false)
+})
+
+test('FrameExportQueue handles re-entrant close during enqueue and poll', () => {
+  const errors = []
+  let queue
+  const adapter = {
+    createSlot(index) { return { index } },
+    begin() { queue.close() },
+    poll() { return false },
+    read() { return null },
+    destroySlot() {},
+  }
+  queue = new api.FrameExportQueue(adapter, { slots: 2, onError(err) { errors.push(err) } })
+  queue.configure({ width: 4, height: 4 })
+  assert.equal(queue.enqueue('f', 1, () => {}), false)
+  assert.deepEqual(queue.stats, { accepted: 0, dropped: 0, completed: 0, failed: 0 })
+  assert.deepEqual(errors, [])
+
+  const throwingErrors = []
+  let throwingQueue
+  const throwingAdapter = {
+    createSlot(index) { return { index } },
+    begin() {
+      throwingQueue.close()
+      throw new Error('begin after close')
+    },
+    poll() { return false },
+    read() { return null },
+    destroySlot() {},
+  }
+  throwingQueue = new api.FrameExportQueue(throwingAdapter, { slots: 2, onError(err) { throwingErrors.push(err) } })
+  throwingQueue.configure({ width: 4, height: 4 })
+  assert.equal(throwingQueue.enqueue('f', 2, () => {}), false)
+  assert.deepEqual(throwingQueue.stats, { accepted: 0, dropped: 0, completed: 0, failed: 0 })
+  assert.deepEqual(throwingErrors, [])
+
+  const pollErrors = []
+  let reads = 0
+  let pollQueue
+  const pollAdapter = {
+    createSlot(index) { return { index } },
+    begin() {},
+    poll() { pollQueue.close(); return true },
+    read() { reads += 1; return 'frame' },
+    destroySlot() {},
+  }
+  pollQueue = new api.FrameExportQueue(pollAdapter, { slots: 2, onError(err) { pollErrors.push(err) } })
+  pollQueue.configure({ width: 4, height: 4 })
+  assert.equal(pollQueue.enqueue('f', 1, () => {}), true)
+  pollQueue.poll()
+  assert.equal(reads, 0)
+  assert.deepEqual(pollErrors, [])
+  assert.deepEqual(pollQueue.stats, { accepted: 1, dropped: 0, completed: 0, failed: 0 })
+
+  const readErrors = []
+  const delivered = []
+  let readQueue
+  const readAdapter = {
+    createSlot(index) { return { index } },
+    begin() {},
+    poll() { return true },
+    read() { readQueue.close(); return 'frame' },
+    destroySlot() {},
+  }
+  readQueue = new api.FrameExportQueue(readAdapter, { slots: 2, onError(err) { readErrors.push(err) } })
+  readQueue.configure({ width: 4, height: 4 })
+  assert.equal(readQueue.enqueue('f', 1, (frame) => delivered.push(frame)), true)
+  readQueue.poll()
+  assert.deepEqual(delivered, [])
+  assert.deepEqual(readErrors, [])
+  assert.deepEqual(readQueue.stats, { accepted: 1, dropped: 0, completed: 0, failed: 0 })
+
+  const cbAdapter = new FakeAdapter()
+  const cbQueue = new api.FrameExportQueue(cbAdapter, { slots: 2 })
+  const cbDelivered = []
+  cbQueue.configure({ width: 4, height: 4 })
+  cbQueue.enqueue('first', 1, (frame) => {
+    cbDelivered.push(frame)
+    cbQueue.close()
+  })
+  cbQueue.enqueue('second', 2, (frame) => cbDelivered.push(frame))
+  cbAdapter.slots[0].ready = true
+  cbAdapter.slots[1].ready = true
+  cbQueue.poll()
+  assert.deepEqual(cbDelivered, ['first'])
+  assert.deepEqual(cbQueue.stats, { accepted: 2, dropped: 0, completed: 1, failed: 0 })
+
+  for (const backendLost of [false, true]) {
+    const raiseErrors = []
+    const raiseAdapter = new FakeAdapter()
+    const raiseQueue = new api.FrameExportQueue(raiseAdapter, { slots: 2, onError(err) { raiseErrors.push(err) } })
+    raiseQueue.configure({ width: 4, height: 4 })
+    raiseQueue.enqueue('first', 1, () => {
+      raiseQueue.close({ backendLost })
+      throw new Error('callback failed after close')
+    })
+    raiseQueue.enqueue('second', 2, () => {})
+    raiseAdapter.slots[0].ready = true
+    raiseAdapter.slots[1].ready = true
+    raiseQueue.poll()
+    assert.deepEqual(raiseErrors, [])
+    assert.deepEqual(raiseQueue.stats, { accepted: 2, dropped: 0, completed: 0, failed: 0 })
+  }
+})
