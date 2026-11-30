@@ -124,6 +124,10 @@ function normalizeValue(param, value, name, options) {
       break
     case 'volume':
     case 'geometry':
+      // A null volume or geometry parameter is upstream's explicit-unset value
+      // for a two-argument read3d(vol0, geo0) consumed by the parameter
+      // (shaders/src/lang/validator.js leaves the value null there).
+      if (value === null) return null
       if (typeof value !== 'string' || value.length === 0) throw new TypeError(`Parameter "${name}" must be a ${param.type} reference`)
       break
     default:

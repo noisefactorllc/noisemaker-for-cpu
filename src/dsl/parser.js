@@ -203,16 +203,15 @@ class Parser {
       if (this.isPunctuation('.')) {
         value = this.parseExpressionChain(value)
       } else if (value.kind === 'Call' && value.name === 'read3d') {
-        // A read3d() in a let is a value, not a chain element, so its `_id:`
-        // stays on the node as metadata (upstream keeps it on the Read3D node).
-        // A two-argument call keeps its chain shape unless it carries `_id:`.
+        // A read3d() in a let is a Read3D value node (upstream substitutes the
+        // node where the let is used), so its `_id:` stays on the node as
+        // metadata for the compiler to reject where the value is used.
         const idArg = value.args.findLast((arg) => arg.name === '_id')
         const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
-        const valueRead3d = targets.length === 1 ||
-          (idArg && targets.length === 2 &&
-            targets[0].value?.kind === 'identifier' && targets[1].value?.kind === 'identifier')
-        if (valueRead3d && targets[0].value?.kind === 'identifier') {
+        if ((targets.length === 1 || targets.length === 2) &&
+            targets.every((target) => target.value?.kind === 'identifier')) {
           value = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
+          if (targets.length === 2) value.geo = targets[1].value.name
           if (idArg) Object.defineProperty(value, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? value.loc } })
         }
       }
@@ -636,12 +635,11 @@ class Parser {
         this.current += 2
         return Math.PI
       }
-      // A one-argument `read3d(vol0)` names a volume or geometry for a parameter,
-      // as upstream's validator reads it. A two-argument `read3d(vol0, geo0)`
-      // starts a chain, except where it carries `_id:`: a read() or read3d() in
-      // a value position is a surface, not a chain element, so its `_id:` stays
-      // on the node as metadata for the compiler to reject where the value is
-      // used (upstream keeps it on the Read3D node).
+      // A `read3d(vol0)` or `read3d(vol0, geo0)` in a value position is a
+      // Read3D value node, as upstream's parser builds it; its `_id:` stays on
+      // the node as metadata for the compiler to reject where the value is used
+      // (upstream keeps it on the node). A chain tail (`read3d(...).render3d()`)
+      // still starts a chain.
       if ((name === 'read' || name === 'read3d') && this.isPunctuation('(')) {
         this.current -= 1
         const call = this.parseCall()
@@ -649,11 +647,11 @@ class Parser {
         const idArg = call.args.findLast((arg) => arg.name === '_id')
         const targets = call.args.filter(arg => arg.name !== '_id' && arg.name !== '_skip')
         if (name === 'read3d') {
-          const valueRead3d = targets.length === 1 ||
-            (idArg && targets.length === 2 &&
-              targets[0].value?.kind === 'identifier' && targets[1].value?.kind === 'identifier')
-          if (valueRead3d && targets[0].value?.kind === 'identifier') {
+          const valueRead3d = (targets.length === 1 || targets.length === 2) &&
+            targets.every((target) => target.value?.kind === 'identifier')
+          if (valueRead3d) {
             const volume = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
+            if (targets.length === 2) volume.geo = targets[1].value.name
             if (idArg) Object.defineProperty(volume, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? call.loc } })
             return volume
           }

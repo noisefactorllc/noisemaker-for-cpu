@@ -292,6 +292,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromString = false
       meta.fromBareIdent = false
       meta.fromRead3d = true
+      // A two-argument `read3d(vol0, geo0)` value node: upstream's validator
+      // matches no value branch for a volume or geometry parameter, so the
+      // parameter becomes null there.
+      meta.read3dHasGeo = value.geo !== undefined
       meta.fromLet = false
       meta.fromAuthoredNumber = false
       meta.valueId = value.valueId
@@ -403,6 +407,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromString = Boolean(binding.fromString)
           meta.fromBareIdent = Boolean(binding.fromBareIdent)
           meta.fromRead3d = Boolean(binding.fromRead3d)
+          meta.read3dHasGeo = Boolean(binding.read3dHasGeo)
           meta.fromLet = true
           meta.fromAuthoredNumber = false
           meta.valueId = binding.valueId
@@ -426,12 +431,14 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       binding.fromString = innerMeta.fromString
       binding.fromBareIdent = innerMeta.fromBareIdent
       binding.fromRead3d = innerMeta.fromRead3d
+      binding.read3dHasGeo = innerMeta.read3dHasGeo
       binding.valueId = innerMeta.valueId
       binding.resolved = true
       if (meta) {
         meta.fromString = binding.fromString
         meta.fromBareIdent = binding.fromBareIdent
         meta.fromRead3d = binding.fromRead3d
+        meta.read3dHasGeo = Boolean(binding.read3dHasGeo)
         meta.fromLet = true
         meta.fromAuthoredNumber = false
         meta.valueId = binding.valueId
@@ -853,7 +860,11 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(`String literal not allowed for volume parameter '${name}'`, errorLoc, 'S001')
       } else if (typeof resolved === 'string' && valueMeta.fromRead3d) {
-        if (!/^vol[0-7]$/.test(resolved)) {
+        if (valueMeta.read3dHasGeo) {
+          // Upstream validator: a two-argument read3d(vol0, geo0) matches no
+          // value branch for a volume parameter, so the parameter is null.
+          resolved = null
+        } else if (!/^vol[0-7]$/.test(resolved)) {
           throw new DslError(`Invalid volume reference '${resolved}' in read3d() for '${name}' - expected vol0-vol7`, errorLoc, 'S001')
         }
       } else if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
@@ -868,7 +879,11 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(`String literal not allowed for geometry parameter '${name}'`, errorLoc, 'S001')
       } else if (typeof resolved === 'string' && valueMeta.fromRead3d) {
-        if (!/^geo[0-7]$/.test(resolved)) {
+        if (valueMeta.read3dHasGeo) {
+          // Upstream validator: a two-argument read3d(vol0, geo0) matches no
+          // value branch for a geometry parameter, so the parameter is null.
+          resolved = null
+        } else if (!/^geo[0-7]$/.test(resolved)) {
           throw new DslError(`Invalid geometry reference '${resolved}' in read3d() for '${name}' - expected geo0-geo7`, errorLoc, 'S001')
         }
       } else if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
@@ -1100,7 +1115,7 @@ class CompileScope extends Map {
       const outer = this.deferChains
       this.deferChains = true
       try {
-        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false }
+        const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, read3dHasGeo: false, fromLet: false }
         const value = containsRandom(arg.value)
           ? evaluateValue(arg.value, this, 0, [], at, valueMeta)
           : evaluateValue(arg.value, this, 0, [], null, valueMeta)
@@ -1109,7 +1124,7 @@ class CompileScope extends Map {
           containsDottedIdentifier(arg.value, value, this)
           ? { kind: 'identifier', name: value, loc: arg.value?.loc }
           : value
-        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent, fromRead3d: valueMeta.fromRead3d, valueId: valueMeta.valueId })
+        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent, fromRead3d: valueMeta.fromRead3d, read3dHasGeo: valueMeta.read3dHasGeo, valueId: valueMeta.valueId })
       } finally {
         this.deferChains = outer
       }
@@ -1163,7 +1178,7 @@ class CompileScope extends Map {
             } else this.set(item.name, { kind: 'chainLet', chain, letKey })
           } else {
             markLetClonedArrays(override.value, this)
-            this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, valueId: override.valueId, at: null })
+            this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, read3dHasGeo: override.read3dHasGeo, valueId: override.valueId, at: null })
           }
         }
       })

@@ -167,6 +167,36 @@ test('GAP-094 value-position reads without _id and an unused let read stay accep
   assert.deepEqual(compileProgram('let r = read(o0, _id: "bad")\nnoise().write(o0)').diagnostics, [])
 })
 
+// A two-argument read3d(vol0, geo0) in a value position is a Read3D value
+// node without `_id:` too (noisemaker 2.x 31f2f5e5 validator param branches):
+// it leaves a volume or geometry parameter null, and a surface parameter at its
+// default, instead of failing as a non-effect chain.
+for (const [label, body, param, expected] of [
+  ['direct volume parameter', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, geo0)).render3d().write(o0)', 'source', null],
+  ['let-bound volume parameter', 'noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d(source: r).render3d().write(o0)', 'source', null],
+  ['direct geometry parameter', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(geoSource: read3d(vol0, geo0)).render3d().write(o0)', 'geoSource', null],
+  ['let-bound geometry parameter', 'noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d(geoSource: r).render3d().write(o0)', 'geoSource', null],
+]) {
+  test(`GAP-094 two-argument read3d value without _id nulls the ${param} (${label})`, () => {
+    const { diagnostics, chains } = compileProgram(body)
+    assert.deepEqual(diagnostics, [], body)
+    assert.equal(chains.at(-1).steps.find((step) => step.kind === 'effect').params[param], expected)
+  })
+}
+
+test('GAP-094 a two-argument read3d value without _id keeps the surface default and unused lets accepted', () => {
+  const { diagnostics, chains } = compileProgram('noise3d().write3d(vol0, geo0)\nnoise().blendMode(tex: read3d(vol0, geo0)).write(o0)')
+  assert.deepEqual(diagnostics, [])
+  assert.equal(chains.at(-1).steps.find((step) => step.kind === 'effect' && step.definition?.func === 'blendMode').params.tex, null)
+  assert.deepEqual(compileProgram('noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d().render3d().write(o0)').diagnostics, [])
+})
+
+test('GAP-094 a part override with a two-argument read3d value without _id nulls the parameter', () => {
+  const { diagnostics, chains } = compileProgram('part p {\n  let v = vol0\n  cellularAutomata3d(source: v).render3d()\n}\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: read3d(vol0, geo0)).render3d().write(o0)')
+  assert.deepEqual(diagnostics, [])
+  assert.equal(chains.at(-1).steps.filter((step) => step.kind === 'effect' && step.definition?.func === 'cellularAutomata3d').at(-1).params.source, null)
+})
+
 test('GAP-094 a value read with _id on a scalar parameter keeps the S002 fallback', () => {
   const compiled = compileProgram('noise(scaleX: read(o0, _id: "bad")).write(o0)')
   assert.deepEqual(compiled.diagnostics, [{
