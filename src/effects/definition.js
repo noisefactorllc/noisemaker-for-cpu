@@ -124,10 +124,11 @@ function normalizeValue(param, value, name, options) {
       break
     case 'volume':
     case 'geometry':
-      // A null volume or geometry parameter is upstream's explicit-unset value
-      // for a two-argument read3d(vol0, geo0) consumed by the parameter
-      // (shaders/src/lang/validator.js leaves the value null there).
-      if (value === null) return null
+      // Only DSL compilation may produce a null volume or geometry parameter:
+      // upstream's validator leaves the value null there for a two-argument
+      // read3d(vol0, geo0) consumed by the parameter (shaders/src/lang/
+      // validator.js). Direct API calls still reject null.
+      if (value === null && options?.dslNullUnset) return null
       if (typeof value !== 'string' || value.length === 0) throw new TypeError(`Parameter "${name}" must be a ${param.type} reference`)
       break
     default:

@@ -206,6 +206,12 @@ test('GAP-092 inline chain clone history, repeated let uses, and controls remain
   const ca3d = registry.resolve('cellularAutomata3d', ['synth3d'])
   assert.throws(() => ca3d.normalizeArguments([{ name: 'source', value: [1] }]), /must be a volume reference/)
   assert.throws(() => ca3d.normalizeArguments([{ name: 'geoSource', value: [1] }]), /must be a geometry reference/)
+  // Null volume and geometry references stay a direct-API rejection; only DSL
+  // compilation (dslNullUnset) may pass the upstream explicit-unset null.
+  assert.throws(() => ca3d.normalizeArguments([{ name: 'source', value: null }]), /must be a volume reference/)
+  assert.throws(() => ca3d.normalizeArguments([{ name: 'geoSource', value: null }]), /must be a geometry reference/)
+  assert.equal(ca3d.normalizeArguments([{ name: 'source', value: null }], { dslNullUnset: true }).source, null)
+  assert.equal(ca3d.normalizeArguments([{ name: 'geoSource', value: null }], { dslNullUnset: true }).geoSource, null)
   const media = registry.resolve('media', ['synth'])
   for (const invalid of [[], [1], [1, 2, 3]]) {
     assert.throws(() => media.normalizeArguments([{ name: 'imageSize', value: invalid }]), /must be a vec2/)

@@ -1681,7 +1681,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     let params
     try {
-      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowNonFiniteNumber: true, allowDslArray: true, allowDslTupleValues: true })
+      params = definition.normalizeArguments(args, { allowFractionalInt: true, allowNonFiniteNumber: true, allowDslArray: true, allowDslTupleValues: true, dslNullUnset: true })
     } catch (error) {
       const code = error.message?.startsWith('Unknown parameter ') ? 'S001' : null
       throw new DslError(error.message, call.loc, code)
