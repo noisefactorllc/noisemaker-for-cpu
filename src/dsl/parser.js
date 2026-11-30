@@ -203,9 +203,11 @@ class Parser {
       if (this.isPunctuation('.')) {
         value = this.parseExpressionChain(value)
       } else if (value.kind === 'Call' && value.name === 'read3d') {
+        const idArg = value.args.findLast((arg) => arg.name === '_id')
         const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
         if (targets.length === 1 && targets[0].value?.kind === 'identifier') {
           value = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
+          if (idArg) Object.defineProperty(value, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? value.loc } })
         }
       }
     } else value = this.parseValueExpression()
@@ -630,14 +632,20 @@ class Parser {
       }
       // A one-argument `read3d(vol0)` names a volume or geometry for a parameter,
       // as upstream's validator reads it. With two arguments it starts a chain.
+      // A read() or read3d() in a value position is a surface, not a chain
+      // element: its `_id:` stays on the node as metadata so the compiler can
+      // reject it where the value is used (upstream keeps it on the Read node).
       if ((name === 'read' || name === 'read3d') && this.isPunctuation('(')) {
         this.current -= 1
         const call = this.parseCall()
         if (this.isPunctuation('.')) return this.parseExpressionChain(call)
+        const idArg = call.args.findLast((arg) => arg.name === '_id')
         const targets = call.args.filter(arg => arg.name !== '_id' && arg.name !== '_skip')
         if (name === 'read3d') {
           if (targets.length === 1 && targets[0].value?.kind === 'identifier') {
-            return { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
+            const volume = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
+            if (idArg) Object.defineProperty(volume, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? call.loc } })
+            return volume
           }
           return this.parseExpressionChain(call)
         }
@@ -649,6 +657,7 @@ class Parser {
         }
         const surface = { ...targets[0].value }
         Object.defineProperty(surface, 'fromRead', { value: true })
+        if (idArg) Object.defineProperty(surface, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? call.loc } })
         return surface
       }
       if (['vec2', 'vec3', 'vec4'].includes(name) && this.match('(')) {

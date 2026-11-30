@@ -136,9 +136,14 @@ test('read and read3d keep skip and id metadata and still read the named texture
   }
 })
 
-test('a bare read with id and skip metadata still supplies its surface argument', () => {
-  const step = compile('noise().blendMode(tex: read(_id: "r", tex: o1, _skip: true)).write(o0)').chains[0].steps[1]
-  assert.equal(step.params.tex.name, 'o1')
+// On the current 2.x authority (31f2f5e5) a read passed as a value is not a
+// chain element, so it takes no `_id:` (S001), even with valid metadata.
+test('a bare read with id and skip metadata passed as a value is refused with S001', () => {
+  assert.throws(() => compile('noise().blendMode(tex: read(_id: "r", tex: o1, _skip: true)).write(o0)'), {
+    name: 'DslError',
+    code: 'S001',
+    message: /_id: names a chain element, and a 'read\(\)' or 'read3d\(\)' passed as a value is not one/,
+  })
 })
 
 const RGB_REBINDINGS = [

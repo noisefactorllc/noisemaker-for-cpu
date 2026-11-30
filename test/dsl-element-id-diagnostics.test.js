@@ -107,6 +107,69 @@ for (const [label, body, expectedSuffix] of [
   })
 }
 
+// GAP-094: `_id:` on a read() or read3d() passed as a parameter value names a
+// chain element, and such a read is not one (noisemaker 2.x
+// 31f2f5e5acb2210da6c80ce2c068bebb9fd7296a, rejectValueId). The rejection is
+// S001, once per value use, directly, through a let (single and repeated),
+// inside a part (its body and a use override), and for invalid `_id:` values.
+const VALUE_ID_SUFFIX = "_id: names a chain element, and a 'read()' or 'read3d()' passed as a value is not one"
+
+function assertValueIdRejected(body, search = 'synth, synth3d, filter, mixer, render') {
+  assert.throws(
+    () => compileProgram(body, search),
+    (error) => error.code === 'S001' && error.message.endsWith(`: ${VALUE_ID_SUFFIX}`),
+    body,
+  )
+}
+
+for (const [label, body] of [
+  ['direct read', 'noise().blendMode(tex: read(o0, _id: "bad")).write(o0)'],
+  ['direct read with skip metadata', 'noise().blendMode(tex: read(o0, _skip: true, _id: "bad")).write(o0)'],
+  ['invalid direct read _id', 'noise().blendMode(tex: read(o0, _id: "1bad")).write(o0)'],
+  ['direct one-argument read3d volume', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, _id: "bad")).render3d().write(o0)'],
+  ['invalid direct one-argument read3d _id', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, _id: "1bad")).render3d().write(o0)'],
+  ['direct one-argument read3d geometry', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(geoSource: read3d(geo0, _id: "bad")).render3d().write(o0)'],
+  ['let-bound read used once', 'let r = read(o0, _id: "bad")\nnoise().blendMode(tex: r).write(o0)'],
+  ['let-bound read used twice', 'let r = read(o0, _id: "bad")\nnoise().blendMode(tex: r).write(o0)\nnoise().blendMode(tex: r).write(o1)'],
+  ['let-bound read3d used once', 'let v = read3d(vol0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: v).render3d().write(o0)'],
+  ['part-scoped read', 'part p {\n  .blendMode(tex: read(o0, _id: "bad"))\n}\nnoise().use(p).write(o0)'],
+  ['part-scoped let-bound read', 'part p {\n  let r = read(o0, _id: "bad");\n  .blendMode(tex: r)\n}\nnoise().use(p).write(o0)'],
+  ['part override read value', 'part p {\n  let t = o0\n  .blendMode(tex: t)\n}\nlet r = read(o0, _id: "bad")\nnoise().use(p, t: r).write(o0)'],
+  ['part override read3d value', 'part p {\n  let v = vol0\n  cellularAutomata3d(source: v).render3d()\n}\nlet r = read3d(vol0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: r).render3d().write(o0)'],
+]) {
+  test(`GAP-094 value-position _id rejected with S001 (${label})`, () => {
+    assertValueIdRejected(body)
+  })
+}
+
+test('GAP-094 a let-bound read _id used as a chain element keeps its element id and reuse is S011, not S001', () => {
+  assert.throws(
+    () => compileProgram('let r = read(o0, _id: "bad")\nr().invert().write(o0)\nr().write(o1)'),
+    (error) => error.code === 'S011',
+  )
+})
+
+test('GAP-094 _id stays valid on chain-starter read and read3d elements', () => {
+  const plan = compileProgram('read(o0, _id: "ok").blendMode(mix: 0.5).write(o0)')
+  assert.equal(plan.chains[0].steps[0]._id, 'ok')
+  const volumePlan = compileProgram('noise3d().write3d(vol0, geo0)\nread3d(vol0, geo0, _id: "ok").render3d().write(o0)')
+  assert.equal(volumePlan.chains[1].steps[0]._id, 'ok')
+})
+
+test('GAP-094 value-position reads without _id and an unused let read stay accepted', () => {
+  assert.deepEqual(compileProgram('noise().blendMode(tex: read(o0, _skip: true)).write(o0)').diagnostics, [])
+  assert.deepEqual(compileProgram('let r = read(o0, _id: "bad")\nnoise().write(o0)').diagnostics, [])
+})
+
+test('GAP-094 a value read with _id on a scalar parameter keeps the S002 fallback', () => {
+  const compiled = compileProgram('noise(scaleX: read(o0, _id: "bad")).write(o0)')
+  assert.deepEqual(compiled.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'scaleX' in noise()",
+  }])
+})
+
 test('GAP-085 S011 part-local let _id does not leak across separate part uses', () => {
   const compiled = compileProgram('part p {\n  let n = noise(_id: "a")\n  n().write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")')
   assert.deepEqual(compiled.diagnostics, [])

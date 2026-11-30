@@ -12,6 +12,10 @@ const OSC_PARAM_ORDER = ['type', 'min', 'max', 'speed', 'offset', 'seed']
 const MAX_AUTOMATION_DEPTH = 8
 const VALUE_CALLS = new Set(['osc', 'midi', 'audio'])
 
+// Upstream rejectValueId (noisemaker 2.x 31f2f5e5): a read() or read3d() passed
+// as a parameter value is a surface, not a chain element, so it takes no `_id:`.
+const VALUE_READ_ID_MESSAGE = "_id: names a chain element, and a 'read()' or 'read3d()' passed as a value is not one"
+
 function nullMap(entries = {}) {
   return Object.assign(Object.create(null), entries)
 }
@@ -290,6 +294,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       meta.fromRead3d = true
       meta.fromLet = false
       meta.fromAuthoredNumber = false
+      meta.valueId = value.valueId
     }
     return value.name
   }
@@ -352,7 +357,16 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         const chain = { kind: 'Chain', calls: [call], loc: value.loc }
         if (bindings.deferChains) return chain
         if (!bindings.pending) throw new DslError(`Effect partial "${value.name}" cannot be used as a value`, value.loc)
-        return bindings.compileInlineChain(chain, at, { count: true })
+        // A read a let holds is a value on the authority (upstream substitutes
+        // the Read node), so its let-authored `_id:` is rejected where the value
+        // is used as a surface, volume or geometry parameter, and not consumed
+        // as this use's element id. A chain element keeps it (upstream S011).
+        const readIdArg = binding.call?.name === 'read'
+        const idArg = readIdArg ? binding.call.args.findLast((arg) => arg.name === '_id' && arg[ID_ORIGIN]) : undefined
+        if (idArg) bindings.bind(call, { ...binding, call: { ...binding.call, args: binding.call.args.filter((arg) => !(arg.name === '_id' && arg[ID_ORIGIN])) } })
+        const result = bindings.compileInlineChain(chain, at, { count: true })
+        if (idArg) Object.defineProperty(result, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? binding.call.loc } })
+        return result
       }
       // An effect alias used as a value stays the effect's bare name.
       if (binding.kind === 'alias') {
@@ -391,6 +405,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromRead3d = Boolean(binding.fromRead3d)
           meta.fromLet = true
           meta.fromAuthoredNumber = false
+          meta.valueId = binding.valueId
         }
         return binding.value
       }
@@ -411,6 +426,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       binding.fromString = innerMeta.fromString
       binding.fromBareIdent = innerMeta.fromBareIdent
       binding.fromRead3d = innerMeta.fromRead3d
+      binding.valueId = innerMeta.valueId
       binding.resolved = true
       if (meta) {
         meta.fromString = binding.fromString
@@ -418,6 +434,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         meta.fromRead3d = binding.fromRead3d
         meta.fromLet = true
         meta.fromAuthoredNumber = false
+        meta.valueId = binding.valueId
       }
       return binding.value
     }
@@ -563,6 +580,11 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
       resolved = Object.freeze({ type: 'StateParameter', name: resolved })
     }
+    // A read() or read3d() passed as a value is a surface, not a chain element,
+    // so its `_id:` is rejected where a surface, volume or geometry parameter
+    // takes the value (upstream rejectValueId). Other parameter types keep
+    // their fallback behaviour.
+    const readValueId = chain?.valueId ?? resolved?.valueId ?? valueMeta.valueId
     const isArrayLiteral = Array.isArray(resolved) && resolved.kind !== 'color' && resolved.kind !== 'vector'
     const isDslArrayLiteral = isArrayLiteral && param !== undefined
     const matchingVector = resolved?.kind === 'vector' && resolved.length === resolved.vectorWidth && (
@@ -806,6 +828,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         resolved = param.default
       }
     } else if (param?.type === 'surface') {
+      if (readValueId) {
+        throw new DslError(VALUE_READ_ID_MESSAGE, readValueId.loc ?? arg.value?.loc ?? call.loc, 'S001')
+      }
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(
           `String literal not allowed for surface parameter '${name}'`,
@@ -822,6 +847,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       }
     } else if (param?.type === 'volume') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
+      if (readValueId) {
+        throw new DslError(VALUE_READ_ID_MESSAGE, readValueId.loc ?? errorLoc, 'S001')
+      }
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(`String literal not allowed for volume parameter '${name}'`, errorLoc, 'S001')
       } else if (typeof resolved === 'string' && valueMeta.fromRead3d) {
@@ -834,6 +862,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       }
     } else if (param?.type === 'geometry') {
       const errorLoc = arg.value?.loc ?? arg.loc ?? call.loc
+      if (readValueId) {
+        throw new DslError(VALUE_READ_ID_MESSAGE, readValueId.loc ?? errorLoc, 'S001')
+      }
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(`String literal not allowed for geometry parameter '${name}'`, errorLoc, 'S001')
       } else if (typeof resolved === 'string' && valueMeta.fromRead3d) {
@@ -1078,7 +1109,7 @@ class CompileScope extends Map {
           containsDottedIdentifier(arg.value, value, this)
           ? { kind: 'identifier', name: value, loc: arg.value?.loc }
           : value
-        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent, fromRead3d: valueMeta.fromRead3d })
+        overrides.set(arg.name, { expr, value, fromString: valueMeta.fromString, fromBareIdent: valueMeta.fromBareIdent, fromRead3d: valueMeta.fromRead3d, valueId: valueMeta.valueId })
       } finally {
         this.deferChains = outer
       }
@@ -1132,7 +1163,7 @@ class CompileScope extends Map {
             } else this.set(item.name, { kind: 'chainLet', chain, letKey })
           } else {
             markLetClonedArrays(override.value, this)
-            this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, at: null })
+            this.set(item.name, { kind: 'value', expr: override.expr, resolved: true, value: override.value, fromString: override.fromString, fromBareIdent: override.fromBareIdent, fromRead3d: override.fromRead3d, valueId: override.valueId, at: null })
           }
         }
       })
@@ -2254,6 +2285,7 @@ function declareBinding(binding, bindings) {
     entry.fromString = innerMeta.fromString
     entry.fromBareIdent = innerMeta.fromBareIdent
     entry.fromRead3d = innerMeta.fromRead3d
+    entry.valueId = innerMeta.valueId
     entry.resolved = true
     // An effect the let chose is compiled where the let is used, uncounted.
     if (entry.value?.kind === 'Chain') {
