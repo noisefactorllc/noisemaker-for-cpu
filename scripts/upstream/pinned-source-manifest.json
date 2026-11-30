@@ -1,5 +1,5 @@
 {
- "revision": "3d79815078ffa15d72d775cf403617df68c83cac",
+ "revision": "015fd5e2e1c1d19de8a531f073ef4d8483929848",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -6972,8 +6972,8 @@
   },
   {
    "path": "shaders/src/renderer/canvas.js",
-   "size": 135839,
-   "sha256": "af0f5730afbedde3a47e6078a79e2a1efa2046a9438f0c0e368bcb58e5f999ae"
+   "size": 137699,
+   "sha256": "6f0aeeb1dd0b9debc0834a83e51d917e0ae2c0691d8fdea5fd9968c267857829"
   },
   {
    "path": "shaders/src/renderer/cubeCamera.js",
@@ -7047,8 +7047,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgl2.js",
-   "size": 90017,
-   "sha256": "0aabdabebfeb52176524083aa48dba61fd17b07854625b6992c99b65f9922710"
+   "size": 93713,
+   "sha256": "db06052add5820334874f21cd2e737277a46741a971c9a2cad8bc3b60ea6cdb6"
   },
   {
    "path": "shaders/src/runtime/backends/webgpu-frame-export.js",
@@ -7107,8 +7107,8 @@
   },
   {
    "path": "shaders/src/runtime/pipeline.js",
-   "size": 143781,
-   "sha256": "24bb2470ef611b4ea2a07dc05f1d4afe7a897b73173757824f0c00b538001a90"
+   "size": 144645,
+   "sha256": "c8d6847ed48d4386dd5f7de071e847bb12e49892d0b4bdc993728dc5f1fb72ae"
   },
   {
    "path": "shaders/src/runtime/preflight.js",
