@@ -203,9 +203,15 @@ class Parser {
       if (this.isPunctuation('.')) {
         value = this.parseExpressionChain(value)
       } else if (value.kind === 'Call' && value.name === 'read3d') {
+        // A read3d() in a let is a value, not a chain element, so its `_id:`
+        // stays on the node as metadata (upstream keeps it on the Read3D node).
+        // A two-argument call keeps its chain shape unless it carries `_id:`.
         const idArg = value.args.findLast((arg) => arg.name === '_id')
         const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
-        if (targets.length === 1 && targets[0].value?.kind === 'identifier') {
+        const valueRead3d = targets.length === 1 ||
+          (idArg && targets.length === 2 &&
+            targets[0].value?.kind === 'identifier' && targets[1].value?.kind === 'identifier')
+        if (valueRead3d && targets[0].value?.kind === 'identifier') {
           value = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
           if (idArg) Object.defineProperty(value, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? value.loc } })
         }
@@ -631,10 +637,11 @@ class Parser {
         return Math.PI
       }
       // A one-argument `read3d(vol0)` names a volume or geometry for a parameter,
-      // as upstream's validator reads it. With two arguments it starts a chain.
-      // A read() or read3d() in a value position is a surface, not a chain
-      // element: its `_id:` stays on the node as metadata so the compiler can
-      // reject it where the value is used (upstream keeps it on the Read node).
+      // as upstream's validator reads it. A two-argument `read3d(vol0, geo0)`
+      // starts a chain, except where it carries `_id:`: a read() or read3d() in
+      // a value position is a surface, not a chain element, so its `_id:` stays
+      // on the node as metadata for the compiler to reject where the value is
+      // used (upstream keeps it on the Read3D node).
       if ((name === 'read' || name === 'read3d') && this.isPunctuation('(')) {
         this.current -= 1
         const call = this.parseCall()
@@ -642,7 +649,10 @@ class Parser {
         const idArg = call.args.findLast((arg) => arg.name === '_id')
         const targets = call.args.filter(arg => arg.name !== '_id' && arg.name !== '_skip')
         if (name === 'read3d') {
-          if (targets.length === 1 && targets[0].value?.kind === 'identifier') {
+          const valueRead3d = targets.length === 1 ||
+            (idArg && targets.length === 2 &&
+              targets[0].value?.kind === 'identifier' && targets[1].value?.kind === 'identifier')
+          if (valueRead3d && targets[0].value?.kind === 'identifier') {
             const volume = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
             if (idArg) Object.defineProperty(volume, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? call.loc } })
             return volume
