@@ -1,5 +1,5 @@
 {
- "revision": "015fd5e2e1c1d19de8a531f073ef4d8483929848",
+ "revision": "fbfd91bafd522b2c0abd9de4baff8b091a97afd7",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -6992,8 +6992,8 @@
   },
   {
    "path": "shaders/src/rendering/gbuffer.js",
-   "size": 46849,
-   "sha256": "7ec2b56d41309d2d475002d6667bd4662077f1947ea397bcb4c2cd0f5ac8c6ed"
+   "size": 49540,
+   "sha256": "9eafa857def37320db057926ffbd25d13b27435138a548a134fc6e09ea4db27e"
   },
   {
    "path": "shaders/src/rendering/marcher-fragments.js",
@@ -7017,8 +7017,8 @@
   },
   {
    "path": "shaders/src/rendering/scene-renderer.js",
-   "size": 53880,
-   "sha256": "00ac161e37e0cd5aa38a6ccdf7cffddef00dcfce7198db1372639628e89b827b"
+   "size": 55892,
+   "sha256": "225c30f43a3e49dc502de69edb5e966c5f43d15642b65a8fdcbdd1fce865f3f6"
   },
   {
    "path": "shaders/src/rendering/volume-renderer.js",
@@ -7047,8 +7047,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgl2.js",
-   "size": 93713,
-   "sha256": "db06052add5820334874f21cd2e737277a46741a971c9a2cad8bc3b60ea6cdb6"
+   "size": 96093,
+   "sha256": "ff27cd342a4d8608c1fd4b6d0850ed12a16f40e39b487d1c52f2c8588ab9df30"
   },
   {
    "path": "shaders/src/runtime/backends/webgpu-frame-export.js",
@@ -7057,8 +7057,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgpu.js",
-   "size": 202953,
-   "sha256": "21a93f863408cee5d74db3619df762c2f608930e72bcf23183cd70d10c21288b"
+   "size": 205916,
+   "sha256": "41d10e18c36e3e1ec3e04603f36328784fbbad9d41d189e204a69177db196341"
   },
   {
    "path": "shaders/src/runtime/compiler.js",
