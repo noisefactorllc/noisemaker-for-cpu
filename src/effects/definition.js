@@ -55,11 +55,6 @@ function normalizeValue(param, value, name, options) {
       break
     case 'bool':
     case 'boolean':
-      // Upstream evaluates a boolean parameter from a Number argument with
-      // `value !== 0`, so finite and non-finite numbers alike coerce; a
-      // `let`-bound non-finite Number already JSON-cloned to null, which
-      // coerces true the same way. The direct JS API keeps boolean-only
-      // validation when the option is unset.
       if (options?.allowNonFiniteNumber && (typeof value === 'number' || value === null)) value = value !== 0
       if (typeof value !== 'boolean') throw new TypeError(`Parameter "${name}" must be boolean`)
       break
@@ -91,10 +86,6 @@ function normalizeValue(param, value, name, options) {
     case 'member':
     case 'palette':
       value = enumValue(param, value, name)
-      // Upstream passes a non-finite Number argument through and resolves a
-      // `let`-bound one to its JSON-cloned null; the DSL compiler sets
-      // allowNonFiniteNumber to permit both. The direct JS API keeps
-      // integer-only validation when the option is unset.
       if (options?.allowNonFiniteNumber && (value === null || (typeof value === 'number' && !Number.isFinite(value)))) break
       if (typeof value !== 'number' || !Number.isInteger(value)) throw new TypeError(`Parameter "${name}" must be an enum value`)
       break
@@ -174,10 +165,6 @@ export class EffectDefinition {
     Object.freeze(this)
   }
 
-  // `options.allowNonFiniteNumber` is set by the DSL compiler: upstream's
-  // validator passes non-finite and JSON-cloned `let`-bound numeric arguments
-  // through bool/member/palette validation. Unset, the direct JS API validates
-  // exactly as before.
   normalizeArguments(args, options = {}) {
     const values = {}
     for (const name of this.paramNames) {

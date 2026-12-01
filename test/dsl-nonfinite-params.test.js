@@ -4,74 +4,88 @@ import assert from 'node:assert/strict'
 import { compileDsl } from '../src/dsl/compiler.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 import { createDefaultRegistry, kernels, kernelFactories } from '../src/effects/catalog.js'
-
-// GAP-097. The pinned reference compiler (noisemaker, as recorded in the issue
-// 74 evidence: REF ridges=true / channel=Infinity / channel=null / index=Infinity
-// lines) evaluates a bool parameter from a Number argument with `value !== 0`,
-// passes a direct non-finite Number through member/palette validation, and
-// resolves a `let`-bound non-finite Number to its JSON-serialized form (null,
-// with -0 becoming 0). The port matched float/int handling this way and must
-// not throw DslError on these arguments either.
+import { loadReferenceCompiler } from '../scripts/upstream/reference-compiler.js'
 
 const registry = () => createDefaultRegistry()
 
-const paramOf = (source, key) => {
+const NON_FINITE = ['1 / 0', '-1 / 0', '0 / 0']
+const NUMBER_VALUES = { '1 / 0': Infinity, '-1 / 0': -Infinity, '0 / 0': NaN }
+
+const CASES = [
+  { label: 'noise(ridges: V)', template: 'search synth\nnoise(ridges: V).write(o0)\nrender(o0)', refOp: 'synth.noise', portId: 'synth/noise', param: 'ridges', type: 'bool' },
+  { label: 'curl(ridges: V)', template: 'search synth, filter\ncurl(ridges: V).write(o0)\nrender(o0)', refOp: 'synth.curl', portId: 'synth/curl', param: 'ridges', type: 'bool' },
+  { label: 'channel(channel: V)', template: 'search synth, filter\nnoise().channel(channel: V).write(o0)\nrender(o0)', refOp: 'filter.channel', portId: 'filter/channel', param: 'channel', type: 'member' },
+  { label: 'osc2d(oscType: V)', template: 'search synth\nosc2d(oscType: V).write(o0)\nrender(o0)', refOp: 'synth.osc2d', portId: 'synth/osc2d', param: 'oscType', type: 'member' },
+  { label: 'palette(index: V)', template: 'search synth, filter\nnoise().palette(index: V).write(o0)\nrender(o0)', refOp: 'filter.palette', portId: 'filter/palette', param: 'index', type: 'palette' },
+  { label: 'palette3d(index: V)', template: 'search synth3d, filter3d, render\nnoise3d(seed: 1).palette3d(index: V).render3d().write(o0)\nrender(o0)', refOp: 'filter3d.palette3d', portId: 'filter3d/palette3d', param: 'index', type: 'member' },
+]
+
+function casePrograms({ bound, value }) {
+  return CASES.map((entry) => {
+    const source = bound
+      ? `search ${entry.template.split('\n')[0].slice('search '.length)}\nlet x = ${value}\n${entry.template.split('\n').slice(1).join('\n').replace('V', 'x')}`
+      : entry.template.replace('V', value)
+    return { ...entry, bound, value, source }
+  })
+}
+
+function allPrograms() {
+  return NON_FINITE.flatMap((value) => [false, true].flatMap((bound) => casePrograms({ bound, value })))
+}
+
+function portParam(source, portId, param) {
   const plan = compileDsl(source, registry())
   for (const chain of plan.chains) {
     for (const step of chain.steps) {
-      if (step.kind === 'effect' && key in step.params) return { id: step.definition.id, value: step.params[key] }
+      if (step.kind === 'effect' && step.definition.id === portId && param in step.params) return step.params[param]
     }
   }
-  return null
+  return undefined
+}
+
+function sameValue(left, right) {
+  if (typeof left === 'number' && typeof right === 'number') return Object.is(left, right)
+  return left === right
 }
 
 test('bool parameters coerce non-finite Number arguments with value !== 0', () => {
-  for (const value of ['1 / 0', '-1 / 0', '0 / 0']) {
-    const direct = paramOf(`search synth\nnoise(ridges: ${value}).write(o0)\nrender(o0)`, 'ridges')
-    assert.equal(direct.value, true, `ridges: ${value}`)
-    const bound = paramOf(`search synth\nlet x = ${value}\nnoise(ridges: x).write(o0)\nrender(o0)`, 'ridges')
-    assert.equal(bound.value, true, `ridges: let x = ${value}`)
+  for (const { label, portId, param, source } of casePrograms({ bound: false, value: '1 / 0' })
+    .concat(casePrograms({ bound: true, value: '0 / 0' }))
+    .filter((entry) => entry.type === 'bool')) {
+    assert.equal(portParam(source, portId, param), true, `${label}: ${source}`)
   }
-  assert.equal(paramOf('search synth\nnoise(ridges: 0).write(o0)\nrender(o0)', 'ridges').value, false)
-  assert.equal(paramOf('search synth\nnoise(ridges: 2).write(o0)\nrender(o0)', 'ridges').value, true)
-  assert.equal(paramOf('search synth, filter\ncurl(ridges: 1 / 0).write(o0)\nrender(o0)', 'ridges').value, true)
-  assert.equal(paramOf('search synth, filter\ncurl(ridges: 0 / 0).write(o0)\nrender(o0)', 'ridges').value, true)
+  assert.equal(portParam('search synth\nnoise(ridges: 0).write(o0)\nrender(o0)', 'synth/noise', 'ridges'), false)
+  assert.equal(portParam('search synth\nnoise(ridges: 2).write(o0)\nrender(o0)', 'synth/noise', 'ridges'), true)
 })
 
 test('member parameters pass non-finite Numbers through and JSON-clone let-bound ones', () => {
-  const values = { '1 / 0': Infinity, '-1 / 0': -Infinity, '0 / 0': NaN }
-  for (const [source, expected] of Object.entries(values)) {
-    const direct = paramOf(`search synth, filter\nnoise().channel(channel: ${source}).write(o0)\nrender(o0)`, 'channel')
-    assert.ok(Object.is(direct.value, expected), `channel: ${source}`)
-    const bound = paramOf(`search synth, filter\nlet x = ${source}\nnoise().channel(channel: x).write(o0)\nrender(o0)`, 'channel')
-    assert.equal(bound.value, null, `channel: let x = ${source}`)
+  for (const value of NON_FINITE) {
+    for (const entry of CASES.filter((item) => item.type === 'member')) {
+      const direct = portParam(entry.template.replace('V', value), entry.portId, entry.param)
+      assert.ok(Object.is(direct, NUMBER_VALUES[value]), `${entry.label}: ${value}`)
+      const boundSource = casePrograms({ bound: true, value }).find((item) => item.portId === entry.portId).source
+      assert.equal(portParam(boundSource, entry.portId, entry.param), null, `${entry.label}: let x = ${value}`)
+    }
   }
-  const boundZero = paramOf('search synth, filter\nlet x = -0\nnoise().channel(channel: x).write(o0)\nrender(o0)', 'channel')
-  assert.equal(boundZero.value, 0)
-  assert.ok(!Object.is(boundZero.value, -0))
-  const oscDirect = paramOf('search synth\nosc2d(oscType: 1 / 0).write(o0)\nrender(o0)', 'oscType')
-  assert.ok(Object.is(oscDirect.value, Infinity))
-  const oscBound = paramOf('search synth\nlet x = 1 / 0\nosc2d(oscType: x).write(o0)\nrender(o0)', 'oscType')
-  assert.equal(oscBound.value, null)
+  const boundZero = portParam(casePrograms({ bound: true, value: '-0' }).find((item) => item.portId === 'filter/channel').source,
+    'filter/channel', 'channel')
+  assert.equal(boundZero, 0)
+  assert.ok(!Object.is(boundZero, -0))
 })
 
 test('palette parameters pass non-finite Numbers through and JSON-clone let-bound ones', () => {
-  const direct = paramOf('search synth, filter\nnoise().palette(index: 1 / 0).write(o0)\nrender(o0)', 'index')
-  assert.ok(Object.is(direct.value, Infinity))
-  const nan = paramOf('search synth, filter\nnoise().palette(index: 0 / 0).write(o0)\nrender(o0)', 'index')
-  assert.ok(Object.is(nan.value, NaN))
-  const bound = paramOf('search synth, filter\nlet x = 1 / 0\nnoise().palette(index: x).write(o0)\nrender(o0)', 'index')
-  assert.equal(bound.value, null)
-  const boundZero = paramOf('search synth, filter\nlet x = -0\nnoise().palette(index: x).write(o0)\nrender(o0)', 'index')
-  assert.equal(boundZero.value, 0)
-  for (const value of ['1 / 0', '0 / 0']) {
-    const direct3d = paramOf(
-      `search synth3d, filter3d, render\nnoise3d(seed: 1).palette3d(index: ${value}).render3d().write(o0)\nrender(o0)`, 'index')
-    const bound3d = paramOf(
-      `search synth3d, filter3d, render\nlet x = ${value}\nnoise3d(seed: 1).palette3d(index: x).render3d().write(o0)\nrender(o0)`, 'index')
-    assert.ok([direct3d, bound3d].every((entry) => entry.id === 'filter3d/palette3d'))
-    assert.equal(bound3d.value, null, `palette3d: let x = ${value}`)
+  for (const value of NON_FINITE) {
+    for (const entry of CASES.filter((item) => item.type === 'palette')) {
+      const direct = portParam(entry.template.replace('V', value), entry.portId, entry.param)
+      assert.ok(Object.is(direct, NUMBER_VALUES[value]), `${entry.label}: ${value}`)
+      const boundSource = casePrograms({ bound: true, value }).find((item) => item.portId === entry.portId).source
+      assert.equal(portParam(boundSource, entry.portId, entry.param), null, `${entry.label}: let x = ${value}`)
+    }
   }
+  const boundZero = portParam(casePrograms({ bound: true, value: '-0' }).find((item) => item.portId === 'filter/palette').source,
+    'filter/palette', 'index')
+  assert.equal(boundZero, 0)
+  assert.ok(!Object.is(boundZero, -0))
 })
 
 test('compiling non-finite boolean and member arguments emits no diagnostics', () => {
@@ -79,16 +93,7 @@ test('compiling non-finite boolean and member arguments emits no diagnostics', (
   const original = console.warn
   console.warn = (...parts) => warnings.push(parts.join(' '))
   try {
-    for (const source of [
-      'search synth\nnoise(ridges: 1 / 0).write(o0)\nrender(o0)',
-      'search synth\nlet x = 0 / 0\nnoise(ridges: x).write(o0)\nrender(o0)',
-      'search synth, filter\ncurl(ridges: 1 / 0).write(o0)\nrender(o0)',
-      'search synth, filter\nnoise().channel(channel: 1 / 0).write(o0)\nrender(o0)',
-      'search synth, filter\nlet x = 1 / 0\nnoise().channel(channel: x).write(o0)\nrender(o0)',
-      'search synth\nosc2d(oscType: 1 / 0).write(o0)\nrender(o0)',
-      'search synth, filter\nnoise().palette(index: 1 / 0).write(o0)\nrender(o0)',
-      'search synth3d, filter3d, render\nnoise3d(seed: 1).palette3d(index: 1 / 0).render3d().write(o0)\nrender(o0)',
-    ]) compileDsl(source, registry())
+    for (const { source } of allPrograms()) compileDsl(source, registry())
   } finally {
     console.warn = original
   }
@@ -117,18 +122,26 @@ test('the direct JS API still rejects non-finite and null member arguments and n
 
 test('runtime rendering handles non-finite and null member and palette values without throwing', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
-  for (const source of [
-    'search synth\nnoise(ridges: 1 / 0).write(o0)\nrender(o0)',
-    'search synth, filter\nnoise().channel(channel: 1 / 0).write(o0)\nrender(o0)',
-    'search synth, filter\nlet x = 1 / 0\nnoise().channel(channel: x).write(o0)\nrender(o0)',
-    'search synth\nosc2d(oscType: 1 / 0).write(o0)\nrender(o0)',
-    'search synth, filter\nnoise().palette(index: 1 / 0).write(o0)\nrender(o0)',
-    'search synth, filter\nlet x = 0 / 0\nnoise().palette(index: x).write(o0)\nrender(o0)',
-    'search synth3d, filter3d, render\nnoise3d(seed: 1, volumeSize: x16).palette3d(volumeSize: x16, index: 1 / 0).render3d(volumeSize: v16).write(o0)\nrender(o0)',
-    'search synth3d, filter3d, render\nlet x = 1 / 0\nnoise3d(seed: 1, volumeSize: x16).palette3d(volumeSize: x16, index: x).render3d(volumeSize: v16).write(o0)\nrender(o0)',
-  ]) {
-    const result = renderer.render(source, { width: 8, height: 8, time: 0.25, seed: 1 })
-    assert.equal(result.width, 8, source)
-    assert.ok(result.surface.data.every(Number.isFinite), source)
+  for (const { source } of allPrograms()) {
+    const source3d = source
+      .replace('noise3d(seed: 1)', 'noise3d(seed: 1, volumeSize: x16)')
+      .replace('palette3d(', 'palette3d(volumeSize: x16, ')
+      .replace('render3d()', 'render3d(volumeSize: v16)')
+    const result = renderer.render(source3d, { width: 8, height: 8, time: 0.25, seed: 1 })
+    assert.equal(result.width, 8, source3d)
+    assert.ok(result.surface.data.every(Number.isFinite), source3d)
+  }
+})
+
+test('the pinned reference compiler resolves the same parameter values when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
+  const reference = await loadReferenceCompiler(process.env.NM_REFERENCE_ROOT)
+  for (const { label, refOp, portId, param, source } of allPrograms()) {
+    const compiled = reference.compile(source)
+    assert.equal(compiled.accepted, true, `${label}: ${source}`)
+    const refPlan = (compiled.result?.plans ?? []).flatMap((plan) => plan.chain ?? []).find((entry) => entry.op === refOp)
+    assert.ok(refPlan, `${label}: reference plan`)
+    const refValue = refPlan.args?.[param]
+    const portValue = portParam(source, portId, param)
+    assert.ok(sameValue(refValue, portValue), `${label}: reference ${String(refValue)} port ${String(portValue)}`)
   }
 })
