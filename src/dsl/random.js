@@ -112,6 +112,9 @@ function resolveChoices(call, ctx) {
 // surfaces and automation. With `defer`, an effect in the value is returned as
 // written, as a chain, instead of being compiled.
 export function resolveRandomCall(call, ctx, path, evaluate) {
+  if (ctx.isShadowed?.(call.name)) {
+    throw new DslError(`'${call.name}' is a variable here and cannot be called`, call.loc, 'S012')
+  }
   if (call.name === 'choices') {
     resolveChoices(call, ctx)
     throw new DslError('choices() produced a list where a single value was expected. Wrap it in pick()', call.loc, 'S012')

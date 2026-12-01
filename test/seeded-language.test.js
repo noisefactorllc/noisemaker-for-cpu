@@ -601,3 +601,53 @@ test('mixed calls with excess positional arguments fail with S009', () => {
     )
   }
 })
+
+test('use(pick(..., seed: N)) honors call-level seed and rejects unknown keywords or shadowed pick', () => {
+  const parts = 'part a {\n  posterize()\n}\npart b {\n  edge()\n}\n'
+  for (const [seed, expectedEffect, expectedU] of [
+    [42, 'filter/posterize', 1450778842],
+    [3, 'filter/edge', 2790916323],
+  ]) {
+    const draws = []
+    const pinned = compile(
+      `search synth, filter\nseed 3\n${parts}noise().use(pick(a, b, seed: ${seed})).write(o0)\nrender(o0)`,
+      { onDraw: (draw) => draws.push(draw) },
+    )
+    const pinDraw = draws.find((draw) => draw.key === 'pin')
+    assert.ok(pinDraw, `expected pin draw record for use(pick(..., seed: ${seed}))`)
+    assert.equal(pinDraw.seed, seed)
+    assert.equal(pinDraw.u, expectedU)
+    const filterStep = pinned.chains[0].steps.find((step) => step.kind === 'effect' && step.definition.id.startsWith('filter/'))
+    assert.equal(filterStep.definition.id, expectedEffect)
+  }
+
+  // Unseeded control still draws under use@use_1/part
+  const unseededDraws = []
+  compile(
+    `search synth, filter\nseed 3\n${parts}noise().use(pick(a, b)).write(o0)\nrender(o0)`,
+    { onDraw: (draw) => unseededDraws.push(draw) },
+  )
+  assert.ok(unseededDraws.some((draw) => draw.key === 'use@use_1/part'))
+
+  // Shadowed let pick rejects use(pick(...)) with S012
+  assert.throws(
+    () => compile(`search synth, filter\nseed 3\n${parts}let pick = 5\nnoise().use(pick(a, b)).write(o0)\nrender(o0)`),
+    (error) => error.code === 'S012' && error.message.includes("'pick' is a variable here and cannot be called"),
+  )
+
+  // Unknown keyword on use(pick(...)) throws S012
+  assert.throws(
+    () => compile(`search synth, filter\nseed 3\n${parts}noise().use(pick(a, b, foo: 1)).write(o0)\nrender(o0)`),
+    (error) => error.code === 'S012' && error.message.includes("pick() has no argument 'foo'"),
+  )
+
+  // Invalid call-level seed: on use(pick(...)) throws S012 / S013
+  assert.throws(
+    () => compile(`search synth, filter\nseed 3\n${parts}noise().use(pick(a, b, seed: -1)).write(o0)\nrender(o0)`),
+    (error) => error.code === 'S012' && error.message.includes('pick(seed:) must be a whole number from 0 to 4294967295'),
+  )
+  assert.throws(
+    () => compile(`search synth, filter\nseed 3\n${parts}noise().use(pick(a, b, seed: randInt(1, 5))).write(o0)\nrender(o0)`),
+    (error) => error.code === 'S013' && error.message.includes('pick(seed:) must be a whole number from 0 to 4294967295'),
+  )
+})

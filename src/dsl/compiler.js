@@ -1210,11 +1210,16 @@ class CompileScope extends Map {
     let target = use.target
     if (isRandomCall(target)) {
       if (target.name !== 'pick') throw new DslError('use() takes a part name, or pick() of part names', use.loc, 'S012')
+      if (this.has(target.name)) throw new DslError(`'${target.name}' is a variable here and cannot be called`, target.loc, 'S012')
       for (const arg of target.args) {
+        if (arg.name !== null) {
+          if (arg.name !== 'seed') throw new DslError(`pick() has no argument '${arg.name}'`, target.loc, 'S012')
+          continue
+        }
         if (arg.value?.kind !== 'identifier') throw new DslError('use(pick(...)) takes part names', use.loc, 'S012')
         lookUp(arg.value.name)
       }
-      const ctx = { seed: this.scopeSeed(), key: this.scoped(useKey, 'part'), draw: this.draws.draw, choicesFor: this.choicesFor, isShadowed: () => false }
+      const ctx = { seed: this.scopeSeed(), key: this.scoped(useKey, 'part'), draw: this.draws.draw, choicesFor: this.choicesFor, isShadowed: (name) => this.has(name) }
       target = { kind: 'identifier', name: resolveRandomCall(target, ctx, [], (item) => item.name) }
     }
     if (target?.kind !== 'identifier') throw new DslError('use() takes a part name, or pick() of part names', use.loc, 'S012')
