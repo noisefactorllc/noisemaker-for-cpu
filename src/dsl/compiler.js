@@ -1474,6 +1474,12 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     if (partial?.kind === 'alias' && target?.kind !== 'partial') {
       // The alias's target is the effect itself.
+    } else if (target?.kind === 'value' && target.value?.kind !== 'Chain' &&
+        (call.name === 'read' || call.name === 'read3d' ||
+          registry.resolve(call.name, call.namespace ? [call.namespace] : search))) {
+      // Value bindings share a name with effects or built-in reads only in
+      // value positions; calling that name still resolves the effect or read,
+      // while a resolved multi-step chain value stays non-callable.
     } else if (target) {
       const partial = target
       if (partial.kind !== 'partial') throw new DslError(`Binding "${call.name}" is not callable`, call.loc)
