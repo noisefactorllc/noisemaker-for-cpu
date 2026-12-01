@@ -6,6 +6,14 @@ import { CpuRenderer } from '../src/runtime/renderer.js'
 import { createDefaultRegistry, kernels, kernelFactories } from '../src/effects/catalog.js'
 import { loadReferenceCompiler } from '../scripts/upstream/reference-compiler.js'
 
+// GAP-097. The pinned reference compiler (noisemaker, as recorded in the issue
+// 74 evidence: REF ridges=true / channel=Infinity / channel=null / index=Infinity
+// lines) evaluates a bool parameter from a Number argument with `value !== 0`,
+// passes a direct non-finite Number through member/palette validation, and
+// resolves a `let`-bound non-finite Number to its JSON-serialized form (null,
+// with -0 becoming 0). The port matched float/int handling this way and must
+// not throw DslError on these arguments either.
+
 const registry = () => createDefaultRegistry()
 
 const NON_FINITE = ['1 / 0', '-1 / 0', '0 / 0']
