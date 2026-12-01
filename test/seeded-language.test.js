@@ -651,3 +651,66 @@ test('use(pick(..., seed: N)) honors call-level seed and rejects unknown keyword
     (error) => error.code === 'S013' && error.message.includes('pick(seed:) must be a whole number from 0 to 4294967295'),
   )
 })
+
+test('random calls resolve let-bound seed: and take the last repeated seed: or keyword', () => {
+  // Repeated seed: uses the last occurrence (matching pinned 9a33fc9c)
+  const dupRand = compile('search synth\nseed 3\nnoise(scaleX: rand(1, 10, seed: 1, seed: 2)).write(o0)\nrender(o0)')
+  assert.equal(dupRand.chains[0].steps[0].params.scaleX, 9.04602998495102)
+
+  const dupPick = compile('search synth\nseed 3\nnoise(scaleX: pick(1, 2, 3, 4, 5, seed: 1, seed: 2)).write(o0)\nrender(o0)')
+  assert.equal(dupPick.chains[0].steps[0].params.scaleX, 1)
+
+  const dupSeedBadThenGood = compile('search synth\nseed 3\nnoise(scaleX: rand(1, 10, seed: -1, seed: 2)).write(o0)\nrender(o0)')
+  assert.equal(dupSeedBadThenGood.chains[0].steps[0].params.scaleX, 9.04602998495102)
+
+  // Repeated named keyword uses the last value, while positional + keyword still throws S012
+  const dupMin = compile('search synth\nseed 3\nnoise(scaleX: rand(min: 1, max: 10, min: 5)).write(o0)\nrender(o0)')
+  assert.equal(dupMin.chains[0].steps[0].params.scaleX, 6.089809536933899)
+
+  assert.throws(
+    () => compile('search synth\nseed 3\nnoise(scaleX: rand(1, min: 2)).write(o0)\nrender(o0)'),
+    (error) => error.code === 'S012' && error.message.includes("'min' is passed twice to rand()"),
+  )
+
+  // let-bound integer seed: across all five random calls
+  assert.equal(
+    compile('search synth\nseed 3\nlet s = 5\nnoise(scaleX: rand(1, 10, seed: s)).write(o0)\nrender(o0)').chains[0].steps[0].params.scaleX,
+    9.742365777492523,
+  )
+  assert.equal(
+    compile('search synth\nseed 3\nlet s = 5\nnoise(octaves: randInt(1, 8, seed: s)).write(o0)\nrender(o0)').chains[0].steps[0].params.octaves,
+    7,
+  )
+  assert.equal(
+    compile('search synth\nseed 3\nlet s = 5\nnoise(scaleX: pick(1, 2, 3, 4, 5, seed: s)).write(o0)\nrender(o0)').chains[0].steps[0].params.scaleX,
+    5,
+  )
+  assert.equal(
+    compile('search synth\nseed 3\nlet s = 5\nnoise(ridges: chance(0.5, seed: s)).write(o0)\nrender(o0)').chains[0].steps[0].params.ridges,
+    false,
+  )
+  assert.deepEqual(
+    compile('search synth\nseed 3\nlet s = 5\nsolid(color: randColor(seed: s)).write(o0)\nrender(o0)').chains[0].steps[0].params.color,
+    [0x7a / 255, 0x77 / 255, 0xaa / 255, 1],
+  )
+
+  // let-bound random draw (resolved at declaration) works in seed:
+  assert.equal(
+    compile('search synth\nseed 3\nlet s = randInt(1, 5)\nnoise(scaleX: rand(1, 10, seed: s)).write(o0)\nrender(o0)').chains[0].steps[0].params.scaleX,
+    9.742365777492523,
+  )
+
+  // Direct random call in seed: still throws S013; non-integer let-bound seed: throws S012
+  assert.throws(
+    () => compile('search synth\nseed 3\nnoise(scaleX: rand(1, 10, seed: randInt(1, 5))).write(o0)\nrender(o0)'),
+    (error) => error.code === 'S013' && error.message.includes('rand(seed:) must be a whole number from 0 to 4294967295'),
+  )
+  assert.throws(
+    () => compile('search synth\nseed 3\nlet s = 1.5\nnoise(scaleX: rand(1, 10, seed: s)).write(o0)\nrender(o0)'),
+    (error) => error.code === 'S012' && error.message.includes('rand(seed:) must be a whole number from 0 to 4294967295'),
+  )
+  assert.throws(
+    () => compile('search synth\nseed 3\nnoise(scaleX: rand(1, 10, seed: bogus)).write(o0)\nrender(o0)'),
+    (error) => error.code === 'S012' && error.message.includes('rand(seed:) must be a whole number from 0 to 4294967295'),
+  )
+})

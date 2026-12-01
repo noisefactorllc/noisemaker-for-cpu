@@ -70,11 +70,15 @@ function bindArguments(call, names) {
   if (positional.length > names.length) {
     throw new DslError(`${call.name}() takes at most ${names.length} argument${names.length === 1 ? '' : 's'}`, call.loc, 'S012')
   }
-  positional.forEach((arg, index) => { bound[names[index]] = arg.value })
+  const positionalNames = new Set()
+  positional.forEach((arg, index) => {
+    bound[names[index]] = arg.value
+    positionalNames.add(names[index])
+  })
   for (const arg of call.args) {
     if (arg.name === null || arg.name === 'seed') continue
     if (!names.includes(arg.name)) throw new DslError(`${call.name}() has no argument '${arg.name}'`, call.loc, 'S012')
-    if (bound[arg.name] !== undefined) throw new DslError(`'${arg.name}' is passed twice to ${call.name}()`, call.loc, 'S012')
+    if (positionalNames.has(arg.name)) throw new DslError(`'${arg.name}' is passed twice to ${call.name}()`, call.loc, 'S012')
     bound[arg.name] = arg.value
   }
   return bound
@@ -82,13 +86,25 @@ function bindArguments(call, names) {
 
 // The draw of a random call: from its call-level seed under the constant key,
 // or from the scope's seed under the call's key.
-function drawFor(call, ctx, path) {
-  const own = call.args.find((arg) => arg.name === 'seed')
+function drawFor(call, ctx, path, evaluate) {
+  const own = call.args.findLast((arg) => arg.name === 'seed')
   if (own) {
-    if (typeof own.value !== 'number' || !Number.isInteger(own.value) || own.value < 0 || own.value > 4294967295) {
-      throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc, isRandomCall(own.value) ? 'S013' : 'S012')
+    if (isRandomCall(own.value)) {
+      throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc, 'S013')
     }
-    return ctx.draw(own.value, PIN_KEY)
+    if (containsRandom(own.value)) {
+      throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc, 'S012')
+    }
+    let seedValue = own.value
+    if (seedValue?.kind === 'identifier') {
+      seedValue = ctx.resolveSeed
+        ? ctx.resolveSeed(seedValue)
+        : evaluate(seedValue, [...path, pathSegment.named('seed')])
+    }
+    if (typeof seedValue !== 'number' || !Number.isInteger(seedValue) || seedValue < 0 || seedValue > 4294967295) {
+      throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc, 'S012')
+    }
+    return ctx.draw(seedValue, PIN_KEY)
   }
   return ctx.draw(ctx.seed, joinKey(ctx.key, ...path))
 }
@@ -127,7 +143,7 @@ export function resolveRandomCall(call, ctx, path, evaluate) {
   for (const name of names) {
     if (bound[name] !== undefined) value[name] = evaluate(bound[name], [...path, pathSegment.named(name)])
   }
-  const u = drawFor(call, ctx, path)
+  const u = drawFor(call, ctx, path, evaluate)
   try {
     switch (call.name) {
       case 'rand':
@@ -173,7 +189,7 @@ function resolvePick(call, ctx, path, evaluate) {
     }
   })
   if (items.length === 0) throw new DslError('pick() needs at least one value', call.loc, 'S012')
-  const u = drawFor(call, ctx, path)
+  const u = drawFor(call, ctx, path, evaluate)
   const chosen = items[pickIndex(u, items.length)]
   if (chosen.value?.kind === 'Chain') return evaluate(chosen.value, path)
   if (ctx.onMeta && chosen.meta) ctx.onMeta(chosen.meta)
