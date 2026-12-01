@@ -1,7 +1,7 @@
 {
  "source": "noisemaker",
  "branch": "2.x",
- "commit": "9a33fc9c3166a80b11c34afa7aa770c02480948e",
+ "commit": "e7ab5be6847274c7d34ca10d4c577105d876270e",
  "programs": [
   {
    "name": "seed-directive-inherits",
@@ -3911,6 +3911,10 @@
      "values": {
       "seed": 84
      }
+    },
+    {
+     "op": "filter.tint",
+     "values": {}
     }
    ]
   },
@@ -4020,6 +4024,10 @@
      "values": {
       "seed": 84
      }
+    },
+    {
+     "op": "filter.tint",
+     "values": {}
     }
    ]
   },
@@ -4170,6 +4178,10 @@
      "values": {
       "seed": 12
      }
+    },
+    {
+     "op": "filter.tint",
+     "values": {}
     }
    ]
   },

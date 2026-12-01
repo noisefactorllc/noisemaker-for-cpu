@@ -67,6 +67,8 @@ class Parser {
   constructor(tokens) {
     this.tokens = tokens
     this.current = 0
+    this.parsingPartLetExpression = false
+    this.partLetExpressionStart = null
   }
 
   peek(offset = 0) { return this.tokens[Math.min(this.current + offset, this.tokens.length - 1)] }
@@ -138,7 +140,7 @@ class Parser {
         continue
       }
       if (this.match('let')) {
-        const binding = this.parseBinding(this.previous())
+        const binding = this.parseBinding(this.previous(), false)
         // Upstream 9cc041d0: statement order matters. A let's planIndex is the
         // number of chain statements written before it; a chain sees only the
         // lets declared at or before its own index. Non-enumerable so the AST
@@ -188,34 +190,46 @@ class Parser {
     while (this.match(';')) continue
   }
 
-  parseBinding(start) {
+  parseBinding(start, inPartBody = false) {
     const name = this.identifier('Expected binding name after let')
     this.consume('=')
+    const previousPartLetExpression = this.parsingPartLetExpression
+    const previousPartLetExpressionStart = this.partLetExpressionStart
+    this.parsingPartLetExpression = inPartBody
+    this.partLetExpressionStart = inPartBody ? this.current : null
     let value
-    // A random call or vector constructor starts a value, which arithmetic may follow.
-    const valueCallStart = RANDOM_FUNCTIONS.has(this.peek().lexeme) || ['vec2', 'vec3', 'vec4'].includes(this.peek().lexeme)
-    if (this.peek().type === 'identifier' && this.peek(1).lexeme === '(' && !valueCallStart) {
-      value = this.toUse(this.parseCall())
-      // A use on its own is a one-element chain, as upstream holds it.
-      if (value.kind === 'Use' && !this.isPunctuation('.')) value = { kind: 'Chain', calls: [value], loc: value.loc }
-      if (value.name === 'midi' || value.name === 'audio') checkAutomationCall(value)
-      // A let's call continues across '.', as upstream parses its value as a chain.
-      if (this.isPunctuation('.')) {
-        value = this.parseExpressionChain(value)
-      } else if (value.kind === 'Call' && value.name === 'read3d') {
-        // A read3d() in a let is a Read3D value node (upstream substitutes the
-        // node where the let is used), so its `_id:` stays on the node as
-        // metadata for the compiler to reject where the value is used.
-        const idArg = value.args.findLast((arg) => arg.name === '_id')
-        const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
-        if ((targets.length === 1 || targets.length === 2) &&
-            targets.every((target) => target.value?.kind === 'identifier')) {
-          value = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
-          if (targets.length === 2) value.geo = targets[1].value.name
-          if (idArg) Object.defineProperty(value, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? value.loc } })
+    try {
+      // A random call or vector constructor starts a value, which arithmetic may follow.
+      const valueCallStart = RANDOM_FUNCTIONS.has(this.peek().lexeme) || ['vec2', 'vec3', 'vec4'].includes(this.peek().lexeme)
+      if (this.peek().type === 'identifier' && this.peek(1).lexeme === '(' && !valueCallStart) {
+        value = this.toUse(this.parseCall())
+        // A use on its own is a one-element chain, as upstream holds it.
+        if (value.kind === 'Use' && (!this.isPunctuation('.') || this.isPartLetTailDot())) {
+          value = { kind: 'Chain', calls: [value], loc: value.loc }
         }
-      }
-    } else value = this.parseValueExpression()
+        if (value.name === 'midi' || value.name === 'audio') checkAutomationCall(value)
+        // A let's call continues across '.', except when a newline-leading dot
+        // starts a chain-tail statement in a part body.
+        if (this.isPunctuation('.') && !this.isPartLetTailDot()) {
+          value = this.parseExpressionChain(value)
+        } else if (value.kind === 'Call' && value.name === 'read3d') {
+          // A read3d() in a let is a Read3D value node (upstream substitutes the
+          // node where the let is used), so its `_id:` stays on the node as
+          // metadata for the compiler to reject where the value is used.
+          const idArg = value.args.findLast((arg) => arg.name === '_id')
+          const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
+          if ((targets.length === 1 || targets.length === 2) &&
+              targets.every((target) => target.value?.kind === 'identifier')) {
+            value = { kind: 'read3d', name: targets[0].value.name, loc: targets[0].value.loc }
+            if (targets.length === 2) value.geo = targets[1].value.name
+            if (idArg) Object.defineProperty(value, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? value.loc } })
+          }
+        }
+      } else value = this.parseValueExpression()
+    } finally {
+      this.parsingPartLetExpression = previousPartLetExpression
+      this.partLetExpressionStart = previousPartLetExpressionStart
+    }
     this.match(';')
     return { kind: 'Binding', name: name.lexeme, value, loc: location(start) }
   }
@@ -317,7 +331,7 @@ class Parser {
       } else if (this.atControlFlow()) {
         body.push(this.parseControlFlow())
       } else if (this.match('let')) {
-        body.push(this.parseBinding(this.previous()))
+        body.push(this.parseBinding(this.previous(), part))
       } else {
         body.push(this.parseChain())
       }
@@ -418,11 +432,27 @@ class Parser {
     return this.peek().type === 'punctuation' && this.peek().lexeme === lexeme
   }
 
+  isPartLetTailDot(index = this.current) {
+    if (!this.parsingPartLetExpression) return false
+    const dot = this.tokens[index]
+    if (dot?.type !== 'punctuation' || dot.lexeme !== '.') return false
+    const previous = this.tokens[index - 1]
+    if (dot.line <= (previous?.line ?? dot.line)) return false
+    let delimiterDepth = 0
+    for (let cursor = this.partLetExpressionStart; cursor < index; cursor += 1) {
+      const token = this.tokens[cursor]
+      if (token?.type !== 'punctuation') continue
+      if (token.lexeme === '(' || token.lexeme === '[' || token.lexeme === '{') delimiterDepth += 1
+      else if (token.lexeme === ')' || token.lexeme === ']' || token.lexeme === '}') delimiterDepth -= 1
+    }
+    return delimiterDepth === 0
+  }
+
   // A chain in a value position (upstream parseChain in its 'expression' context).
   // It may hold subchain blocks, and it cannot hold write() or write3d().
   parseExpressionChain(first) {
     const calls = [first]
-    while (this.isPunctuation('.')) {
+    while (this.isPunctuation('.') && !this.isPartLetTailDot()) {
       this.current += 1
       if (this.atSubchain()) {
         calls.push(this.parseSubchain())
@@ -643,7 +673,7 @@ class Parser {
       if ((name === 'read' || name === 'read3d') && this.isPunctuation('(')) {
         this.current -= 1
         const call = this.parseCall()
-        if (this.isPunctuation('.')) return this.parseExpressionChain(call)
+        if (this.isPunctuation('.') && !this.isPartLetTailDot()) return this.parseExpressionChain(call)
         const idArg = call.args.findLast((arg) => arg.name === '_id')
         const targets = call.args.filter(arg => arg.name !== '_id' && arg.name !== '_skip')
         if (name === 'read3d') {
@@ -694,7 +724,8 @@ class Parser {
       }
       let path = name
       // A member segment may be a keyword, as upstream's memberTokenTypes allows.
-      while (this.match('.')) {
+      while (this.isPunctuation('.') && !this.isPartLetTailDot()) {
+        this.current += 1
         const member = this.peek()
         // Upstream's memberTokenTypes: identifiers, output references and
         // every keyword but search.

@@ -64,3 +64,63 @@ test('write3d remains valid in a statement chain', () => {
   const ast = parseDsl('search synth\nread3d(vol0, geo0).write3d(vol0, geo0)')
   assert.deepEqual(ast.chains[0].calls.map(call => call.name), ['read3d', 'write3d'])
 })
+
+test('a newline-leading part chain tail stays outside the preceding effect let', () => {
+  const source = 'search synth, filter\npart p {\n  let t = tint(alpha: 0.2)\n  .tint(alpha: 0.7)\n}\nnoise().use(p).write(o0)'
+  const part = parseDsl(source).parts[0]
+  assert.equal(part.body[0].kind, 'Binding')
+  assert.equal(part.body[1].kind, 'ChainTail')
+  assert.deepEqual(part.body[1].calls.map(call => call.name), ['tint'])
+  assert.deepEqual(compileDsl(source, registry).chains[0].steps.filter(step => step.definition).map(step => step.definition.id), ['synth/noise', 'filter/tint'])
+})
+
+test('a same-line effect let chain remains part of the binding value', () => {
+  const source = 'search synth, filter\npart p {\n  let t = tint(alpha: 0.2).tint(alpha: 0.7)\n}\nnoise().use(p).write(o0)'
+  const part = parseDsl(source).parts[0]
+  assert.equal(part.body.length, 1)
+  assert.equal(part.body[0].kind, 'Binding')
+  assert.equal(part.body[0].value.kind, 'Chain')
+  assert.deepEqual(part.body[0].value.calls.map(call => call.name), ['tint', 'tint'])
+  assert.deepEqual(compileDsl(source, registry).chains[0].steps.filter(step => step.definition).map(step => step.definition.id), ['synth/noise'])
+})
+
+test('a top-level effect let may continue on the next line', () => {
+  const source = 'search synth, filter\nlet t = tint(alpha: 0.2)\n  .invert()\nnoise().t().write(o0)'
+  const binding = parseDsl(source).bindings[0]
+  assert.equal(binding.value.kind, 'Chain')
+  assert.deepEqual(binding.value.calls.map(call => call.name), ['tint', 'invert'])
+})
+
+for (const [label, expression] of [
+  ['same-line chain before the tail', 'tint(alpha: 0.2).invert()'],
+  ['bare effect identifier', 'tint'],
+  ['member value', 'oscKind.sine'],
+  ['part use', 'use(q)'],
+]) {
+  test(`a newline-leading part tail stays outside a ${label} let expression`, () => {
+    const nested = expression === 'use(q)' ? 'part q {\n  .invert()\n}\n' : ''
+    const source = `search synth, filter\n${nested}part p {\n  let t = ${expression}\n  .tint(alpha: 0.7)\n}\nnoise().use(p).write(o0)`
+    const part = parseDsl(source).parts.at(-1)
+    assert.equal(part.body[0].kind, 'Binding')
+    assert.equal(part.body[1].kind, 'ChainTail')
+    assert.deepEqual(part.body[1].calls.map(call => call.name), ['tint'])
+    assert.equal(compileDsl(source, registry).chains[0].steps.filter(step => step.definition?.id === 'filter/tint').length, 1)
+  })
+}
+
+for (const [label, expression] of [
+  ['blendMode argument chain', 'noise().blendMode(tex: noise()\n    .invert())'],
+  ['pick argument chain', 'pick(noise()\n    .invert(), noise())'],
+  ['parenthesized chain', '(noise()\n    .invert())'],
+  ['array element chain', '[noise()\n    .invert()]'],
+  ['multiline enum member', 'osc(oscType: oscType\n    .sine)'],
+]) {
+  test(`a ${label} may cross a newline inside a part let before a trailing tail`, () => {
+    const source = `search synth, filter, mixer\npart p {\n  let t = ${expression}\n  .tint(alpha: 0.7)\n}\nnoise().use(p).write(o0)`
+    const part = parseDsl(source).parts[0]
+    assert.equal(part.body[0].kind, 'Binding')
+    assert.equal(part.body[1].kind, 'ChainTail')
+    assert.deepEqual(part.body[1].calls.map(call => call.name), ['tint'])
+    assert.doesNotThrow(() => compileDsl(source, registry))
+  })
+}
