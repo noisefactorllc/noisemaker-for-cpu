@@ -98,12 +98,14 @@ function normalizeValue(param, value, name, options) {
       break
     case 'enum': {
       value = enumValue(param, value, name)
+      if (options?.allowNonFiniteNumber && (typeof value === 'number' || value === null)) break
       if (typeof value !== 'number') throw new TypeError(`Parameter "${name}" must be an enum value`)
       break
     }
     case 'member':
     case 'palette':
       value = enumValue(param, value, name)
+      if (options?.allowNonFiniteNumber && (typeof value === 'number' || value === null)) break
       if (typeof value !== 'number' || !(options?.allowFractionalInt ? Number.isFinite(value) : Number.isInteger(value))) {
         throw new TypeError(`Parameter "${name}" must be an enum value`)
       }

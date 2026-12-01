@@ -670,7 +670,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default
       }
-      const allowNonFinite = param.type === 'float' || param.type === 'int'
+      const allowNonFinite = param.type === 'float' || param.type === 'int' || param.type === 'palette'
       if (typeof resolved === 'number' && (allowNonFinite || Number.isFinite(resolved))) {
         if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg))) {
           if (!Number.isFinite(resolved)) resolved = null
@@ -696,6 +696,11 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         )
       } else if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
+      } else if (typeof resolved === 'number') {
+        if (valueMeta.fromLet || bindings.letClonedArgs.has(arg)) {
+          if (!Number.isFinite(resolved)) resolved = null
+          else if (Object.is(resolved, -0)) resolved = 0
+        }
       } else if (typeof resolved === 'string' && resolved.includes('.') &&
           (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
         const enumValue = resolveConditionEnum(resolved.split('.'), bindings)
@@ -748,7 +753,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           arg.value?.loc ?? arg.loc ?? call.loc,
           'S001',
         )
-      } else if (typeof resolved === 'number' && Number.isFinite(resolved)) {
+      } else if (typeof resolved === 'number') {
         resolved = resolved !== 0
       } else if (isNonScalarFallbackValue(resolved, valueMeta) || (typeof resolved === 'string' && resolved.includes('.') &&
           (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings)))) {
