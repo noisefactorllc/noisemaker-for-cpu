@@ -123,20 +123,32 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
       fields[paramName] = positional[posCursor++]
     }
   }
+  if (posCursor < positional.length) {
+    throw new DslError('osc() has an excess positional argument', call.loc)
+  }
 
-  const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, fieldAt('type'))
+  const rawTypeMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
+  const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, fieldAt('type'), rawTypeMeta)
   let oscType
   if (typeof rawType === 'number') {
     if (!Number.isInteger(rawType) || rawType < 0 || rawType > 6) {
       throw new DslError('osc() type must resolve to a supported oscKind value (0-6)', call.loc)
     }
     oscType = rawType
-  } else if (typeof rawType === 'string') {
-    const kindName = rawType.startsWith('oscKind.') ? rawType.slice('oscKind.'.length) : rawType
-    if (!(kindName in OSC_KINDS)) {
-      throw new DslError(`osc() type must resolve to a supported oscKind value; got "${rawType}"`, call.loc)
+  } else if (typeof rawType === 'string' && !rawTypeMeta.fromString) {
+    if (rawType.startsWith('oscType.')) {
+      const typeName = rawType.slice('oscType.'.length)
+      if (!Object.hasOwn(STATIC_STD_ENUMS.oscType, typeName)) {
+        throw new DslError(`osc() type must resolve to a supported oscKind value; got "${rawType}"`, call.loc)
+      }
+      oscType = STATIC_STD_ENUMS.oscType[typeName]
+    } else {
+      const kindName = rawType.startsWith('oscKind.') ? rawType.slice('oscKind.'.length) : rawType
+      if (!Object.hasOwn(OSC_KINDS, kindName)) {
+        throw new DslError(`osc() type must resolve to a supported oscKind value; got "${rawType}"`, call.loc)
+      }
+      oscType = OSC_KINDS[kindName]
     }
-    oscType = OSC_KINDS[kindName]
   } else {
     throw new DslError('osc() type must resolve to a supported oscKind value', call.loc)
   }

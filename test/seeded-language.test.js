@@ -714,3 +714,17 @@ test('random calls resolve let-bound seed: and take the last repeated seed: or k
     (error) => error.code === 'S012' && error.message.includes('rand(seed:) must be a whole number from 0 to 4294967295'),
   )
 })
+
+test('osc() resolves oscType.* enum paths selected by pick()', () => {
+  const picked = compile(
+    'search synth\nseed 3\nnoise(scaleX: osc(type: pick(oscType.sine, oscType.linear), min: rand(0, 0.5))).write(o0)\nrender(o0)',
+  ).chains[0].steps[0].params.scaleX
+  assert.equal(picked.type, 'Oscillator')
+  assert.equal(picked.oscType, 0)
+
+  const pickedLinear = compile(
+    'search synth\nseed 3\nnoise(scaleX: osc(type: pick(oscType.linear, oscType.sawtooth, seed: 42))).write(o0)\nrender(o0)',
+  ).chains[0].steps[0].params.scaleX
+  assert.equal(pickedLinear.type, 'Oscillator')
+  assert.equal(pickedLinear.oscType, 1)
+})

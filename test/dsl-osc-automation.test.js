@@ -152,3 +152,43 @@ test('a binding can hold an osc() value for reuse across steps', () => {
   const numeric = renderer.render(`search synth, filter\nsolid().lift(amount: ${expectedValue}).write(o0)\nrender(o0)`, { width: 3, height: 2, time })
   assert.deepEqual(bound.toRgba8(), numeric.toRgba8())
 })
+
+test('osc() resolves oscType.* enum paths directly and via let, and rejects excess positionals', async () => {
+  const { compileDsl } = await import('../src/dsl/compiler.js')
+  const { createDefaultRegistry } = await import('../src/effects/catalog.js')
+  const registry = createDefaultRegistry()
+
+  const expectedTypes = [
+    ['sine', 0],
+    ['linear', 1],
+    ['sawtooth', 2],
+    ['sawtoothInv', 3],
+    ['square', 4],
+    ['noise1d', 5],
+    ['noise2d', 6],
+  ]
+  for (const [name, kind] of expectedTypes) {
+    const direct = compileDsl(`search synth\nnoise(scaleX: osc(type: oscType.${name}, min: 0.2, max: 0.8)).write(o0)\nrender(o0)`, registry)
+    assert.equal(direct.chains[0].steps[0].params.scaleX.oscType, kind, `direct oscType.${name}`)
+
+    const viaLet = compileDsl(`search synth\nlet k = oscType.${name}\nnoise(scaleX: osc(type: k)).write(o0)\nrender(o0)`, registry)
+    assert.equal(viaLet.chains[0].steps[0].params.scaleX.oscType, kind, `let oscType.${name}`)
+  }
+
+  // Invalid oscType member and bare oscType-only name stay rejected
+  assert.throws(() => compileDsl('search synth\nnoise(scaleX: osc(type: oscType.bogus)).write(o0)\nrender(o0)', registry), /oscKind/)
+  assert.throws(() => compileDsl('search synth\nnoise(scaleX: osc(type: linear)).write(o0)\nrender(o0)', registry), /oscKind/)
+
+  // Excess positional arguments on osc() are rejected while exact 6-slot mixed calls succeed
+  assert.throws(
+    () => compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)\nrender(o0)', registry),
+    /osc\(\) has an excess positional argument/,
+  )
+  assert.throws(
+    () => compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, speed: 2)).write(o0)\nrender(o0)', registry),
+    /osc\(\) has an excess positional argument/,
+  )
+  const exactMixed = compileDsl('search synth\nnoise(scaleX: osc(type: oscType.linear, 0.2, 0.8, 2, 0.1, 7)).write(o0)\nrender(o0)', registry)
+  assert.equal(exactMixed.chains[0].steps[0].params.scaleX.oscType, 1)
+  assert.equal(exactMixed.chains[0].steps[0].params.scaleX.seed, 7)
+})
