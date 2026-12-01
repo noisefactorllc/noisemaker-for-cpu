@@ -34,7 +34,7 @@ function colorValue(value, name) {
   return value
 }
 
-function normalizeValue(param, value, name) {
+function normalizeValue(param, value, name, options) {
   // An `osc(...)` automation value (numeric params only, matching upstream's
   // uniformSpecs contract) is kept as-is here and resolved to a concrete number
   // per render in CpuRenderer.effectParams; static values validate as before.
@@ -55,6 +55,12 @@ function normalizeValue(param, value, name) {
       break
     case 'bool':
     case 'boolean':
+      // Upstream evaluates a boolean parameter from a Number argument with
+      // `value !== 0`, so finite and non-finite numbers alike coerce; a
+      // `let`-bound non-finite Number already JSON-cloned to null, which
+      // coerces true the same way. The direct JS API keeps boolean-only
+      // validation when the option is unset.
+      if (options?.allowNonFiniteNumber && (typeof value === 'number' || value === null)) value = value !== 0
       if (typeof value !== 'boolean') throw new TypeError(`Parameter "${name}" must be boolean`)
       break
     case 'color':
@@ -85,6 +91,11 @@ function normalizeValue(param, value, name) {
     case 'member':
     case 'palette':
       value = enumValue(param, value, name)
+      // Upstream passes a non-finite Number argument through and resolves a
+      // `let`-bound one to its JSON-cloned null; the DSL compiler sets
+      // allowNonFiniteNumber to permit both. The direct JS API keeps
+      // integer-only validation when the option is unset.
+      if (options?.allowNonFiniteNumber && (value === null || (typeof value === 'number' && !Number.isFinite(value)))) break
       if (typeof value !== 'number' || !Number.isInteger(value)) throw new TypeError(`Parameter "${name}" must be an enum value`)
       break
     case 'string': {
@@ -163,11 +174,15 @@ export class EffectDefinition {
     Object.freeze(this)
   }
 
-  normalizeArguments(args) {
+  // `options.allowNonFiniteNumber` is set by the DSL compiler: upstream's
+  // validator passes non-finite and JSON-cloned `let`-bound numeric arguments
+  // through bool/member/palette validation. Unset, the direct JS API validates
+  // exactly as before.
+  normalizeArguments(args, options = {}) {
     const values = {}
     for (const name of this.paramNames) {
       const param = this.params[name]
-      if ('default' in param) values[name] = normalizeValue(param, param.default, name)
+      if ('default' in param) values[name] = normalizeValue(param, param.default, name, options)
     }
     const named = args.length > 0 && args[0].name !== null
     // Deprecated aliases resolve exactly as upstream's resolveParamAliases: an
@@ -197,17 +212,17 @@ export class EffectDefinition {
             aliasWarned.add(suppliedName)
             console.warn(`param '${suppliedName}' is deprecated, use '${name}' instead. Aliases will be removed on ${ALIAS_EOL_DATE}.`)
             if (!canonicalSupplied.has(name)) {
-              values[name] = normalizeValue(this.params[name], args[index].value, name)
+              values[name] = normalizeValue(this.params[name], args[index].value, name, options)
             }
           }
           continue
         }
         if (args[index].value === undefined) continue
-        values[name] = normalizeValue(this.params[name], args[index].value, name)
+        values[name] = normalizeValue(this.params[name], args[index].value, name, options)
         continue
       }
       if (args[index].value === undefined) continue
-      values[name] = normalizeValue(this.params[name], args[index].value, name)
+      values[name] = normalizeValue(this.params[name], args[index].value, name, options)
     }
     for (const name of this.paramNames) {
       if (!(name in values)) throw new TypeError(`Missing required parameter "${name}" for ${this.id}`)

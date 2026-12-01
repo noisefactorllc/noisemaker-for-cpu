@@ -166,6 +166,21 @@ function boundExpression(value, bindings) {
   return value
 }
 
+// Upstream substitutes a `let`-bound value through its serialized (JSON) form, so
+// a `let`-bound non-finite Number argument resolves to the JSON clone: null for
+// Infinity/-Infinity/NaN and 0 for -0. A directly written literal keeps its own
+// value (float and int parameters reject both shapes, as upstream does).
+function jsonCloneNumber(value) {
+  return JSON.parse(JSON.stringify(value))
+}
+
+function resolveArgValue(node, bindings, value) {
+  if (typeof value !== 'number') return value
+  if (Number.isFinite(value) && !Object.is(value, -0)) return value
+  if (node?.kind !== 'identifier') return value
+  return bindings.get(node.name)?.kind === 'value' ? jsonCloneNumber(value) : value
+}
+
 function resolveArgs(args, bindings, call, definition) {
   return args.map((arg, index) => {
     const chain = boundExpression(arg.value, bindings)
@@ -174,7 +189,7 @@ function resolveArgs(args, bindings, call, definition) {
       const name = definition?.paramAliases?.[arg.name] ?? arg.name ?? definition?.paramNames[index]
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
     }
-    return { ...arg, value: evaluateValue(arg.value, bindings) }
+    return { ...arg, value: resolveArgValue(arg.value, bindings, evaluateValue(arg.value, bindings)) }
   })
 }
 
@@ -409,7 +424,10 @@ function compileChain(chain, bindings, { inline = false } = {}) {
     }
     let params
     try {
-      params = definition.normalizeArguments(args)
+      // The DSL validator passes non-finite and JSON-cloned `let`-bound numeric
+      // arguments through (upstream's bool/member/palette validation), which the
+      // direct JS API keeps rejecting; the option gates that allowance.
+      params = definition.normalizeArguments(args, { allowNonFiniteNumber: true })
     } catch (error) {
       throw new DslError(error.message, call.loc)
     }
