@@ -5,6 +5,13 @@ function location(token) {
   return { sourceName: token.sourceName, line: token.line, column: token.column, index: token.index }
 }
 
+// Upstream's parser evaluates arithmetic at parse time and requires numeric
+// operands (toNumber in shaders/src/lang/parser.js).
+function toNumber(node, loc) {
+  if (typeof node !== 'number') throw new DslError('Expected number', node?.loc ?? loc)
+  return node
+}
+
 function parseColor(lexeme) {
   let hex = lexeme.slice(1)
   if (hex.length === 3) hex = [...hex].map((char) => char + char).join('')
@@ -275,16 +282,21 @@ class Parser {
     const precedence = { '+': 1, '-': 1, '*': 2, '/': 2 }
     while (this.peek().type === 'operator' && precedence[this.peek().lexeme] >= minPrecedence) {
       const operator = this.tokens[this.current++]
+      const opLoc = location(operator)
       const right = this.parseValueExpression(precedence[operator.lexeme] + 1)
-      left = { kind: 'binary', operator: operator.lexeme, left, right, loc: location(operator) }
+      const l = toNumber(left, opLoc)
+      const r = toNumber(right, opLoc)
+      left = operator.lexeme === '+' ? l + r : operator.lexeme === '-' ? l - r : operator.lexeme === '*' ? l * r : l / r
     }
     return left
   }
 
   parseValueUnary() {
-    if (this.match('-', '+')) {
+    if (this.match('+')) return this.parseValueUnary()
+    if (this.match('-')) {
       const operator = this.previous()
-      return { kind: 'unary', operator: operator.lexeme, argument: this.parseValueUnary(), loc: location(operator) }
+      const opLoc = location(operator)
+      return -toNumber(this.parseValueUnary(), opLoc)
     }
     return this.parseValuePrimary()
   }
