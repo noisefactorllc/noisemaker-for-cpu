@@ -124,7 +124,7 @@ for (const [label, body, effectId, callName, parameter, expected, search = 'synt
   })
 }
 
-test('GAP-078 controls: valid hex/vector/randColor, S001 string literals, S003 pending lets, osc() rejection, and strict JS API remain intact', () => {
+test('GAP-078 controls: valid hex/vector/randColor, S001 string literals, S003 pending lets, the osc() call fallback, and strict JS API remain intact', () => {
   assert.deepEqual(stepParam(compileProgram('solid(color: #ff0000ff).write(o0)'), 'synth/solid', 'color'), [1, 0, 0, 1])
   assert.deepEqual(stepParam(compileProgram('solid(color: pick(#ff0000, 123)).write(o0)'), 'synth/solid', 'color'), [1, 0, 0])
   assert.equal(stepParam(compileProgram('remap(zone0_bounds: randColor()).write(o0)'), 'synth/remap', 'zone0_bounds').length, 4)
@@ -136,7 +136,9 @@ test('GAP-078 controls: valid hex/vector/randColor, S001 string literals, S003 p
     () => compileProgram('solid(color: zzz).write(o0)\nlet zzz = #ff0000'),
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
   )
-  assert.throws(() => compileProgram('solid(color: osc(sine)).write(o0)'), /must be an RGB or RGBA color/)
+  const oscCall = compileProgram('solid(color: osc(sine)).write(o0)')
+  assert.deepEqual(stepParam(oscCall, 'synth/solid', 'color'), stepParam(compileProgram('solid().write(o0)'), 'synth/solid', 'color'))
+  assert.deepEqual(oscCall.diagnostics, [{ code: 'S002', severity: 'warning', message: "Argument out of range for 'color' in solid()" }])
   const solid = registry.resolve('solid', ['synth'])
   assert.throws(() => solid.normalizeArguments([{ name: 'color', value: 123 }]), /must be an RGB or RGBA color/)
   const cellNoise = registry.resolve('cellNoise', ['classicNoisedeck'])

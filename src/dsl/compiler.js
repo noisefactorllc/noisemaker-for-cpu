@@ -94,9 +94,9 @@ function clamp01(value) {
 // validator's compileAutomationDescriptor: positional args fill
 // type/min/max/speed/offset/seed in order, kwargs select by name, every field
 // defaults as upstream defaults, min/max clamp into [0,1], nested osc() fields
-// are allowed, and the oscType resolves from an integer 0..6 or an oscKind name
-// (bare or oscKind-qualified). Invalid programs throw DslError, as everywhere
-// else in this compiler.
+// are allowed, positionals past the sixth slot are dropped, and the oscType
+// resolves as upstream resolveAutomationEnum does (see oscTypeOf). Invalid
+// programs throw DslError, as everywhere else in this compiler.
 function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   if (depth > MAX_AUTOMATION_DEPTH) {
     throw new DslError(`Automation nesting exceeds the maximum depth of ${MAX_AUTOMATION_DEPTH}`, call.loc)
@@ -117,40 +117,28 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
       positional.push(arg.value)
     }
   }
+  // Positionals left after the six slots are filled bind to nothing and are
+  // never evaluated, with no diagnostic (upstream transformOscInvocation).
   let posCursor = 0
   for (const paramName of OSC_PARAM_ORDER) {
     if (fields[paramName] === undefined && posCursor < positional.length) {
       fields[paramName] = positional[posCursor++]
     }
   }
-  if (posCursor < positional.length) {
-    throw new DslError('osc() has an excess positional argument', call.loc)
-  }
 
   const rawTypeMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
   const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, fieldAt('type'), rawTypeMeta)
-  let oscType
-  if (typeof rawType === 'number') {
-    if (!Number.isInteger(rawType) || rawType < 0 || rawType > 6) {
-      throw new DslError('osc() type must resolve to a supported oscKind value (0-6)', call.loc)
-    }
-    oscType = rawType
-  } else if (typeof rawType === 'string' && !rawTypeMeta.fromString) {
-    if (rawType.startsWith('oscType.')) {
-      const typeName = rawType.slice('oscType.'.length)
-      if (!Object.hasOwn(STATIC_STD_ENUMS.oscType, typeName)) {
-        throw new DslError(`osc() type must resolve to a supported oscKind value; got "${rawType}"`, call.loc)
-      }
-      oscType = STATIC_STD_ENUMS.oscType[typeName]
-    } else {
-      const kindName = rawType.startsWith('oscKind.') ? rawType.slice('oscKind.'.length) : rawType
-      if (!Object.hasOwn(OSC_KINDS, kindName)) {
-        throw new DslError(`osc() type must resolve to a supported oscKind value; got "${rawType}"`, call.loc)
-      }
-      oscType = OSC_KINDS[kindName]
-    }
-  } else {
-    throw new DslError('osc() type must resolve to a supported oscKind value', call.loc)
+  if (typeof rawType === 'string' && rawTypeMeta.fromString) {
+    throw new DslError(`String literal not allowed for osc() type: '${rawType}'`, fields.type?.loc ?? call.loc, 'S001')
+  }
+  let oscType = oscTypeOf(rawType, bindings)
+  if (oscType === undefined) {
+    bindings.diagnostics.push(Object.freeze({
+      code: 'S002',
+      severity: 'warning',
+      message: `osc() type must resolve to a supported enum value: '${oscTypeLabel(rawType, fields.type)}'`,
+    }))
+    oscType = 0
   }
 
   const numberField = (node, name, fallback, clamp) => {
@@ -175,6 +163,48 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
     offset: numberField(fields.offset, 'offset', 0, false),
     seed: numberField(fields.seed, 'seed', 1, false),
   }
+}
+
+// Upstream resolveAutomationEnum(node.oscType, 'oscKind', 0, 0..6, 'osc', 'type'):
+// a number, an enum member path or a bare oscKind name gives the kind it names
+// when that is one of 0 to 6. Anything else gives undefined, and the caller falls
+// back to 0 with S002.
+function oscTypeOf(rawType, bindings) {
+  let kind
+  if (typeof rawType === 'number') {
+    kind = rawType
+  } else if (typeof rawType === 'string') {
+    kind = rawType.includes('.') ? resolveConditionEnum(rawType.split('.'), bindings) : OSC_KINDS[rawType]
+  }
+  return Number.isInteger(kind) && kind >= 0 && kind <= 6 ? kind : undefined
+}
+
+// The name upstream's pushDiag appends to the S002 message (extractIdentifierName):
+// an identifier or member path, or the literal's value, with `[Type]` when the
+// value is falsy or the node has none.
+function oscTypeLabel(rawType, node) {
+  if (typeof rawType === 'string' || (typeof rawType === 'number' && rawType !== 0) || rawType === true) return String(rawType)
+  if (typeof rawType === 'number') return '[Number]'
+  if (rawType === false) return '[Boolean]'
+  const nodeType = { osc: 'Oscillator', midi: 'Midi', audio: 'Audio' }[node?.kind === 'Call' ? node.name : '']
+  return `[${nodeType ?? 'unknown'}]`
+}
+
+// Upstream's parser makes osc() an oscillator only when it has a `type:` keyword,
+// an oscKind member as its first positional, no arguments at all, or keywords
+// that are all oscillator fields. Any other osc() stays a call to an effect named
+// `osc`, which a parameter gives its default with S002, without evaluating the
+// call's arguments.
+const OSC_EFFECT_CALL = Object.freeze({ kind: 'oscEffectCall' })
+
+function isOscillatorCall(call) {
+  const positional = call.args.filter((arg) => arg.name === null)
+  const named = call.args.filter((arg) => arg.name !== null)
+  const first = positional[0]?.value
+  return named.some((arg) => arg.name === 'type') ||
+    (first?.kind === 'identifier' && first.name.startsWith('oscKind.')) ||
+    (positional.length === 0 && named.length === 0) ||
+    (named.length > 0 && named.every((arg) => OSC_PARAM_ORDER.includes(arg.name)))
 }
 
 // The origin of an `_id:` written in a let's value (upstream `_letIdOrigin`).
@@ -352,6 +382,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     })
   }
   if (value.kind === 'Call') {
+    if (value.name === 'osc' && !isOscillatorCall(value)) return OSC_EFFECT_CALL
     if (VALUE_CALLS.has(value.name)) return compileAutomationCall(value, bindings, oscDepth, resolving, at)
     throw new DslError(`Unsupported DSL value ${value.kind} "${value.name}"`, value.loc)
   }
@@ -547,6 +578,7 @@ function isNonScalarFallbackValue(resolved, valueMeta) {
   return resolved?.kind === 'color' ||
     resolved?.kind === 'vector' ||
     resolved?.kind === 'surface' ||
+    resolved === OSC_EFFECT_CALL ||
     Boolean(valueMeta.fromRead3d) ||
     (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved))
 }
@@ -842,6 +874,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           resolved?.kind === 'color' ||
           (resolved?.kind === 'vector' && (param.type === 'mat3' || resolved.vectorWidth !== 2 || resolved.length !== 2)) ||
           resolved?.kind === 'surface' ||
+          resolved === OSC_EFFECT_CALL ||
           valueMeta.fromRead3d ||
           (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved)))) {
         bindings.diagnostics.push(Object.freeze({
