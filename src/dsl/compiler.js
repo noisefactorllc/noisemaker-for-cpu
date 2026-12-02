@@ -463,6 +463,89 @@ function captureHexColors(value, bindings) {
   return resolved?.kind === 'color' ? resolved : value
 }
 
+function callArgsBySlot(args) {
+  const positional = []
+  const named = new Map()
+  for (const arg of args) {
+    if (arg.name === null) positional.push(arg)
+    else named.set(arg.name, arg)
+  }
+  return { positional, named }
+}
+
+function addUniqueRef(refs, ref) {
+  if (!refs.some((item) => item.name === ref.name)) refs.push(ref)
+}
+
+// Tracks the unbound identifiers that survive declaration-time substitution,
+// mirroring upstream validator.js substitute(clone(v.expr), [v.name]) so
+// partial and call lets refuse direct and indirect cycles at declaration time.
+function collectUnboundRefs(node, bindings, resolving, options, out = []) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return out
+  if (node.kind === 'identifier') {
+    if (resolving.includes(node.name)) {
+      if (options.throwOnCycle) {
+        const start = resolving.indexOf(node.name)
+        const cycle = [...resolving.slice(start), node.name]
+        throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, node.loc, 'S001')
+      }
+      return out
+    }
+    const bound = bindings.get(node.name)
+    if (bound) {
+      const nextResolving = [...resolving, node.name]
+      for (const ref of bound.unboundRefs ?? []) {
+        collectUnboundRefs({ kind: 'identifier', name: ref.name, loc: ref.loc }, bindings, nextResolving, options, out)
+      }
+    } else {
+      addUniqueRef(out, { name: node.name, loc: node.loc })
+    }
+    return out
+  }
+  if (node.kind === 'Call') {
+    const { positional, named } = callArgsBySlot(node.args)
+    for (const arg of positional) collectUnboundRefs(arg.value, bindings, resolving, options, out)
+    for (const arg of named.values()) collectUnboundRefs(arg.value, bindings, resolving, options, out)
+    return out
+  }
+  if (node.kind === 'Chain') {
+    for (const entry of node.calls) collectUnboundRefs(entry, bindings, resolving, options, out)
+    return out
+  }
+  if (node.kind === 'vector') {
+    for (const item of node.values) collectUnboundRefs(item, bindings, resolving, options, out)
+    return out
+  }
+  if (node.kind === 'unary') {
+    collectUnboundRefs(node.argument, bindings, resolving, options, out)
+    return out
+  }
+  if (node.kind === 'binary') {
+    collectUnboundRefs(node.left, bindings, resolving, options, out)
+    collectUnboundRefs(node.right, bindings, resolving, options, out)
+  }
+  return out
+}
+
+function resolveRefGroup(group, bindings, resolving, options) {
+  const out = []
+  for (const ref of group) {
+    collectUnboundRefs({ kind: 'identifier', name: ref.name, loc: ref.loc }, bindings, resolving, options, out)
+  }
+  return out
+}
+
+function flattenPartialRefs(partialArgs) {
+  const refs = []
+  for (const group of partialArgs.positional) {
+    for (const ref of group) addUniqueRef(refs, ref)
+  }
+  for (const group of partialArgs.named.values()) {
+    for (const ref of group) addUniqueRef(refs, ref)
+  }
+  return refs
+}
+
 // Declares one let. Statement order (upstream 9cc041d0): a chain sees only the
 // lets declared at or before its own statement index; a later `let` of the same
 // name reassigns it for later statements; reading a pending name reports S003.
@@ -470,23 +553,53 @@ function captureHexColors(value, bindings) {
 // binding, an alias, or an effect), as upstream's declareVar requires.
 function declareBinding(binding, bindings) {
   if (binding.value?.kind === 'Call' && !VALUE_CALLS.has(binding.value.name)) {
+    const { positional, named } = callArgsBySlot(binding.value.args)
+    const resolving = [binding.name]
+    const options = { throwOnCycle: true }
+    const ownPositional = positional.map((arg) => collectUnboundRefs(arg.value, bindings, resolving, options))
+    const ownNamed = new Map([...named.entries()].map(([name, arg]) => [
+      name,
+      collectUnboundRefs(arg.value, bindings, resolving, options),
+    ]))
     // Other partial arguments keep their existing use-site resolution.
     let call = captureHexColors(binding.value, bindings)
     const previous = bindings.get(call.name)
-    if (previous?.kind === 'partial') call = mergePartial(previous.call, call)
+    let partialArgs = { positional: ownPositional, named: ownNamed }
+    if (previous?.kind === 'partial') {
+      call = mergePartial(previous.call, call)
+      partialArgs = {
+        positional: [...previous.partialArgs.positional, ...ownPositional],
+        named: new Map([...previous.partialArgs.named, ...ownNamed]),
+      }
+    }
     if (previous?.kind === 'alias') call = { ...call, name: previous.name }
-    bindings.set(binding.name, { kind: 'partial', call })
+    bindings.set(binding.name, { kind: 'partial', call, partialArgs, unboundRefs: flattenPartialRefs(partialArgs) })
     return
   }
-  if (aliasBinding(binding.value, bindings)) {
-    bindings.set(binding.name, aliasBinding(binding.value, bindings))
+  const alias = aliasBinding(binding.value, bindings)
+  if (alias) {
+    if (alias.kind === 'partial') {
+      const resolving = [binding.name, binding.value.name]
+      const options = { throwOnCycle: true }
+      const partialArgs = {
+        positional: alias.partialArgs.positional.map((group) => resolveRefGroup(group, bindings, resolving, options)),
+        named: new Map([...alias.partialArgs.named.entries()].map(([name, group]) => [
+          name,
+          resolveRefGroup(group, bindings, resolving, options),
+        ])),
+      }
+      bindings.set(binding.name, { ...alias, partialArgs, unboundRefs: flattenPartialRefs(partialArgs) })
+      return
+    }
+    bindings.set(binding.name, alias)
     return
   }
   if (binding.value?.kind === 'identifier' && !binding.value.name.includes('.') &&
       !bindings.has(binding.value.name) && !bindings.registry.resolve(binding.value.name, bindings.search)) {
     throw new DslError(`Variable used before assignment: '${binding.value.name}'`, binding.value.loc)
   }
-  bindings.set(binding.name, { kind: 'value', expr: captureHexColors(binding.value, bindings), resolved: false, value: null })
+  const unboundRefs = collectUnboundRefs(binding.value, bindings, [binding.name], { throwOnCycle: false })
+  bindings.set(binding.name, { kind: 'value', expr: captureHexColors(binding.value, bindings), resolved: false, value: null, unboundRefs })
 }
 
 export function compileDsl(source, registry, options = {}) {
