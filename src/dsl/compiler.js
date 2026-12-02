@@ -9,6 +9,85 @@ const OSC_PARAM_ORDER = ['type', 'min', 'max', 'speed', 'offset', 'seed']
 const MAX_AUTOMATION_DEPTH = 8
 const VALUE_CALLS = new Set(['osc', 'midi', 'audio'])
 
+function nullMap(entries = {}) {
+  return Object.assign(Object.create(null), entries)
+}
+
+// Mirrors upstream shaders/src/lang/std_enums.js (palette entries come from the
+// registry's filter/palette definition so they stay in lockstep with the catalog).
+const STATIC_STD_ENUMS = nullMap({
+  channel: nullMap({ r: 0, g: 1, b: 2, a: 3 }),
+  color: nullMap({ mono: 0, rgb: 1, hsv: 2 }),
+  oscType: nullMap({ sine: 0, linear: 1, sawtooth: 2, sawtoothInv: 3, square: 4, noise1d: 5, noise2d: 6 }),
+  oscKind: nullMap(OSC_KINDS),
+  midiMode: nullMap({
+    noteChange: 0, gateNote: 1, gateVelocity: 2, triggerNote: 3, velocity: 4,
+    cc: 5, cc14: 6, nrpn: 7, pitchBend: 8, pressure: 9, polyPressure: 10,
+  }),
+  midiZone: nullMap({ lower: 0, upper: 1 }),
+  audioBand: nullMap({ low: 0, mid: 1, high: 2, vol: 3, raw: 4 }),
+})
+
+// Mirrors upstream shaders/src/renderer/canvas.js sanitizeEnumName.
+function sanitizeEnumName(name) {
+  const result = name.replace(/\s+(.)/g, (_, ch) => ch.toUpperCase()).replace(/\s+/g, '').replace(/[^a-zA-Z0-9_]/g, '')
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(result) ? result : null
+}
+
+const enumCache = new WeakMap()
+
+function enumsFor(registry) {
+  const count = registry.effects?.size ?? 0
+  const cached = enumCache.get(registry)
+  if (cached && cached.count === count) return cached.tables
+
+  const registered = Object.create(null)
+  const palette = Object.create(null)
+  const paletteChoices = registry.get('filter', 'palette')?.params?.index?.choices
+  if (paletteChoices && typeof paletteChoices === 'object') {
+    for (const [name, val] of Object.entries(paletteChoices)) {
+      if (!name.endsWith(':') && val !== null) palette[name] = val
+    }
+  }
+  for (const effect of registry.list()) {
+    for (const [paramName, spec] of Object.entries(effect.params ?? {})) {
+      if (!spec?.choices || typeof spec.choices !== 'object' || spec.enum || spec.enumPath) continue
+      const ns = (registered[effect.namespace] ??= Object.create(null))
+      const fn = (ns[effect.func] ??= Object.create(null))
+      const table = (fn[paramName] ??= Object.create(null))
+      for (const [choiceName, val] of Object.entries(spec.choices)) {
+        if (choiceName.endsWith(':') || val === null) continue
+        table[choiceName] = val
+        const sanitized = sanitizeEnumName(choiceName)
+        if (sanitized && sanitized !== choiceName) table[sanitized] = val
+      }
+    }
+  }
+  const standard = nullMap({ ...STATIC_STD_ENUMS, palette })
+  const tables = { registered, standard }
+  enumCache.set(registry, { count, tables })
+  return tables
+}
+
+function resolveEnumPath(segments, bindings) {
+  if (!Array.isArray(segments) || segments.length === 0) return undefined
+  const [head, ...rest] = segments
+  const { registered, standard } = enumsFor(bindings.registry)
+  let cur
+  if (Object.hasOwn(registered, head)) {
+    cur = registered[head]
+  } else if (Object.hasOwn(standard, head)) {
+    cur = standard[head]
+  } else {
+    return undefined
+  }
+  for (const part of rest) {
+    if (cur && typeof cur === 'object' && Object.hasOwn(cur, part)) cur = cur[part]
+    else return undefined
+  }
+  return cur
+}
+
 function isOscValue(value) {
   return isAutomationValue(value)
 }
@@ -23,9 +102,9 @@ function clamp01(value) {
 // validator's compileAutomationDescriptor: positional args fill
 // type/min/max/speed/offset/seed in order, kwargs select by name, every field
 // defaults as upstream defaults, min/max clamp into [0,1], nested osc() fields
-// are allowed, and the oscType resolves from an integer 0..6 or an oscKind name
-// (bare or oscKind-qualified). Invalid programs throw DslError, as everywhere
-// else in this compiler.
+// are allowed, positionals past the sixth slot are dropped, and the oscType
+// resolves as upstream resolveAutomationEnum does (see oscTypeOf). Invalid
+// programs throw DslError, as everywhere else in this compiler.
 function compileOscillator(call, bindings, depth, resolving = []) {
   if (depth > MAX_AUTOMATION_DEPTH) {
     throw new DslError(`Automation nesting exceeds the maximum depth of ${MAX_AUTOMATION_DEPTH}`, call.loc)
@@ -42,6 +121,8 @@ function compileOscillator(call, bindings, depth, resolving = []) {
       positional.push(arg.value)
     }
   }
+  // Positionals left after the six slots are filled bind to nothing and are
+  // never evaluated, with no diagnostic (upstream transformOscInvocation).
   let posCursor = 0
   for (const paramName of OSC_PARAM_ORDER) {
     if (fields[paramName] === undefined && posCursor < positional.length) {
@@ -49,21 +130,24 @@ function compileOscillator(call, bindings, depth, resolving = []) {
     }
   }
 
-  const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving)
-  let oscType
-  if (typeof rawType === 'number') {
-    if (!Number.isInteger(rawType) || rawType < 0 || rawType > 6) {
-      throw new DslError('osc() type must resolve to a supported oscKind value (0-6)', call.loc)
-    }
-    oscType = rawType
-  } else if (typeof rawType === 'string') {
-    const kindName = rawType.startsWith('oscKind.') ? rawType.slice('oscKind.'.length) : rawType
-    if (!(kindName in OSC_KINDS)) {
-      throw new DslError(`osc() type must resolve to a supported oscKind value; got "${rawType}"`, call.loc)
-    }
-    oscType = OSC_KINDS[kindName]
-  } else {
-    throw new DslError('osc() type must resolve to a supported oscKind value', call.loc)
+  const rawTypeMeta = { fromString: false }
+  const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, rawTypeMeta)
+  if (typeof rawType === 'string' && rawTypeMeta.fromString) {
+    const baseMessage = 'String literal not allowed for osc() type'
+    const message = rawType && !baseMessage.includes(rawType) ? `${baseMessage}: '${rawType}'` : baseMessage
+    throw new DslError(message, fields.type?.loc ?? call.loc, 'S001')
+  }
+  let oscType = oscTypeOf(rawType, bindings)
+  if (oscType === undefined) {
+    const baseMessage = 'osc() type must resolve to a supported enum value'
+    const label = oscTypeLabel(rawType, boundExpression(fields.type, bindings))
+    const message = label && !baseMessage.includes(label) ? `${baseMessage}: '${label}'` : baseMessage
+    bindings.diagnostics.push(Object.freeze({
+      code: 'S002',
+      severity: 'warning',
+      message,
+    }))
+    oscType = 0
   }
 
   const numberField = (node, name, fallback, clamp) => {
@@ -90,6 +174,54 @@ function compileOscillator(call, bindings, depth, resolving = []) {
   }
 }
 
+// Upstream resolveAutomationEnum(node.oscType, 'oscKind', 0, 0..6, 'osc', 'type'):
+// a number, an enum member path or a bare oscKind name gives the kind it names
+// when that is one of 0 to 6. Anything else gives undefined, and the caller falls
+// back to 0 with S002.
+function oscTypeOf(rawType, bindings) {
+  let kind
+  if (typeof rawType === 'number') {
+    kind = rawType
+  } else if (typeof rawType === 'string') {
+    kind = rawType.includes('.')
+      ? resolveEnumPath(rawType.split('.'), bindings)
+      : (Object.hasOwn(OSC_KINDS, rawType) ? OSC_KINDS[rawType] : undefined)
+  }
+  return Number.isInteger(kind) && kind >= 0 && kind <= 6 ? kind : undefined
+}
+
+// The name upstream's pushDiag appends to the S002 message (extractIdentifierName):
+// an identifier or member path, or the literal's value, with `[Type]` when the
+// value is falsy or the node has none.
+function oscTypeLabel(rawType, node) {
+  if (rawType === OSC_EFFECT_CALL) return 'osc'
+  if (typeof rawType === 'string' || (typeof rawType === 'number' && rawType) || rawType === true) return String(rawType)
+  if (typeof rawType === 'number') return '[Number]'
+  if (rawType === false) return '[Boolean]'
+  if (node?.kind === 'color') return String(node.length === 3 ? [...node, 1] : node)
+  if (Array.isArray(rawType)) return node?.kind === 'vector' ? `vec${node.width}` : '[ArrayLiteral]'
+  if (isOscValue(rawType)) return '[Oscillator]'
+  const nodeType = { osc: 'Oscillator', midi: 'Midi', audio: 'Audio' }[node?.kind === 'Call' ? node.name : '']
+  return `[${nodeType ?? 'unknown'}]`
+}
+
+// Upstream's parser makes osc() an oscillator only when it has a `type:` keyword,
+// an oscKind member as its first positional, no arguments at all, or keywords
+// that are all oscillator fields. Any other osc() stays a call to an effect named
+// `osc`, which a parameter gives its default with S002, without evaluating the
+// call's arguments.
+const OSC_EFFECT_CALL = Object.freeze({ kind: 'oscEffectCall' })
+
+function isOscillatorCall(call) {
+  const positional = call.args.filter((arg) => arg.name === null)
+  const named = call.args.filter((arg) => arg.name !== null)
+  const first = positional[0]?.value
+  return named.some((arg) => arg.name === 'type') ||
+    (first?.kind === 'identifier' && first.name.startsWith('oscKind.')) ||
+    (positional.length === 0 && named.length === 0) ||
+    (named.length > 0 && named.every((arg) => OSC_PARAM_ORDER.includes(arg.name)))
+}
+
 function compileAutomationCall(call, bindings, depth, resolving = []) {
   if (call.name !== 'osc') {
     console.warn(`Warning: ${call.name}() is unsupported in CPU ports; real-time input is unavailable. Ignoring this unsupported input value.`)
@@ -101,11 +233,16 @@ function compileAutomationCall(call, bindings, depth, resolving = []) {
 // `resolving` threads the chain of binding names currently being resolved so a
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
-function evaluateValue(value, bindings, oscDepth = 0, resolving = []) {
+function evaluateValue(value, bindings, oscDepth = 0, resolving = [], meta = null) {
   if (Array.isArray(value)) return value.map((item) => evaluateValue(item, bindings, oscDepth, resolving))
+  if (typeof value === 'string') {
+    if (meta) meta.fromString = true
+    return value
+  }
   if (!value || typeof value !== 'object') return value
   if (value.kind === 'surface') return value
   if (value.kind === 'Call') {
+    if (value.name === 'osc' && !isOscillatorCall(value)) return OSC_EFFECT_CALL
     if (VALUE_CALLS.has(value.name)) return compileAutomationCall(value, bindings, oscDepth, resolving)
     throw new DslError(`Unsupported DSL value ${value.kind} "${value.name}"`, value.loc)
   }
@@ -119,12 +256,18 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = []) {
       // (upstream 9cc041d0) makes a chain see only lets declared at or before
       // its own index, so a name declared by a later let is pending here and
       // reading it reports S003, as upstream does.
-      if (binding.resolved) return binding.value
+      if (binding.resolved) {
+        if (meta && binding.fromString) meta.fromString = true
+        return binding.value
+      }
       if (resolving.includes(value.name)) {
         throw new DslError(`Automation cycle detected: ${[...resolving, value.name].join(' -> ')}`, value.loc)
       }
-      binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, value.name])
+      const bindingMeta = { fromString: false }
+      binding.value = evaluateValue(binding.expr, bindings, oscDepth, [...resolving, value.name], bindingMeta)
+      binding.fromString = bindingMeta.fromString
       binding.resolved = true
+      if (meta && binding.fromString) meta.fromString = true
       return binding.value
     }
     if (bindings.pendingNames?.has(value.name)) {
@@ -183,15 +326,53 @@ function resolveArgValue(node, bindings, value) {
 }
 
 function resolveArgs(args, bindings, call, definition) {
-  return args.map((arg, index) => {
+  let positional = 0
+  const diagnosticGroups = []
+  const resolvedArgs = args.map((arg) => {
+    const diagnosticStart = bindings.diagnostics.length
+    const written = arg.name ?? definition?.paramNames[positional++]
+    const name = definition?.paramAliases?.[written] ?? written
     const chain = boundExpression(arg.value, bindings)
     if (definition && chain?.kind === 'Chain' && chain.calls.some(entry =>
       entry.kind !== 'Call' || entry.name === 'read' || entry.name === 'read3d')) {
-      const name = definition?.paramAliases?.[arg.name] ?? arg.name ?? definition?.paramNames[index]
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
     }
-    return { ...arg, value: resolveArgValue(arg.value, bindings, evaluateValue(arg.value, bindings)) }
+    let resolved = resolveArgValue(arg.value, bindings, evaluateValue(arg.value, bindings))
+    const param = definition?.params[name]
+    if (resolved === OSC_EFFECT_CALL && param) {
+      if (param.type === 'string') {
+        throw new DslError(
+          `String parameter '${name}' requires a quoted string literal, got Call`,
+          arg.value?.loc ?? arg.loc ?? call.loc,
+          'S001',
+        )
+      } else if (param.type === 'bool' || param.type === 'boolean') {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default !== undefined ? Boolean(param.default) : false
+      } else if (param.type === 'member' || param.type === 'enum') {
+        if (param.default !== undefined) resolved = param.default
+      } else if (param.default !== undefined && (
+          param.type === 'float' || param.type === 'int' || param.type === 'palette' ||
+          param.type === 'color' || param.type === 'vec4' || param.type === 'vec3' ||
+          param.type === 'vec2' || param.type === 'mat3')) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Argument out of range for '${name}' in ${call.name}()`,
+        }))
+        resolved = param.default
+      }
+    }
+    diagnosticGroups.push({ index: definition?.paramNames.indexOf(name) ?? 0, entries: bindings.diagnostics.splice(diagnosticStart) })
+    return { ...arg, value: resolved }
   })
+  diagnosticGroups.sort((a, b) => a.index - b.index)
+  for (const group of diagnosticGroups) bindings.diagnostics.push(...group.entries)
+  return resolvedArgs
 }
 
 // The `let` bindings of a program, plus the compiler of chain arguments. A chain in
@@ -206,6 +387,7 @@ class CompileScope extends Map {
     this.search = search
     this.pending = null
     this.inlineCount = 0
+    this.diagnostics = []
     // Names of the program's lets that a later statement declares. Reading one
     // before its let reports S003, as upstream's validator does.
     this.pendingNames = null
@@ -685,5 +867,5 @@ export function compileDsl(source, registry, options = {}) {
   const renderSurface = ast.render?.name ?? lastWrittenSurface
   if (!renderSurface) throw new DslError('No render surface specified and no write() found - add render(oN) or write(oN)', ast.loc)
 
-  return Object.freeze({ search: Object.freeze(ast.search.slice()), chains: Object.freeze(chains), renderSurface, ast })
+  return Object.freeze({ search: Object.freeze(ast.search.slice()), chains: Object.freeze(chains), renderSurface, diagnostics: Object.freeze(bindings.diagnostics.slice()), ast })
 }
