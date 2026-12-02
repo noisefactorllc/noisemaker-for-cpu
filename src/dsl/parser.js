@@ -146,8 +146,7 @@ class Parser {
     return { kind: 'Call', name: 'write3d', args, argMode: 'positional', loc: location(name) }
   }
 
-  // Built-in I/O accepts one metadata keyword after its positional targets.
-  // An ordinary effect call still requires either positionals or keywords.
+  // Built-in I/O accepts one trailing _id keyword after its positional targets.
   parseIoElementId(args) {
     if (!this.check(',') || this.peek(1).type !== 'identifier' || this.peek(1).lexeme !== '_id' ||
         this.peek(2).type !== 'punctuation' || this.peek(2).lexeme !== ':') return false
@@ -227,9 +226,8 @@ class Parser {
     this.consume('(')
     const args = []
     let mode = null
-    // Upstream's parseCall lets the midi() and audio() value calls mix positional and
-    // keyword arguments (`allowMixed`); every other call keeps one form.
-    const allowMixed = name.lexeme === 'midi' || name.lexeme === 'audio'
+    // Upstream's parseCall sets allowMixed = true for every call: keywords claim
+    // their own slots and positionals fill remaining unclaimed slots left to right.
     if (!this.check(')')) {
       do {
         const isNamed = this.peek().type === 'identifier' && this.peek(1).lexeme === ':'
@@ -237,7 +235,6 @@ class Parser {
           throw new DslError('write() requires a positional surface before _id', location(this.peek()))
         }
         const nextMode = isNamed ? 'named' : 'positional'
-        if (mode && mode !== nextMode && !allowMixed) throw new DslError('Cannot mix positional and named arguments', location(this.peek()))
         mode = mode && mode !== nextMode ? 'mixed' : nextMode
         let argName = null
         if (isNamed) {
