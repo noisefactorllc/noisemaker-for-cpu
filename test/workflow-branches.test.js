@@ -159,16 +159,46 @@ function pushPaths(text) {
   return paths
 }
 
+// The shard count that .nm-test-shards declares for scripts/test-changed.mjs.
+const SHARD_COUNT = Number.parseInt(readFileSync(new URL('../.nm-test-shards', import.meta.url), 'utf8').trim(), 10)
+
+// The steps of a job, each from its `- ` line up to the next.
+function jobSteps(lines) {
+  const steps = []
+  let current = null
+  for (const line of lines) {
+    if (/^ {6}- /.test(line)) steps.push(current = [line])
+    else if (/^ {0,5}\S/.test(line)) current = null
+    else if (current) current.push(line)
+  }
+  return steps
+}
+
+// The one value a step's env gives a variable.
+function stepValue(step, key) {
+  const values = step.map((line) => new RegExp(`^ +${key}:\\s*(['"]?)(\\d+)\\1\\s*$`).exec(line)).filter(Boolean)
+  assert.equal(values.length, 1, `each test-changed.mjs step sets ${key} once`)
+  return Number(values[0][2])
+}
+
 // A push that changes a workflow or a test runs the test job of
 // export-kit.yml, and no condition or allowed failure skips the job or a step.
-function assertTestGate(text) {
+// scripts/test-changed.mjs gives each test file to one shard, so the job runs
+// every shard of the declared count exactly once, and this file runs too.
+function assertTestGate(text, shardCount) {
   const paths = pushPaths(text)
   for (const path of ['.github/workflows/**', 'test/**']) {
     assert.ok(paths.includes(path), `a push that changes ${path} runs the test job`)
   }
   const testJob = jobs(text).test
   assert.ok(testJob, 'export-kit.yml has a test job')
-  assert.ok(testJob.some((line) => /^\s+(?:- )?run: node scripts\/test-changed\.mjs\s*$/.test(line)), 'the test job runs node scripts/test-changed.mjs')
+  const runs = jobSteps(testJob).filter((step) => step.some((line) => /^\s+(?:- )?run: node scripts\/test-changed\.mjs\s*$/.test(line)))
+  assert.ok(runs.length > 0, 'the test job runs node scripts/test-changed.mjs')
+  for (const step of runs) {
+    assert.equal(stepValue(step, 'NM_SHARD_COUNT'), shardCount, 'each test-changed.mjs step uses the shard count of .nm-test-shards')
+  }
+  assert.deepEqual(runs.map((step) => stepValue(step, 'NM_SHARD_INDEX')).sort((a, b) => a - b),
+    Array.from({ length: shardCount }, (_, index) => index), 'the test job runs each shard exactly once')
   const skip = testJob.find((line) => /^\s+(?:- )?(?:if|continue-on-error):/.test(line))
   assert.equal(skip, undefined, 'no condition or continue-on-error skips the test job or one of its steps')
 }
@@ -185,7 +215,8 @@ test('the workflows read only the known secrets, each by its name, and use no YA
 })
 
 test('a push to 2.x that changes a workflow or a test runs the test job of export-kit.yml, which nothing skips', () => {
-  assertTestGate(workflow('export-kit.yml'))
+  assert.ok(Number.isInteger(SHARD_COUNT) && SHARD_COUNT > 0, '.nm-test-shards declares a positive shard count')
+  assertTestGate(workflow('export-kit.yml'), SHARD_COUNT)
 })
 
 // Each mutation is one way a change could break the contract. The assertions
@@ -201,7 +232,7 @@ test('the secret and test-gate assertions fail on a mutated workflow, from text 
   }
   const replace = (from, to) => (text) => text.replace(from, to)
   const isolation = (name, text) => assertNoSecretOn2x(name, text, WORKFLOWS[name])
-  const gate = (name, text) => assertTestGate(text)
+  const gate = (name, text) => assertTestGate(text, SHARD_COUNT)
   const secretStep = '      - run: echo "${{ secrets.EHSRE_APP_PRIVATE_KEY }}"\n'
   const tokenStep = '      - uses: actions/create-github-app-token@v3\n        with:\n          client-id: example\n'
   const mutations = [
@@ -229,6 +260,10 @@ test('the secret and test-gate assertions fail on a mutated workflow, from text 
     ['a condition on a test step', 'export-kit.yml', replace('      - name: Test shard 1\n', '      - name: Test shard 1\n        if: false\n'), gate],
     ['continue-on-error on a test step', 'export-kit.yml', replace('      - name: Test shard 0\n', '      - name: Test shard 0\n        continue-on-error: true\n'), gate],
     ['a test job that does not run scripts/test-changed.mjs', 'export-kit.yml', (text) => text.replaceAll('run: node scripts/test-changed.mjs', 'run: echo skipped'), gate],
+    ['the last shard step removed', 'export-kit.yml', replace("      - name: Test shard 2\n        run: node scripts/test-changed.mjs\n        env:\n          NM_SHARD_COUNT: '3'\n          NM_SHARD_INDEX: '2'\n", ''), gate],
+    ['one shard run twice and another not at all', 'export-kit.yml', replace("          NM_SHARD_INDEX: '2'\n", "          NM_SHARD_INDEX: '1'\n"), gate],
+    ['a shard step with another shard count', 'export-kit.yml', replace("          NM_SHARD_COUNT: '3'\n", "          NM_SHARD_COUNT: '4'\n"), gate],
+    ['a shard step without its shard index', 'export-kit.yml', replace("          NM_SHARD_INDEX: '0'\n", ''), gate],
   ]
   for (const [description, name, mutate, check] of mutations) {
     check(name, texts[name])
