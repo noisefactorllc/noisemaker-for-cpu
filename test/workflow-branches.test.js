@@ -106,3 +106,134 @@ test('every release, notice or dispatch job runs only for main', () => {
     }
   }
 })
+
+// The secret and token contract. On `2.x` a push runs platform-browser.yml and
+// the test job of export-kit.yml, and a manual dispatch runs export-kit.yml's
+// parity job too. What those runs reach reads no secret, mints no token, holds
+// no permission to dispatch a workflow and names neither the release nor the
+// queue repository. Every workflow reads only the secrets listed here, each by
+// its name, and uses no YAML anchor or alias, so each job is read as written.
+const SECRETS = ['EHSRE_APP_PRIVATE_KEY', 'EXPORT_KIT_RELEASE_WORKFLOW', 'QUEUE_REPOSITORY', 'RELEASE_REPOSITORY']
+const READS_A_SECRET = /\bsecrets\s*[.[]|\$\{\{[^}]*\bsecrets\b|\bsecrets\s*:\s*inherit/
+const MINTS_A_TOKEN = /create-github-app-token/
+const CAN_DISPATCH = /\bactions\s*:\s*write\b|\bpermission-actions\s*:\s*write\b|\bwrite-all\b/
+const NAMES_A_RELEASE_TARGET = /\b(?:RELEASE_REPOSITORY|EXPORT_KIT_RELEASE_WORKFLOW|QUEUE_REPOSITORY)\b|\/dispatches\b/
+
+// The text a `2.x` run reaches: the workflow without its release jobs.
+function reachableOn2x(text, kinds) {
+  const byName = jobs(text)
+  const lines = text.split(/\r?\n/)
+  const start = lines.findIndex((line) => line === 'jobs:')
+  const end = lines.findIndex((line, index) => index > start && /^\S/.test(line))
+  return [...lines.slice(0, start), ...(end < 0 ? [] : lines.slice(end)), ...kinds.test.flatMap((job) => byName[job])].join('\n')
+}
+
+function assertNoSecretOn2x(name, text, kinds) {
+  const reachable = reachableOn2x(text, kinds)
+  assert.doesNotMatch(reachable, READS_A_SECRET, `${name}: a 2.x run reads no secret`)
+  assert.doesNotMatch(reachable, MINTS_A_TOKEN, `${name}: a 2.x run mints no token`)
+  assert.doesNotMatch(reachable, CAN_DISPATCH, `${name}: a 2.x run holds no permission to dispatch a workflow`)
+  assert.doesNotMatch(reachable, NAMES_A_RELEASE_TARGET, `${name}: a 2.x run names no release or queue repository and no dispatch endpoint`)
+}
+
+function assertKnownSecrets(name, text) {
+  assert.doesNotMatch(text, /toJSON\(\s*secrets\s*\)|\bsecrets\s*\[|\bsecrets\s*\.\s*\*|\bsecrets\s*:\s*inherit/i, `${name} names each secret it reads`)
+  assert.doesNotMatch(text, /(?:^|[\s[{,])[&*][A-Za-z0-9_][\w.-]*(?=[\s\]},]|$)/m, `${name} uses no YAML anchor or alias`)
+  for (const [, secret] of text.matchAll(/\bsecrets\s*\.\s*([A-Za-z0-9_]+)/gi)) {
+    assert.ok(SECRETS.includes(secret.toUpperCase()), `${name} reads secrets.${secret}, which is not on the list`)
+  }
+}
+
+// The entries of the push trigger's paths filter, without quotes.
+function pushPaths(text) {
+  const push = triggers(text).push ?? []
+  const start = push.findIndex((line) => /^ {4}paths:\s*$/.test(line))
+  assert.ok(start >= 0, 'the push trigger has a paths filter')
+  const paths = []
+  for (const line of push.slice(start + 1)) {
+    if (/^\s*(#.*)?$/.test(line)) continue
+    const match = /^ {6}- (.*)$/.exec(line)
+    if (!match) break
+    paths.push(match[1].trim().replace(/^(['"])(.*)\1$/, '$2'))
+  }
+  return paths
+}
+
+// A push that changes a workflow or a test runs the test job of
+// export-kit.yml, and no condition or allowed failure skips the job or a step.
+function assertTestGate(text) {
+  const paths = pushPaths(text)
+  for (const path of ['.github/workflows/**', 'test/**']) {
+    assert.ok(paths.includes(path), `a push that changes ${path} runs the test job`)
+  }
+  const testJob = jobs(text).test
+  assert.ok(testJob, 'export-kit.yml has a test job')
+  assert.ok(testJob.some((line) => /^\s+(?:- )?run: node scripts\/test-changed\.mjs\s*$/.test(line)), 'the test job runs node scripts/test-changed.mjs')
+  const skip = testJob.find((line) => /^\s+(?:- )?(?:if|continue-on-error):/.test(line))
+  assert.equal(skip, undefined, 'no condition or continue-on-error skips the test job or one of its steps')
+}
+
+test('a 2.x run reads no secret, mints no token and cannot dispatch work', () => {
+  for (const [name, kinds] of Object.entries(WORKFLOWS)) {
+    if (kinds.test.length > 0) assertNoSecretOn2x(name, workflow(name), kinds)
+  }
+})
+
+test('the workflows read only the known secrets, each by its name, and use no YAML anchor or alias', () => {
+  const files = readdirSync(new URL('../.github/workflows/', import.meta.url)).filter((file) => /\.ya?ml$/.test(file))
+  for (const name of files) assertKnownSecrets(name, workflow(name))
+})
+
+test('a push to 2.x that changes a workflow or a test runs the test job of export-kit.yml, which nothing skips', () => {
+  assertTestGate(workflow('export-kit.yml'))
+})
+
+// Each mutation is one way a change could break the contract. The assertions
+// read text only, so the files on disk stay as they are.
+test('the secret and test-gate assertions fail on a mutated workflow, from text alone', () => {
+  const texts = Object.fromEntries(Object.keys(WORKFLOWS).map((name) => [name, workflow(name).replace(/\r\n/g, '\n')]))
+  const addStep = (job, step) => (text) => {
+    const head = text.indexOf(`\n  ${job}:\n`)
+    const at = head < 0 ? -1 : text.indexOf('\n    steps:\n', head)
+    assert.ok(at >= 0, `${job} has steps`)
+    const end = at + '\n    steps:\n'.length
+    return text.slice(0, end) + step + text.slice(end)
+  }
+  const replace = (from, to) => (text) => text.replace(from, to)
+  const isolation = (name, text) => assertNoSecretOn2x(name, text, WORKFLOWS[name])
+  const gate = (name, text) => assertTestGate(text)
+  const secretStep = '      - run: echo "${{ secrets.EHSRE_APP_PRIVATE_KEY }}"\n'
+  const tokenStep = '      - uses: actions/create-github-app-token@v3\n        with:\n          client-id: example\n'
+  const mutations = [
+    ['a secret read in a platform-browser.yml job', 'platform-browser.yml', addStep('windows', secretStep), isolation],
+    ['a token minted in a platform-browser.yml job', 'platform-browser.yml', addStep('safari', tokenStep), isolation],
+    ['actions: write in platform-browser.yml', 'platform-browser.yml', replace('\npermissions:\n  contents: read\n', '\npermissions:\n  contents: read\n  actions: write\n'), isolation],
+    ['the queue repository named in a platform-browser.yml job', 'platform-browser.yml', addStep('webkit-floor', '      - run: echo "$QUEUE_REPOSITORY"\n'), isolation],
+    ['a secret read in the export-kit.yml test job', 'export-kit.yml', addStep('test', secretStep), isolation],
+    ['a secret read in the export-kit.yml parity job', 'export-kit.yml', addStep('parity', secretStep), isolation],
+    ['a secret read in the export-kit.yml workflow env', 'export-kit.yml', replace('\npermissions: {}\n', '\npermissions: {}\n\nenv:\n  KEY: ${{ secrets.EHSRE_APP_PRIVATE_KEY }}\n'), isolation],
+    ['a token minted in the export-kit.yml test job', 'export-kit.yml', addStep('test', tokenStep), isolation],
+    ['a token minted in the export-kit.yml parity job', 'export-kit.yml', addStep('parity', tokenStep), isolation],
+    ['actions: write in the export-kit.yml test job', 'export-kit.yml', replace('\n  test:\n    permissions:\n      contents: read\n', '\n  test:\n    permissions:\n      contents: read\n      actions: write\n'), isolation],
+    ['a dispatch endpoint in the export-kit.yml test job', 'export-kit.yml', addStep('test', '      - run: gh api "repos/$GITHUB_REPOSITORY_OWNER/example/dispatches" -f event_type=push\n'), isolation],
+    ['the release repository named in the export-kit.yml parity job', 'export-kit.yml', addStep('parity', '      - run: echo "$RELEASE_REPOSITORY"\n'), isolation],
+    ['secrets: inherit', 'downstream.yml', replace('\n  notify:\n', '\n  notify:\n    secrets: inherit\n'), assertKnownSecrets],
+    ['toJSON(secrets)', 'downstream.yml', addStep('notify', '      - run: echo "${{ toJSON(secrets) }}"\n'), assertKnownSecrets],
+    ['a dynamic secrets[...] lookup', 'downstream.yml', addStep('notify', '      - run: echo "${{ secrets[matrix.name] }}"\n'), assertKnownSecrets],
+    ['an unknown secret', 'downstream.yml', replace('secrets.QUEUE_REPOSITORY', 'secrets.DEPLOY_KEY'), assertKnownSecrets],
+    ['a YAML anchor', 'export-kit.yml', replace('      - run: npm ci\n', '      - &install\n        run: npm ci\n'), assertKnownSecrets],
+    ['a YAML alias', 'export-kit.yml', replace('      - run: npm ci\n', '      - *install\n'), assertKnownSecrets],
+    ['.github/workflows/** removed from the push paths', 'export-kit.yml', replace('      - ".github/workflows/**"\n', ''), gate],
+    ['test/** removed from the push paths', 'export-kit.yml', replace('      - "test/**"\n', ''), gate],
+    ['a condition on the test job', 'export-kit.yml', replace('\n  test:\n', "\n  test:\n    if: github.event_name != 'push'\n"), gate],
+    ['a condition on a test step', 'export-kit.yml', replace('      - name: Test shard 1\n', '      - name: Test shard 1\n        if: false\n'), gate],
+    ['continue-on-error on a test step', 'export-kit.yml', replace('      - name: Test shard 0\n', '      - name: Test shard 0\n        continue-on-error: true\n'), gate],
+    ['a test job that does not run scripts/test-changed.mjs', 'export-kit.yml', (text) => text.replaceAll('run: node scripts/test-changed.mjs', 'run: echo skipped'), gate],
+  ]
+  for (const [description, name, mutate, check] of mutations) {
+    check(name, texts[name])
+    const mutated = mutate(texts[name])
+    assert.notEqual(mutated, texts[name], `${description}: the mutation applies`)
+    assert.throws(() => check(name, mutated), assert.AssertionError, description)
+  }
+})
