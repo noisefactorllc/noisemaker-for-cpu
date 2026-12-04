@@ -1,5 +1,5 @@
 {
- "revision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+ "revision": "e849778db0fb9a874766812289f827312352d0cb",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -7057,13 +7057,13 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgpu.js",
-   "size": 205916,
-   "sha256": "41d10e18c36e3e1ec3e04603f36328784fbbad9d41d189e204a69177db196341"
+   "size": 207315,
+   "sha256": "7d2d66b4d7a2296953f30605400ac83b09aceae26ed672a140f5500d5c825278"
   },
   {
    "path": "shaders/src/runtime/compiler.js",
-   "size": 18912,
-   "sha256": "da98b4bd8c5c8645e84599a48bdc27f9ce8385e597f11be8c0c2d9eafe739b01"
+   "size": 19913,
+   "sha256": "460b4436c13e43c217534c8a6a52e642d88f7de12ce991e7669c05754c06fe13"
   },
   {
    "path": "shaders/src/runtime/default-shaders.js",
@@ -7107,8 +7107,8 @@
   },
   {
    "path": "shaders/src/runtime/pipeline.js",
-   "size": 145808,
-   "sha256": "9c57bcb71917117b59ce4436896c064f10f82f1c79d60bb52fb9f2c1dae74f50"
+   "size": 150359,
+   "sha256": "305a180e8ecffdbbc5cf450ceef217c4377cc4b5e4a275214b8c1edb4afe5775"
   },
   {
    "path": "shaders/src/runtime/preflight.js",
