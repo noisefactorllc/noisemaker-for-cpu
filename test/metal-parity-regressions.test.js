@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -37,24 +38,65 @@ const renderDefault = async (effectId) => {
   return compareBytes(actual, golden.data)
 }
 
-test('quarter-turn Metal trig lowering reproduces Apple M4 bits for filter/rotate angles', () => {
+test('Metal trig lowering reproduces measured Apple M4 bits across all quadrants', () => {
   const runtime = new GlslCpuRuntime()
   const k = Math.fround(Math.fround(Math.PI * 2) * Math.fround(1 / 360))
-  const rad45 = Math.fround(-45 * k)
-  assert.equal(toBits(rad45), 0xbf490fdc)
-  assert.equal(toBits(runtime.metalSin(rad45)), 0xbf3504f4)
-  assert.equal(toBits(runtime.metalCos(rad45)), 0x3f3504f3)
-  assert.ok(Math.abs(runtime.metalCos(rad45)) < Math.abs(runtime.metalSin(rad45)))
+  const expectedBits = [
+    [30, 0xbf060a93, 0xbf000001, 0x3f5db3d7],
+    [45, 0xbf490fdc, 0xbf3504f4, 0x3f3504f3],
+    [-45, 0x3f490fdc, 0x3f3504f4, 0x3f3504f3],
+    [60, 0xbf860a93, 0xbf5db3d8, 0x3efffffc],
+    [90, 0xbfc90fdc, 0xbf800000, 0xb42eef4c],
+    [135, 0xc016cbe5, 0xbf3504f0, 0xbf3504f5],
+    [-135, 0x4016cbe5, 0x3f3504f0, 0xbf3504f5],
+    [150, 0xc0278d37, 0xbefffffc, 0xbf5db3d8],
+  ]
+  for (const [deg, radBits, sinBits, cosBits] of expectedBits) {
+    const rad = Math.fround(-deg * k)
+    assert.equal(toBits(rad), radBits, `rad(${deg} deg)`)
+    assert.equal(toBits(runtime.metalSin(rad)), sinBits, `sin(${deg} deg)`)
+    assert.equal(toBits(runtime.metalCos(rad)), cosBits, `cos(${deg} deg)`)
+  }
+  assert.ok(Math.abs(runtime.metalCos(Math.fround(-45 * k))) < Math.abs(runtime.metalSin(Math.fround(-45 * k))))
 
-  for (const deg of [0, 15, 30, 45, 60, 90, 135, 180, 225, 270, 315, 360, -45, -90, -180, -360]) {
+  for (const deg of [0, 15, 30, 45, 60, 90, 135, 180, 225, 270, 315, 360, -45, -90, -135, -180, -360]) {
     const rad = Math.fround(-deg * k)
     assert.ok(Math.abs(runtime.metalSin(rad) - Math.sin(rad)) < 1e-6, `sin(${deg} deg)`)
     assert.ok(Math.abs(runtime.metalCos(rad) - Math.cos(rad)) < 1e-6, `cos(${deg} deg)`)
   }
-  assert.equal(runtime.metalSin(0), 0)
+  assert.ok(Object.is(runtime.metalSin(0), 0))
+  assert.ok(Object.is(runtime.metalSin(-0), -0))
   assert.equal(runtime.metalCos(0), 1)
+  assert.equal(runtime.metalCos(-0), 1)
   assert.ok(Number.isNaN(runtime.metalSin(Number.NaN)))
   assert.ok(Number.isNaN(runtime.metalCos(Number.POSITIVE_INFINITY)))
+  assert.ok(Number.isNaN(runtime.metalCos(Number.NEGATIVE_INFINITY)))
+})
+
+test('filter/rotate matches recorded Apple M4 WebGL2 captures across non-default angles and sizes', () => {
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
+  // RGBA8 SHA-256 digests recorded from Chrome 158.0.8127.108 WebGL2 (ANGLE Metal, Apple M4)
+  // at pinned upstream revision fbe0ff3f41dc78cb8956fb2003f870f50a083fa9, time 0.25, seed 1.
+  const captures = [
+    [135, 8, 'eddc9fb47ee0dfc25fd19c8cf4373d682e2ce1851801f849820f34eef7d1c9e6'],
+    [135, 32, '190932375dfa8b877e5c538f66c1552d4053c8be8bb8bae071ee76e02c6fe8d7'],
+    [135, 64, 'ffaea84b13ddc6374530d5f78ab22b052dfd8384a0e1ec61547b3a2ca0d070d1'],
+    [-135, 8, '9cf1312bf0a6955d3edec8cb88a97de4320999b570b692bde74fc832530b263c'],
+    [-135, 32, '48d43051d3ac9d3083f4cc507decfb3c94499e52f136a711f2234cd7f35c0bd8'],
+    [-135, 64, 'a0b7fd7fcf2766064b4987ffecff5fe737cade16585c0ee3972e39382d003adf'],
+    [45, 8, 'df784d6649cb075825b2950449ed9e927c1bfad99b2cdb9586eb548884b74839'],
+    [45, 32, '8a36e60f9c3c8d9bdf71f64fa1250fa7d3dc71ed6f1f05bdd5e0c5eb34cdd75d'],
+    [45, 64, '59dddcde00a408401dfbeb97a5813e608002421be668073ee56c6da9c2140489'],
+    [-45, 32, '7bcb2bd277a0ea3d3ed4445bffb95ed2090ac2e8029224612afb1941aa4d3ba4'],
+    [30, 32, '40ef9827e63a8acd340de912c1369d176d0c320feaec2580eebc2bd06fbc1516'],
+    [60, 32, '45d2de18a805657746dbf2329af0ab9351ab19aaa39d8e2e870a00a648b8195a'],
+  ]
+  for (const [rotation, size, expectedSha256] of captures) {
+    const source = `search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: ${rotation}, speed: 0).write(o0)`
+    const rgba8 = renderer.render(source, { width: size, height: size, time: 0.25, seed: 1, oneShot: 'initial' }).toRgba8()
+    const digest = createHash('sha256').update(rgba8).digest('hex')
+    assert.equal(digest, expectedSha256, `rotate(${rotation}) ${size}x${size}`)
+  }
 })
 
 test('filter/chrome, filter/edge, and filter/rotate match the recorded M4 default goldens', async () => {

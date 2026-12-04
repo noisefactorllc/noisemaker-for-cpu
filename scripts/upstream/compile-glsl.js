@@ -1438,12 +1438,14 @@ function factorySource(index, effectId, transpiled, normalized, originalSource) 
   if (effectId === 'filter/rotate') {
     const rotCos = 'var c = cos(angle);'
     const rotSin = 'var s = sin(angle);'
-    if (!transpiled.includes(rotCos) || !transpiled.includes(rotSin)) {
-      throw new Error('filter/rotate rotate2D trig call changed')
+    const rotMatMul = /uv\.map\(function \(x, i, v\) \{ var sum = 0; for \(var j = 0; j < 2; j\+\+\) \{sum \+= this\[j\*2\+i\] \* v\[j\]\} return sum; \}, (rotate2D\([^\n]+\))\)\.reduce\(\(res,el,i\)=>\(res\[i\] = el, res\), uv\);/
+    if (!transpiled.includes(rotCos) || !transpiled.includes(rotSin) || !rotMatMul.test(transpiled)) {
+      throw new Error('filter/rotate rotate2D lowering target changed')
     }
     transpiled = transpiled
       .replace(rotCos, 'var c = $runtime.metalCos(angle);')
       .replace(rotSin, 'var s = $runtime.metalSin(angle);')
+      .replace(rotMatMul, '$runtime.metalRotateMat2Vec2($1, uv);')
   }
   if (effectId === 'render/renderLandscape3d') {
     transpiled = transpiled

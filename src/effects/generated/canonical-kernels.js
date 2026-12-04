@@ -18198,7 +18198,7 @@ function canonicalFactory124($bindings, $runtime) {
   	var center = new $runtime.PooledFloat32Array([0.5, 0.5]);
   	(uv[0] -= center[0], uv[1] -= center[1], uv);
   	uv[0] *= aspect;
-  	uv.map(function (x, i, v) { var sum = 0; for (var j = 0; j < 2; j++) {sum += this[j*2+i] * v[j]} return sum; }, rotate2D(cpu_float(-angle * (cpu_float(TAU * cpu_float(0.0027777778450399637)))))).reduce((res,el,i)=>(res[i] = el, res), uv);
+  	$runtime.metalRotateMat2Vec2(rotate2D(cpu_float(-angle * (cpu_float(TAU * cpu_float(0.0027777778450399637))))), uv);
   	uv[0] /= aspect;
   	(uv[0] += center[0], uv[1] += center[1], uv);
   	if (wrap == 0) {
