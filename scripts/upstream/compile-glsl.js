@@ -1273,8 +1273,72 @@ function adaptCanonicalSource(effectId, source) {
         'float cpuHitDepth = hit.dist;\n            depth = cpuHitDepth / MAX_DIST;',
       )
   }
+  if (effectId === 'filter/chrome' && source.includes('vec2 dirPx =')) {
+    // Metal lowers `smoothness / 100.0` to float32 reciprocal multiplication
+    // `float(smoothness) * float(1.0 / 100.0)`. At smoothness=40 this produces
+    // radius=6.9999995 (6 taps instead of 7); verified across neighboring
+    // smoothness values on Apple M4 ANGLE Metal.
+    const ratio = 'mix(1.0, 16.0, smoothness / 100.0)'
+    if (!source.includes(ratio)) throw new Error('filter/chrome blur radius source changed')
+    source = source.replace(ratio, 'mix(1.0, 16.0, float(float(smoothness) * float(1.0 / 100.0)))')
+  }
+  if (effectId === 'filter/rotate') {
+    // Metal lowers `-angle * TAU / 360.0` by folding the constant factor
+    // `TAU * float(1.0 / 360.0)` before multiplying `-angle`.
+    const radExpr = 'rotate2D(-angle * TAU / 360.0)'
+    if (!source.includes(radExpr)) throw new Error('filter/rotate angle expression changed')
+    source = source.replace(radExpr, 'rotate2D(float(-angle * float(TAU * float(1.0 / 360.0))))')
+  }
   if (effectId === 'synth/noise') {
+    const simplexX0 = 'vec2 x0 = uv - i + dot(i, C.xx);'
+    const periodic = 'return map(cos(p * 6.28318530718), -1.0, 1.0, 0.0, 1.0);'
+    const octave = [
+      'vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {',
+      '    vec3 color = vec3(0.0);',
+      '    color.r = value(st, freq, s, blend);',
+      '    color.g = value(st, freq, s + 10.0, blend);',
+      '    color.b = value(st, freq, s + 20.0, blend);',
+      '    return color;',
+      '}',
+    ].join('\n')
+    const simplexMatch = source.match(/float simplexValue\(vec2 st, vec2 freq, float s, float blend\) \{[\s\S]*?\n\}/)
+    const simplexUv = '    vec2 uv = st * freq;\n    uv.x += s;'
+    if (!simplexMatch || !simplexMatch[0].includes(simplexX0) || !simplexMatch[0].includes(simplexUv) || !source.includes(periodic) || !source.includes(octave)) {
+      throw new Error('synth/noise simplex/octave source changed')
+    }
+    // Match Apple Metal float32 lowering in simplex noise: round `uv - i` and
+    // `p * TAU` to float32, and hoist the octave base x coordinate
+    // `float(float(st.x * freq.x) + s)` across inlined RGB simplex calls while
+    // keeping a single simplex body so the vector-write corpus stays unchanged.
+    const simplexBody = simplexMatch[0]
+    const simplexWithUvX = simplexBody
+      .replace('float simplexValue(vec2 st, vec2 freq, float s, float blend) {', 'float simplexValueWithUvX(vec2 st, vec2 freq, float uvX, float blend) {')
+      .replace(simplexUv, '    vec2 uv = vec2(uvX, float(st.y * freq.y));')
+      .replace(simplexX0, 'vec2 x0 = vec2(float(uv.x - i.x), float(uv.y - i.y)) + dot(i, C.xx);')
+    const simplexWrapper = [
+      'float simplexValue(vec2 st, vec2 freq, float s, float blend) {',
+      '    return simplexValueWithUvX(st, freq, float(float(st.x * freq.x) + s), blend);',
+      '}',
+    ].join('\n')
     source = source
+      .replace(simplexBody, `${simplexWithUvX}\n${simplexWrapper}`)
+      .replace(periodic, 'return map(cos(float(p * 6.28318530718)), -1.0, 1.0, 0.0, 1.0);')
+      .replace(octave, [
+        'vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {',
+        '    vec3 color = vec3(0.0);',
+        '    if (NOISE_TYPE == 10) {',
+        '        float baseX = float(float(st.x * freq.x) + s);',
+        '        color.r = simplexValueWithUvX(st, freq, baseX, blend);',
+        '        color.g = simplexValueWithUvX(st, freq, float(baseX + 10.0), blend);',
+        '        color.b = simplexValueWithUvX(st, freq, float(baseX + 20.0), blend);',
+        '        return color;',
+        '    }',
+        '    color.r = value(st, freq, s, blend);',
+        '    color.g = value(st, freq, s + 10.0, blend);',
+        '    color.b = value(st, freq, s + 20.0, blend);',
+        '    return color;',
+        '}',
+      ].join('\n'))
       .replace('float base = map(75.0, 1.0, 100.0, 40.0, 1.0);', 'float base = 10.84848403930664;')
       .replace('float base = map(75.0, 1.0, 100.0, 6.0, 0.5);', 'float base = 1.8888888359069824;')
       .replace('float base = map(75.0, 1.0, 100.0, 20.0, 3.0);', 'float base = 7.292929649353027;')
@@ -1371,6 +1435,16 @@ function adaptCanonicalSource(effectId, source) {
 
 function factorySource(index, effectId, transpiled, normalized, originalSource) {
   if (effectId === 'filter/median') transpiled = preserveMedianUnsignedSemantics(transpiled)
+  if (effectId === 'filter/rotate') {
+    const rotCos = 'var c = cos(angle);'
+    const rotSin = 'var s = sin(angle);'
+    if (!transpiled.includes(rotCos) || !transpiled.includes(rotSin)) {
+      throw new Error('filter/rotate rotate2D trig call changed')
+    }
+    transpiled = transpiled
+      .replace(rotCos, 'var c = $runtime.metalCos(angle);')
+      .replace(rotSin, 'var s = $runtime.metalSin(angle);')
+  }
   if (effectId === 'render/renderLandscape3d') {
     transpiled = transpiled
       .replace(

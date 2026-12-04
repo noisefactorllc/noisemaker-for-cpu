@@ -337,8 +337,8 @@ export const programCoverage = Object.freeze([
     "status": "generated",
     "sourceSha256": "cd2cfbb3d6abefd90dd3777704060c28a8fadfa25b43f6447a6eef81f0eff43a",
     "sourceBytes": 1178,
-    "normalizedBytes": 1197,
-    "generatedBytes": 1224
+    "normalizedBytes": 1236,
+    "generatedBytes": 1256
   },
   {
     "effectId": "filter/chrome",
@@ -347,8 +347,8 @@ export const programCoverage = Object.freeze([
     "status": "generated",
     "sourceSha256": "b6e49ae5eeb8528e57266a50f7ebba7b937712f01db40c69f819ca790ffc3b9b",
     "sourceBytes": 984,
-    "normalizedBytes": 1003,
-    "generatedBytes": 1224
+    "normalizedBytes": 1042,
+    "generatedBytes": 1256
   },
   {
     "effectId": "filter/chrome",
@@ -1277,8 +1277,8 @@ export const programCoverage = Object.freeze([
     "status": "generated",
     "sourceSha256": "c23e8462e8240f25a715fa3eb05e567269c8d410d27943ba346ebccdd0de1f8f",
     "sourceBytes": 1197,
-    "normalizedBytes": 1329,
-    "generatedBytes": 1713
+    "normalizedBytes": 1415,
+    "generatedBytes": 1808
   },
   {
     "effectId": "filter/scale",
@@ -2837,8 +2837,8 @@ export const programCoverage = Object.freeze([
     "status": "generated",
     "sourceSha256": "607378cb929b309b826bca05580769c18e93000faa7afdc69d9b7d57dff6fb7e",
     "sourceBytes": 18200,
-    "normalizedBytes": 18817,
-    "generatedBytes": 21438
+    "normalizedBytes": 19438,
+    "generatedBytes": 21997
   },
   {
     "effectId": "synth/osc2d",

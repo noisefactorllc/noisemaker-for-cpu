@@ -4,6 +4,35 @@ import { metalDivide } from './metal-division.js'
 const F32 = Math.fround
 const DEG_TO_RAD = Math.PI / 180
 const RAD_TO_DEG = 180 / Math.PI
+const TWO_OVER_PI_F32 = F32(2 / Math.PI)
+const HALF_PI = Math.PI / 2
+const TWO_PI = Math.PI * 2
+
+// Quarter-turn sin/cos lowering matching Apple Metal's fast-math FMA
+// `1 - |r| * f32(2 / pi)` phase evaluation for rotation matrices.
+function metalQuarterTurnSin(value) {
+  const n = Math.round(value / TWO_PI)
+  let r = value - n * TWO_PI
+  if (r > HALF_PI) r = Math.PI - r
+  else if (r < -HALF_PI) r = -Math.PI - r
+  const ts = F32(F32(r) * TWO_OVER_PI_F32)
+  return F32(Math.sin(ts * HALF_PI))
+}
+
+function metalQuarterTurnCos(value) {
+  const n = Math.round(value / TWO_PI)
+  let r = value - n * TWO_PI
+  let sign = 1
+  if (r > HALF_PI) {
+    r = Math.PI - r
+    sign = -1
+  } else if (r < -HALF_PI) {
+    r = -Math.PI - r
+    sign = -1
+  }
+  const tc = F32(1 - Math.abs(F32(r)) * TWO_OVER_PI_F32)
+  return F32(sign * F32(Math.sin(tc * HALF_PI)))
+}
 
 function isVector(value) {
   return ArrayBuffer.isView(value) || Array.isArray(value)
@@ -132,6 +161,8 @@ export class GlslCpuRuntime {
     // GLSL float division by a run-time divisor, as the Metal authority
     // compiles it (metal-division.js). The kernel generator emits these calls.
     this.fdiv = metalDivide
+    this.metalSin = metalQuarterTurnSin
+    this.metalCos = metalQuarterTurnCos
   }
 
   alloc(length) {

@@ -8998,7 +8998,7 @@ function canonicalFactory32($bindings, $runtime) {
   function main () {
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]);
   	var dirPx = new $runtime.PooledFloat32Array([1, 0]);
-  	var radius = mix(1, 16, smoothness / 100);
+  	var radius = mix(1, 16, cpu_float(cpu_float(smoothness) * cpu_float(0.009999999776482582)));
   	var sigma = max(radius * 0.5, 0.0010000000474974513);
   	var fTaps = min(radius, 32);
   	var sum = texture(inputTex, uv);
@@ -9034,7 +9034,7 @@ function canonicalFactory33($bindings, $runtime) {
   function main () {
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]);
   	var dirPx = new $runtime.PooledFloat32Array([0, 1]);
-  	var radius = mix(1, 16, smoothness / 100);
+  	var radius = mix(1, 16, cpu_float(cpu_float(smoothness) * cpu_float(0.009999999776482582)));
   	var sigma = max(radius * 0.5, 0.0010000000474974513);
   	var fTaps = min(radius, 32);
   	var sum = texture(inputTex, uv);
@@ -18167,9 +18167,10 @@ function canonicalFactory123($bindings, $runtime) {
 }
 
 function canonicalFactory124($bindings, $runtime) {
-  const { vec2, ivec2, sin, cos, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
+  const { float, vec2, ivec2, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
@@ -18182,8 +18183,8 @@ function canonicalFactory124($bindings, $runtime) {
   var fragColor = new Float32Array([0, 0, 0, 0]);
   var TAU = 6.2831854820251465;
   function rotate2D (angle) {
-  	var c = cos(angle);
-  	var s = sin(angle);
+  	var c = $runtime.metalCos(angle);
+  	var s = $runtime.metalSin(angle);
   	return new $runtime.PooledFloat32Array([c, -s, s, c]);
   };
   function main () {
@@ -18197,7 +18198,7 @@ function canonicalFactory124($bindings, $runtime) {
   	var center = new $runtime.PooledFloat32Array([0.5, 0.5]);
   	(uv[0] -= center[0], uv[1] -= center[1], uv);
   	uv[0] *= aspect;
-  	uv.map(function (x, i, v) { var sum = 0; for (var j = 0; j < 2; j++) {sum += this[j*2+i] * v[j]} return sum; }, rotate2D((-angle * TAU) / 360)).reduce((res,el,i)=>(res[i] = el, res), uv);
+  	uv.map(function (x, i, v) { var sum = 0; for (var j = 0; j < 2; j++) {sum += this[j*2+i] * v[j]} return sum; }, rotate2D(cpu_float(-angle * (cpu_float(TAU * cpu_float(0.0027777778450399637)))))).reduce((res,el,i)=>(res[i] = el, res), uv);
   	uv[0] /= aspect;
   	(uv[0] += center[0], uv[1] += center[1], uv);
   	if (wrap == 0) {
@@ -32990,8 +32991,8 @@ function canonicalFactory272($bindings, $runtime) {
 function canonicalFactory273($bindings, $runtime) {
   const { float, vec2, vec3, ivec2, sin, cos, atan, pow, abs, floor, fract, max, mix, smoothstep, length, dot, greaterThanEqual, add, subtract, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
   
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
@@ -33032,7 +33033,7 @@ function canonicalFactory273($bindings, $runtime) {
   	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
   };
   function periodicFunction (p) {
-  	return map(cos(p * 6.2831854820251465), -1, 1, 0, 1);
+  	return map(cos(cpu_float(p * 6.2831854820251465)), -1, 1, 0, 1);
   };
   function positiveModulo (value, modulus) {
   	if (modulus == 0) {
@@ -33227,14 +33228,13 @@ function canonicalFactory273($bindings, $runtime) {
   	x = $runtime.copy(x);
   	return mod289(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
   };
-  function simplexValue (st, freq, s, blend) {
+  function simplexValueWithUvX (st, freq, uvX, blend) {
   	st = $runtime.copy(st);
   	freq = $runtime.copy(freq);
   	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	uv[0] += s;
+  	var uv = new $runtime.PooledFloat32Array([uvX, cpu_float(st[1] * freq[1])]);
   	var i = floor(new $runtime.PooledFloat32Array([uv[0] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]])), uv[1] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]]))]));
-  	var x0 = new $runtime.PooledFloat32Array([uv[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), uv[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
+  	var x0 = new $runtime.PooledFloat32Array([cpu_float(uv[0] - i[0]) + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), cpu_float(uv[1] - i[1]) + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
   	var i1 = (x0[0] > x0[1]) ? new $runtime.PooledFloat32Array([1, 0]) : new $runtime.PooledFloat32Array([0, 1]);
   	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
   	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
@@ -33253,6 +33253,11 @@ function canonicalFactory273($bindings, $runtime) {
   	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
   	var v = 130 * (dot(m, g));
   	return periodicFunction(map(v, -1, 1, 0, 1) - blend);
+  };
+  function simplexValue (st, freq, s, blend) {
+  	st = $runtime.copy(st);
+  	freq = $runtime.copy(freq);
+  	return simplexValueWithUvX(st, freq, cpu_float(cpu_float(st[0] * freq[0]) + s), blend);
   };
   function sineNoise (st, freq, s, blend) {
   	st = $runtime.copy(st);
@@ -33411,6 +33416,13 @@ function canonicalFactory273($bindings, $runtime) {
   	st = $runtime.copy(st);
   	freq = $runtime.copy(freq);
   	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	if (NOISE_TYPE == 10) {
+  	var baseX = cpu_float(cpu_float(st[0] * freq[0]) + s);
+  	color[0] = simplexValueWithUvX(st, freq, baseX, blend);
+  	color[1] = simplexValueWithUvX(st, freq, cpu_float(baseX + 10), blend);
+  	color[2] = simplexValueWithUvX(st, freq, cpu_float(baseX + 20), blend);
+  	return color;
+  	};
   	color[0] = value(st, freq, s, blend);
   	color[1] = value(st, freq, s + 10, blend);
   	color[2] = value(st, freq, s + 20, blend);
