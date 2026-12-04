@@ -1,5 +1,5 @@
 {
- "revision": "e849778db0fb9a874766812289f827312352d0cb",
+ "revision": "cebe8f7fdfb8163141fa4f7d0d1676c71f3c47b3",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -7062,8 +7062,8 @@
   },
   {
    "path": "shaders/src/runtime/compiler.js",
-   "size": 19913,
-   "sha256": "460b4436c13e43c217534c8a6a52e642d88f7de12ce991e7669c05754c06fe13"
+   "size": 21324,
+   "sha256": "bc6b306c5465a4873a3089b045381f77454e2640578edbc3548533e639bf5896"
   },
   {
    "path": "shaders/src/runtime/default-shaders.js",

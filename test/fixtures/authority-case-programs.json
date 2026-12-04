@@ -1,5 +1,5 @@
 {
-  "revision": "e849778db0fb9a874766812289f827312352d0cb",
+  "revision": "cebe8f7fdfb8163141fa4f7d0d1676c71f3c47b3",
   "cases": [
     {
       "path": "shaders/effects/classicNoisedeck/bitEffects/parity-case.json",
