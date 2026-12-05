@@ -1,5 +1,5 @@
 {
- "revision": "7d5664393782ccfe51037ad90bf8a34230db9678",
+ "revision": "0c96a71abdf2808309865741390d8dec71b87ba4",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -6972,8 +6972,8 @@
   },
   {
    "path": "shaders/src/renderer/canvas.js",
-   "size": 139416,
-   "sha256": "0599d5a8d99e166d4ba552c63fedaf7c1a2bc511aaf4bac87f93ea866c5d5cce"
+   "size": 139634,
+   "sha256": "fa57b63d354cbbb62354261502876e4ff763d92dde4a8473ffb81daa0b45d2f8"
   },
   {
    "path": "shaders/src/renderer/cubeCamera.js",
