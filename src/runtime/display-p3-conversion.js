@@ -1,8 +1,8 @@
 /**
  * The Display P3 color-space conversion between extended sRGB and Display P3.
  *
- * Mirrors upstream shaders/src/runtime/display-p3-conversion.js at 43a4fa4f:
- * - exportDisplayP3(rgb, { clampToSrgb }) converts a straight RGB pixel for frame export
+ * Mirrors upstream shaders/src/runtime/display-p3-conversion.js at f16cf6a0:
+ * - exportDisplayP3(rgba, { clampToSrgb, alphaMode }) converts a premultiplied RGBA surface pixel for frame export
  * - displayP3ToSrgb(rgb) converts straight Display P3 media into extended sRGB
  */
 
@@ -69,17 +69,34 @@ const apply3 = (m, v) => m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] *
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 
 /**
- * The frame export conversion of one straight color, in JavaScript: clamp to
- * sRGB (unless the program declares `gamut p3`), decode the extended sRGB
- * curve, convert primaries to Display P3, encode, and clamp to 0 to 1.
- * @param {number[]} rgb - Straight extended sRGB, as frame export reads a surface
+ * The frame export conversion of one premultiplied surface pixel, in
+ * JavaScript: reads the stored surface pixel as premultiplied extended sRGB
+ * (as canvas presentation does), clamps stored RGB to sRGB unless the program
+ * declares `gamut p3`, recovers straight color when alpha > 0, converts to
+ * Display P3, and applies the requested alpha mode. Premultiplied and opaque
+ * multiply by alpha before the final [0, 1] clamp so they match canvas
+ * presentation (and canvas composited over black for opaque).
+ * @param {number[]} rgba - Premultiplied extended sRGB, as a surface holds it
  * @param {object} [options]
  * @param {boolean} [options.clampToSrgb=true] - false for a program that declares `gamut p3`
- * @returns {number[]} Straight Display P3, 0 to 1
+ * @param {'straight'|'opaque'|'premultiplied'} [options.alphaMode='straight']
+ * @returns {number[]} Display P3 RGBA in the requested alpha mode, 0 to 1
  */
-export function exportDisplayP3(rgb, { clampToSrgb = true } = {}) {
+export function exportDisplayP3([r, g, b, a], { clampToSrgb = true, alphaMode = 'straight' } = {}) {
+  if (alphaMode !== 'straight' && alphaMode !== 'opaque' && alphaMode !== 'premultiplied') {
+    throw new TypeError("Display P3 frame export alphaMode must be 'opaque', 'straight', or 'premultiplied'")
+  }
+  const alpha = clamp01(a)
   const first = clampToSrgb ? clamp01 : (c) => c
-  return apply3(SRGB_TO_DISPLAY_P3, rgb.map((c) => decodeSrgb(first(c)))).map((c) => clamp01(encodeSrgb(c)))
+  if (alpha <= 0) {
+    const shown = apply3(SRGB_TO_DISPLAY_P3, [r, g, b].map((c) => decodeSrgb(first(c)))).map((c) => clamp01(encodeSrgb(c)))
+    return [...shown, alphaMode === 'opaque' ? 1 : 0]
+  }
+  const straight = [r, g, b].map((c) => first(c) / alpha)
+  const p3 = apply3(SRGB_TO_DISPLAY_P3, straight.map(decodeSrgb)).map(encodeSrgb)
+  if (alphaMode === 'straight') return [...p3.map(clamp01), alpha]
+  const premultiplied = p3.map((c) => clamp01(c * alpha))
+  return [...premultiplied, alphaMode === 'opaque' ? 1 : alpha]
 }
 
 /**

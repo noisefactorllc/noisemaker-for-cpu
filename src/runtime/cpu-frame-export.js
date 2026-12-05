@@ -62,24 +62,14 @@ export class CpuFrameExportAdapter {
       const gamut = this._gamutOf ? this._gamutOf(result) : (result.gamut ?? null)
       const clampToSrgb = gamut !== 'p3'
       for (let index = 0; index < source.length; index += 4) {
-        const [r, g, b] = exportDisplayP3([source[index], source[index + 1], source[index + 2]], { clampToSrgb })
-        const alpha = source[index + 3]
-        if (alphaMode === 'premultiplied') {
-          data[index] = byteFromFloat(r * alpha)
-          data[index + 1] = byteFromFloat(g * alpha)
-          data[index + 2] = byteFromFloat(b * alpha)
-          data[index + 3] = byteFromFloat(alpha)
-        } else if (alphaMode === 'opaque') {
-          data[index] = byteFromFloat(r)
-          data[index + 1] = byteFromFloat(g)
-          data[index + 2] = byteFromFloat(b)
-          data[index + 3] = 255
-        } else {
-          data[index] = byteFromFloat(r)
-          data[index + 1] = byteFromFloat(g)
-          data[index + 2] = byteFromFloat(b)
-          data[index + 3] = byteFromFloat(alpha)
-        }
+        const [r, g, b, a] = exportDisplayP3(
+          [source[index], source[index + 1], source[index + 2], source[index + 3]],
+          { clampToSrgb, alphaMode },
+        )
+        data[index] = byteFromFloat(r)
+        data[index + 1] = byteFromFloat(g)
+        data[index + 2] = byteFromFloat(b)
+        data[index + 3] = byteFromFloat(a)
       }
     } else if (alphaMode === 'premultiplied') {
       for (let index = 0; index < source.length; index += 4) {

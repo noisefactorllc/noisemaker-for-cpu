@@ -3,10 +3,14 @@
 // them compiles as before.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { parseDsl } from '../src/dsl/parser.js'
 import { compileDsl } from '../src/dsl/compiler.js'
+import { drawU32, pickIndex, randFrom, randIntFrom } from '../src/dsl/draws.js'
 import { createDefaultRegistry } from '../src/effects/catalog.js'
+import { EffectDefinition } from '../src/effects/definition.js'
+import { EffectRegistry } from '../src/effects/registry.js'
 
 const registry = await createDefaultRegistry()
 const compile = (source, options) => compileDsl(source, registry, options)
@@ -726,4 +730,205 @@ test('osc() resolves oscType.* enum paths selected by pick()', () => {
   ).chains[0].steps[0].params.scaleX
   assert.equal(pickedLinear.type, 'Oscillator')
   assert.equal(pickedLinear.oscType, 1)
+})
+
+test('the construct and statement names are contextual: a let may take any of them', () => {
+  for (const name of ['part', 'use', 'maybe', 'rand', 'randInt', 'pick', 'chance', 'choices', 'randColor']) {
+    const compiled = compile(`search synth\nlet ${name} = 2\nnoise(scaleX: ${name}).write(o0)`)
+    assert.equal(noiseParams(compiled).scaleX, 2, name)
+  }
+})
+
+test('pick() flattens a choices() list and keeps a vector or an array as one candidate', () => {
+  const sacredGeometry = registry.resolve('sacredGeometry', ['synth'])
+  const geometryKey = 'synth.sacredGeometry@sacredGeometry_1/geometry'
+  const names = Object.keys(sacredGeometry.params.geometry.choices)
+  const listed = compile('search synth\nseed 3\nsacredGeometry(geometry: pick(choices(sacredGeometry, geometry), 2)).write(o0)')
+  const candidates = [...names.map((name) => sacredGeometry.params.geometry.choices[name]), 2]
+  assert.equal(
+    listed.chains[0].steps[0].params.geometry,
+    candidates[pickIndex(drawU32(3, geometryKey), names.length + 1)],
+  )
+
+  const colorKey = 'filter.tint@tint_1/color'
+  for (const [source, values] of [
+    ['pick(vec3(1, 0, 0), vec3(0, 1, 0))', [[1, 0, 0], [0, 1, 0]]],
+    ['pick([1, 0, 0], [0, 0, 1])', [[1, 0, 0], [0, 0, 1]]],
+  ]) {
+    for (const seed of [1, 2, 3, 4]) {
+      const compiled = compile(`search synth, filter\nseed ${seed}\nnoise().tint(color: ${source}).write(o0)`)
+      assert.deepEqual(
+        compiled.chains[0].steps[1].params.color.slice(0, 3),
+        values[pickIndex(drawU32(seed, colorKey), 2)],
+        `${source} seed ${seed}`,
+      )
+    }
+  }
+})
+
+test('from() and import get no new meaning: from() picks a namespace in a part as outside it, and reaches no part', () => {
+  const head = 'search synth, filter\nseed 3\n'
+  const edge = 'part edgePass {\n  .tint(alpha: rand())\n}\n'
+  const outside = compile('search filter, synth\nseed 3\nfrom(synth, noise(scaleX: rand(1, 9))).write(o0)')
+  assert.equal(outside.chains[0].steps[0].params.scaleX, randFrom(drawU32(3, 'synth.noise@noise_1/scaleX'), 1, 9))
+  const inPart = compile('search filter, synth\nseed 3\npart p {\n  from(synth, noise(scaleX: rand(1, 9))).write(o0)\n}\nuse(p)')
+  assert.equal(inPart.chains[0].steps[0].params.scaleX, randFrom(drawU32(3, 'use@use_1/synth.noise@noise_1/scaleX'), 1, 9))
+  assert.throws(() => compile(`${head}${edge}noise().use(from(synth, edgePass)).write(o0)`))
+  assert.throws(() => compile(`${head}${edge}import edgePass\nnoise().write(o0)`))
+  const named = compile(`${head}let import = 2\nnoise(scaleX: import).write(o0)`)
+  assert.equal(noiseParams(named).scaleX, 2)
+})
+
+test('whole-program golden vectors in seeded-draws.json match every draw and drawn value', () => {
+  const vectors = JSON.parse(readFileSync(new URL('./fixtures/seeded-draws.json', import.meta.url), 'utf8'))
+  assert.ok(Array.isArray(vectors.programs) && vectors.programs.length >= 12)
+  const keys = vectors.programs.flatMap((program) => program.draws.map((draw) => draw.key))
+  for (const pattern of [/use@use_\d+\//, /\/part$/, /^part:gen\//, /use@g\//, /use@x\//, /maybe_\d+\/decide$/, /if_\d+\/cond\d+/, /if_\d+\/b\d+\//, /@noise_2'\//, /@pond\//, /\/seed\/inherit$/, /^pin$/]) {
+    assert.ok(keys.some((key) => pattern.test(key)), `expected a key matching ${pattern}`)
+  }
+
+  const effectSteps = (compiled) => {
+    const out = []
+    const visit = (steps) => {
+      for (const step of steps) {
+        for (const inline of step.inlineChains ?? []) visit(inline.chain.steps)
+        if (step.kind === 'effect') out.push(step)
+      }
+    }
+    for (const chain of compiled.chains) visit(chain.steps)
+    return out
+  }
+
+  for (const program of vectors.programs) {
+    const draws = []
+    const compiled = compile(program.dsl, { onDraw: (draw) => draws.push(draw) })
+    assert.deepEqual(draws, program.draws, `${program.name}: draws`)
+    for (const { seed, key, u } of program.draws) assert.equal(drawU32(seed, key), u, `${program.name}: ${key}`)
+    if (compiled.controlFlow.length) continue
+    const steps = effectSteps(compiled)
+    assert.deepEqual(
+      steps.map((step) => `${step.definition.namespace}.${step.definition.func}`),
+      program.elements.map((element) => element.op),
+      `${program.name}: ops`,
+    )
+    program.elements.forEach((element, index) => {
+      for (const [param, expected] of Object.entries(element.values)) {
+        assert.deepEqual(steps[index].params[param], expected, `${program.name}: ${element.op} #${index} ${param}`)
+      }
+    })
+  }
+})
+
+test('seed, _seed, _id, range-change and rename edits change only their expected draws', () => {
+  const runWith = (reg, body) => {
+    const draws = new Map()
+    const seen = new Map()
+    const compiled = compileDsl(`search synth, filter, mixer\n${body}`, reg, {
+      onDraw: ({ key, u }) => {
+        const count = (seen.get(key) ?? 0) + 1
+        seen.set(key, count)
+        draws.set(count > 1 ? `${key}#${count}` : key, u)
+      },
+    })
+    const steps = compiled.chains.flatMap((chain) => chain.steps.filter((step) => step.kind === 'effect'))
+    return { draws, steps, arg: (index, name) => steps[index].params[name] }
+  }
+  const changed = (before, after) => {
+    const keys = new Set([...before.draws.keys(), ...after.draws.keys()])
+    return [...keys].filter((key) => before.draws.get(key) !== after.draws.get(key)).sort()
+  }
+  const cloneWithOverride = (override) => {
+    const next = new EffectRegistry()
+    for (const def of registry.list()) {
+      if (def.id !== override.id) next.register(def)
+    }
+    next.register(override)
+    return next
+  }
+
+  // Widening an effect's seed range preserves the draw u and maps it to a new seed.
+  const noise = registry.resolve('noise', ['synth'])
+  const { min, max } = noise.params.seed
+  const beforeRange = runWith(registry, 'seed 3\nnoise().write(o0)')
+  const u = beforeRange.draws.get('synth.noise@noise_1/seed/inherit')
+  assert.equal(beforeRange.arg(0, 'seed'), randIntFrom(u, Math.ceil(min), Math.floor(max)))
+
+  const widenedNoise = new EffectDefinition({
+    namespace: noise.namespace,
+    func: noise.func,
+    kind: noise.kind,
+    domain: noise.domain,
+    name: noise.name,
+    params: { ...noise.params, seed: { ...noise.params.seed, max: max + 1 } },
+    passes: noise.passes,
+    textures: noise.textures,
+  })
+  const afterRange = runWith(cloneWithOverride(widenedNoise), 'seed 3\nnoise().write(o0)')
+  assert.deepEqual(changed(beforeRange, afterRange), [])
+  assert.equal(afterRange.draws.get('synth.noise@noise_1/seed/inherit'), u)
+  assert.equal(afterRange.arg(0, 'seed'), randIntFrom(u, Math.ceil(min), Math.floor(max) + 1))
+  assert.notEqual(afterRange.arg(0, 'seed'), beforeRange.arg(0, 'seed'))
+
+  // Renaming a parameter or an effect moves only its key and leaves unrelated draws unchanged.
+  const tint = registry.resolve('tint', ['filter'])
+  const beforeRename = runWith(registry, 'seed 3\nnoise().tint(alpha: rand()).write(o0)')
+  assert.ok(beforeRename.draws.has('filter.tint@tint_1/alpha'))
+
+  const renamedParams = {}
+  for (const [key, spec] of Object.entries(tint.params)) {
+    renamedParams[key === 'alpha' ? 'opacity' : key] = spec
+  }
+  const renamedParamTint = new EffectDefinition({
+    namespace: tint.namespace,
+    func: tint.func,
+    kind: tint.kind,
+    domain: tint.domain,
+    name: tint.name,
+    params: renamedParams,
+    passes: tint.passes,
+    textures: tint.textures,
+  })
+  const afterParam = runWith(cloneWithOverride(renamedParamTint), 'seed 3\nnoise().tint(opacity: rand()).write(o0)')
+  assert.deepEqual(changed(beforeRename, afterParam), [
+    'filter.tint@tint_1/alpha',
+    'filter.tint@tint_1/opacity',
+  ])
+  assert.notEqual(afterParam.arg(1, 'opacity'), beforeRename.arg(1, 'alpha'))
+  assert.equal(afterParam.arg(0, 'seed'), beforeRename.arg(0, 'seed'))
+
+  const renamedEffect = new EffectDefinition({
+    namespace: tint.namespace,
+    func: 'wash',
+    kind: tint.kind,
+    domain: tint.domain,
+    name: 'Wash',
+    params: tint.params,
+    passes: tint.passes,
+    textures: tint.textures,
+  })
+  const washRegistry = new EffectRegistry(registry.list())
+  washRegistry.register(renamedEffect)
+  const afterEffect = runWith(washRegistry, 'seed 3\nnoise().wash(alpha: rand()).write(o0)')
+  assert.deepEqual(changed(beforeRename, afterEffect), [
+    'filter.tint@tint_1/alpha',
+    'filter.wash@wash_1/alpha',
+  ])
+  assert.notEqual(afterEffect.arg(1, 'alpha'), beforeRename.arg(1, 'alpha'))
+  assert.equal(afterEffect.arg(0, 'seed'), beforeRename.arg(0, 'seed'))
+
+  // Adding an _id: equal to the occurrence name changes no draw; another _id: moves its scope.
+  const idBase = runWith(registry, 'seed 3\nnoise(scaleX: rand(1, 9)).write(o0)\nnoise(scaleX: rand(1, 9)).write(o1)')
+  const idSame = runWith(registry, 'seed 3\nnoise(scaleX: rand(1, 9), _id: "noise_1").write(o0)\nnoise(scaleX: rand(1, 9)).write(o1)')
+  assert.deepEqual(changed(idBase, idSame), [])
+
+  const idPond = runWith(registry, 'seed 3\nnoise(scaleX: rand(1, 9), _id: "pond").write(o0)\nnoise(scaleX: rand(1, 9)).write(o1)')
+  const idLake = runWith(registry, 'seed 3\nnoise(scaleX: rand(1, 9), _id: "lake").write(o0)\nnoise(scaleX: rand(1, 9)).write(o1)')
+  assert.deepEqual(changed(idPond, idLake), [
+    'synth.noise@lake/scaleX',
+    'synth.noise@lake/seed/inherit',
+    'synth.noise@pond/scaleX',
+    'synth.noise@pond/seed/inherit',
+  ])
+  const idTakes = runWith(registry, 'seed 3\nnoise(scaleX: rand(1, 9), _id: "noise_2").write(o0)\nnoise(scaleX: rand(1, 9)).write(o1)')
+  assert.ok(idTakes.draws.has("synth.noise@noise_2'/scaleX"))
 })
