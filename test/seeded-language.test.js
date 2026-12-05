@@ -932,3 +932,60 @@ test('seed, _seed, _id, range-change and rename edits change only their expected
   const idTakes = runWith(registry, 'seed 3\nnoise(scaleX: rand(1, 9), _id: "noise_2").write(o0)\nnoise(scaleX: rand(1, 9)).write(o1)')
   assert.ok(idTakes.draws.has("synth.noise@noise_2'/scaleX"))
 })
+
+test('choices() excludes UI group header labels ending in :', () => {
+  const noise = registry.get('synth', 'noise')
+  const loopKey = 'synth.noise@noise_1/loopOffset'
+  const selectable = Object.entries(noise.params.loopOffset.choices).filter(([name]) => !name.endsWith(':'))
+  assert.ok(Object.keys(noise.params.loopOffset.choices).length > selectable.length, 'synth/noise.loopOffset has group headers')
+
+  for (const seed of [0, 1, 6, 12, 26, 31]) {
+    const compiled = compile(`search synth\nseed ${seed}\nnoise(loopOffset: pick(choices(noise, loopOffset))).write(o0)`)
+    const expected = selectable[pickIndex(drawU32(seed, loopKey), selectable.length)][1]
+    assert.equal(noiseParams(compiled).loopOffset, expected, `noise loopOffset value at seed ${seed}`)
+  }
+
+  let headerParamCount = 0
+  for (const def of registry.list()) {
+    const headerParams = Object.entries(def.params || {})
+      .filter(([, spec]) => spec?.choices && Object.keys(spec.choices).some((key) => key.endsWith(':')))
+    if (headerParams.length === 0) continue
+    const is3d = def.namespace === 'synth3d'
+    const isStarter = def.starter ?? (def.passes || []).every(
+      (pass) => !Object.values(pass.inputs || {}).some((value) => value === 'inputTex' || value === 'inputTex3d'),
+    )
+    for (const [paramName, spec] of headerParams) {
+      headerParamCount += 1
+      const items = Object.entries(spec.choices).filter(([key]) => !key.endsWith(':'))
+      const qualified = `${def.namespace}.${def.func}`
+      const target = `${qualified}@${def.func}_1/${paramName}`
+      for (const seed of [1, 4, 6, 13, 26]) {
+        const chain = is3d
+          ? `${def.func}(${paramName}: pick(choices(${qualified}, ${paramName}))).write3d(vol0, geo0)\nfrom(synth, solid()).write(o0)`
+          : isStarter
+            ? `${def.func}(${paramName}: pick(choices(${qualified}, ${paramName}))).write(o0)`
+            : `from(synth, noise()).${def.func}(${paramName}: pick(choices(${qualified}, ${paramName}))).write(o0)`
+        const compiled = compile(`search ${def.namespace}\nseed ${seed}\n${chain}`)
+        const step = compiled.chains[0].steps[isStarter || is3d ? 0 : 1]
+        const expected = items[pickIndex(drawU32(seed, target), items.length)][1]
+        assert.equal(step.params[paramName], expected, `${def.namespace}/${def.func}.${paramName} seed ${seed}`)
+      }
+    }
+  }
+  assert.ok(headerParamCount >= 11, `expected at least 11 header-bearing choice parameters, got ${headerParamCount}`)
+
+  const headerOnlyEffect = new EffectDefinition({
+    namespace: 'synth',
+    func: 'headerOnly',
+    kind: noise.kind,
+    params: { mode: { type: 'int', default: 0, choices: { 'Group:': null } } },
+    passes: noise.passes,
+    textures: noise.textures,
+  })
+  const customRegistry = new EffectRegistry(registry.list())
+  customRegistry.register(headerOnlyEffect)
+  assert.throws(
+    () => compileDsl('search synth\nseed 1\nheaderOnly(mode: pick(choices(headerOnly, mode))).write(o0)', customRegistry),
+    /has no choices/,
+  )
+})

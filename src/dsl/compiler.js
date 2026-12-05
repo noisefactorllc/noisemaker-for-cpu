@@ -1027,10 +1027,13 @@ class CompileScope extends Map {
       if (candidates.length === 0) throw new DslError(`choices(): unknown effect '${effectName}'`, loc, 'S012')
       const param = candidates[0].params[paramName]
       if (!param) throw new DslError(`choices(): effect '${effectName}' has no parameter named '${paramName}'`, loc, 'S012')
-      if (!param.choices || typeof param.choices !== 'object') {
+      const names = param.choices && typeof param.choices === 'object'
+        ? Object.keys(param.choices).filter((name) => !name.endsWith(':'))
+        : []
+      if (names.length === 0) {
         throw new DslError(`choices(): parameter '${paramName}' of '${effectName}' has no choices`, loc, 'S012')
       }
-      return Object.keys(param.choices)
+      return names
     }
     // Names of the program's lets that a later statement declares. Reading one
     // before its let reports S003, as upstream's validator does.

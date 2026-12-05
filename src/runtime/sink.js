@@ -63,10 +63,12 @@ export class SinkManager {
     this._onError = onError
     this._registrations = []
     this._registrationsBySink = new Map()
+    this._pendingAdds = new Set()
     this._stats = new Map()
     this._descriptor = EMPTY_DESCRIPTOR
     this._configured = false
     this._closed = false
+    this._closeOptions = undefined
     this._iterationDepth = 0
     this._hasTombstones = false
   }
@@ -78,8 +80,25 @@ export class SinkManager {
   add(sink) {
     if (this._closed) throw new Error('SinkManager is closed')
     validateSink(sink)
-    if (this._registrationsBySink.has(sink)) throw new Error('Sink is already registered')
-    if (this._configured) sink.configure(this._descriptor)
+    if (this._registrationsBySink.has(sink) || this._pendingAdds.has(sink)) {
+      throw new Error('Sink is already registered')
+    }
+    if (this._configured) {
+      this._pendingAdds.add(sink)
+      try {
+        sink.configure(this._descriptor)
+      } finally {
+        this._pendingAdds.delete(sink)
+      }
+      if (this._closed) {
+        try {
+          sink.close(this._closeOptions)
+        } catch {
+          // Preserve the closed-manager error.
+        }
+        throw new Error('SinkManager is closed')
+      }
+    }
 
     const registration = { sink, stats: { accepted: 0, dropped: 0, failed: 0 }, active: true }
     this._registrations.push(registration)
@@ -164,8 +183,9 @@ export class SinkManager {
     this._iterationDepth += 1
     try {
       for (const registration of this._registrations) {
-        if (!registration.active || typeof registration.sink?.deferRender !== 'function') continue
+        if (!registration.active) continue
         const sink = registration.sink
+        if (typeof sink.deferRender !== 'function') continue
         try {
           if (sink.deferRender() === true) return true
         } catch (error) {
@@ -207,6 +227,7 @@ export class SinkManager {
   close(options) {
     if (this._closed) return
     this._closed = true
+    this._closeOptions = options
     let firstError
     for (const registration of this._registrations) {
       if (!registration.active) continue
