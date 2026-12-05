@@ -2827,8 +2827,8 @@ export const programCoverage = Object.freeze([
     "status": "generated",
     "sourceSha256": "603090e299ccb08fd4db4bf54a2aa6668ed81be971a84a8b679c7f560e5c27ac",
     "sourceBytes": 10325,
-    "normalizedBytes": 10357,
-    "generatedBytes": 9130
+    "normalizedBytes": 10565,
+    "generatedBytes": 9332
   },
   {
     "effectId": "synth/noise",

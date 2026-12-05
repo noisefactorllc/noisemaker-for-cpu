@@ -32687,7 +32687,7 @@ function canonicalFactory271($bindings, $runtime) {
 }
 
 function canonicalFactory272($bindings, $runtime) {
-  const { vec2, sin, cos, pow, log, log2, sqrt, floor, min, clamp, add } = $runtime.stdlib
+  const { vec2, sin, cos, pow, log, log2, sqrt, floor, min, clamp, add, floatBitsToUint, uintBitsToFloat } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   var resolution = $bindings["resolution"];
@@ -32716,26 +32716,29 @@ function canonicalFactory272($bindings, $runtime) {
   var PI = 3.1415927410125732;
   var TAU = 6.2831854820251465;
   var PHI = 1.6180340051651;
+  function pin (x) {
+  	return uintBitsToFloat(floatBitsToUint(x) ^ (resolution[0] < 0|0));
+  };
   function df64_quick_two_sum (a, b) {
-  	var s = a + b;
-  	var e = b - (s - a);
+  	var s = pin(a + b);
+  	var e = pin(b - pin(s - a));
   	return new $runtime.PooledFloat32Array([s, e]);
   };
   function df64_two_sum (a, b) {
-  	var s = a + b;
-  	var v = s - a;
-  	var e = (a - (s - v)) + (b - v);
+  	var s = pin(a + b);
+  	var v = pin(s - a);
+  	var e = pin(pin(a - pin(s - v)) + pin(b - v));
   	return new $runtime.PooledFloat32Array([s, e]);
   };
   function df64_two_prod (a, b) {
-  	var p = a * b;
-  	var ca = 4097 * a;
-  	var ah = ca - (ca - a);
-  	var al = a - ah;
-  	var cb = 4097 * b;
-  	var bh = cb - (cb - b);
-  	var bl = b - bh;
-  	var e = ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+  	var p = pin(a * b);
+  	var ca = pin(4097 * a);
+  	var ah = pin(ca - pin(ca - a));
+  	var al = pin(a - ah);
+  	var cb = pin(4097 * b);
+  	var bh = pin(cb - pin(cb - b));
+  	var bl = pin(b - bh);
+  	var e = pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
   	return new $runtime.PooledFloat32Array([p, e]);
   };
   function df64_add (a, b) {
