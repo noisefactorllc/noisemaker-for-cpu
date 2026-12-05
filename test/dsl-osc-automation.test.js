@@ -309,13 +309,10 @@ test('osc() follows the authority for excess positionals, calls that are not osc
     () => compile('noise(scaleX: osc(type: "sine")).write(o0)'),
     (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: 'sine'"),
   )
-  // Upstream's extractIdentifierName falls back to the node-type label for an
-  // empty (falsy) string literal, so the empty value is never interpolated.
   assert.throws(
     () => compile('noise(scaleX: osc(type: "")).write(o0)'),
     (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: '[String]'"),
   )
-  // Upstream appends no suffix when the label is already in the base message.
   assert.throws(
     () => compile('noise(scaleX: osc(type: "type")).write(o0)'),
     (error) => error.code === 'S001' && error.message.endsWith('String literal not allowed for osc() type'),

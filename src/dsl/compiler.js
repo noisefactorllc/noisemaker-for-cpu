@@ -129,10 +129,6 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   const rawTypeMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
   const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, fieldAt('type'), rawTypeMeta)
   if (typeof rawType === 'string' && rawTypeMeta.fromString) {
-    // Upstream's pushDiag appends extractIdentifierName(node) to the base
-    // message: a String node with a falsy value falls back to the node-type
-    // label '[String]', and a label the base message already contains adds no
-    // suffix. Every other label is appended as ': <label>'.
     const base = 'String literal not allowed for osc() type'
     const label = rawType || '[String]'
     throw new DslError(base.includes(label) ? base : `${base}: '${label}'`, fields.type?.loc ?? call.loc, 'S001')
