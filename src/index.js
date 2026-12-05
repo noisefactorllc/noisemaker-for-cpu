@@ -20,5 +20,26 @@ export { sampleBilinear, sampleNearest } from './runtime/sampler.js'
 export { CanvasSink, SinkManager } from './runtime/sink.js'
 export { FrameExportQueue } from './runtime/frame-export.js'
 export { CpuFrameExportAdapter } from './runtime/cpu-frame-export.js'
+export {
+  SRGB_TO_DISPLAY_P3,
+  DISPLAY_P3_TO_SRGB,
+  decodeSrgb,
+  encodeSrgb,
+  invert3,
+  exportDisplayP3,
+  displayP3ToSrgb,
+} from './runtime/display-p3-conversion.js'
+export {
+  STEPS_PER_SECOND,
+  STEP_EPSILON,
+  stepsPerLoop,
+  jumpLimit,
+  SimulationClock,
+} from './runtime/simulation-clock.js'
+export {
+  ELEMENT_IDENTITY,
+  elementIdentity,
+  elementStateKey,
+} from './runtime/element-state-keys.js'
 
 export { renderToCanvas, renderToCanvasAsync } from './browser/canvas.js'

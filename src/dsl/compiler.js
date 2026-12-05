@@ -3,6 +3,7 @@ import { chanceFrom, joinKey, pathSegment } from './draws.js'
 import { parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isAutomationValue } from '../runtime/automation.js'
+import { elementIdentity, elementStateKey } from '../runtime/element-state-keys.js'
 import { isParameterStateName } from '../runtime/state-parameter.js'
 
 // Mirrors upstream std_enums.js oscKind (sine..noise2d; noise/noise1d alias kind 5,
@@ -1049,8 +1050,8 @@ class CompileScope extends Map {
     return this.usePath.map((entry) => entry.name).join('/')
   }
 
-  recordElementId(id) {
-    if (id !== undefined) this.elementIdRecords.push({ scope: this.idScope(), id })
+  recordElementId(id, step = null) {
+    if (id !== undefined) this.elementIdRecords.push({ scope: this.idScope(), id, step })
   }
 
   // Report S014 for a let's renamed element once per source location and name,
@@ -1076,6 +1077,7 @@ class CompileScope extends Map {
     for (const records of byId.values()) {
       const id = records[0].id
       for (let index = 1; index < records.length; index += 1) {
+        if (records[index].step) records[index].step.idDuplicate = true
         this.diagnostics.push(Object.freeze({
           code: 'S010',
           severity: 'warning',
@@ -1665,8 +1667,9 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     if (call.name === 'read') {
       if (!start || args.length !== 1 || args[0].value?.kind !== 'surface') throw new DslError('read(surface) must begin a chain', call.loc, 'S001')
-      bindings.recordElementId(metadata._id)
-      steps.push({ kind: 'read', ...metadata, surface: args[0].value.name, loc: call.loc })
+      const step = { kind: 'read', ...metadata, surface: args[0].value.name, loc: call.loc }
+      bindings.recordElementId(metadata._id, step)
+      steps.push(step)
       hasInput = true
       hasImage = true
       return
@@ -1674,8 +1677,9 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     if (call.name === 'write') {
       if (openLoop) throw new DslError('loopBegin must be closed by loopEnd before write', call.loc)
       if (!hasImage || args.length !== 1 || args[0].value?.kind !== 'surface') throw new DslError('write(surface) requires a current image', call.loc)
-      bindings.recordElementId(metadata._id)
-      steps.push({ kind: 'write', ...metadata, surface: args[0].value.name, loc: call.loc })
+      const step = { kind: 'write', ...metadata, surface: args[0].value.name, loc: call.loc }
+      bindings.recordElementId(metadata._id, step)
+      steps.push(step)
       return
     }
     // Built-in volume I/O (upstream `_write3d` and `_read3d`). write3d stores the
@@ -1689,14 +1693,16 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (openLoop) throw new DslError('loopBegin must be closed by loopEnd before write', call.loc)
       const references = volumeReferences(call)
       if (!references) throw new DslError('Expected surface reference', call.loc)
-      bindings.recordElementId(metadata._id)
-      steps.push({ kind: 'write3d', ...metadata, volume: references[0], geometry: references[1], loc: call.loc })
+      const step = { kind: 'write3d', ...metadata, volume: references[0], geometry: references[1], loc: call.loc }
+      bindings.recordElementId(metadata._id, step)
+      steps.push(step)
       return
     }
     if (start && call.name === 'read3d' && read3dReferences(call)) {
       const [volume, geometry] = read3dReferences(call)
-      bindings.recordElementId(metadata._id)
-      steps.push({ kind: 'read3d', ...metadata, volume, geometry, loc: call.loc })
+      const step = { kind: 'read3d', ...metadata, volume, geometry, loc: call.loc }
+      bindings.recordElementId(metadata._id, step)
+      steps.push(step)
       hasInput = true
       hasVolume = true
       return
@@ -1777,8 +1783,10 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     if (ownSeed) bindings.seedScopes.pop()
     const step = { kind: 'effect', ...metadata, definition, params, explicitParams, loc: call.loc }
+    const scope = metadata._id !== undefined ? bindings.idScope() : ''
+    if (scope) step.idScope = scope
     if (inlineChains.length > 0) step.inlineChains = Object.freeze(inlineChains)
-    bindings.recordElementId(metadata._id)
+    bindings.recordElementId(metadata._id, step)
     steps.push(step)
   }
   const state = () => ({ steps: steps.length, elementIdRecords: bindings.elementIdRecords.length, hasInput, hasImage, hasVolume, startsWithGenerator, openLoop })
@@ -2732,5 +2740,57 @@ export function compileDsl(source, registry, options = {}) {
 
   bindings.settleElementIds()
 
-  return Object.freeze({ search: Object.freeze(ast.search.slice()), chains: Object.freeze(chains), renderSurface, controlFlow: Object.freeze(bindings.controlFlow.slice()), diagnostics: Object.freeze(bindings.diagnostics.slice()), ast })
+  const elementKeys = {}
+  const stepStateKeys = {}
+  const mediaSteps = []
+  let nextStepIndex = 0
+  const assignStepKeys = (chain) => {
+    for (const step of chain.steps) {
+      if (step.inlineChains) {
+        for (const inline of step.inlineChains) assignStepKeys(inline.chain)
+      }
+      const stepIndex = nextStepIndex++
+      if (step.kind !== 'effect') continue
+      step.stepIndex = stepIndex
+      const op = `${step.definition.namespace}.${step.definition.func}`
+      const keyed = typeof step._id === 'string' && !step.idDuplicate
+      const identity = keyed ? elementIdentity(step) : null
+      const stateKey = identity !== null ? elementStateKey(identity, op) : null
+      if (stateKey !== null) step.stateKey = stateKey
+      const extTex = step.definition.externalTexture
+      let mediaTextureId = null
+      if (extTex) {
+        mediaTextureId = stateKey !== null ? `${stateKey}_${extTex}` : `${extTex}_step_${stepIndex}`
+        step.mediaTextureId = mediaTextureId
+        mediaSteps.push(Object.freeze({ stepIndex, op, textureId: mediaTextureId, externalTexture: extTex, ...(stateKey !== null ? { stateKey, id: identity } : {}) }))
+      }
+      if (stateKey !== null) {
+        elementKeys[identity] = Object.freeze({
+          op,
+          key: stateKey,
+          ...(mediaTextureId !== null ? { mediaTextureId } : {}),
+        })
+      }
+      stepStateKeys[stepIndex] = Object.freeze({
+        op,
+        key: stateKey ?? `node_${stepIndex}`,
+        ...(mediaTextureId !== null ? { mediaTextureId } : {}),
+      })
+    }
+  }
+  for (const chain of chains) assignStepKeys(chain)
+
+  const plan = {
+    search: Object.freeze(ast.search.slice()),
+    gamut: ast.gamut?.value ?? null,
+    chains: Object.freeze(chains),
+    renderSurface,
+    controlFlow: Object.freeze(bindings.controlFlow.slice()),
+    diagnostics: Object.freeze(bindings.diagnostics.slice()),
+    stepStateKeys: Object.freeze(stepStateKeys),
+    mediaSteps: Object.freeze(mediaSteps),
+    ast,
+  }
+  if (Object.keys(elementKeys).length > 0) plan.elementKeys = Object.freeze(elementKeys)
+  return Object.freeze(plan)
 }

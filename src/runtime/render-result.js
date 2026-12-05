@@ -10,6 +10,7 @@ export class RenderResult {
     this.elapsedMs = metadata.elapsedMs ?? 0
     this.seed = metadata.seed ?? 1
     this.time = metadata.time ?? 0
+    this.gamut = metadata.gamut ?? null
     this.stats = Object.freeze({ ...(metadata.stats ?? {}) })
   }
 

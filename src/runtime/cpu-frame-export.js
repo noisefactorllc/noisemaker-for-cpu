@@ -1,3 +1,5 @@
+import { exportDisplayP3 } from './display-p3-conversion.js'
+
 const ALPHA_MODES = new Set(['straight', 'opaque', 'premultiplied'])
 
 function byteFromFloat(value) {
@@ -24,6 +26,10 @@ function validateDescriptor(descriptor) {
 }
 
 export class CpuFrameExportAdapter {
+  constructor(options = {}) {
+    this._gamutOf = typeof options.gamutOf === 'function' ? options.gamutOf : null
+  }
+
   createSlot(index, descriptor) {
     const byteLength = validateDescriptor(descriptor)
     const data = new Uint8Array(byteLength)
@@ -31,9 +37,10 @@ export class CpuFrameExportAdapter {
       index,
       width: descriptor.width,
       height: descriptor.height,
+      colorSpace: descriptor.colorSpace,
       alphaMode: descriptor.alphaMode,
       data,
-      frame: { width: descriptor.width, height: descriptor.height, rowStride: descriptor.width * 4, data },
+      frame: { width: descriptor.width, height: descriptor.height, rowStride: descriptor.width * 4, data, colorSpace: descriptor.colorSpace },
       ready: false,
       destroyed: false,
     }
@@ -51,7 +58,30 @@ export class CpuFrameExportAdapter {
     const source = result.surface.data
     const data = slot.data
     const alphaMode = slot.alphaMode
-    if (alphaMode === 'premultiplied') {
+    if (slot.colorSpace === 'display-p3') {
+      const gamut = this._gamutOf ? this._gamutOf(result) : (result.gamut ?? null)
+      const clampToSrgb = gamut !== 'p3'
+      for (let index = 0; index < source.length; index += 4) {
+        const [r, g, b] = exportDisplayP3([source[index], source[index + 1], source[index + 2]], { clampToSrgb })
+        const alpha = source[index + 3]
+        if (alphaMode === 'premultiplied') {
+          data[index] = byteFromFloat(r * alpha)
+          data[index + 1] = byteFromFloat(g * alpha)
+          data[index + 2] = byteFromFloat(b * alpha)
+          data[index + 3] = byteFromFloat(alpha)
+        } else if (alphaMode === 'opaque') {
+          data[index] = byteFromFloat(r)
+          data[index + 1] = byteFromFloat(g)
+          data[index + 2] = byteFromFloat(b)
+          data[index + 3] = 255
+        } else {
+          data[index] = byteFromFloat(r)
+          data[index + 1] = byteFromFloat(g)
+          data[index + 2] = byteFromFloat(b)
+          data[index + 3] = byteFromFloat(alpha)
+        }
+      }
+    } else if (alphaMode === 'premultiplied') {
       for (let index = 0; index < source.length; index += 4) {
         const alpha = source[index + 3]
         data[index] = byteFromFloat(source[index] * alpha)

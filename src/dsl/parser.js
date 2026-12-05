@@ -110,7 +110,7 @@ class Parser {
   }
 
   parseProgram() {
-    const ast = { kind: 'DslProgram', search: [], seed: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
+    const ast = { kind: 'DslProgram', search: [], seed: null, gamut: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
     if (this.match('search')) {
       do ast.search.push(this.searchNamespace().lexeme)
       while (this.match(','))
@@ -120,6 +120,10 @@ class Parser {
       if (this.match(';')) continue
       if (this.atSeedDirective()) {
         this.parseSeedDirective(ast)
+        continue
+      }
+      if (this.atGamutDirective()) {
+        this.parseGamutDirective(ast)
         continue
       }
       // Upstream: `part <name> {` declares a part, at the top level only.
@@ -176,17 +180,44 @@ class Parser {
   // directive and before every statement.
   parseSeedDirective(ast) {
     const start = this.tokens[this.current++]
-    if (ast.seed) throw new DslError('Only one seed directive is allowed per program', location(start))
-    if (ast.chains.length || ast.bindings.length || ast.render) {
-      throw new DslError("'seed' directive must appear before other statements", location(start))
+    if (ast.seed) throw new DslError('Only one seed directive is allowed per program', location(start), 'P011')
+    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.render) {
+      throw new DslError("'seed' directive must appear before other statements", location(start), 'P011')
     }
-    if (ast.search.length === 0) throw new DslError("'seed' directive must follow the search directive", location(start))
+    if (ast.search.length === 0) throw new DslError("'seed' directive must follow the search directive", location(start), 'P011')
     const value = this.peek()
     if (value.type !== 'number' || !/^[0-9]+$/.test(value.lexeme) || Number(value.lexeme) > MAX_SEED) {
-      throw new DslError('The seed must be a whole number from 0 to 4294967295', location(value))
+      throw new DslError('The seed must be a whole number from 0 to 4294967295', location(value), 'P011')
     }
     this.current += 1
     ast.seed = { value: Number(value.lexeme), loc: location(start) }
+    while (this.match(';')) continue
+  }
+
+  // Upstream: `gamut` begins the gamut directive only where a statement could
+  // not begin. A call (`gamut(`) or a chain (`gamut.`) is not a directive.
+  atGamutDirective() {
+    const token = this.peek()
+    if (token.type !== 'identifier' || token.lexeme !== 'gamut') return false
+    const next = this.peek(1)
+    return !(next.type === 'punctuation' && (next.lexeme === '(' || next.lexeme === '.'))
+  }
+
+  // Upstream parseGamutDirective: `gamut p3`, once, after the search directive
+  // and before every statement (before or after seed).
+  parseGamutDirective(ast) {
+    const start = this.tokens[this.current++]
+    if (ast.gamut !== null) throw new DslError('Only one gamut directive is allowed per program', location(start), 'P012')
+    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.render) {
+      throw new DslError("'gamut' directive must appear before other statements", location(start), 'P012')
+    }
+    if (ast.search.length === 0) throw new DslError("'gamut' directive must follow the search directive", location(start), 'P012')
+    const value = this.peek()
+    if (value.type !== 'identifier' || value.lexeme !== 'p3') {
+      throw new DslError('The gamut must be p3', location(value), 'P012')
+    }
+    this.current += 1
+    ast.gamut = { value: 'p3', loc: location(start) }
     while (this.match(';')) continue
   }
 

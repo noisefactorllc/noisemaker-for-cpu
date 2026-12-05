@@ -5,6 +5,7 @@ import { blendPassOutput, runPass, runPassAsync } from './pass-runner.js'
 import { RenderResult } from './render-result.js'
 import { FrameExportQueue } from './frame-export.js'
 import { CpuFrameExportAdapter } from './cpu-frame-export.js'
+import { displayP3ToSrgb } from './display-p3-conversion.js'
 import { SinkManager } from './sink.js'
 import { Surface } from './surface.js'
 import { quantizeTexture } from './texture-format.js'
@@ -109,10 +110,13 @@ function assertRenderOptions(options) {
   if (!Number.isInteger(seed)) throw new TypeError('seed must be an integer')
   const oneShot = options.oneShot ?? 'ready'
   if (!['ready', 'initial'].includes(oneShot)) throw new TypeError('oneShot must be "ready" or "initial"')
+  const deltaTime = options.deltaTime
+  if (deltaTime !== undefined && !Number.isFinite(deltaTime)) throw new TypeError('deltaTime must be finite')
   return {
     width,
     height,
     time,
+    ...(deltaTime !== undefined ? { deltaTime } : {}),
     frame: options.frame ?? 0,
     seed,
     externalTextures: options.externalTextures ?? {},
@@ -546,7 +550,7 @@ export class CpuRenderer {
     return kernel
   }
 
-  buildBindings(definition, params, explicitParams, current, surfaces, renderOptions) {
+  buildBindings(definition, params, explicitParams, current, surfaces, renderOptions, step = null) {
     const uniforms = {}
     const textures = {}
     if (current) textures.inputTex = current
@@ -582,12 +586,29 @@ export class CpuRenderer {
       }
     }
     if (definition.externalTexture) {
-      const external = renderOptions.externalTextures[definition.externalTexture]
+      const extMap = renderOptions.externalTextures ?? {}
+      const external = (step?.mediaTextureId && Object.hasOwn(extMap, step.mediaTextureId) ? extMap[step.mediaTextureId] : null)
+        ?? (step?.stateKey && Object.hasOwn(extMap, `${step.stateKey}_${definition.externalTexture}`) ? extMap[`${step.stateKey}_${definition.externalTexture}`] : null)
+        ?? (Number.isInteger(step?.stepIndex) && Object.hasOwn(extMap, `${definition.externalTexture}_step_${step.stepIndex}`) ? extMap[`${definition.externalTexture}_step_${step.stepIndex}`] : null)
+        ?? extMap[definition.externalTexture]
       if (!external?.data) throw new Error(`${definition.id} requires external texture "${definition.externalTexture}"`)
+      let data = external.data
+      if (renderOptions.gamut === 'p3' && external.colorSpace === 'display-p3') {
+        const decoded = new Float32Array(data.length)
+        const scale = (data instanceof Uint8Array || data instanceof Uint8ClampedArray) ? 1 / 255 : 1
+        for (let index = 0; index < data.length; index += 4) {
+          const [r, g, b] = displayP3ToSrgb([data[index] * scale, data[index + 1] * scale, data[index + 2] * scale])
+          decoded[index] = r
+          decoded[index + 1] = g
+          decoded[index + 2] = b
+          decoded[index + 3] = data[index + 3] * scale
+        }
+        data = decoded
+      }
       textures[definition.externalTexture] = {
         width: external.width,
         height: external.height,
-        data: external.data,
+        data,
         filter: 'linear',
       }
     }
@@ -1352,7 +1373,7 @@ export class CpuRenderer {
     const inputBundle = chainBundle(iterationInput)
     const refreshedParams = this.refreshIterationParams(state, inputBundle, iterationOptions)
     if (refreshedParams) state.params = refreshedParams
-    const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions)
+    const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions, state.step)
     for (const [name, surface] of Object.entries(bindings.textures)) state.resources.set(name, surface)
     this.seedSkippedChainInputs(definition, inputBundle, state.resources)
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
@@ -1474,7 +1495,7 @@ export class CpuRenderer {
     const inputBundle = chainBundle(iterationInput)
     const refreshedParams = this.refreshIterationParams(state, inputBundle, iterationOptions)
     if (refreshedParams) state.params = refreshedParams
-    const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions)
+    const bindings = this.buildBindings(definition, state.params, state.step.explicitParams, inputBundle.image, surfaces, iterationOptions, state.step)
     for (const [name, surface] of Object.entries(bindings.textures)) state.resources.set(name, surface)
     this.seedSkippedChainInputs(definition, inputBundle, state.resources)
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
@@ -1595,7 +1616,7 @@ export class CpuRenderer {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
     const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle)
-    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
+    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
     if (step.definition.loopRole === 'begin') {
@@ -1677,6 +1698,7 @@ export class CpuRenderer {
             height: renderOptions.height,
             time: renderOptions.time,
             frame: renderOptions.frame,
+            deltaTime: renderOptions.deltaTime ?? 0,
             seed: renderOptions.seed,
             uniforms: passUniformValues,
             textures,
@@ -1716,6 +1738,7 @@ export class CpuRenderer {
           height: destination.height,
           time: renderOptions.time,
           frame: renderOptions.frame,
+          deltaTime: renderOptions.deltaTime ?? 0,
           seed: renderOptions.seed,
           uniforms: this.passUniforms(pass, params, bindings.uniforms),
           textures,
@@ -1751,7 +1774,7 @@ export class CpuRenderer {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
     const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle)
-    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
+    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
     if (step.definition.loopRole === 'begin') {
@@ -1833,6 +1856,7 @@ export class CpuRenderer {
             height: renderOptions.height,
             time: renderOptions.time,
             frame: renderOptions.frame,
+            deltaTime: renderOptions.deltaTime ?? 0,
             seed: renderOptions.seed,
             uniforms: passUniformValues,
             textures,
@@ -1873,6 +1897,7 @@ export class CpuRenderer {
           height: destination.height,
           time: renderOptions.time,
           frame: renderOptions.frame,
+          deltaTime: renderOptions.deltaTime ?? 0,
           seed: renderOptions.seed,
           uniforms: this.passUniforms(pass, params, bindings.uniforms),
           textures,
@@ -1931,7 +1956,7 @@ export class CpuRenderer {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
     const params = this.effectParams(step, renderOptions)
-    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
+    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     let passInput = currentImage
     for (const pass of step.definition.passes) {
       const destination = this.pool.acquire(renderOptions.width, renderOptions.height)
@@ -1968,7 +1993,7 @@ export class CpuRenderer {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
     const params = this.effectParams(step, renderOptions)
-    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions)
+    const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     let passInput = currentImage
     for (const pass of step.definition.passes) {
       const destination = this.pool.acquire(renderOptions.width, renderOptions.height)
@@ -2012,6 +2037,7 @@ export class CpuRenderer {
       elapsedMs: performance.now() - startedAt,
       seed: renderOptions.seed,
       time: renderOptions.time,
+      gamut: plan.gamut ?? null,
       stats,
     })
   }
@@ -2139,12 +2165,13 @@ export class CpuRenderer {
     this._configureSinks(renderOptions.width, renderOptions.height)
     const plan = compileDsl(source, this.registry, options)
     assertNoControlFlow(plan)
+    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null }
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
     try {
-      for (const chain of plan.chains) this.runChainSync(chain, surfaces, owned, renderOptions, stats)
-      const result = this.finish(plan, surfaces, owned, renderOptions, stats, startedAt)
+      for (const chain of plan.chains) this.runChainSync(chain, surfaces, owned, chainOptions, stats)
+      const result = this.finish(plan, surfaces, owned, chainOptions, stats, startedAt)
       this._submitToSinks(result, options.presentationTimestamp)
       return result
     } finally {
@@ -2158,13 +2185,14 @@ export class CpuRenderer {
     this._configureSinks(renderOptions.width, renderOptions.height)
     const plan = compileDsl(source, this.registry, options)
     assertNoControlFlow(plan)
+    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null }
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
     const scheduler = options.scheduler ?? (() => new Promise((resolve) => setTimeout(resolve, 0)))
     try {
-      for (const chain of plan.chains) await this.runChainAsync(chain, surfaces, owned, renderOptions, stats, scheduler)
-      const result = this.finish(plan, surfaces, owned, renderOptions, stats, startedAt)
+      for (const chain of plan.chains) await this.runChainAsync(chain, surfaces, owned, chainOptions, stats, scheduler)
+      const result = this.finish(plan, surfaces, owned, chainOptions, stats, startedAt)
       this._submitToSinks(result, options.presentationTimestamp)
       return result
     } finally {
