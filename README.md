@@ -16,30 +16,34 @@ The renderer is designed to reproduce a frame anywhere JavaScript runs, with the
 
 ## Install
 
-Node.js 22 or newer is required for the CLI and the ESM entry.
+Node.js 22 or newer is required for the CLI and the ESM entry (verified at
+source `1627e680` on Node.js 22.0.0 with `npm test` passing and no failures,
+with environment-conditional skips only when `NM_REFERENCE_ROOT` or `ffmpeg` is
+absent).
 
 The browser entry and the `examples/browser` demo run on plain ESM and the DOM
 canvas — no WebGL, WebGPU, native addons, or import maps (the demo resolves
 the engine with a relative specifier). The declared browser floor is Chromium
 93, Firefox 92, and Safari 15.4: the oldest engines that implement the ES2022
 features the shipped code uses (`Array.prototype.at`, `Object.hasOwn`,
-private class methods, nullish assignment). Executed on Linux x86_64 against
-the installed package: Chromium 93.0.4576 and Firefox 93 render the demo, and
-current engines render too — Chromium 154 passes the checkout's
-`node scripts/browser-check.mjs` (a Chromium-family raw-CDP check that serves
-the root and asserts a non-blank first frame with every same-origin module
-loaded) and Firefox 155 renders in a separate Playwright-based run. The
-Safari 15.4 floor runs on the nearest available WebKit build, Playwright
-1.22.2's WebKit 15.4, because no hosted macOS image still ships Safari 15.4. At
-source `076c31a`, it rendered the demo with HTTP 200, a 256 × 256 non-blank
-canvas, and no module failures or page errors
-([CI run](https://github.com/noisefactorllc/noisemaker-for-cpu/actions/runs/39053714268)).
-The dedicated `.github/workflows/platform-browser.yml` runs `npm test` and the
-demo check on Windows Chrome and real Safari (`node scripts/browser-check.mjs
---browser safari`). It runs the check on WebKit 15.4 too (`--browser webkit`), and on Firefox 92 (`--browser firefox`, Playwright 1.15.2's Firefox build) with a CI-only client pinned in `.github/firefox-floor` that neither the package nor the export kit includes. At source `8c146483`, macOS
-26.6.2 with Safari 26.6.2 passed the real Safari check: HTTP 200, a 256 × 256
-non-blank canvas, and no same-origin module failures or page errors
-([CI run](https://github.com/noisefactorllc/noisemaker-for-cpu/actions/runs/38214471227)).
+private class methods, nullish assignment). At source `1627e680`,
+`node scripts/browser-check.mjs` (which serves the root and asserts HTTP 200, a
+non-blank first frame, every same-origin module loaded, and no page errors)
+passed on Linux x86_64 with Chromium 93.0.4576.0 and Firefox 155.0 (`--browser
+firefox`); Firefox 93.0 is not claimed for the demo because the external widget
+script loaded by `examples/browser/demo.js` calls
+`ElementInternals.setFormValue` when `attachInternals` is present, which
+Firefox 93 exposes without `setFormValue`. The Safari 15.4 floor runs on the
+nearest available WebKit build, Playwright 1.22.2's WebKit 15.4, because no
+hosted macOS image still ships Safari 15.4. The dedicated
+`.github/workflows/platform-browser.yml` runs `npm test` and the demo check on
+Windows Chrome and real Safari (`node scripts/browser-check.mjs --browser
+safari`), plus WebKit 15.4 (`--browser webkit`) and Firefox 92.0 (`--browser
+firefox`, Playwright 1.15.2's Firefox build) with a CI-only client pinned in
+`.github/firefox-floor` that neither the package nor the export kit includes.
+At source `1627e680`, those jobs passed — Firefox 92.0, WebKit 15.4, Windows
+Chrome 158.0.8127.89, and macOS 26.7.2 with Safari 27.2
+([CI run](https://github.com/noisefactorllc/noisemaker-for-cpu/actions/runs/46760834392)).
 Each workflow run records the exact source, operating system, browser and Node
 versions with its test output.
 
@@ -197,7 +201,7 @@ The catalog is the exact eligible collection from Noisemaker revision identified
 
 The formerly excluded reactive (`synth/roll`, `synth/scope`, `synth/spectrum`) and mesh (`render/meshLoader`, `render/meshRender`) trees are imported since the 2026-10-02 fourth parity leg: the renderer binds their external inputs (MIDI note grid + clock, audio waveform/spectrum, OBJ mesh textures) via `renderOptions.externalInputs`, and each is graded against a committed M4/Metal authority golden through the shared deterministic fixtures. `filter/text` and `synth/media` remain included through external `Surface`/PNG inputs. [docs/EFFECTS.md](docs/EFFECTS.md) contains the full inventory.
 
-Parity claims are enforced, not inferred. `npm run parity` keeps the established golden gate at 8×8, time `0.25`, seed `1`, and `oneShot: 'initial'`. The current whole-port result (`scripts/parity-summary`) grades all 210 authority-manifest effects: 161 byte-exact, 47 further strict passes and 2 reviewed NEAR cases (`points/buddhabrot` and `synth/navierStokes`, each bound to its reviewed M4/Metal capture bytes in `scripts/parity/near.js`), with no skip, no failure and no missing case. `filter/crt` passes as a strict case through its float32 Metal-arithmetic adapter ([docs/CRT-PARITY.md](docs/CRT-PARITY.md) records the measurements). The reactive/mesh effects are compared against committed M4/Metal authority goldens through `renderOptions.externalInputs` fixtures. CI runs the test suite on every push and the parity summary weekly; a kit is released only after both pass. The release gate (`scripts/parity/release-gate.js`, run by `.github/workflows/export-kit.yml`) requires every authority case reported, zero missing cases, no skip, no failure, and the reviewed evidence for every NEAR case.
+Parity claims are enforced, not inferred. `npm run parity` keeps the established golden gate at 8×8, time `0.25`, seed `1`, and `oneShot: 'initial'`. The whole-port `scripts/parity-summary` grades every authority-manifest effect as byte-exact, strict, or reviewed NEAR (`points/buddhabrot`, `points/dla`, `points/flock`, `points/hydraulic`, and `synth/navierStokes`, matching `NEAR_CASE_IDS` in `scripts/parity/near.js`, each bound to its reviewed capture bytes), with no skip, no failure, and no missing case. `filter/crt` passes as a strict case through its float32 Metal-arithmetic adapter ([docs/CRT-PARITY.md](docs/CRT-PARITY.md) records the measurements). The reactive/mesh effects are compared against committed M4/Metal authority goldens through `renderOptions.externalInputs` fixtures. CI runs the test suite on every push and the parity summary weekly; a kit is released only after both pass. The release gate (`scripts/parity/release-gate.js`, run by `.github/workflows/export-kit.yml`) requires every authority case reported, zero missing cases, no skip, no failure, and the reviewed evidence for every NEAR case.
 
 ## Performance model
 

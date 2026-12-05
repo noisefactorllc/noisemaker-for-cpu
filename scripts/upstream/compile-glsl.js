@@ -832,6 +832,39 @@ function poolLocalVectors(transpiled) {
   }).join('\n')
 }
 
+function scalarizeNoise4dHash(transpiled) {
+  const hash = transpiled.match(/^function hash4 \(p, k\) \{\n([\s\S]*?)^\};$/m)
+  const vectorSetup = [
+    '\tp = $runtime.copy(p);',
+    '\tk = $runtime.copy(k);',
+    '\tvar cpuSeedOffset = cpu_float((seed) * 0.10000000149011612);',
+    '\tvar cpuLatticeOffset = new $runtime.PooledFloat32Array([k[0] + cpuSeedOffset, k[1] + cpuSeedOffset, k[2] + cpuSeedOffset, k[3] + cpuSeedOffset]);',
+    '\tvar ps = new $runtime.PooledFloat32Array([p[0] + cpuLatticeOffset[0], p[1] + cpuLatticeOffset[1], p[2] + cpuLatticeOffset[2], p[3] + cpuLatticeOffset[3]]);',
+    '\tvar q = cpu_uvec4_vec4(cpu_ivec4_vec4(new $runtime.PooledFloat32Array([ps[0] * 1000, ps[1] * 1000, ps[2] * 1000, ps[3] * 1000])).map(function (_) {return _ + 65536;}));',
+    '',
+  ].join('\n')
+  if (!hash?.[1].startsWith(vectorSetup)) throw new Error('Noise3D hash4 quantization changed')
+
+  // The input copies and intermediate Float32Array stores round separately.
+  // The signed offset wraps again in the uint32 cast, so only its low 32 bits survive.
+  const setup = [
+    '\tvar cpuSeedOffset = cpu_float((seed) * 0.10000000149011612);',
+    ...[0, 1, 2, 3].flatMap((lane) => [
+      `\tvar lattice${lane} = cpu_float(cpu_float(k[${lane}]) + cpuSeedOffset);`,
+      `\tvar point${lane} = cpu_float(cpu_float(p[${lane}]) + lattice${lane});`,
+      `\tvar q${lane} = ((cpu_float(point${lane} * 1000) | 0) + 65536) >>> 0;`,
+    ]),
+  ]
+
+  // Keep the mix expressions and their evaluation order, including reads of updated lanes.
+  const mix = hash[1].slice(vectorSetup.length)
+    .replace(/\bq\[([0-3])\]/g, 'q$1')
+    .replace(/, q\);/g, ');')
+  if (/\bq\b/.test(mix)) throw new Error('Noise3D hash4 mix changed')
+  const scalarBody = `${setup.join('\n')}\n${mix}`.replace(/^\t/gm, '  ')
+  return transpiled.replace(hash[0], `function hash4 (p, k) {\n${scalarBody}};`)
+}
+
 function preserveMedianUnsignedSemantics(transpiled) {
   // These helpers only read their uvec2 arguments. The transpiler's default
   // vec2 parameter copies would coerce the normalized unsigned arrays through
@@ -1240,8 +1273,72 @@ function adaptCanonicalSource(effectId, source) {
         'float cpuHitDepth = hit.dist;\n            depth = cpuHitDepth / MAX_DIST;',
       )
   }
+  if (effectId === 'filter/chrome' && source.includes('vec2 dirPx =')) {
+    // Metal lowers `smoothness / 100.0` to float32 reciprocal multiplication
+    // `float(smoothness) * float(1.0 / 100.0)`. At smoothness=40 this produces
+    // radius=6.9999995 (6 taps instead of 7); verified across neighboring
+    // smoothness values on Apple M4 ANGLE Metal.
+    const ratio = 'mix(1.0, 16.0, smoothness / 100.0)'
+    if (!source.includes(ratio)) throw new Error('filter/chrome blur radius source changed')
+    source = source.replace(ratio, 'mix(1.0, 16.0, float(float(smoothness) * float(1.0 / 100.0)))')
+  }
+  if (effectId === 'filter/rotate') {
+    // Metal lowers `-angle * TAU / 360.0` by folding the constant factor
+    // `TAU * float(1.0 / 360.0)` before multiplying `-angle`.
+    const radExpr = 'rotate2D(-angle * TAU / 360.0)'
+    if (!source.includes(radExpr)) throw new Error('filter/rotate angle expression changed')
+    source = source.replace(radExpr, 'rotate2D(float(-angle * float(TAU * float(1.0 / 360.0))))')
+  }
   if (effectId === 'synth/noise') {
+    const simplexX0 = 'vec2 x0 = uv - i + dot(i, C.xx);'
+    const periodic = 'return map(cos(p * 6.28318530718), -1.0, 1.0, 0.0, 1.0);'
+    const octave = [
+      'vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {',
+      '    vec3 color = vec3(0.0);',
+      '    color.r = value(st, freq, s, blend);',
+      '    color.g = value(st, freq, s + 10.0, blend);',
+      '    color.b = value(st, freq, s + 20.0, blend);',
+      '    return color;',
+      '}',
+    ].join('\n')
+    const simplexMatch = source.match(/float simplexValue\(vec2 st, vec2 freq, float s, float blend\) \{[\s\S]*?\n\}/)
+    const simplexUv = '    vec2 uv = st * freq;\n    uv.x += s;'
+    if (!simplexMatch || !simplexMatch[0].includes(simplexX0) || !simplexMatch[0].includes(simplexUv) || !source.includes(periodic) || !source.includes(octave)) {
+      throw new Error('synth/noise simplex/octave source changed')
+    }
+    // Match Apple Metal float32 lowering in simplex noise: round `uv - i` and
+    // `p * TAU` to float32, and hoist the octave base x coordinate
+    // `float(float(st.x * freq.x) + s)` across inlined RGB simplex calls while
+    // keeping a single simplex body so the vector-write corpus stays unchanged.
+    const simplexBody = simplexMatch[0]
+    const simplexWithUvX = simplexBody
+      .replace('float simplexValue(vec2 st, vec2 freq, float s, float blend) {', 'float simplexValueWithUvX(vec2 st, vec2 freq, float uvX, float blend) {')
+      .replace(simplexUv, '    vec2 uv = vec2(uvX, float(st.y * freq.y));')
+      .replace(simplexX0, 'vec2 x0 = vec2(float(uv.x - i.x), float(uv.y - i.y)) + dot(i, C.xx);')
+    const simplexWrapper = [
+      'float simplexValue(vec2 st, vec2 freq, float s, float blend) {',
+      '    return simplexValueWithUvX(st, freq, float(float(st.x * freq.x) + s), blend);',
+      '}',
+    ].join('\n')
     source = source
+      .replace(simplexBody, `${simplexWithUvX}\n${simplexWrapper}`)
+      .replace(periodic, 'return map(cos(float(p * 6.28318530718)), -1.0, 1.0, 0.0, 1.0);')
+      .replace(octave, [
+        'vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {',
+        '    vec3 color = vec3(0.0);',
+        '    if (NOISE_TYPE == 10) {',
+        '        float baseX = float(float(st.x * freq.x) + s);',
+        '        color.r = simplexValueWithUvX(st, freq, baseX, blend);',
+        '        color.g = simplexValueWithUvX(st, freq, float(baseX + 10.0), blend);',
+        '        color.b = simplexValueWithUvX(st, freq, float(baseX + 20.0), blend);',
+        '        return color;',
+        '    }',
+        '    color.r = value(st, freq, s, blend);',
+        '    color.g = value(st, freq, s + 10.0, blend);',
+        '    color.b = value(st, freq, s + 20.0, blend);',
+        '    return color;',
+        '}',
+      ].join('\n'))
       .replace('float base = map(75.0, 1.0, 100.0, 40.0, 1.0);', 'float base = 10.84848403930664;')
       .replace('float base = map(75.0, 1.0, 100.0, 6.0, 0.5);', 'float base = 1.8888888359069824;')
       .replace('float base = map(75.0, 1.0, 100.0, 20.0, 3.0);', 'float base = 7.292929649353027;')
@@ -1338,6 +1435,18 @@ function adaptCanonicalSource(effectId, source) {
 
 function factorySource(index, effectId, transpiled, normalized, originalSource) {
   if (effectId === 'filter/median') transpiled = preserveMedianUnsignedSemantics(transpiled)
+  if (effectId === 'filter/rotate') {
+    const rotCos = 'var c = cos(angle);'
+    const rotSin = 'var s = sin(angle);'
+    const rotMatMul = /uv\.map\(function \(x, i, v\) \{ var sum = 0; for \(var j = 0; j < 2; j\+\+\) \{sum \+= this\[j\*2\+i\] \* v\[j\]\} return sum; \}, (rotate2D\([^\n]+\))\)\.reduce\(\(res,el,i\)=>\(res\[i\] = el, res\), uv\);/
+    if (!transpiled.includes(rotCos) || !transpiled.includes(rotSin) || !rotMatMul.test(transpiled)) {
+      throw new Error('filter/rotate rotate2D lowering target changed')
+    }
+    transpiled = transpiled
+      .replace(rotCos, 'var c = $runtime.metalCos(angle);')
+      .replace(rotSin, 'var s = $runtime.metalSin(angle);')
+      .replace(rotMatMul, '$runtime.metalRotateMat2Vec2($1, uv);')
+  }
   if (effectId === 'render/renderLandscape3d') {
     transpiled = transpiled
       .replace(
@@ -1364,6 +1473,7 @@ function factorySource(index, effectId, transpiled, normalized, originalSource) 
   // the target; see scripts/upstream/vector-writes.js.
   transpiled = stageVectorComponentWrites(transpiled)
   transpiled = poolLocalVectors(transpiled)
+  if (effectId === 'synth3d/noise3d') transpiled = scalarizeNoise4dHash(transpiled)
   const called = new Set([...transpiled.matchAll(/\b([A-Za-z_$]\w*)\s*\(/g)].map((match) => match[1]))
   const defined = new Set([...transpiled.matchAll(/function\s+([A-Za-z_$]\w*)\s*\(/g)].map((match) => match[1]))
   const stdlibNames = GLSL_STDLIB_NAMES.filter((name) =>

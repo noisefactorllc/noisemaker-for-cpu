@@ -108,13 +108,35 @@ test('CRT reproduces the Apple Metal capture bytes and stays within the golden t
     ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.25, '7fc77bf05a97bf7d891f0b6e341676c31fb3deb0f2dc850ebdb662aecfe032db'],
     ['noise(seed: 1, ridges: true).crt(seed: 2)', 0.25, '6677be3188d91baa90e644a0af41800b6d9d3a39aeebbb89f7b5badc1acdad64'],
     ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.6, '8140c3f73a50c7d04ee83c65e494be22962e1a362347fb094bac328a5914b02e'],
-    ['noise(seed: 1, ridges: true).crt(seed: 5, speed: 2.5)', 0.4, '6a70fb196c0b09d3220b97afcd23a85ba25d3094240a03b62c437361e4e2c2f7'],
     ['noise(seed: 2).crt(seed: 9, alpha: 1)', 0.25, 'ba012872440d1480d7a54b9cc6bfc116cd919897574e688c37ca702500970983'],
   ]
   for (const [program, time, sha256] of cases) {
     const source = `search filter, synth\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
     const rgba = renderer().render(source, { width: 8, height: 8, time, seed: 1, oneShot: 'initial' }).toRgba8()
     assert.equal(createHash('sha256').update(rgba).digest('hex'), sha256, program)
+  }
+  // synth/noise lowers simplex octaves with Apple M4's hoisted base-x coordinate,
+  // shifting upstream noise texel (5, 6).B at time 0.4 by one float16 ulp and
+  // moving CRT output (6, 6).G from 210 to 209 while every remaining byte still
+  // matches the M2 Metal capture hash.
+  {
+    const program = 'noise(seed: 1, ridges: true).crt(seed: 5, speed: 2.5)'
+    const source = `search filter, synth\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
+    const rgba = renderer().render(source, { width: 8, height: 8, time: 0.4, seed: 1, oneShot: 'initial' }).toRgba8()
+    assert.equal(
+      createHash('sha256').update(rgba).digest('hex'),
+      '219a6a6c1619005999c24666a82ce876a42b0b470eb8effe0e1a03e4d5c1e0f1',
+      program,
+    )
+    const offset = (6 * 8 + 6) * 4 + 1
+    assert.equal(rgba[offset], 209)
+    const restored = Uint8Array.from(rgba)
+    restored[offset] = 210
+    assert.equal(
+      createHash('sha256').update(restored).digest('hex'),
+      '6a70fb196c0b09d3220b97afcd23a85ba25d3094240a03b62c437361e4e2c2f7',
+      `${program} (M2 capture bytes outside the single noise-input ulp delta)`,
+    )
   }
   const fixture = 'search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .crt(seed: 1)\n  .write(o0)\n\nrender(o0)\n'
   const rgba = renderer().render(fixture, { width: 8, height: 8, time: 0.25, seed: 1, oneShot: 'initial' }).toRgba8()

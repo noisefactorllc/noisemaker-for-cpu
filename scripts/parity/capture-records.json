@@ -5194,5 +5194,787 @@
         "approval": "Replaced by the 2026-11-05 upstream noisemaker f0ca5193..1faed961 sync; the retained stipple golden predates the upstream integer stipple rewrite at 1faed961 and has no capture record; the rewrite is by design in the 4cbfcc77..1faed961 range of the 2026-11-05 upstream noisemaker sync."
       }
     }
+  },
+  "defaults/filter__bloom.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "21dbb458aa9e4305a63ee178c412c8119015bab91981f02141962bd03af483e5",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "9d595502d0021eb42f3098682fad638a5a184e7b7e7b13244230dcbc5ea02437",
+          "repeatSha256": "9d595502d0021eb42f3098682fad638a5a184e7b7e7b13244230dcbc5ea02437",
+          "independentPageSha256": "9d595502d0021eb42f3098682fad638a5a184e7b7e7b13244230dcbc5ea02437"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "5343b6aae11b92a8d0dac641b53d10d4547e9fa147a9f1a946aae701c025df0b",
+        "rgbaSha256": "57db8dafad779fb963a232556e6d5a3797084954ab621ab108170960d783bbd7",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__chrome.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "7e623335811a63cd96a4281e411550440b56ae4125246a83a373c2215d4e9c43",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "bdaa979c4b54ac055000a0dd941dfbf1e75b4623d12b59809fccbb25e679aa22",
+          "repeatSha256": "bdaa979c4b54ac055000a0dd941dfbf1e75b4623d12b59809fccbb25e679aa22",
+          "independentPageSha256": "bdaa979c4b54ac055000a0dd941dfbf1e75b4623d12b59809fccbb25e679aa22"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "bf0b51f89e33f4f2fd1f60e38c57064d4ad40be99d75f78be4386f93855cef58",
+        "rgbaSha256": "963646a1e09dc5b689ba5a38ea0db0bb9ff06733039e7e00769b20a67dd9256a",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 18,
+          "channelsOverTolerance": 60,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__degauss.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "d845f9b746ac65acbae60aa200a791f8e2cb2c50c9128e413688e370d03ca42a",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "11fe663e641448705cf8bfc0eb63302ba8c827a18064ef4421e46997c733c9b3",
+          "repeatSha256": "11fe663e641448705cf8bfc0eb63302ba8c827a18064ef4421e46997c733c9b3",
+          "independentPageSha256": "11fe663e641448705cf8bfc0eb63302ba8c827a18064ef4421e46997c733c9b3"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "3fe146e106239f5afa0547f1ac4fdd27b25605936ad0507245cfcf47e60dd85f",
+        "rgbaSha256": "8aa0e4f27609c2b7f0c4948045e35e5571ceddf3a9c37d30771aac3d0d597527",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__edge.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "c91b9e6106e8aede1a8df538b20c0a2d1e978a0e6dee73a4fa7a25e34aae953a",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "fe5207f806b7b79d76741afae8f57e8611ae63733a95af9e66876aab677ae2af",
+          "repeatSha256": "fe5207f806b7b79d76741afae8f57e8611ae63733a95af9e66876aab677ae2af",
+          "independentPageSha256": "fe5207f806b7b79d76741afae8f57e8611ae63733a95af9e66876aab677ae2af"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "f604facf615198fad6aee1366ea64b45a85819d6413e325b9b1c10817db2bf99",
+        "rgbaSha256": "fb7e26f06b28e9f665db5065aaff1e9e37d24e6afdcfc1e0e70e5a054f1201c5",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 3,
+          "channelsOverTolerance": 1,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__emboss.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "77c893575a9031e722ce85b75bda380cdfe0607275c9d5fd35e3d3975715187e",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "e3c0fea787b15be9792fccbcf5d9af7e2bf2459c29788961efe004a786501809",
+          "repeatSha256": "e3c0fea787b15be9792fccbcf5d9af7e2bf2459c29788961efe004a786501809",
+          "independentPageSha256": "e3c0fea787b15be9792fccbcf5d9af7e2bf2459c29788961efe004a786501809"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "425fa437d5e71ad41c058357dffaf55a3c80c813a6e7048b712b8f6bccc33d21",
+        "rgbaSha256": "9a9007d1e0d61ed6f25e6f44b61b57b7d20b3630b20071981948ca442292b4a0",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__grade.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "6ad4bcbe03e0e505d2c698b851fab037dfd878905169ef728f453d791352694f",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "b98b337112974831d98d44bdea378d7be36f569220dc6e5c53bf789ac51d16e9",
+          "repeatSha256": "b98b337112974831d98d44bdea378d7be36f569220dc6e5c53bf789ac51d16e9",
+          "independentPageSha256": "b98b337112974831d98d44bdea378d7be36f569220dc6e5c53bf789ac51d16e9"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
+        "rgbaSha256": "99c2170b9881f17786c3c0c87610454d4c52a4a46d9ae599a197340856a4c9d5",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__lensFlare.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "9597f315717517abe8604decc5c24010d54cdc481abcb9be230ff655caaad536",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "4d480f616b7056a9b1d6943f6c192ab7f759e68f8523e4a6ae682f4c5d98f128",
+          "repeatSha256": "4d480f616b7056a9b1d6943f6c192ab7f759e68f8523e4a6ae682f4c5d98f128",
+          "independentPageSha256": "4d480f616b7056a9b1d6943f6c192ab7f759e68f8523e4a6ae682f4c5d98f128"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "a4ba54f5bd83101a3e23ba94eac9c54d83b9b5964f70e0c549bd2e14769fff67",
+        "rgbaSha256": "02c3a94777be47ebc3ce80aafe0641fba852c01042423f3a38f532da12fa373d",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__lowPoly.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "266d30013c86ede5cd20c3fedc1c6183cbd24a658e9cfeec96120e994da1f740",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "47c3c99cdc026b48a6afd4b87308c09ff13ea7fceb81b4bfead00985c757bfae",
+          "repeatSha256": "47c3c99cdc026b48a6afd4b87308c09ff13ea7fceb81b4bfead00985c757bfae",
+          "independentPageSha256": "47c3c99cdc026b48a6afd4b87308c09ff13ea7fceb81b4bfead00985c757bfae"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "4100de6e40746c310c0e9344652315c9f53d780e6b2470af75b10f77f2ccf26b",
+        "rgbaSha256": "a0d8f0f9f1c34bce79e679c98bed3a7b51e2b8aa2ccd70aba1294de16d9f7303",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__normalize.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "501d440a9d12245ade930aff1269c5f6b21e42f27def54cfec928896b13e010d",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "55b3a7f07e216363fb078964f82156197114ec451f509a3434d78b3208d6c573",
+          "repeatSha256": "55b3a7f07e216363fb078964f82156197114ec451f509a3434d78b3208d6c573",
+          "independentPageSha256": "55b3a7f07e216363fb078964f82156197114ec451f509a3434d78b3208d6c573"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "613613f0416525ee1a29eb68758008521ae38b3f658c1750162046424022ea26",
+        "rgbaSha256": "a6e24ddd26708a2c8ae3019aba4083d2c08c21d1f953e29e7b864e9434ff8bbb",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__osd.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "36dbd9c82d0660f66aa56da0f8179a4e7e29e55856fd69b67f0586d9561cc08b",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "6485d1955f0d1070415e48af8b450221f9a05c483d52630564c84ffb8e5212c2",
+          "repeatSha256": "6485d1955f0d1070415e48af8b450221f9a05c483d52630564c84ffb8e5212c2",
+          "independentPageSha256": "6485d1955f0d1070415e48af8b450221f9a05c483d52630564c84ffb8e5212c2"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "015bb04050ee7e13392dbfa1bb93186c1c09a291194ce5ef32ec732ff7717ea9",
+        "rgbaSha256": "323c7a565a9cf34337b9eae5951f7c09a07a0930f3c84693f842f287d22ee93f",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__rotate.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "c75e6b83467f627908bc865463bb8739b9fdd2193fdab82116cd641cbbc00179",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "df784d6649cb075825b2950449ed9e927c1bfad99b2cdb9586eb548884b74839",
+          "repeatSha256": "df784d6649cb075825b2950449ed9e927c1bfad99b2cdb9586eb548884b74839",
+          "independentPageSha256": "df784d6649cb075825b2950449ed9e927c1bfad99b2cdb9586eb548884b74839"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "25156a5e1f080869cf38bdf54c13661bdc75d59af8dfbe0cdf655611bbe815f2",
+        "rgbaSha256": "c894ab01c71aa6c563081eac29c388975f4ba60656249ee2d53b52a814306e66",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 175,
+          "channelsOverTolerance": 12,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__scanlineError.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "a0581f13fa240eda3929a5312301bad50000935ca3d3927b49fe0247dba4d357",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "9cd05ccddd2cb1821677301508f413ba00f4cbcc3edab111ec76f373793f221d",
+          "repeatSha256": "9cd05ccddd2cb1821677301508f413ba00f4cbcc3edab111ec76f373793f221d",
+          "independentPageSha256": "9cd05ccddd2cb1821677301508f413ba00f4cbcc3edab111ec76f373793f221d"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "c058f133c9406fe500ed36b0868b6d16a8d9309619db75e9efaf0b3b1e476546",
+        "rgbaSha256": "55c4da9f8d56a6f59bf92f86810e1238109dcd52cd414cd3d468039466bd5f95",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/filter__unsharpMask.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "8addbf15d050e09c3929ea1aa6565975fb1bba7b7922f0a8ae2d4ca412595b1f",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "b413d6b4f51e603051f8a6225185adc82b43255b2990b43527febc7a27d997cd",
+          "repeatSha256": "b413d6b4f51e603051f8a6225185adc82b43255b2990b43527febc7a27d997cd",
+          "independentPageSha256": "b413d6b4f51e603051f8a6225185adc82b43255b2990b43527febc7a27d997cd"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "36910c3876e3a724813e11ae923021771d0cf00c3a3006187ad4c12d9e497746",
+        "rgbaSha256": "2b6cffd45273f60d6dd703a55fccf95563aeb61e263e81dd5f09ff9b818ba003",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/mixer__centerMask.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "ccb9b566f158d1ae92f63d9efbd16fa54d8095997a9c91d3fa7478ac8d04081e",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o1_read",
+        "write": "global_o1_write",
+        "presented": "global_o1_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o1_write",
+          "sha256": "86a746c4ba75aca806530176b2d496142a3b0704fb5bbf034bb5903856aaf1cb",
+          "repeatSha256": "86a746c4ba75aca806530176b2d496142a3b0704fb5bbf034bb5903856aaf1cb",
+          "independentPageSha256": "86a746c4ba75aca806530176b2d496142a3b0704fb5bbf034bb5903856aaf1cb"
+        },
+        {
+          "surface": "global_o1_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "b9801f1ec028ad1b45e37b1c126b1225981f0a45b8c67987fe75dabe38938f2e",
+        "rgbaSha256": "b0a7ae00fe053d7c7295dc85bab0265f629a39abf7feb1e3d5202e284c8e816c",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/mixer__channelCombine.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "5e1b43a9d56c37572d4418b93a10c4d0a8feb1caa53c3d5c520496578e0a77f8",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o3_read",
+        "write": "global_o3_write",
+        "presented": "global_o3_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o3_write",
+          "sha256": "951885fd4d5a4b17f249866202b5f5471695daeab18ec2d628ff051431dce64b",
+          "repeatSha256": "951885fd4d5a4b17f249866202b5f5471695daeab18ec2d628ff051431dce64b",
+          "independentPageSha256": "951885fd4d5a4b17f249866202b5f5471695daeab18ec2d628ff051431dce64b"
+        },
+        {
+          "surface": "global_o3_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "d83a9346d62698a10406507f8c93b1f740c432c6cf073189dc37d2014e92e842",
+        "rgbaSha256": "3e471a4c8cec0e760e26dfb148fcf2a233bafdfdab7833f04bb7557fc6d0aa24",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/synth__gradient.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "e5544278d2670ea6de55c58abe308bf266bfca6c03e031199f813907b0dd2016",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "0db61089289fbf832b71ced05683f7676c27e04dc494e31a9633df33f5f68b60",
+          "repeatSha256": "0db61089289fbf832b71ced05683f7676c27e04dc494e31a9633df33f5f68b60",
+          "independentPageSha256": "0db61089289fbf832b71ced05683f7676c27e04dc494e31a9633df33f5f68b60"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "c4db6831e24f77921f774a24c257921b4acca20c21ea312b3e43c2e94fb13f99",
+        "rgbaSha256": "02ef6dd472164e12fffaaf4d913734dee1dc9e0a4ea030536c00f844843c525b",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
+  },
+  "defaults/synth__shape.golden.png": {
+    "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+    "captureRecord": {
+      "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+      "fixtureSha256": "190a348d172e665875ce986b748486ad74f30c9e8972234d29d112849dce4b98",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 1,
+      "programStateApplied": true,
+      "surface": {
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
+      },
+      "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "readbacks": [
+        {
+          "surface": "global_o0_write",
+          "sha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
+          "repeatSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
+          "independentPageSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+        }
+      ],
+      "capturedAt": "2026-12-04T11:32:46Z",
+      "replaces": {
+        "pngSha256": "6f2c48e14ae2d5cccb2289a0b65b563612f70a7f1ba233983ab11a1535fe2799",
+        "rgbaSha256": "0dba281344ab9e92666e0b1711d1a7cd4897a6a0f736875f0c4444b97f518cda",
+        "provenance": "unknown",
+        "freshCaptureDifference": {
+          "maxError": 1,
+          "channelsOverTolerance": 0,
+          "tolerance": 2
+        }
+      }
+    }
   }
 }

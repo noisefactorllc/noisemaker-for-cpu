@@ -135,10 +135,13 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   }
   let oscType = oscTypeOf(rawType, bindings)
   if (oscType === undefined) {
+    const baseMessage = 'osc() type must resolve to a supported enum value'
+    const label = oscTypeLabel(rawType, boundExpression(fields.type, bindings))
+    const message = label && !baseMessage.includes(label) ? `${baseMessage}: '${label}'` : baseMessage
     bindings.diagnostics.push(Object.freeze({
       code: 'S002',
       severity: 'warning',
-      message: `osc() type must resolve to a supported enum value: '${oscTypeLabel(rawType, fields.type)}'`,
+      message,
     }))
     oscType = 0
   }
@@ -185,9 +188,13 @@ function oscTypeOf(rawType, bindings) {
 // an identifier or member path, or the literal's value, with `[Type]` when the
 // value is falsy or the node has none.
 function oscTypeLabel(rawType, node) {
-  if (typeof rawType === 'string' || (typeof rawType === 'number' && rawType !== 0) || rawType === true) return String(rawType)
+  if (rawType === OSC_EFFECT_CALL) return 'osc'
+  if (typeof rawType === 'string' || (typeof rawType === 'number' && rawType) || rawType === true) return String(rawType)
   if (typeof rawType === 'number') return '[Number]'
   if (rawType === false) return '[Boolean]'
+  if (node?.kind === 'color') return String(node.length === 3 ? [...node, 1] : node)
+  if (Array.isArray(rawType)) return node?.kind === 'vector' ? `vec${node.width}` : '[ArrayLiteral]'
+  if (isOscValue(rawType)) return '[Oscillator]'
   const nodeType = { osc: 'Oscillator', midi: 'Midi', audio: 'Audio' }[node?.kind === 'Call' ? node.name : '']
   return `[${nodeType ?? 'unknown'}]`
 }
@@ -786,7 +793,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Boolean`, errorLoc, 'S001')
       } else if (resolved?.kind === 'color') {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Color`, errorLoc, 'S001')
-      } else if (resolved?.kind === 'vector') {
+      } else if (resolved?.kind === 'vector' || resolved === OSC_EFFECT_CALL) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Call`, errorLoc, 'S001')
       } else if (resolved?.kind === 'surface' && (resolved.fromRead || /^o\d+$/.test(resolved.name))) {
         const surfaceKind = resolved.fromRead ? 'Read' : 'OutputRef'
@@ -2259,6 +2266,7 @@ function declareBinding(binding, bindings) {
     }
     return value
   }
+  const rawCallValue = binding.value?.kind === 'Call' ? binding.value : null
   if (binding.value?.kind === 'Call') {
     const args = substituteArgs(binding.value.args)
     if (args !== binding.value.args) binding = { ...binding, value: { ...binding.value, args } }
@@ -2269,9 +2277,14 @@ function declareBinding(binding, bindings) {
     // the let's key wherever it is called. A let of another let's name keys
     // the element under its own name, with the occurrence name the other let
     // gave it.
+    const previous = bindings.get(binding.value.name)
+    if (rawCallValue) {
+      let rawCheck = rawCallValue
+      if (previous?.kind === 'partial') rawCheck = mergePartial(previous.call, rawCheck)
+      checkLetCycles(rawCheck, bindings, [binding.name])
+    }
     let call = captureHexColors(binding.value, bindings)
     const own = call
-    const previous = bindings.get(call.name)
     if (previous?.kind === 'partial') call = mergePartial(previous.call, call)
     if (previous?.kind === 'alias') call = { ...call, name: previous.name }
     const definition = bindings.registry.resolve(call.name, call.namespace ? [call.namespace] : bindings.search)
@@ -2305,8 +2318,33 @@ function declareBinding(binding, bindings) {
     bindings.set(binding.name, { kind: 'partial', call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), body: bindings.partScope() })
     return
   }
-  if (aliasBinding(binding.value, bindings)) {
-    bindings.set(binding.name, aliasBinding(binding.value, bindings))
+  const alias = aliasBinding(binding.value, bindings)
+  if (alias) {
+    if (alias.kind === 'partial') {
+      const cloneBound = (node) => {
+        if (Array.isArray(node)) return node.map(cloneBound)
+        if (!node || typeof node !== 'object') return node
+        let copy
+        if (node.kind === 'identifier') copy = { ...node }
+        else if (node.kind === 'Chain') {
+          copy = { ...node, calls: node.calls.map((c) => (c.kind === 'Subchain' ? { ...c, body: c.body.map(cloneBound) } : cloneBound(c))) }
+        } else if (node.kind === 'Call') {
+          copy = { ...node, args: node.args.map((arg) => (arg[ID_ORIGIN] ? { ...arg, [ID_ORIGIN]: arg[ID_ORIGIN], value: cloneBound(arg.value) } : { ...arg, value: cloneBound(arg.value) })) }
+        } else if (node.kind === 'binary') copy = { ...node, left: cloneBound(node.left), right: cloneBound(node.right) }
+        else if (node.kind === 'unary') copy = { ...node, argument: cloneBound(node.argument) }
+        else if (node.kind === 'vector') copy = { ...node, values: node.values.map(cloneBound) }
+        else return node
+        const existing = bindings.boundOf(node)
+        if (existing) bindings.bind(copy, existing)
+        return copy
+      }
+      const call = cloneBound(alias.call)
+      bindCalls(call, bindings)
+      markLetClonedArrays(call, bindings)
+      bindings.set(binding.name, { ...alias, call })
+      return
+    }
+    bindings.set(binding.name, alias)
     return
   }
   let rhs = binding.value
@@ -2332,6 +2370,7 @@ function declareBinding(binding, bindings) {
     throw new DslError(`A let cannot copy another let's chosen effect yet: '${binding.name}'`, binding.loc)
   }
   // A read chain is a let that holds effects, counted as upstream counts one.
+  checkLetCycles(binding.value, bindings, [binding.name])
   const kind = binding.value?.kind === 'Chain' ? 'effect' : 'value'
   const entry = { kind: 'value', expr: captureHexColors(binding.value, bindings), resolved: false, value: null, at: { key: bindings.letKey(binding.name, kind), path: [] } }
   // Bound before the let's own name is set, so the value sees the earlier binding of that name.

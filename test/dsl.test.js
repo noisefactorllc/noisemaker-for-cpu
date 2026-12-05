@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import { parseDsl } from '../src/dsl/parser.js'
 import { compileDsl } from '../src/dsl/compiler.js'
+import { tokenizeDsl } from '../src/dsl/tokenize.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
 import { createDefaultRegistry } from '../src/effects/catalog.js'
@@ -249,4 +250,14 @@ test('DSL accepts one balanced accumulator loop and rejects malformed loop marke
     () => compileDsl('search synth, render\nsolid().loopBegin().loopBegin().loopEnd().loopEnd().write(o0)', registry),
     /nested loopBegin regions are not supported/,
   )
+})
+
+test('prototype-property names lex as identifiers and bind as let variables', () => {
+  for (const name of ['toString', 'valueOf', 'constructor', 'hasOwnProperty', '__proto__']) {
+    assert.equal(tokenizeDsl(name)[0].type, 'identifier')
+  }
+  assert.deepEqual(tokenizeDsl('scale.toString').map((token) => token.type), ['identifier', 'punctuation', 'identifier', 'eof'])
+
+  const program = compileDsl('search synth\nlet constructor = 2\nnoise(scale: constructor).write(o0)\nrender(o0)', registry())
+  assert.equal(program.chains[0].steps[0].params.scale, 2)
 })

@@ -174,9 +174,15 @@ test('osc() resolves oscType.* enum paths directly and via let, and drops excess
   for (const [name, kind] of expectedTypes) {
     const direct = compileDsl(`search synth\nnoise(scaleX: osc(type: oscType.${name}, min: 0.2, max: 0.8)).write(o0)\nrender(o0)`, registry)
     assert.equal(direct.chains[0].steps[0].params.scaleX.oscType, kind, `direct oscType.${name}`)
+    assert.deepEqual(direct.diagnostics, [], `direct oscType.${name} diagnostics`)
 
     const viaLet = compileDsl(`search synth\nlet k = oscType.${name}\nnoise(scaleX: osc(type: k)).write(o0)\nrender(o0)`, registry)
     assert.equal(viaLet.chains[0].steps[0].params.scaleX.oscType, kind, `let oscType.${name}`)
+    assert.deepEqual(viaLet.diagnostics, [], `let oscType.${name} diagnostics`)
+
+    const chainedLet = compileDsl(`search synth\nlet k1 = oscType.${name}\nlet k2 = k1\nnoise(scaleX: osc(type: k2)).write(o0)\nrender(o0)`, registry)
+    assert.equal(chainedLet.chains[0].steps[0].params.scaleX.oscType, kind, `chained let oscType.${name}`)
+    assert.deepEqual(chainedLet.diagnostics, [], `chained let oscType.${name} diagnostics`)
   }
 
   // An unknown oscType member and a bare oscType-only name fall back to oscType 0 with S002
@@ -191,17 +197,184 @@ test('osc() resolves oscType.* enum paths directly and via let, and drops excess
   const fallback = compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)\nrender(o0)', registry)
   assert.equal(fallback.chains[0].steps[0].params.scaleX, 75)
   assert.deepEqual(fallback.diagnostics, [{ code: 'S002', severity: 'warning', message: "Argument out of range for 'scaleX' in noise()" }])
+
   const dropped = compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, speed: 2)).write(o0)\nrender(o0)', registry)
   assert.equal(dropped.chains[0].steps[0].params.scaleX.speed, 2)
   assert.equal(dropped.chains[0].steps[0].params.scaleX.offset, 1)
   assert.equal(dropped.chains[0].steps[0].params.scaleX.seed, 0)
   assert.deepEqual(dropped.diagnostics, [])
+
   const exactMixed = compileDsl('search synth\nnoise(scaleX: osc(type: oscType.linear, 0.2, 0.8, 2, 0.1, 7)).write(o0)\nrender(o0)', registry)
   assert.equal(exactMixed.chains[0].steps[0].params.scaleX.oscType, 1)
   assert.equal(exactMixed.chains[0].steps[0].params.scaleX.seed, 7)
+  assert.deepEqual(exactMixed.diagnostics, [])
 })
 
 test('osc() follows the authority for excess positionals, calls that are not oscillators and unresolved types', async () => {
+  const { compileDsl } = await import('../src/dsl/compiler.js')
+  const { createDefaultRegistry } = await import('../src/effects/catalog.js')
+  const registry = createDefaultRegistry()
+  const compile = (body) => compileDsl(`search synth, filter, mixer\n${body}\nrender(o0)`, registry)
+  const param = (program, func, name) => program.chains.flatMap((chain) => chain.steps).find((step) => step.definition?.func === func).params[name]
+  const oscillator = (value) => {
+    const { type, oscType, min, max, speed, offset, seed } = value
+    return { type, oscType, min, max, speed, offset, seed }
+  }
+  const osc = (fields = {}) => ({ type: 'Oscillator', oscType: 0, min: 0, max: 1, speed: 1, offset: 0, seed: 1, ...fields })
+  const outOfRange = (name, func) => ({ code: 'S002', severity: 'warning', message: `Argument out of range for '${name}' in ${func}()` })
+  const unresolvedType = (label) => ({
+    code: 'S002',
+    severity: 'warning',
+    message: label ? `osc() type must resolve to a supported enum value: '${label}'` : 'osc() type must resolve to a supported enum value',
+  })
+
+  // The authority's parser fills the six slots and drops every further positional, with no diagnostic.
+  for (const [call, fields] of [
+    ['osc(oscKind.sine, 0, 1, 1, 0, 1, 999)', {}],
+    ['osc(oscKind.sine, 0, 1, 1, 0, 1, 999, 5)', {}],
+    ['osc(oscKind.sine, 0, 1, 1, 0, 1, unknownVar)', {}],
+    ['osc(type: oscKind.sine, 0, 1, 1, 0, 1, 999)', {}],
+    ['osc(type: oscType.linear, 0, 1, 1, 0, 1, 7)', { oscType: 1 }],
+    ['osc(oscKind.tri, 0.2, 0.8, 2, 0.1, 3, 99)', { oscType: 1, min: 0.2, max: 0.8, speed: 2, offset: 0.1, seed: 3 }],
+    ['osc(sine, 0, 1, 1, 0, 1, speed: 2)', { speed: 2, offset: 1, seed: 0 }],
+  ]) {
+    const program = compile(`noise(scaleX: ${call}).write(o0)`)
+    assert.deepEqual(oscillator(param(program, 'noise', 'scaleX')), osc(fields), call)
+    assert.deepEqual(program.diagnostics, [], call)
+  }
+
+  // An osc() call with no type keyword, no oscKind member first, and keywords other than
+  // the oscillator's own is not an oscillator: the parameter takes its default with S002.
+  const defaults = compile('noise().write(o0)')
+  for (const body of [
+    'noise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)',
+    'noise(scaleX: osc(sine, 0, 1, 1, 0, 1)).write(o0)',
+    'noise(scaleX: osc(oscType.linear, 2, 8)).write(o0)',
+    'noise(scaleX: osc(tri)).write(o0)',
+    'noise(scaleX: osc(1, 0, 1)).write(o0)',
+    'noise(scaleX: osc(sine, foo: 1)).write(o0)',
+    'noise(scaleX: osc(sine, unknownVar)).write(o0)',
+    'let k = oscKind.sine\nnoise(scaleX: osc(k, 0, 1)).write(o0)',
+    'let o = osc(sine, 0, 1)\nnoise(scaleX: o).write(o0)',
+  ]) {
+    const program = compile(body)
+    assert.equal(param(program, 'noise', 'scaleX'), param(defaults, 'noise', 'scaleX'), body)
+    assert.deepEqual(program.diagnostics, [outOfRange('scaleX', 'noise')], body)
+  }
+
+  for (const [body, func, name, fallback] of [
+    ['noise(octaves: osc(sine, 0, 1)).write(o0)', 'noise', 'octaves', defaults],
+    ['noise(seed: osc(sine, 0, 1)).write(o0)', 'noise', 'seed', defaults],
+    ['noise(wrap: osc(sine)).write(o0)', 'noise', 'wrap', defaults],
+    ['noise(colorMode: osc(sine)).write(o0)', 'noise', 'colorMode', defaults],
+    ['solid(color: osc(sine)).write(o0)', 'solid', 'color', compile('solid().write(o0)')],
+    ['noise().tint(color: osc(sine)).write(o0)', 'tint', 'color', compile('noise().tint().write(o0)')],
+    ['media(imageSize: osc(sine)).write(o0)', 'media', 'imageSize', compile('media().write(o0)')],
+  ]) {
+    const program = compile(body)
+    assert.deepEqual(param(program, func, name), param(fallback, func, name), body)
+    assert.deepEqual(program.diagnostics, [outOfRange(name, func)], body)
+  }
+
+  // Member parameters fall back to their declared default without S002; string parameters reject with S001.
+  const paletteFallback = compile('noise().palette(index: osc(sine)).write(o0)')
+  assert.equal(param(paletteFallback, 'palette', 'index'), param(compile('noise().palette().write(o0)'), 'palette', 'index'))
+  assert.deepEqual(paletteFallback.diagnostics, [])
+  assert.throws(
+    () => compile('noise().text(text: osc(sine)).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String parameter 'text' requires a quoted string literal, got Call"),
+  )
+
+  // Diagnostics follow parameter definition order regardless of argument write order.
+  const orderedA = compile('noise(scaleX: osc(sine, 0, 1), octaves: osc(sine)).write(o0)')
+  const orderedB = compile('noise(octaves: osc(sine), scaleX: osc(sine, 0, 1)).write(o0)')
+  assert.deepEqual(orderedA.diagnostics, [outOfRange('octaves', 'noise'), outOfRange('scaleX', 'noise')])
+  assert.deepEqual(orderedB.diagnostics, [outOfRange('octaves', 'noise'), outOfRange('scaleX', 'noise')])
+
+  for (const [call, fields] of [['osc(sine, min: 0.2)', { min: 0.2 }], ['osc(min: 0.2)', { min: 0.2 }], ['osc()', {}]]) {
+    const program = compile(`noise(scaleX: ${call}).write(o0)`)
+    assert.deepEqual(oscillator(param(program, 'noise', 'scaleX')), osc(fields), call)
+    assert.deepEqual(program.diagnostics, [], call)
+  }
+
+  // A type that names no kind from 0 to 6 falls back to 0 with S002.
+  for (const [type, label] of [
+    ['oscType.nope', 'oscType.nope'],
+    ['oscKind.nope', 'oscKind.nope'],
+    ['foo.bar', 'foo.bar'],
+    ['oscKind.sine.x', 'oscKind.sine.x'],
+    ['zzz', 'zzz'],
+    ['linear', 'linear'],
+    ['9', '9'],
+    ['2.5', '2.5'],
+    ['-1', '-1'],
+    ['true', 'true'],
+    ['false', '[Boolean]'],
+    ['midiMode.polyPressure', 'midiMode.polyPressure'],
+    ['1 + 9', '10'],
+    ['[1, 2]', '[ArrayLiteral]'],
+    ['vec3(1, 2, 3)', 'vec3'],
+    ['#ff0000', '1,0,0,1'],
+    ['osc(type: sine)', '[Oscillator]'],
+    ['osc(sine)', null],
+  ]) {
+    const program = compile(`noise(scaleX: osc(type: ${type})).write(o0)`)
+    assert.deepEqual(oscillator(param(program, 'noise', 'scaleX')), osc(), type)
+    assert.deepEqual(program.diagnostics, [unresolvedType(label)], type)
+  }
+
+  const letOscType = compile('let o = osc(type: sine)\nnoise(scaleX: osc(type: o)).write(o0)')
+  assert.deepEqual(oscillator(param(letOscType, 'noise', 'scaleX')), osc())
+  assert.deepEqual(letOscType.diagnostics, [unresolvedType('[Oscillator]')])
+
+  const positionalNope = compile('noise(scaleX: osc(oscKind.nope, 0, 1)).write(o0)')
+  assert.deepEqual(oscillator(param(positionalNope, 'noise', 'scaleX')), osc())
+  assert.deepEqual(positionalNope.diagnostics, [unresolvedType('oscKind.nope')])
+
+  for (const [type, oscType] of [
+    ['synth.noise.colorMode.rgb', 1],
+    ['palette.fiveG', 2],
+    ['tri', 1],
+    ['sine', 0],
+    ['0', 0],
+  ]) {
+    const program = compile(`noise(scaleX: osc(type: ${type})).write(o0)`)
+    assert.deepEqual(oscillator(param(program, 'noise', 'scaleX')), osc({ oscType }), type)
+    assert.deepEqual(program.diagnostics, [], type)
+  }
+
+  assert.throws(
+    () => compile('noise(scaleX: osc(type: "sine")).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: 'sine'"),
+  )
+  assert.throws(
+    () => compile('let s = "sine"\nnoise(scaleX: osc(type: s)).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: 'sine'"),
+  )
+  assert.throws(
+    () => compile('noise(scaleX: osc(type: "")).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: '[String]'"),
+  )
+  for (const body of [
+    'noise(scaleX: osc(type: "type")).write(o0)',
+    'noise(scaleX: osc(type: "String")).write(o0)',
+    'noise(scaleX: osc(type: "literal")).write(o0)',
+    'let s = "type"\nnoise(scaleX: osc(type: s)).write(o0)',
+  ]) {
+    assert.throws(
+      () => compile(body),
+      (error) => error.code === 'S001' && error.message.endsWith(': String literal not allowed for osc() type'),
+      body,
+    )
+  }
+  assert.throws(
+    () => compile('noise(scaleX: osc(oscKind.sine, foo: 1)).write(o0)'),
+    /unknown parameter 'foo'/,
+  )
+})
+
+
+test('osc() preserves 2.x seeded draw counts and pick() fallback for excess positionals, non-oscillators and unresolved types', async () => {
   const { compileDsl } = await import('../src/dsl/compiler.js')
   const { createDefaultRegistry } = await import('../src/effects/catalog.js')
   const registry = createDefaultRegistry()
@@ -309,12 +482,111 @@ test('osc() follows the authority for excess positionals, calls that are not osc
     () => compile('noise(scaleX: osc(type: "sine")).write(o0)'),
     (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: 'sine'"),
   )
-  assert.throws(
-    () => compile('noise(scaleX: osc(type: "")).write(o0)'),
-    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: '[String]'"),
-  )
-  assert.throws(
-    () => compile('noise(scaleX: osc(type: "type")).write(o0)'),
-    (error) => error.code === 'S001' && error.message.endsWith('String literal not allowed for osc() type'),
-  )
+})
+
+test('osc() compilation matches the pinned upstream compiler when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
+  const { compileDsl } = await import('../src/dsl/compiler.js')
+  const { createDefaultRegistry } = await import('../src/effects/catalog.js')
+  const { loadReferenceCompiler } = await import('../scripts/upstream/reference-compiler.js')
+  const registry = createDefaultRegistry()
+  const reference = await loadReferenceCompiler(process.env.NM_REFERENCE_ROOT)
+
+  const stripAst = (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+    if (value.type !== 'Oscillator') return value
+    const { type, oscType, min, max, speed, offset, seed } = value
+    return { type, oscType, min, max, speed, offset, seed }
+  }
+
+  const cases = [
+    ['noise(scaleX: osc(type: oscType.sine, min: 0.2, max: 0.8)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.linear, min: 0.2, max: 0.8)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.sawtooth)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.sawtoothInv)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.square)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.noise1d)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.noise2d)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['let k = oscType.linear\nnoise(scaleX: osc(type: k)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(oscKind.sine, 0, 1, 1, 0, 1, 999)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(oscKind.sine, 0, 1, 1, 0, 1, 999, 5)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(oscKind.sine, 0, 1, 1, 0, 1, unknownVar)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.linear, 0.2, 0.8, 2, 0.1, 7)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(oscKind.tri, 0.2, 0.8, 2, 0.1, 3, 99)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(sine, 0, 1, 1, 0, 1, speed: 2)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(sine, 0, 1, 1, 0, 1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(oscType.linear, 2, 8)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(tri)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(1, 0, 1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(sine, foo: 1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['let k = oscKind.sine\nnoise(scaleX: osc(k, 0, 1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['let o = osc(sine, 0, 1)\nnoise(scaleX: o).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(octaves: osc(sine, 0, 1)).write(o0)', 'synth.noise', 'noise', 'octaves'],
+    ['noise(seed: osc(sine, 0, 1)).write(o0)', 'synth.noise', 'noise', 'seed'],
+    ['noise(wrap: osc(sine)).write(o0)', 'synth.noise', 'noise', 'wrap'],
+    ['noise(colorMode: osc(sine)).write(o0)', 'synth.noise', 'noise', 'colorMode'],
+    ['solid(color: osc(sine)).write(o0)', 'synth.solid', 'solid', 'color'],
+    ['noise().tint(color: osc(sine)).write(o0)', 'filter.tint', 'tint', 'color'],
+    ['media(imageSize: osc(sine)).write(o0)', 'synth.media', 'media', 'imageSize'],
+    ['noise().palette(index: osc(sine)).write(o0)', 'filter.palette', 'palette', 'index'],
+    ['noise(scaleX: osc(sine, 0, 1), octaves: osc(sine)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(sine, min: 0.2)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(min: 0.2)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc()).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscType.nope)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: oscKind.nope)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: linear)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: 9)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: 2.5)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: -1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: true)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: false)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: midiMode.polyPressure)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: 1 + 9)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: [1, 2])).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: vec3(1, 2, 3))).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: #ff0000)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: osc(type: sine))).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['let o = osc(type: sine)\nnoise(scaleX: osc(type: o)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: osc(sine))).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(oscKind.nope, 0, 1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: synth.noise.colorMode.rgb)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: palette.fiveG)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: -0)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: 0 / 0)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: 1 / 0)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: "sine")).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['let s = "sine"\nnoise(scaleX: osc(type: s)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['let e = "oscType.sine"\nnoise(scaleX: osc(type: e)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise().text(text: osc(sine)).write(o0)', 'filter.text', 'text', 'text'],
+    ['noise(scaleX: osc(oscKind.sine, foo: 1)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+  ]
+
+  for (const [body, op, func, name] of cases) {
+    const source = `search synth, filter, mixer\n${body}\nrender(o0)`
+    const refOutcome = reference.compile(source)
+    if (!refOutcome.accepted) {
+      assert.throws(() => compileDsl(source, registry), Error, `expected rejection: ${body}`)
+      continue
+    }
+    const refStep = refOutcome.result.plans.flatMap((plan) => plan.chain).find((step) => step.op === op)
+    const refDiags = (refOutcome.result.diagnostics ?? []).map(({ code, severity, message }) => ({ code, severity, message }))
+    const portProgram = compileDsl(source, registry)
+    const portStep = portProgram.chains.flatMap((chain) => chain.steps).find((step) => step.definition?.func === func)
+    assert.deepEqual(stripAst(portStep.params[name]), stripAst(refStep.args[name]), `value mismatch: ${body}`)
+    assert.deepEqual(portProgram.diagnostics, refDiags, `diagnostics mismatch: ${body}`)
+  }
+
+  for (const literal of ['type', 'String', 'literal', '', 'sine']) {
+    const source = `search synth\nnoise(scaleX: osc(type: ${JSON.stringify(literal)})).write(o0)\nrender(o0)`
+    const refOutcome = reference.compile(source)
+    assert.equal(refOutcome.accepted, false, `reference should reject ${JSON.stringify(literal)}`)
+    const refDiag = (refOutcome.result?.diagnostics ?? []).find((d) => d.code === 'S001')
+    assert.ok(refDiag, `reference S001 missing for ${JSON.stringify(literal)}`)
+    assert.throws(
+      () => compileDsl(source, registry),
+      (error) => error.code === 'S001' && error.message.endsWith(`: ${refDiag.message}`),
+      `S001 message mismatch for ${JSON.stringify(literal)}`,
+    )
+  }
 })

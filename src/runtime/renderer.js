@@ -139,7 +139,7 @@ const agentTextureFields = [
 
 // A published name denotes a texture across passes. Its physical Surface changes
 // on a ping-pong write, but every alias must continue to read the same target.
-class TextureBinding {
+export class TextureBinding {
   constructor(surface) {
     this.surface = surface
   }
@@ -311,16 +311,40 @@ function finishPixelAttachment(pass, name, surface, resources, groupResources) {
   quantizeTexture(surface, surface.format)
 }
 
+// A pass declaring `clear` starts its attachments transparent black, matching
+// the render-pass colour loadOp.
+export function restorePassBackdrop(pass, destination, previous) {
+  if (pass.clear) destination.clear()
+  else if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
+  else destination.clear()
+}
+
+// Resolves an authored pass viewport to attachment pixels. Authored y=0
+// addresses the bottom row of the presented image; omitted and zero origins
+// resolve to 0.
+function passViewportBox(pass, width, height, params, renderOptions) {
+  const spec = pass?.viewport
+  if (!spec || typeof spec !== 'object') return null
+  const ctx = { params, width: renderOptions.width, height: renderOptions.height, resources: null }
+  const x = spec.x != null ? textureDimension(spec.x, 'width', ctx, 0) : 0
+  const y = spec.y != null ? textureDimension(spec.y, 'height', ctx, 0) : 0
+  const w = spec.w !== undefined ? textureDimension(spec.w, 'width', ctx)
+    : spec.width !== undefined ? textureDimension(spec.width, 'width', ctx) : width
+  const h = spec.h !== undefined ? textureDimension(spec.h, 'height', ctx)
+    : spec.height !== undefined ? textureDimension(spec.height, 'height', ctx) : height
+  return { x, y, w, h }
+}
+
 // `axis` selects which of `ctx.width`/`ctx.height` is this dimension's own screen-relative
 // fallback; `ctx.params` are the invocation's normalized effect params (used by the
 // `{ param }`/`{ screenDivide }` object forms below).
-function textureDimension(spec, axis, ctx) {
+function textureDimension(spec, axis, ctx, min = 1) {
   const fallback = ctx[axis]
   if (spec === undefined || spec === 'input' || spec === 'screen' || spec === 'auto' || spec === 'resolution' || spec === '100%') return fallback
-  if (typeof spec === 'number') return Math.max(1, Math.round(spec))
+  if (typeof spec === 'number') return Math.max(min, Math.round(spec))
   if (typeof spec === 'string') {
     const percent = spec.match(/^(\d+(?:\.\d+)?)%$/)
-    if (percent) return Math.max(1, Math.round(fallback * Number(percent[1]) / 100))
+    if (percent) return Math.max(min, Math.round(fallback * Number(percent[1]) / 100))
     throw new TypeError(`Unsupported canonical texture dimension ${JSON.stringify(spec)}`)
   }
   if (spec && typeof spec === 'object') {
@@ -337,11 +361,11 @@ function textureDimension(spec, axis, ctx) {
       if (hasTransform && ctx.params?.[spec.param] === undefined && spec.default !== undefined) {
         value = spec.default
       }
-      return Math.max(1, Math.round(value))
+      return Math.max(min, Math.round(value))
     }
     if ('screenDivide' in spec) {
       const divisor = Math.max(1, ctx.params?.[spec.screenDivide] ?? spec.default ?? 1)
-      return Math.max(1, Math.ceil(fallback / divisor))
+      return Math.max(min, Math.ceil(fallback / divisor))
     }
     if ('scale' in spec) {
       let computed = Math.floor(fallback * spec.scale)
@@ -349,7 +373,7 @@ function textureDimension(spec, axis, ctx) {
         if (spec.clamp.min !== undefined) computed = Math.max(spec.clamp.min, computed)
         if (spec.clamp.max !== undefined) computed = Math.min(spec.clamp.max, computed)
       }
-      return Math.max(1, computed)
+      return Math.max(min, computed)
     }
   }
   throw new TypeError(`Unsupported canonical texture dimension ${JSON.stringify(spec)}`)
@@ -652,10 +676,8 @@ export class CpuRenderer {
     }
     const texture = definition.textures[outputName] ?? {}
     const ctx = { params, width: renderOptions.width, height: renderOptions.height, resources }
-    const widthSpec = pass?.viewport?.w ?? pass?.viewport?.width ?? texture.width
-    const heightSpec = pass?.viewport?.h ?? pass?.viewport?.height ?? texture.height
-    const width = textureDimension(widthSpec, 'width', ctx)
-    const height = textureDimension(heightSpec, 'height', ctx)
+    const width = textureDimension(texture.width, 'width', ctx)
+    const height = textureDimension(texture.height, 'height', ctx)
     const surface = this.pool.acquire(width, height)
     surface.format = texture.format ?? 'rgba16f'
     return surface
@@ -724,7 +746,7 @@ export class CpuRenderer {
   // MRT (`drawBuffers >= 2`) pixel loop: runs `kernel` once per pixel with a single
   // `4 * destinations.length` scratch buffer (pooled for the whole pass run, not per pixel)
   // and scatters each 4-float chunk into the destination Surface at the same list index.
-  runCanonicalMrtPass({ kernel, destinations, uniforms = {}, textures = {}, time = 0, seed = 1, tileRows = 32 }) {
+  runCanonicalMrtPass({ kernel, destinations, uniforms = {}, textures = {}, time = 0, seed = 1, tileRows = 32, viewport = null }) {
     const start = performance.now()
     const width = destinations[0].width
     const height = destinations[0].height
@@ -737,15 +759,20 @@ export class CpuRenderer {
     const context = { uv, fragCoord, resolution, time: Math.fround(time), seed: Math.fround(seed), uniforms, textures }
     let tiles = 0
 
-    for (let yStart = 0; yStart < height; yStart += tileRows) {
-      const yEnd = Math.min(yStart + tileRows, height)
+    const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
+    const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
+    const colStart = viewport ? Math.max(0, viewport.x) : 0
+    const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+
+    for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
+      const yEnd = Math.min(yStart + tileRows, rowEnd)
       tiles += 1
       for (let y = yStart; y < yEnd; y += 1) {
         const fy = height - y - 0.5
         fragCoord[1] = fy
         uv[1] = fy * inverseHeight
-        let destinationIndex = (y * width) * 4
-        for (let x = 0; x < width; x += 1) {
+        let destinationIndex = (y * width + colStart) * 4
+        for (let x = colStart; x < colEnd; x += 1) {
           const fx = x + 0.5
           fragCoord[0] = fx
           uv[0] = fx * inverseWidth
@@ -763,10 +790,10 @@ export class CpuRenderer {
       }
     }
 
-    return { pixels: width * height, tiles, elapsedMs: performance.now() - start }
+    return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
   }
 
-  async runCanonicalMrtPassAsync({ kernel, destinations, uniforms = {}, textures = {}, time = 0, seed = 1, tileRows = 32, scheduler }) {
+  async runCanonicalMrtPassAsync({ kernel, destinations, uniforms = {}, textures = {}, time = 0, seed = 1, tileRows = 32, scheduler, viewport = null }) {
     const start = performance.now()
     const width = destinations[0].width
     const height = destinations[0].height
@@ -779,15 +806,20 @@ export class CpuRenderer {
     const context = { uv, fragCoord, resolution, time: Math.fround(time), seed: Math.fround(seed), uniforms, textures }
     let tiles = 0
 
-    for (let yStart = 0; yStart < height; yStart += tileRows) {
-      const yEnd = Math.min(yStart + tileRows, height)
+    const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
+    const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
+    const colStart = viewport ? Math.max(0, viewport.x) : 0
+    const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+
+    for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
+      const yEnd = Math.min(yStart + tileRows, rowEnd)
       tiles += 1
       for (let y = yStart; y < yEnd; y += 1) {
         const fy = height - y - 0.5
         fragCoord[1] = fy
         uv[1] = fy * inverseHeight
-        let destinationIndex = (y * width) * 4
-        for (let x = 0; x < width; x += 1) {
+        let destinationIndex = (y * width + colStart) * 4
+        for (let x = colStart; x < colEnd; x += 1) {
           const fx = x + 0.5
           fragCoord[0] = fx
           uv[0] = fx * inverseWidth
@@ -806,7 +838,7 @@ export class CpuRenderer {
       await scheduler()
     }
 
-    return { pixels: width * height, tiles, elapsedMs: performance.now() - start }
+    return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
   }
 
   // Allocates one destination per MRT output name (location-ascending, per `factory.outputNames`).
@@ -1344,8 +1376,7 @@ export class CpuRenderer {
           const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
           const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
@@ -1365,6 +1396,8 @@ export class CpuRenderer {
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
           const destinations = this.groupMrtDestinations(definition, pass, factory, state, stepStates, iterationOptions, owned)
           const surfaceList = destinations.map((entry) => entry.surface)
+          const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, state.params, iterationOptions)
+          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(state.resources.get(name)))
           const kernel = bindCanonicalKernel(factory, {
             // Upstream binds the canvas size as `resolution` to every pass; the pixel loop
             // still covers the state-sized MRT destinations.
@@ -1386,6 +1419,7 @@ export class CpuRenderer {
             time: iterationOptions.time,
             seed: iterationOptions.seed,
             tileRows: this.tileRows,
+            viewport,
           })
           for (const { name, surface } of destinations) {
             finishPixelAttachment(pass, name, surface, state.resources, groupResources)
@@ -1400,8 +1434,10 @@ export class CpuRenderer {
 
       const outputName = Object.values(pass.outputs ?? {})[0]
       if (!outputName) throw new Error(`${definition.id} pass "${pass.name}" has no fragment output`)
+      const viewport = passViewportBox(pass, iterationOptions.width, iterationOptions.height, state.params, iterationOptions)
       for (let iteration = 0; iteration < repeat; iteration += 1) {
         const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
+        if (viewport) restorePassBackdrop(pass, destination, textureSurface(state.resources.get(outputName)))
         const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
         const kernel = bindCanonicalKernel(factory, {
           width: destination.width,
@@ -1414,7 +1450,7 @@ export class CpuRenderer {
           textures: inputs,
           fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
         })
-        const passStats = runPass({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows })
+        const passStats = runPass({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, viewport })
         finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
         stats.passes += 1
         stats.pixels += passStats.pixels
@@ -1462,8 +1498,7 @@ export class CpuRenderer {
           const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
           const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
@@ -1483,6 +1518,8 @@ export class CpuRenderer {
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
           const destinations = this.groupMrtDestinations(definition, pass, factory, state, stepStates, iterationOptions, owned)
           const surfaceList = destinations.map((entry) => entry.surface)
+          const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, state.params, iterationOptions)
+          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(state.resources.get(name)))
           const kernel = bindCanonicalKernel(factory, {
             // Upstream binds the canvas size as `resolution` to every pass; the pixel loop
             // still covers the state-sized MRT destinations.
@@ -1505,6 +1542,7 @@ export class CpuRenderer {
             seed: iterationOptions.seed,
             tileRows: this.tileRows,
             scheduler,
+            viewport,
           })
           for (const { name, surface } of destinations) {
             finishPixelAttachment(pass, name, surface, state.resources, groupResources)
@@ -1519,8 +1557,10 @@ export class CpuRenderer {
 
       const outputName = Object.values(pass.outputs ?? {})[0]
       if (!outputName) throw new Error(`${definition.id} pass "${pass.name}" has no fragment output`)
+      const viewport = passViewportBox(pass, iterationOptions.width, iterationOptions.height, state.params, iterationOptions)
       for (let iteration = 0; iteration < repeat; iteration += 1) {
         const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
+        if (viewport) restorePassBackdrop(pass, destination, textureSurface(state.resources.get(outputName)))
         const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
         const kernel = bindCanonicalKernel(factory, {
           width: destination.width,
@@ -1533,7 +1573,7 @@ export class CpuRenderer {
           textures: inputs,
           fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
         })
-        const passStats = await runPassAsync({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, scheduler })
+        const passStats = await runPassAsync({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, scheduler, viewport })
         finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
         stats.passes += 1
         stats.pixels += passStats.pixels
@@ -1584,8 +1624,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params })
@@ -1609,8 +1648,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params, externalInputs: renderOptions.externalInputs })
@@ -1630,6 +1668,8 @@ export class CpuRenderer {
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const destinations = this.canonicalMrtDestinations(step.definition, pass, factory, params, renderOptions, owned, resources)
           const surfaceList = destinations.map((entry) => entry.surface)
+          const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, params, renderOptions)
+          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(resources.get(name)))
           const kernel = bindCanonicalKernel(factory, {
             // Upstream binds the canvas size as `resolution` to every pass; the pixel loop
             // still covers the state-sized MRT destinations.
@@ -1650,6 +1690,7 @@ export class CpuRenderer {
             time: renderOptions.time,
             seed: renderOptions.seed,
             tileRows: this.tileRows,
+            viewport,
           })
           for (const { name, surface } of destinations) {
             finishPixelAttachment(pass, name, surface, resources)
@@ -1664,9 +1705,11 @@ export class CpuRenderer {
 
       const outputName = Object.values(pass.outputs ?? {})[0]
       if (!outputName) throw new Error(`${step.definition.id} pass "${pass.name}" has no fragment output`)
+      const viewport = passViewportBox(pass, renderOptions.width, renderOptions.height, params, renderOptions)
       for (let iteration = 0; iteration < repeat; iteration += 1) {
         const destination = this.canonicalDestination(step.definition, outputName, params, renderOptions, pass, resources)
         owned.add(destination)
+        if (viewport) restorePassBackdrop(pass, destination, textureSurface(resources.get(outputName)))
         const textures = this.canonicalTextures(step.definition, pass, resources)
         const kernel = bindCanonicalKernel(factory, {
           width: destination.width,
@@ -1678,7 +1721,7 @@ export class CpuRenderer {
           textures,
           fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
         })
-        const passStats = runPass({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows })
+        const passStats = runPass({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, viewport })
         finishPixelAttachment(pass, outputName, destination, resources)
         stats.passes += 1
         stats.pixels += passStats.pixels
@@ -1737,8 +1780,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params })
@@ -1762,8 +1804,7 @@ export class CpuRenderer {
           owned.add(destination)
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
-          if (previous?.data && previous.data.length === destination.data.length) destination.data.set(previous.data)
-          else destination.clear()
+          restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params, externalInputs: renderOptions.externalInputs })
@@ -1783,6 +1824,8 @@ export class CpuRenderer {
           const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
           const destinations = this.canonicalMrtDestinations(step.definition, pass, factory, params, renderOptions, owned, resources)
           const surfaceList = destinations.map((entry) => entry.surface)
+          const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, params, renderOptions)
+          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(resources.get(name)))
           const kernel = bindCanonicalKernel(factory, {
             // Upstream binds the canvas size as `resolution` to every pass; the pixel loop
             // still covers the state-sized MRT destinations.
@@ -1804,6 +1847,7 @@ export class CpuRenderer {
             seed: renderOptions.seed,
             tileRows: this.tileRows,
             scheduler,
+            viewport,
           })
           for (const { name, surface } of destinations) {
             finishPixelAttachment(pass, name, surface, resources)
@@ -1818,9 +1862,11 @@ export class CpuRenderer {
 
       const outputName = Object.values(pass.outputs ?? {})[0]
       if (!outputName) throw new Error(`${step.definition.id} pass "${pass.name}" has no fragment output`)
+      const viewport = passViewportBox(pass, renderOptions.width, renderOptions.height, params, renderOptions)
       for (let iteration = 0; iteration < repeat; iteration += 1) {
         const destination = this.canonicalDestination(step.definition, outputName, params, renderOptions, pass, resources)
         owned.add(destination)
+        if (viewport) restorePassBackdrop(pass, destination, textureSurface(resources.get(outputName)))
         const textures = this.canonicalTextures(step.definition, pass, resources)
         const kernel = bindCanonicalKernel(factory, {
           width: destination.width,
@@ -1832,7 +1878,7 @@ export class CpuRenderer {
           textures,
           fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
         })
-        const passStats = await runPassAsync({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, scheduler })
+        const passStats = await runPassAsync({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, scheduler, viewport })
         finishPixelAttachment(pass, outputName, destination, resources)
         stats.passes += 1
         stats.pixels += passStats.pixels

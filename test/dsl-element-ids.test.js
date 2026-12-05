@@ -90,6 +90,9 @@ test('a hex colour bound through let supplies r/g/b and preserves later position
     ['let t = rgbprobe(r: 0.25)', 't(#804020, 0.5)', [0.25, 0.5, 1, 1, 1]],
     ['let t = rgbprobe(#804020)\nlet u = t(g: 0.25)', 'u(_id: "u")', [r, 0.25, b, 1, 1]],
     ['let t = rgbprobe(r: 0.25)\nlet u = t(#804020, 0.6)', 'u(_id: "u")', [0.25, 0.6, 1, 1, 1]],
+    ['', 'rgbprobe(#804020, r: 0.25)', [0.25, g, b, 1, 1]],
+    ['', 'rgbprobe(#804020, 0.5, g: 0.25)', [r, 0.25, b, 0.5, 1]],
+    ['', 'rgbprobe(r: 0.25, #804020, 0.5)', [0.25, g, b, 0.5, 1]],
   ]) {
     const step = compile(`${binding}\nnoise().${call}.write(o0)`).chains[0].steps[1]
     assert.deepEqual(Object.values(step.params), want, call)

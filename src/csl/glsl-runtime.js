@@ -4,6 +4,102 @@ import { metalDivide } from './metal-division.js'
 const F32 = Math.fround
 const DEG_TO_RAD = Math.PI / 180
 const RAD_TO_DEG = 180 / Math.PI
+const TWO_OVER_PI = 2 / Math.PI
+const HALF_PI = Math.PI / 2
+const TWO_OVER_PI_HI = F32(TWO_OVER_PI)
+const TWO_OVER_PI_LO = F32(TWO_OVER_PI - TWO_OVER_PI_HI)
+const TWO_OVER_PI_LO2 = F32((TWO_OVER_PI - TWO_OVER_PI_HI) - TWO_OVER_PI_LO)
+const UQ0_23_SCALE = 8388608
+const SIN_PT2_BIAS = 2 ** -26
+const fmaBuf = new Float32Array(1)
+const fmaBits = new Uint32Array(fmaBuf.buffer)
+
+// Exactly rounded float32 fused multiply-add of float32 operands.
+function fma32(a, b, c) {
+  const product = a * b
+  const sum = product + c
+  const back = sum - product
+  const error = (product - (sum - back)) + (c - back)
+  const rounded = F32(sum)
+  if (error === 0 || rounded === sum) return rounded
+  const towardSum = sum > rounded ? 1 : -1
+  let neighbor
+  if (rounded === 0) {
+    fmaBits[0] = 1
+    neighbor = towardSum * fmaBuf[0]
+  } else {
+    fmaBuf[0] = rounded
+    fmaBits[0] += (rounded > 0) === (towardSum > 0) ? 1 : -1
+    neighbor = fmaBuf[0]
+  }
+  if ((rounded + neighbor) / 2 !== sum) return rounded
+  return error > 0 ? Math.max(rounded, neighbor) : Math.min(rounded, neighbor)
+}
+
+// Apple M4 Metal sin/cos lowering: multi-term float32 FMA quarter-turn
+// reduction `x * (2 / pi) - q` followed by the hardware `sin_pt_2` product
+// `y * P(y)` with UQ0.23 input truncation and accumulator bias.
+function metalSinPt2Product(y) {
+  if (y === 0) return 0
+  const yq = Math.floor(y * UQ0_23_SCALE) / UQ0_23_SCALE
+  const quotient = yq === 0 ? HALF_PI : Math.sin(yq * HALF_PI) / yq
+  return F32(y * F32(quotient - SIN_PT2_BIAS))
+}
+
+function metalReduceQuarterTurn(value) {
+  const x = F32(value)
+  const q = Math.round(x * TWO_OVER_PI)
+  const t = Math.abs(q) <= UQ0_23_SCALE
+    ? fma32(x, TWO_OVER_PI_LO2, fma32(x, TWO_OVER_PI_LO, fma32(x, TWO_OVER_PI_HI, -q)))
+    : F32(x * TWO_OVER_PI - q)
+  return { q, t }
+}
+
+function metalQuarterTurnSin(value) {
+  if (!Number.isFinite(value)) return Number.NaN
+  if (value === 0) return value
+  const { q, t } = metalReduceQuarterTurn(value)
+  const quad = ((q % 4) + 4) % 4
+  const ys = Math.abs(t)
+  let mag
+  let neg
+  if (quad & 1) {
+    mag = metalSinPt2Product(F32(1 - ys))
+    neg = quad === 3
+  } else {
+    mag = metalSinPt2Product(ys)
+    neg = (quad === 2) !== (t < 0 || Object.is(t, -0))
+  }
+  return neg ? -mag : mag
+}
+
+function metalQuarterTurnCos(value) {
+  if (!Number.isFinite(value)) return Number.NaN
+  if (value === 0) return 1
+  const { q, t } = metalReduceQuarterTurn(value)
+  const quad = ((q % 4) + 4) % 4
+  const ys = Math.abs(t)
+  let mag
+  let neg
+  if (quad & 1) {
+    mag = metalSinPt2Product(ys)
+    neg = (quad === 1) !== (t < 0 || Object.is(t, -0))
+  } else {
+    mag = metalSinPt2Product(F32(1 - ys))
+    neg = quad === 2
+  }
+  return neg ? -mag : mag
+}
+
+// Column-major 2x2 rotation matrix multiply matching Metal's FMA schedule:
+// `fma(c, vx, f32(s * vy))` and `fma(c, vy, f32((-s) * vx))`.
+function metalRotateMat2Vec2(matrix, uv) {
+  const vx = F32(uv[0])
+  const vy = F32(uv[1])
+  uv[0] = fma32(F32(matrix[0]), vx, F32(F32(matrix[2]) * vy))
+  uv[1] = fma32(F32(matrix[3]), vy, F32(F32(matrix[1]) * vx))
+  return uv
+}
 
 function isVector(value) {
   return ArrayBuffer.isView(value) || Array.isArray(value)
@@ -123,13 +219,18 @@ export class GlslCpuRuntime {
       const length = typeof initializer === 'number' ? initializer : initializer.length
       const out = runtime.alloc(length)
       if (typeof initializer === 'number') out.fill(0)
-      else out.set(initializer)
+      else if (Array.isArray(initializer) && length <= 4) {
+        for (let index = 0; index < length; index += 1) out[index] = initializer[index]
+      } else out.set(initializer)
       return out
     }
     this.stdlib = this.#createStdlib()
     // GLSL float division by a run-time divisor, as the Metal authority
     // compiles it (metal-division.js). The kernel generator emits these calls.
     this.fdiv = metalDivide
+    this.metalSin = metalQuarterTurnSin
+    this.metalCos = metalQuarterTurnCos
+    this.metalRotateMat2Vec2 = metalRotateMat2Vec2
   }
 
   alloc(length) {
@@ -486,6 +587,18 @@ export class GlslCpuRuntime {
 
   #integerVector(width, unsigned, a, b, c, d) {
     const out = this.#allocInteger(width, unsigned)
+    // Generated kernels commonly cast a single full-width float or signed
+    // vector. Convert its components without walking the argument slots.
+    if (b === undefined && c === undefined && d === undefined &&
+        (a instanceof Float32Array || a instanceof Int32Array) && a.length === width) {
+      if (unsigned) {
+        for (let index = 0; index < width; index += 1) out[index] = a[index] >>> 0
+      } else {
+        for (let index = 0; index < width; index += 1) out[index] = a[index] | 0
+      }
+      return out
+    }
+
     // GLSL vector constructor: a single scalar argument broadcasts; otherwise
     // the arguments' components fill left to right, so `uvec3(uvec2 v, uint s)`
     // is (v.x, v.y, s) — scatterJitter (upstream 7aa54b54) hashes exactly that

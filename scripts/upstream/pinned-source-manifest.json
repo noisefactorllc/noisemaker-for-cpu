@@ -1,5 +1,5 @@
 {
- "revision": "5596e69fd6e3b9014e9df0f8674e10e70c332e11",
+ "revision": "0c96a71abdf2808309865741390d8dec71b87ba4",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -3567,8 +3567,8 @@
   },
   {
    "path": "shaders/effects/filter/text/definition.js",
-   "size": 5440,
-   "sha256": "7046dee495b4e3d44d6c89ef173ebc4801f9c3e72cf3e75afd3c9b9945f5d35e"
+   "size": 5424,
+   "sha256": "56d7d0435e908b7893c8270bd729f22a933d4ee8fcd0a0714ea11151871e8d27"
   },
   {
    "path": "shaders/effects/filter/text/glsl/text.glsl",
@@ -3583,7 +3583,7 @@
   {
    "path": "shaders/effects/filter/text/parity-attestation.json",
    "size": 786,
-   "sha256": "b32d751489a0ccb04b2fb76134f01cc16059af48e4f155560abb5a77241b9128"
+   "sha256": "2e2fc3b5802d22607191c4173a47cab8750e2fd5fe0b23559f60d72c0a8bc176"
   },
   {
    "path": "shaders/effects/filter/text/parity-case.json",
@@ -5602,8 +5602,8 @@
   },
   {
    "path": "shaders/effects/render/renderLandscape3d/glsl/landscape.glsl",
-   "size": 14915,
-   "sha256": "179f6394c13db68de0b2c0f07551c7a661380b7335421c36c4a3389792ac5f43"
+   "size": 17970,
+   "sha256": "2d902696294c96a9d96094102ffe40d537fa6b2d010168d10b7f5678acd66d4c"
   },
   {
    "path": "shaders/effects/render/renderLandscape3d/help.md",
@@ -5613,7 +5613,7 @@
   {
    "path": "shaders/effects/render/renderLandscape3d/parity-attestation.json",
    "size": 797,
-   "sha256": "a8e15fb45c9aa8d958c551cecf656a51ab8e263534ba6e5103f1da9c1a96612d"
+   "sha256": "b412f39eb024d1a67f8b1490b59984a0c70d433c6c40214b5f0dc770fdb76a56"
   },
   {
    "path": "shaders/effects/render/renderLandscape3d/parity-case.json",
@@ -5622,8 +5622,8 @@
   },
   {
    "path": "shaders/effects/render/renderLandscape3d/wgsl/landscape.wgsl",
-   "size": 15057,
-   "sha256": "f0a0e28f78177dff2003507cad9c45bdfe2d913cef854f57c84334c645202795"
+   "size": 17897,
+   "sha256": "74fe517936a66af0aa8eb4b5875955acad8bb7908c6e6589833ab8bd8eed71d8"
   },
   {
    "path": "shaders/effects/render/renderLit3d/definition.js",
@@ -6758,7 +6758,7 @@
   {
    "path": "shaders/effects/synth3d/heightmap3d/parity-attestation.json",
    "size": 790,
-   "sha256": "fa8d246887ffa94607ed8b8ea278d40634ea079148c02fc6eb92e5ac34a20c93"
+   "sha256": "d7578552c2ed3d00fe0d4b2c61cb281eb651cbbf07422ad8d333702caa68238b"
   },
   {
    "path": "shaders/effects/synth3d/heightmap3d/parity-case.json",
@@ -6922,8 +6922,8 @@
   },
   {
    "path": "shaders/src/lang/lexer.js",
-   "size": 13941,
-   "sha256": "8959ff9472f5b05f94f158572a68efaf9fb92a0255b4aa07fb83b3c88917b7df"
+   "size": 13956,
+   "sha256": "cd8aed38b675db7420296cb37847deac7fabd75821e99463adefe5b761ae0783"
   },
   {
    "path": "shaders/src/lang/ops.js",
@@ -6962,8 +6962,8 @@
   },
   {
    "path": "shaders/src/lang/validator.js",
-   "size": 99667,
-   "sha256": "ccfeb2112040c88673c0d4ee1cb5422162a736b2315cfb937b2aff44f73b46f7"
+   "size": 99537,
+   "sha256": "b1d136bb46557aea64d8bae0f25cf4165e33a1498eccef43363990a2d5bae878"
   },
   {
    "path": "shaders/src/palettes.js",
@@ -6972,8 +6972,8 @@
   },
   {
    "path": "shaders/src/renderer/canvas.js",
-   "size": 135839,
-   "sha256": "af0f5730afbedde3a47e6078a79e2a1efa2046a9438f0c0e368bcb58e5f999ae"
+   "size": 139634,
+   "sha256": "fa57b63d354cbbb62354261502876e4ff763d92dde4a8473ffb81daa0b45d2f8"
   },
   {
    "path": "shaders/src/renderer/cubeCamera.js",
@@ -6992,8 +6992,8 @@
   },
   {
    "path": "shaders/src/rendering/gbuffer.js",
-   "size": 46849,
-   "sha256": "7ec2b56d41309d2d475002d6667bd4662077f1947ea397bcb4c2cd0f5ac8c6ed"
+   "size": 49540,
+   "sha256": "9eafa857def37320db057926ffbd25d13b27435138a548a134fc6e09ea4db27e"
   },
   {
    "path": "shaders/src/rendering/marcher-fragments.js",
@@ -7017,8 +7017,8 @@
   },
   {
    "path": "shaders/src/rendering/scene-renderer.js",
-   "size": 53880,
-   "sha256": "00ac161e37e0cd5aa38a6ccdf7cffddef00dcfce7198db1372639628e89b827b"
+   "size": 55892,
+   "sha256": "225c30f43a3e49dc502de69edb5e966c5f43d15642b65a8fdcbdd1fce865f3f6"
   },
   {
    "path": "shaders/src/rendering/volume-renderer.js",
@@ -7047,8 +7047,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgl2.js",
-   "size": 90111,
-   "sha256": "ad81eab67eba80b315166584963e8013d50e57536d128b6e39b27daf1906fed3"
+   "size": 97354,
+   "sha256": "9ef0309fb0dc1ce3488306941e963063ea750c513a7215ab30962aa227f00d38"
   },
   {
    "path": "shaders/src/runtime/backends/webgpu-frame-export.js",
@@ -7057,13 +7057,13 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgpu.js",
-   "size": 202710,
-   "sha256": "4ab000150c09ae93b8018cbe0f1b2816c57dd81cc1bf2bcb523833477efdfbd5"
+   "size": 207315,
+   "sha256": "7d2d66b4d7a2296953f30605400ac83b09aceae26ed672a140f5500d5c825278"
   },
   {
    "path": "shaders/src/runtime/compiler.js",
-   "size": 18912,
-   "sha256": "da98b4bd8c5c8645e84599a48bdc27f9ce8385e597f11be8c0c2d9eafe739b01"
+   "size": 26242,
+   "sha256": "f55992e92d17c8fa449b51fbd29e140ec18db5c82a273b55c5e3ed2608eb2638"
   },
   {
    "path": "shaders/src/runtime/default-shaders.js",
@@ -7082,8 +7082,8 @@
   },
   {
    "path": "shaders/src/runtime/expander.js",
-   "size": 79643,
-   "sha256": "b60b2603b9aaa9e3b49fe7f9145126420c993187c3d54ed5bb7ec94893794f2b"
+   "size": 79721,
+   "sha256": "3b8a84be51e85b11ceedae0609f404d0bc27f00628664f6c0fed1a4295c9c829"
   },
   {
    "path": "shaders/src/runtime/external-input.js",
@@ -7107,8 +7107,8 @@
   },
   {
    "path": "shaders/src/runtime/pipeline.js",
-   "size": 143729,
-   "sha256": "0d7e632902cb37183d7d9f961c42a8d9d92ad14c27669c902f6231e642d5ceca"
+   "size": 153036,
+   "sha256": "4f06529a121045b723ebb9eb488a7677062dda82337e3f94056d0defda4222e0"
   },
   {
    "path": "shaders/src/runtime/preflight.js",

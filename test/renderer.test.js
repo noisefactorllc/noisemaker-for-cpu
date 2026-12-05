@@ -5,7 +5,8 @@ import { compileCsl } from '../src/csl/compiler.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
 import { createDefaultRegistry, kernelFactories, kernels } from '../src/effects/catalog.js'
-import { CpuRenderer } from '../src/runtime/renderer.js'
+import { CpuRenderer, restorePassBackdrop, TextureBinding } from '../src/runtime/renderer.js'
+import { Surface } from '../src/runtime/surface.js'
 
 function fixture() {
   const definitions = [
@@ -264,4 +265,37 @@ test('CpuRenderer passes each sink its own isolated configure, deferRender and s
   assert.deepEqual(renderer.sinkManager.stats.get(healthy), { accepted: 1, dropped: 0, failed: 0 })
   assert.equal(frame.width, 2)
   assert.equal(frame.height, 1)
+})
+
+test('restorePassBackdrop clears a pass that declares clear and otherwise restores the previous attachment', () => {
+  const previous = new Surface(2, 2)
+  previous.data.fill(0.5)
+  const cleared = new Surface(2, 2)
+  cleared.data.fill(0.25)
+  restorePassBackdrop({ clear: true }, cleared, previous)
+  assert.deepEqual([...cleared.data], new Array(16).fill(0))
+  const restored = new Surface(2, 2)
+  restorePassBackdrop({}, restored, previous)
+  assert.deepEqual([...restored.data], [...previous.data])
+  const mismatch = new Surface(2, 1)
+  mismatch.data.fill(0.75)
+  restorePassBackdrop({}, mismatch, previous)
+  assert.deepEqual([...mismatch.data], new Array(8).fill(0))
+})
+
+test('canonicalDestination reuses a bound output at its own size regardless of an authored viewport', () => {
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels: new Map() })
+  const definition = { id: 'test/effect', textures: { state: { width: 8, height: 8, format: 'rgba16f' } } }
+  const renderOptions = { width: 16, height: 16 }
+  const bound = new Surface(8, 8)
+  bound.format = 'rgba32f'
+  const resources = new Map([['state', new TextureBinding(bound)]])
+  const reused = renderer.canonicalDestination(definition, 'state', {}, renderOptions, { viewport: { w: 3, h: 2 } }, resources)
+  assert.equal(reused.width, 8)
+  assert.equal(reused.height, 8)
+  assert.equal(reused.format, 'rgba32f')
+  const plain = renderer.canonicalDestination(definition, 'state', {}, renderOptions, null, resources)
+  assert.equal(plain.width, 8)
+  assert.equal(plain.height, 8)
+  assert.equal(plain.format, 'rgba32f')
 })
