@@ -391,17 +391,35 @@ function resolveRepeatCount(pass, uniforms) {
   return pass.repeat ?? 1
 }
 
+// Resolves a uniform named in `pass.conditions.runIf`/`skipIf` against pass uniforms,
+// step parameter uniforms, and per-step frame uniforms (`frame`, `time`, `deltaTime`, `seed`).
+function conditionUniformValue(name, pass, uniforms, frameOptions) {
+  if (pass.uniforms && Object.hasOwn(pass.uniforms, name)) {
+    const source = pass.uniforms[name]
+    if (typeof source === 'string' && Object.hasOwn(uniforms, source)) return uniforms[source]
+    if (typeof source === 'string' && frameOptions && (source === 'frame' || source === 'time' || source === 'deltaTime' || source === 'seed')) {
+      return source === 'deltaTime' ? (frameOptions.deltaTime ?? 0) : frameOptions[source]
+    }
+    return source
+  }
+  if (Object.hasOwn(uniforms, name)) return uniforms[name]
+  if (frameOptions && (name === 'frame' || name === 'time' || name === 'deltaTime' || name === 'seed')) {
+    return name === 'deltaTime' ? (frameOptions.deltaTime ?? 0) : frameOptions[name]
+  }
+  return undefined
+}
+
 // `pass.conditions.runIf`/`skipIf` gate whether a pass runs at all this invocation, evaluated
-// against the step's bound uniforms (numeric comparison after `Number(...)` coercion so
-// boolean- or string-valued uniforms compare sanely against a literal `equals`).
-function passIsActive(pass, uniforms) {
+// against the pass's bound uniforms and frame uniforms (numeric comparison after `Number(...)`
+// coercion so boolean- or string-valued uniforms compare sanely against a literal `equals`).
+function passIsActive(pass, uniforms, frameOptions = null) {
   const conditions = pass.conditions
   if (!conditions) return true
   for (const entry of conditions.runIf ?? []) {
-    if (Number(uniforms[entry.uniform]) !== Number(entry.equals)) return false
+    if (Number(conditionUniformValue(entry.uniform, pass, uniforms, frameOptions)) !== Number(entry.equals)) return false
   }
   for (const entry of conditions.skipIf ?? []) {
-    if (Number(uniforms[entry.uniform]) === Number(entry.equals)) return false
+    if (Number(conditionUniformValue(entry.uniform, pass, uniforms, frameOptions)) === Number(entry.equals)) return false
   }
   return true
 }
@@ -723,7 +741,7 @@ export class CpuRenderer {
   }
 
   initializeCanonicalResources(definition, params, resources, renderOptions, owned) {
-    const produced = new Set(definition.passes.flatMap((pass) => Object.values(pass.outputs ?? {})))
+    const produced = new Set(definition.passes.filter((pass) => !pass.conditions).flatMap((pass) => Object.values(pass.outputs ?? {})))
     const consumed = new Set(definition.passes.flatMap((pass) => Object.values(pass.inputs ?? {})))
     for (const name of Object.keys(definition.textures)) {
       if (resources.has(name)) continue
@@ -1383,7 +1401,7 @@ export class CpuRenderer {
     let lastOutput = null
 
     for (const pass of definition.passes) {
-      if (!passIsActive(pass, bindings.uniforms)) continue
+      if (!passIsActive(pass, bindings.uniforms, iterationOptions)) continue
       const repeat = resolveRepeatCount(pass, bindings.uniforms)
       if (!(repeat > 0)) continue
 
@@ -1505,7 +1523,7 @@ export class CpuRenderer {
     let lastOutput = null
 
     for (const pass of definition.passes) {
-      if (!passIsActive(pass, bindings.uniforms)) continue
+      if (!passIsActive(pass, bindings.uniforms, iterationOptions)) continue
       const repeat = resolveRepeatCount(pass, bindings.uniforms)
       if (!(repeat > 0)) continue
 
@@ -1630,7 +1648,7 @@ export class CpuRenderer {
     let lastOutput = null
 
     for (const pass of step.definition.passes) {
-      if (!passIsActive(pass, bindings.uniforms)) continue
+      if (!passIsActive(pass, bindings.uniforms, renderOptions)) continue
       const repeat = resolveRepeatCount(pass, bindings.uniforms)
       if (!(repeat > 0)) continue
 
@@ -1788,7 +1806,7 @@ export class CpuRenderer {
     let lastOutput = null
 
     for (const pass of step.definition.passes) {
-      if (!passIsActive(pass, bindings.uniforms)) continue
+      if (!passIsActive(pass, bindings.uniforms, renderOptions)) continue
       const repeat = resolveRepeatCount(pass, bindings.uniforms)
       if (!(repeat > 0)) continue
 
