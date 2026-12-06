@@ -299,3 +299,61 @@ test('a state whose writer runs only on frame 0 keeps its value on later steps (
   assert.equal((await singleRenderer.renderAsync('search synth\nframeGateSingle().write(o0)', { width: 1, height: 1, frame: 1 })).surface.data[0], 0)
   assert.deepEqual(initFrames, [0, 0])
 })
+
+test('stateful effects keep their input upright across multi-step renders', () => {
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
+  const size = 32
+  const half = size >> 1
+  const quadrants = 'testPattern(pattern: uvMap).posterize(levels: 2, antialias: false)'
+  const LIT = 32
+  const LEAK = 0.2
+
+  function litMean(rgba, x0, y0, x1, y1, channel) {
+    let sum = 0
+    let lit = 0
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const i = (y * size + x) * 4
+        const a = rgba[i + 3] / 255
+        const r = rgba[i] * a
+        const g = rgba[i + 1] * a
+        const b = rgba[i + 2] * a
+        if (r + g + b > 10) {
+          sum += rgba[i + channel] * a
+          lit += 1
+        }
+      }
+    }
+    return lit > 0 ? sum / lit : Number.NaN
+  }
+
+  function assertUpright(rgba, label) {
+    const topG = litMean(rgba, 0, 0, size, half, 1)
+    const botG = litMean(rgba, 0, half, size, size, 1)
+    const rightR = litMean(rgba, half, 0, size, size, 0)
+    const leftR = litMean(rgba, 0, 0, half, size, 0)
+    assert.ok(topG >= LIT, `${label}: green in top band is ${topG}`)
+    assert.ok(botG <= topG * LEAK, `${label}: green in bottom band ${botG} leaks against top ${topG}`)
+    assert.ok(rightR >= LIT, `${label}: red in right band is ${rightR}`)
+    assert.ok(leftR <= rightR * LEAK, `${label}: red in left band ${leftR} leaks against right ${rightR}`)
+  }
+
+  const authored = renderer.render(`search synth, filter\n${quadrants}.write(o0)`, { width: size, height: size, time: 0, seed: 1 }).toRgba8()
+  assertUpright(authored, 'authored uvMap quadrants')
+
+  const cases = [
+    ['filter/feedback', [1, 2, 3, 4, 20], (n) => `search synth, filter\n${quadrants}.feedback(mix: 50, iterationCount: ${n}).write(o0)`],
+    ['filter/motionBlur', [1, 2, 3, 4, 20], (n) => `search synth, filter\n${quadrants}.motionBlur(iterationCount: ${n}).write(o0)`],
+    ['filter/convolutionFeedback', [1, 2, 3, 4, 20], (n) => `search synth, filter\n${quadrants}.convolutionFeedback(iterationCount: ${n}).write(o0)`],
+    ['render/loopBegin+loopEnd', [1, 2, 3, 4, 20], (n) => `search synth, filter, render\n${quadrants}.loopBegin(alpha: 50, iterationCount: ${n}).loopEnd().write(o0)`],
+    ['points/life+pointsRender', [1, 2, 3, 4, 20], (n) => `search synth, filter, points, render\n${quadrants}.pointsEmit(stateSize: 64, iterationCount: ${n}).life().pointsRender(density: 100, intensity: 20, inputIntensity: 0).write(o0)`],
+    ['filter/temporalAberration (settled)', [5, 20], (n) => `search synth, filter\n${quadrants}.temporalAberration(iterationCount: ${n}).write(o0)`],
+  ]
+
+  for (const [name, steps, build] of cases) {
+    for (const step of steps) {
+      const rgba = renderer.render(build(step), { width: size, height: size, time: step / 60, seed: 1 }).toRgba8()
+      assertUpright(rgba, `${name} step=${step}`)
+    }
+  }
+})

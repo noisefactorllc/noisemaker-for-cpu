@@ -132,10 +132,16 @@ test('a jump of more than K steps is a discontinuity that re-anchors and runs on
 })
 
 test('non-integer 60*L durations, reset(), and loop duration changes behave cleanly', () => {
-  const fractional = new SimulationClock(7.25)
-  const n = fractional.stepsPerLoop
-  assert.equal(n, 435)
-  assert.deepEqual(run(fractional, [n - 1, 0, 1].map((k) => k / n)), [[n - 1], [n], [n + 1]])
+  for (const [duration, n] of [[7.33, 440], [7.32, 439]]) {
+    assert.equal(Number.isInteger(60 * duration), false)
+    const fractional = new SimulationClock(duration)
+    assert.equal(fractional.stepsPerLoop, n)
+    assert.equal(fractional.stepSize, 1 / n)
+    const times = [n - 1, 0, 1].map((k) => k / n)
+    assert.deepEqual(run(fractional, times), [[n - 1], [n], [n + 1]])
+    assert.equal(fractional.nextStepTime((n - 1) / n), 0)
+    assert.equal(fractional.nextStepTime(0), 1 / n)
+  }
 
   const resettable = new SimulationClock(10)
   resettable.advance(0.1)
