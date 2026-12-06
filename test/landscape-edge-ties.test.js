@@ -15,7 +15,7 @@ import { CpuRenderer, createDefaultRegistry, kernelFactories } from '../src/inde
 const cliff = `search synth, filter, synth3d, render
 gradient(type: linear, color1: #000000, color2: #ffffff).threshold(level: 0.5, sharpness: 1).write(o1)
 solid(color: #ffffff).write(o2)
-heightmap3d(heightTex: read(o1), tex: read(o2), volumeSize: x16, heightScale: 1, baseHeight: 0).renderLandscape3d(lightDirection: vec3(0, 0, 1), ambient: 0, diffuseIntensity: 1, specularIntensity: 0, bgAlpha: 0).write(o0)
+heightmap3d(heightTex: read(o1), tex: read(o2), volumeSize: x16, heightScale: 1, baseHeight: 0).renderLandscape3d(lightDirection: vec3(-0.707107, -0.408248, 0.57735), ambient: 0, diffuseIntensity: 1, specularIntensity: 0, bgAlpha: 0).write(o0)
 render(o0)`
 
 const WIDTH = 129

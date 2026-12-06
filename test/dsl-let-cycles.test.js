@@ -39,16 +39,16 @@ const CYCLIC_CASES = [
 
 const ACCEPTED_CASES = [
   'let a = pick(noise(scaleX: 3), solid())',
-  'let a = pick(noise(scaleX: 3).tint(), solid())',
+  'let a = pick(blur().tint(), solid())',
   'let a = pick(noise(scaleX: a, scaleX: 3), solid())',
-  'let a = pick(noise().tint(color: [a, 1, 1]), solid())',
-  'let b = blendMode(tex: noise(scaleX: a))\nlet a = pick(solid().b(), solid())',
+  'let a = pick(blur().tint(color: [a, 1, 1]), solid())',
+  'let b = blendMode(tex: noise(scaleX: a))\nlet a = pick(blur().b(), solid())',
   'let a = noise(scaleX: 2)\nlet a = a(scaleY: 4)',
   'let a = 1\nlet b = noise(scaleX: a)\nlet a = pick(b, solid())',
   'let a = #ff0000\nlet b = noise(scaleX: a)\nlet c = b(scaleY: 2)\nlet a = pick(c, solid())',
   'let b = noise(scaleX: a)\nlet c = b(scaleX: 3)\nlet a = pick(c, solid())',
   'let b = noise(scaleX: a)\nlet a = 1\nlet c = b\nlet a = pick(c, solid())',
-  'let a = pick(noise().subchain() { .tint(amount: a) }, solid())',
+  'let a = pick(blur().subchain() { .tint(amount: a) }, solid())',
 ]
 
 test('partial and call lets refuse declaration-time self-references and indirect cycles', () => {

@@ -2925,6 +2925,7 @@ export function compileDsl(source, registry, options = {}) {
   const plan = {
     search: Object.freeze(ast.search.slice()),
     gamut: ast.gamut?.value ?? null,
+    migration: ast.migration?.value ?? null,
     camera: compiledCamera ?? defaultCompiledCamera(),
     chains: Object.freeze(chains),
     renderSurface,

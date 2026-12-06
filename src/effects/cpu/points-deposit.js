@@ -27,6 +27,7 @@
 // indexing for a hypothetical non-square state texture.
 
 import { float16Truncate } from '../../runtime/texture-format.js'
+import { ViewContext } from '../../runtime/view-context.js'
 
 // `fract(float(gl_VertexID) * GOLDEN_RATIO_CONJUGATE)` is the golden-ratio low-discrepancy
 // sequence upstream uses for density-based culling (`render/pointsRender`'s and
@@ -92,31 +93,69 @@ export function scatterPointPixel(clipX, clipY, clipW, destWidth, destHeight) {
 // behind the near plane in perspective view (viewMode 2) -- the caller must cull on `null`.
 // clip.w is always 1 for both shaders, so NDC === clip here. cameraDepth/cameraDistance/
 // projectedScale are only meaningful for viewMode != 0 (ortho/perspective); flat view returns the
-// reference's fixed cameraDepth=80, cameraDistance=0, projectedScale=1.
+// Shared clip-center / NDC projection for `render/pointsRender` and
+// `render/pointsBillboardRender` (`deposit.vert`, viewMode 0=flat, 1=ortho,
+// 2=perspective).
 //
-// Note: `deposit.vert` never converts degrees to radians — `rotateX`/`rotateY`/`rotateZ` feed
-// `cos()`/`sin()` directly, and both effects' own param specs already range them
-// `[0, 6.283185]` (~[0, 2*PI]), i.e. authored in radians already. Ported literally: no conversion.
+// `rotation` is in radians (the host converts the degree parameter once per
+// pass submission in `renderer.js`); `translation` is in world units; `zoom`
+// scales the projected image about its centre. The program camera supplies
+// `viewMatrix`, `projectionMatrix`, `viewTanHalfFov`, `viewOrthoHeight` and
+// `aspect` through `bindings.viewGlobals` (or falls back to the default camera
+// when an adapter or helper is invoked standalone).
 //
-// Y orientation: the WGSL reference flips clip.y (`1.0 - pos.y*2.0` in flat mode; an explicit
-// `clipPos.y = -clipPos.y` for ortho/perspective), but this adapter never has — some other stage
-// of this CPU pipeline already compensates (this convention predates the perspective addition
-// below and is shared with the sibling noisemaker-for-python port). Preserved into the new
-// perspective branch for consistency rather than matched literally against the WGSL.
-// destWidth/destHeight: the perspective branch's aspect correction reads `resolution`, which -
-// like every other uniform this file's header note documents - is never reliably bound on
-// `uniforms` for this CPU adapter path; pass the deposit destination's own pixel dimensions
-// explicitly instead (the actual value a real renderer would bind `resolution` to).
-export function computeClipCenter(x, y, z, uniforms, destWidth, destHeight) {
+// Returns `{ clipX, clipY, cameraDepth, cameraDistance, projectedScale }` where
+// `(clipX, clipY)` is the full-image NDC center, or `null` when perspective
+// mode culls a particle with `cameraDepth <= 0.0025`.
+export function resolveScatterView(uniforms, bindings, destWidth, destHeight) {
+  const fullResolution = bindings?.fullResolution ?? [destWidth, destHeight]
+  const tileOffset = bindings?.tileOffset ?? [0, 0]
+  const fullWidth = fullResolution[0]
+  const fullHeight = fullResolution[1]
+  const aspect = bindings?.aspect ?? uniforms?.aspect ?? (fullWidth / fullHeight)
+  let viewGlobals = bindings?.viewGlobals ?? null
+  if (!viewGlobals) {
+    if (uniforms?.viewMatrix && uniforms?.projectionMatrix) {
+      viewGlobals = uniforms
+    } else {
+      const viewContext = new ViewContext()
+      viewContext.latch(fullWidth, fullHeight, null)
+      viewGlobals = viewContext.writeGlobals({}, 'webgl2')
+    }
+  }
+  return {
+    viewMatrix: viewGlobals.viewMatrix,
+    projectionMatrix: viewGlobals.projectionMatrix,
+    viewTanHalfFov: viewGlobals.viewTanHalfFov,
+    viewOrthoHeight: viewGlobals.viewOrthoHeight,
+    aspect,
+    fullWidth,
+    fullHeight,
+    tileOffsetX: tileOffset[0] ?? 0,
+    tileOffsetY: tileOffset[1] ?? 0,
+  }
+}
+
+// Upstream `imageToClip(vec2 ndc)`: maps a point in full-image NDC onto this
+// render target's clip space via `projectionMatrix` at view depth 1.
+export function imageToClip(ndcX, ndcY, view) {
+  const m = view.projectionMatrix
+  const vx = ndcX * view.aspect * view.viewTanHalfFov
+  const vy = ndcY * view.viewTanHalfFov
+  const x = m[0] * vx + m[4] * vy - m[8] + m[12]
+  const y = m[1] * vx + m[5] * vy - m[9] + m[13]
+  const w = m[3] * vx + m[7] * vy - m[11] + m[15]
+  return { x, y, w }
+}
+
+export function computeClipCenter(x, y, z, uniforms, destWidth, destHeight, bindings = null) {
   const viewMode = uniforms.viewMode | 0
   if (viewMode === 0) {
-    // Flat / 2D: positions are normalized [0,1].
-    return { clipX: x * 2 - 1, clipY: y * 2 - 1, cameraDepth: 80, cameraDistance: 0, projectedScale: 1 }
+    // Flat / 2D: positions are normalized [0,1] across the full image.
+    return { clipX: x * 2 - 1, clipY: y * 2 - 1, cameraDepth: 0, cameraDistance: 0, projectedScale: 1 }
   }
 
-  // Ortho / 3D. `is2DSystem` auto-detects a 2D agent system (z near 0, x/y in [0,1]) versus a 3D
-  // attractor (coords roughly +/-40) purely from the position values, exactly as upstream does.
-  // Perspective (viewMode 2) never auto-detects a 2D system — only ortho (viewMode 1) does.
+  const view = resolveScatterView(uniforms, bindings, destWidth ?? 1, destHeight ?? 1)
   const is2DSystem = viewMode === 1 && Math.abs(z) < 1.0 && x >= 0.0 && x <= 1.0 && y >= 0.0 && y <= 1.0
   let px = x
   let py = y
@@ -127,48 +166,59 @@ export function computeClipCenter(x, y, z, uniforms, destWidth, destHeight) {
     pz = 0.0
   }
 
-  // Rotate X, then Y, then Z, each applied to the result of the previous step (sequential
-  // reassignment in the GLSL source, not a single composed matrix multiply).
-  const cosX = Math.cos(uniforms.rotateX)
-  const sinX = Math.sin(uniforms.rotateX)
-  const x1 = px
-  const y1 = py * cosX - pz * sinX
-  const z1 = py * sinX + pz * cosX
+  // Content to world: agent units over 40, rotated about X then Y then Z
+  // (R = Rz * Ry * Rx, angles in radians), then translated in world units.
+  const sx = px / 40.0
+  const sy = py / 40.0
+  const sz = pz / 40.0
+  const rot = uniforms.rotation
+  const rx = rot ? (rot[0] ?? 0) : 0
+  const ry = rot ? (rot[1] ?? 0) : 0
+  const rz = rot ? (rot[2] ?? 0) : 0
 
-  const cosY = Math.cos(uniforms.rotateY)
-  const sinY = Math.sin(uniforms.rotateY)
+  const cosX = Math.cos(rx)
+  const sinX = Math.sin(rx)
+  const x1 = sx
+  const y1 = sy * cosX - sz * sinX
+  const z1 = sy * sinX + sz * cosX
+
+  const cosY = Math.cos(ry)
+  const sinY = Math.sin(ry)
   const x2 = x1 * cosY + z1 * sinY
   const y2 = y1
   const z2 = -x1 * sinY + z1 * cosY
 
-  const cosZ = Math.cos(uniforms.rotateZ)
-  const sinZ = Math.sin(uniforms.rotateZ)
-  let fx = x2 * cosZ - y2 * sinZ
-  let fy = x2 * sinZ + y2 * cosZ
-  const fz = z2 + (uniforms.posZ ?? 0)
+  const cosZ = Math.cos(rz)
+  const sinZ = Math.sin(rz)
+  const trans = uniforms.translation
+  const wx = x2 * cosZ - y2 * sinZ + (trans ? (trans[0] ?? 0) : 0)
+  const wy = x2 * sinZ + y2 * cosZ + (trans ? (trans[1] ?? 0) : 0)
+  const wz = z2 + (trans ? (trans[2] ?? 0) : 0)
 
-  fx += uniforms.posX
-  fy += uniforms.posY
+  // World to camera view space via column-major viewMatrix.
+  const vm = view.viewMatrix
+  const vx = vm[0] * wx + vm[4] * wy + vm[8] * wz + vm[12]
+  const vy = vm[1] * wx + vm[5] * wy + vm[9] * wz + vm[13]
+  const vz = vm[2] * wx + vm[6] * wy + vm[10] * wz + vm[14]
 
-  const cameraDepth = 80 - fz
-  const cameraDistance = Math.sqrt(fx * fx + fy * fy + cameraDepth * cameraDepth)
+  const cameraDepth = -vz
+  const cameraDistance = Math.sqrt(vx * vx + vy * vy + vz * vz)
+  const zoom = uniforms.zoom ?? 1
   let projectedScale = 1
-  let clipX
-  let clipY
+  let ndcX
+  let ndcY
   if (viewMode === 2) {
-    if (cameraDepth <= 0.1) return null
-    const focalLength = 1 / Math.tan(Math.min(Math.max(uniforms.fieldOfView, 10), 150) * 0.00872664626)
-    clipX = ((fx * focalLength * uniforms.viewScale) / cameraDepth) * (destHeight / destWidth)
-    clipY = (fy * focalLength * uniforms.viewScale) / cameraDepth
-    projectedScale = (80 * focalLength * uniforms.viewScale) / (1.732050808 * cameraDepth)
-  } else if (is2DSystem) {
-    clipX = fx * 3.5 * uniforms.viewScale
-    clipY = fy * 3.5 * uniforms.viewScale
+    if (cameraDepth <= 0.0025) return null
+    ndcX = vx / (cameraDepth * view.viewTanHalfFov * view.aspect)
+    ndcY = vy / (cameraDepth * view.viewTanHalfFov)
+    projectedScale = (2.0 * zoom) / (view.viewTanHalfFov * 1.732050808 * cameraDepth)
   } else {
-    clipX = (fx / 40.0) * uniforms.viewScale
-    clipY = (fy / 40.0) * uniforms.viewScale
+    const viewX = is2DSystem ? vx * 140.0 : vx
+    const viewY = is2DSystem ? vy * 140.0 : vy
+    ndcX = (2.0 * viewX) / (view.viewOrthoHeight * view.aspect)
+    ndcY = (2.0 * viewY) / view.viewOrthoHeight
   }
-  return { clipX, clipY, cameraDepth, cameraDistance, projectedScale }
+  return { clipX: ndcX * zoom, clipY: ndcY * zoom, cameraDepth, cameraDistance, projectedScale }
 }
 
 // `points/dla:depositGrid` <- depositGrid.vert + depositGrid.frag.
@@ -309,7 +359,7 @@ export function physarumDepositAdapter({ uniforms, inputs, destination }) {
 // and the pass's own `uniforms` map never binds it (see `render/pointsRender`'s catalog record) -
 // an unbound uniform, defaulting to 0 per `createCanonicalBindings` convention, but dead code
 // either way since nothing reads it.
-export function pointsRenderDepositAdapter({ uniforms, inputs, destination }) {
+export function pointsRenderDepositAdapter({ uniforms, bindings, inputs, destination }) {
   const xyzTex = inputs.xyzTex
   const rgbaTex = inputs.rgbaTex
   const width = xyzTex.width
@@ -319,6 +369,7 @@ export function pointsRenderDepositAdapter({ uniforms, inputs, destination }) {
   const destHeight = destination.height
   const data = destination.data
   const cullThreshold = uniforms.density / 100.0
+  const view = resolveScatterView(uniforms, bindings, destWidth, destHeight)
   let pixels = 0
 
   for (let v = 0; v < count; v += 1) {
@@ -330,9 +381,10 @@ export function pointsRenderDepositAdapter({ uniforms, inputs, destination }) {
     const pos = texelFetchAgent(xyzTex, sx, sy)
     if (pos[3] < 0.5) continue // alive = pos.w
 
-    const clip = computeClipCenter(pos[0], pos[1], pos[2], uniforms, destWidth, destHeight)
-    if (clip === null) continue
-    const offset = scatterPointPixel(clip.clipX, clip.clipY, 1, destWidth, destHeight)
+    const center = computeClipCenter(pos[0], pos[1], pos[2], uniforms, destWidth, destHeight, bindings)
+    if (center === null) continue
+    const clip = imageToClip(center.clipX, center.clipY, view)
+    const offset = scatterPointPixel(clip.x, clip.y, clip.w, destWidth, destHeight)
     if (offset === null) continue
 
     const col = texelFetchAgent(rgbaTex, sx, sy)

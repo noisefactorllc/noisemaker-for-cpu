@@ -26414,7 +26414,7 @@ function canonicalFactory212($bindings, $runtime) {
 }
 
 function canonicalFactory213($bindings, $runtime) {
-  const { ivec2, dot, texture, textureSize, texelFetch } = $runtime.stdlib
+  const { ivec2, floor, dot, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
@@ -26442,7 +26442,7 @@ function canonicalFactory213($bindings, $runtime) {
   	var gridDepth = gridScale * aspectInv;
   	(outXYZ[0] = (uv[0] - 0.5) * gridScale, outXYZ[1] = elevation * heightScale + heightOffset, outXYZ[2] = (0.5 - uv[1]) * gridDepth, outXYZ[3] = 1, outXYZ);
   	new $runtime.PooledFloat32Array([0, 0, 0, texelFetch(velTex, coord, 0)[3]]).reduce((res,el,i)=>(res[i] = el, res), outVel);
-  	texture(diffuseTex, uv).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	floor(texture(diffuseTex, uv).map(function (_) {return _ * 255;}).map(function (_) {return _ + 0.5;})).map(function (_) {return _ / 255;}).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   };
   return function canonicalKernel(context, out) {
     $runtime.beginPixel(context)
@@ -27902,7 +27902,7 @@ function canonicalFactory236($bindings, $runtime) {
 }
 
 function canonicalFactory237($bindings, $runtime) {
-  const { float, ivec2, sin, cos, abs, textureSize, texelFetch } = $runtime.stdlib
+  const { float, vec3, ivec2, sin, cos, abs, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -27917,10 +27917,19 @@ function canonicalFactory237($bindings, $runtime) {
   var BLUR_LAYER = $bindings["BLUR_LAYER"];
   var xyzTex = $bindings["xyzTex"];
   var viewMode = VIEW_MODE;
-  var rotateX = $bindings["rotateX"];
-  var rotateY = $bindings["rotateY"];
-  var posZ = $bindings["posZ"];
+  var rotation = $bindings["rotation"];
+  var translation = $bindings["translation"];
+  var viewMatrix = $bindings["viewMatrix"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
+  function rotateXYZ (p, a) {
+  	p = $runtime.copy(p);
+  	a = $runtime.copy(a);
+  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([p[0], p[1] * cos(a[0]) - p[2] * sin(a[0]), p[1] * sin(a[0]) + p[2] * cos(a[0])]);
+  	(p[0] = cpu_vector_assignment_0[0], p[1] = cpu_vector_assignment_0[1], p[2] = cpu_vector_assignment_0[2], p);
+  	var cpu_vector_assignment_1 = new $runtime.PooledFloat32Array([p[0] * cos(a[1]) + p[2] * sin(a[1]), p[1], -p[0] * sin(a[1]) + p[2] * cos(a[1])]);
+  	(p[0] = cpu_vector_assignment_1[0], p[1] = cpu_vector_assignment_1[1], p[2] = cpu_vector_assignment_1[2], p);
+  	return new $runtime.PooledFloat32Array([p[0] * cos(a[2]) - p[1] * sin(a[2]), p[0] * sin(a[2]) + p[1] * cos(a[2]), p[2]]);
+  };
   function main () {
   	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
   	var dims = textureSize(xyzTex, 0);
@@ -27930,11 +27939,8 @@ function canonicalFactory237($bindings, $runtime) {
   	p = new $runtime.PooledFloat32Array([p[0] - 0.5, p[1] - 0.5, p[2]]);
   	p[2] = 0;
   	};
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([p[0], p[1] * cos(rotateX) - p[2] * sin(rotateX), p[1] * sin(rotateX) + p[2] * cos(rotateX)]);
-  	(p[0] = cpu_vector_assignment_0[0], p[1] = cpu_vector_assignment_0[1], p[2] = cpu_vector_assignment_0[2], p);
-  	var cpu_vector_assignment_1 = new $runtime.PooledFloat32Array([p[0] * cos(rotateY) + p[2] * sin(rotateY), p[1], -p[0] * sin(rotateY) + p[2] * cos(rotateY)]);
-  	(p[0] = cpu_vector_assignment_1[0], p[1] = cpu_vector_assignment_1[1], p[2] = cpu_vector_assignment_1[2], p);
-  	var depth = p[2] + posZ - 80;
+  	var world = vec3.add([], rotateXYZ(new $runtime.PooledFloat32Array([p[0] / 40, p[1] / 40, p[2] / 40]), rotation), translation);
+  	var depth = (viewMatrix[2] * world[0] + viewMatrix[6] * world[1] + viewMatrix[10] * world[2] + viewMatrix[14]);
   	var key = (pos[3] >= 0.5) && (abs(depth) <= 3.4028234663852886e+38) ? depth : 3.4028234663852886e+38;
   	new $runtime.PooledFloat32Array([key, cpu_float(coord[1] * dims[0] + coord[0]), 0, 1]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
   };
@@ -29170,7 +29176,7 @@ function canonicalFactory249($bindings, $runtime) {
 canonicalFactory249.outputNames = ["fragColor","geoOut"]
 
 function canonicalFactory250($bindings, $runtime) {
-  const { float, vec3, ivec2, ivec3, sin, cos, tan, pow, abs, floor, fract, min, max, clamp, length, dot, normalize, lessThan, lessThanEqual, greaterThanEqual, any, add, subtract, multiply, texelFetch, uintBitsToFloat } = $runtime.stdlib
+  const { float, vec3, vec4, ivec2, ivec3, pow, abs, floor, fract, min, max, clamp, length, dot, normalize, lessThan, lessThanEqual, greaterThanEqual, any, add, subtract, multiply, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -29200,16 +29206,43 @@ function canonicalFactory250($bindings, $runtime) {
   var specularIntensity = $bindings["specularIntensity"];
   var bgColor = $bindings["bgColor"];
   var bgAlpha = $bindings["bgAlpha"];
-  var rotateX = $bindings["rotateX"];
-  var rotateY = $bindings["rotateY"];
-  var rotateZ = $bindings["rotateZ"];
-  var viewScale = $bindings["viewScale"];
-  var posX = $bindings["posX"];
-  var posY = $bindings["posY"];
-  var posZ = $bindings["posZ"];
-  var fieldOfView = $bindings["fieldOfView"];
+  var rotation = $bindings["rotation"];
+  var translation = $bindings["translation"];
+  var viewMatrix = $bindings["viewMatrix"];
+  var viewPosition = $bindings["viewPosition"];
+  var viewTanHalfFov = $bindings["viewTanHalfFov"];
+  var viewOrthoHeight = $bindings["viewOrthoHeight"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
   var geoOut = new Float32Array([0, 0, 0, 0]);
+  function pin (x) {
+  	var bound = 1.0000000150474662e+30 * resolution[0];
+  	return min(max(x, -bound), bound);
+  };
+  function pin3 (v) {
+  	v = $runtime.copy(v);
+  	var bound = new $runtime.PooledFloat32Array([1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0]]);
+  	return min(max(v, new $runtime.PooledFloat32Array([-bound[0], -bound[1], -bound[2]])), bound);
+  };
+  function pin4 (v) {
+  	v = $runtime.copy(v);
+  	var bound = new $runtime.PooledFloat32Array([1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0]]);
+  	return min(max(v, new $runtime.PooledFloat32Array([-bound[0], -bound[1], -bound[2], -bound[3]])), bound);
+  };
+  function productError (a, b, p) {
+  	var sa = pin(4097 * a);
+  	var ah = pin(sa - pin(sa - a));
+  	var al = a - ah;
+  	var sb = pin(4097 * b);
+  	var bh = pin(sb - pin(sb - b));
+  	var bl = b - bh;
+  	return pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
+  };
+  function divRound (a, b) {
+  	var q = pin(a / b);
+  	var p = pin(q * b);
+  	var r = pin(pin(a - p) - productError(q, b, p));
+  	return pin(q + pin(r / b));
+  };
   function lighting (color, normal, viewDirection) {
   	color = $runtime.copy(color);
   	normal = $runtime.copy(normal);
@@ -29237,7 +29270,7 @@ function canonicalFactory250($bindings, $runtime) {
   function interpolateAtlas (a, b, weight) {
   	a = $runtime.copy(a);
   	b = $runtime.copy(b);
-  	return new $runtime.PooledFloat32Array([a[0] + (b[0] - a[0]) * weight, a[1] + (b[1] - a[1]) * weight, a[2] + (b[2] - a[2]) * weight, a[3] + (b[3] - a[3]) * weight]);
+  	return pin4(vec4.add([], a, pin4(pin4(new $runtime.PooledFloat32Array([b[0] - a[0], b[1] - a[1], b[2] - a[2], b[3] - a[3]])).map(function (_) {return _ * weight;}))));
   };
   
   function atlasCoords (p) {
@@ -29274,7 +29307,7 @@ function canonicalFactory250($bindings, $runtime) {
   function traceIsosurface (origin, direction, start, leave) {
   	origin = $runtime.copy(origin);
   	direction = $runtime.copy(direction);
-  	var position = new $runtime.PooledFloat32Array([origin[0] + direction[0] * start, origin[1] + direction[1] * start, origin[2] + direction[2] * start]);
+  	var position = pin3(vec3.add([], origin, pin3(new $runtime.PooledFloat32Array([direction[0] * start, direction[1] * start, direction[2] * start]))));
   	var coords = atlasCoords(position);
   	if (isSolid(coords)) {
   	return {
@@ -29283,18 +29316,18 @@ function canonicalFactory250($bindings, $runtime) {
   	coords: coords
   	};
   	};
-  	var stepSize = 0.5 / length(direction);
+  	var stepSize = divRound(0.5, length(direction));
   	var previous = start instanceof Float32Array ? $runtime.copy(start) : start;
   	for (var step = 0; step < (volumeSize * 4); step++) {
-  	var distance = min(previous + stepSize, leave);
-  	(position[0] = origin[0] + direction[0] * distance, position[1] = origin[1] + direction[1] * distance, position[2] = origin[2] + direction[2] * distance, position);
+  	var distance = min(pin(previous + stepSize), leave);
+  	pin3(vec3.add([], origin, pin3(new $runtime.PooledFloat32Array([direction[0] * distance, direction[1] * distance, direction[2] * distance])))).reduce((res,el,i)=>(res[i] = el, res), position);
   	coords = atlasCoords(position);
   	if (isSolid(coords)) {
   	var lo = previous instanceof Float32Array ? $runtime.copy(previous) : previous;
   	var hi = distance instanceof Float32Array ? $runtime.copy(distance) : distance;
   	for (var refine = 0; refine < 8; refine++) {
-  	var mid = (lo + hi) * 0.5;
-  	var candidate = new $runtime.PooledFloat32Array([origin[0] + direction[0] * mid, origin[1] + direction[1] * mid, origin[2] + direction[2] * mid]);
+  	var mid = pin((pin(lo + hi)) * 0.5);
+  	var candidate = pin3(vec3.add([], origin, pin3(new $runtime.PooledFloat32Array([direction[0] * mid, direction[1] * mid, direction[2] * mid]))));
   	var candidateCoords = atlasCoords(candidate);
   	if (isSolid(candidateCoords)) {
   	hi = mid;
@@ -29356,69 +29389,107 @@ function canonicalFactory250($bindings, $runtime) {
   	};
   	return normal;
   };
-  function inverseRotation (p) {
-  	p = $runtime.copy(p);
-  	var c = cos(new $runtime.PooledFloat32Array([rotateX, rotateY, rotateZ]));
-  	var s = sin(new $runtime.PooledFloat32Array([rotateX, rotateY, rotateZ]));
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([p[0] * c[2] + p[1] * s[2], -p[0] * s[2] + p[1] * c[2], p[2]]);
-  	(p[0] = cpu_vector_assignment_0[0], p[1] = cpu_vector_assignment_0[1], p[2] = cpu_vector_assignment_0[2], p);
-  	var cpu_vector_assignment_1 = new $runtime.PooledFloat32Array([p[0] * c[1] - p[2] * s[1], p[1], p[0] * s[1] + p[2] * c[1]]);
-  	(p[0] = cpu_vector_assignment_1[0], p[1] = cpu_vector_assignment_1[1], p[2] = cpu_vector_assignment_1[2], p);
-  	return new $runtime.PooledFloat32Array([p[0], p[1] * c[0] + p[2] * s[0], -p[1] * s[0] + p[2] * c[0]]);
+  function sinCosDegrees (degrees) {
+  	var q = floor(pin(degrees * 0.011111111380159855) + 0.5);
+  	var x = pin((pin(degrees - pin(q * 90))) * 0.01745329238474369);
+  	var z = pin(x * x);
+  	var p = pin(pin(-0.00019515295571181923 * z) + 0.008332161232829094);
+  	p = pin(pin(p * z) - 0.16666655242443085);
+  	var s = pin(pin(p * (pin(z * x))) + x);
+  	p = pin(pin(0.0000244331567955669 * z) - 0.0013887316454201937);
+  	p = pin(pin(p * z) + 0.04166664555668831);
+  	var c = pin(pin(pin(p * (pin(z * z))) - pin(0.5 * z)) + 1);
+  	var quarter = (q|0) - 4 * (floor(q * 0.25)|0);
+  	if (quarter == 1) {
+  	return new $runtime.PooledFloat32Array([c, -s]);
+  	};
+  	if (quarter == 2) {
+  	return new $runtime.PooledFloat32Array([-s, -c]);
+  	};
+  	if (quarter == 3) {
+  	return new $runtime.PooledFloat32Array([-c, s]);
+  	};
+  	return new $runtime.PooledFloat32Array([s, c]);
   };
   function forwardRotation (p) {
   	p = $runtime.copy(p);
-  	var c = cos(new $runtime.PooledFloat32Array([rotateX, rotateY, rotateZ]));
-  	var s = sin(new $runtime.PooledFloat32Array([rotateX, rotateY, rotateZ]));
-  	var cpu_vector_assignment_2 = new $runtime.PooledFloat32Array([p[0], p[1] * c[0] - p[2] * s[0], p[1] * s[0] + p[2] * c[0]]);
-  	(p[0] = cpu_vector_assignment_2[0], p[1] = cpu_vector_assignment_2[1], p[2] = cpu_vector_assignment_2[2], p);
-  	var cpu_vector_assignment_3 = new $runtime.PooledFloat32Array([p[0] * c[1] + p[2] * s[1], p[1], -p[0] * s[1] + p[2] * c[1]]);
-  	(p[0] = cpu_vector_assignment_3[0], p[1] = cpu_vector_assignment_3[1], p[2] = cpu_vector_assignment_3[2], p);
-  	return new $runtime.PooledFloat32Array([p[0] * c[2] - p[1] * s[2], p[0] * s[2] + p[1] * c[2], p[2]]);
+  	var ax = sinCosDegrees(pin(rotation[0] * 57.295780181884766));
+  	var ay = sinCosDegrees(pin(rotation[1] * 57.295780181884766));
+  	var az = sinCosDegrees(pin(rotation[2] * 57.295780181884766));
+  	var s = new $runtime.PooledFloat32Array([ax[0], ay[0], az[0]]);
+  	var c = new $runtime.PooledFloat32Array([ax[1], ay[1], az[1]]);
+  	pin3(new $runtime.PooledFloat32Array([p[0], pin(p[1] * c[0]) - pin(p[2] * s[0]), pin(p[1] * s[0]) + pin(p[2] * c[0])])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[1]) + pin(p[2] * s[1]), p[1], pin(p[2] * c[1]) - pin(p[0] * s[1])])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	return pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[2]) - pin(p[1] * s[2]), pin(p[0] * s[2]) + pin(p[1] * c[2]), p[2]]));
   };
-  function renderPerspective (uv) {
+  function inverseRotation (p) {
+  	p = $runtime.copy(p);
+  	var ax = sinCosDegrees(pin(rotation[0] * 57.295780181884766));
+  	var ay = sinCosDegrees(pin(rotation[1] * 57.295780181884766));
+  	var az = sinCosDegrees(pin(rotation[2] * 57.295780181884766));
+  	var s = new $runtime.PooledFloat32Array([ax[0], ay[0], az[0]]);
+  	var c = new $runtime.PooledFloat32Array([ax[1], ay[1], az[1]]);
+  	pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[2]) + pin(p[1] * s[2]), pin(p[1] * c[2]) - pin(p[0] * s[2]), p[2]])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[1]) - pin(p[2] * s[1]), p[1], pin(p[0] * s[1]) + pin(p[2] * c[1])])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	return pin3(new $runtime.PooledFloat32Array([p[0], pin(p[1] * c[0]) + pin(p[2] * s[0]), pin(p[2] * c[0]) - pin(p[1] * s[0])]));
+  };
+  function viewToWorld (v) {
+  	v = $runtime.copy(v);
+  	return pin3(new $runtime.PooledFloat32Array([pin(pin(viewMatrix[0] * v[0]) + pin(viewMatrix[1] * v[1])) + pin(viewMatrix[2] * v[2]), pin(pin(viewMatrix[4] * v[0]) + pin(viewMatrix[5] * v[1])) + pin(viewMatrix[6] * v[2]), pin(pin(viewMatrix[8] * v[0]) + pin(viewMatrix[9] * v[1])) + pin(viewMatrix[10] * v[2])]));
+  };
+  var RAY_START = 0.10000000149011612;
+  function renderView (uv) {
   	uv = $runtime.copy(uv);
   	var size = (volumeSize);
-  	var focalLength = $runtime.fdiv(1, tan((clamp(fieldOfView, 10, 150)) * 0.008726646192371845));
-  	var origin = (inverseRotation(new $runtime.PooledFloat32Array([-posX, -posY, 80 - posZ])).map(function (_) {return _ / 80;}).map(function (_) {return _ + 0.5;})).map(function (_) {return _ * size;});
-  	var framedUv = new $runtime.PooledFloat32Array([$runtime.fdiv((uv[0] + panX), max(zoom, 0.0010000000474974513)), $runtime.fdiv((uv[1] + panY), max(zoom, 0.0010000000474974513))]);
-  	var cameraRay = new $runtime.PooledFloat32Array([(framedUv[0] * 2) / (focalLength * (max(viewScale, 0.0010000000474974513))), (framedUv[1] * 2) / (focalLength * (max(viewScale, 0.0010000000474974513))), -1]);
-  	var direction = inverseRotation(cameraRay).map(function (_) {return _ * (size / 80);});
+  	var scale = max(zoom, 0.00009999999747378752);
+  	var framed = new $runtime.PooledFloat32Array([divRound(pin(uv[0] + panX), scale), divRound(pin(uv[1] + panY), scale)]);
+  	if (VIEW_MODE == 2) {
+  	var viewRay = new $runtime.PooledFloat32Array([pin(framed[0] * (pin(2 * viewTanHalfFov))), pin(framed[1] * (pin(2 * viewTanHalfFov))), -1]);
+  	var worldOrigin = viewPosition instanceof Float32Array ? $runtime.copy(viewPosition) : viewPosition;
+  	} else {
+  	var viewRay = new $runtime.PooledFloat32Array([0, 0, -1]);
+  	var worldOrigin = pin3(vec3.add([], viewPosition, viewToWorld(new $runtime.PooledFloat32Array([pin(framed[0] * viewOrthoHeight), pin(framed[1] * viewOrthoHeight), 0]))));
+  	};
+  	var worldRay = viewToWorld(viewRay);
+  	var origin = pin3(pin3(pin3(inverseRotation(pin3(new $runtime.PooledFloat32Array([worldOrigin[0] - translation[0], worldOrigin[1] - translation[1], worldOrigin[2] - translation[2]]))).map(function (_) {return _ * 0.5;})).map(function (_) {return _ + 0.5;})).map(function (_) {return _ * size;}));
+  	var objectRay = inverseRotation(worldRay);
+  	var direction = pin3(new $runtime.PooledFloat32Array([objectRay[0] * (size / 80), objectRay[1] * (size / 80), objectRay[2] * (size / 80)]));
+  	var worldDirection = pin3(new $runtime.PooledFloat32Array([objectRay[0] * (0.5 * size), objectRay[1] * (0.5 * size), objectRay[2] * (0.5 * size)]));
   	var nearT = new $runtime.PooledFloat32Array([-1.0000000150474662e+30, -1.0000000150474662e+30, -1.0000000150474662e+30]);
   	var farT = new $runtime.PooledFloat32Array([1.0000000150474662e+30, 1.0000000150474662e+30, 1.0000000150474662e+30]);
   	var delta = new $runtime.PooledFloat32Array([1.0000000150474662e+30, 1.0000000150474662e+30, 1.0000000150474662e+30]);
   	var stepDir = cpu_ivec3(0);
   	for (var axis = 0; axis < 3; axis++) {
-  	if (abs(direction[axis]) < 9.99999993922529e-9) {
+  	if (abs(worldDirection[axis]) < 9.99999993922529e-9) {
   	if ((origin[axis] < 0) || (origin[axis] >= size)) {
   	return;
   	};
   	} else {
-  	var a = -origin[axis] / direction[axis];
-  	var b = (size - origin[axis]) / direction[axis];
+  	var a = divRound(-origin[axis], direction[axis]);
+  	var b = divRound(pin(size - origin[axis]), direction[axis]);
   	nearT[axis] = min(a, b);
   	farT[axis] = max(a, b);
-  	delta[axis] = 1 / abs(direction[axis]);
+  	delta[axis] = divRound(1, abs(direction[axis]));
   	stepDir[axis] = direction[axis] > 0 ? 1 : -1;
   	};
   	};
   	var enter = max(max(nearT[0], nearT[1]), nearT[2]);
   	var leave = min(min(farT[0], farT[1]), farT[2]);
-  	var distance = max(enter, 0.10000000149011612);
+  	var distance = max(enter, RAY_START);
   	if (distance >= leave) {
   	return;
   	};
-  	var cell = clamp(cpu_ivec3_vec3(floor(new $runtime.PooledFloat32Array([origin[0] + direction[0] * distance + stepDir[0] * 0.00009999999747378752, origin[1] + direction[1] * distance + stepDir[1] * 0.00009999999747378752, origin[2] + direction[2] * distance + stepDir[2] * 0.00009999999747378752]))), cpu_ivec3(0), cpu_ivec3(volumeSize - 1));
+  	var cell = clamp(cpu_ivec3_vec3(floor(pin3(vec3.add([], pin3(vec3.add([], origin, pin3(new $runtime.PooledFloat32Array([direction[0] * distance, direction[1] * distance, direction[2] * distance])))), new $runtime.PooledFloat32Array([stepDir[0] * 0.00009999999747378752, stepDir[1] * 0.00009999999747378752, stepDir[2] * 0.00009999999747378752]))))), cpu_ivec3(0), cpu_ivec3(volumeSize - 1));
   	var nextT = new $runtime.PooledFloat32Array([1.0000000150474662e+30, 1.0000000150474662e+30, 1.0000000150474662e+30]);
   	for (var axis = 0; axis < 3; axis++) {
   	if (stepDir[axis] != 0) {
   	var boundary = cpu_float(cell[axis]) + (stepDir[axis] > 0 ? 1 : 0);
-  	nextT[axis] = (boundary - origin[axis]) / direction[axis];
+  	nextT[axis] = divRound(pin(boundary - origin[axis]), direction[axis]);
   	};
   	};
-  	var viewDirection = normalize(new $runtime.PooledFloat32Array([-cameraRay[0], -cameraRay[1], -cameraRay[2]]));
+  	var viewDirection = normalize(new $runtime.PooledFloat32Array([-worldRay[0], -worldRay[1], -worldRay[2]]));
   	var normal = normalize(new $runtime.PooledFloat32Array([-direction[0], -direction[1], -direction[2]]));
-  	if (enter >= 0.10000000149011612) {
+  	if (enter >= RAY_START) {
   	(normal[0] = 0, normal[1] = 0, normal[2] = 0, normal);
   	if ((nearT[1] >= nearT[0]) && (nearT[1] >= nearT[2])) {
   	normal[1] = -(stepDir[1]);
@@ -29471,145 +29542,15 @@ function canonicalFactory250($bindings, $runtime) {
   	};
   	};
   	vec3.multiply([], cpu_ivec3(crossed), stepDir).reduce((res,el,i)=>(res[i] += el, res), cell);
-  	(nextT[0] += crossed[0] * delta[0], nextT[1] += crossed[1] * delta[1], nextT[2] += crossed[2] * delta[2], nextT);
+  	pin3(new $runtime.PooledFloat32Array([nextT[0] + crossed[0] * delta[0], nextT[1] + crossed[1] * delta[1], nextT[2] + crossed[2] * delta[2]])).reduce((res,el,i)=>(res[i] = el, res), nextT);
   	};
-  };
-  function pin (x) {
-  	var bound = 1.0000000150474662e+30 * resolution[0];
-  	return min(max(x, -bound), bound);
-  };
-  function pin3 (v) {
-  	v = $runtime.copy(v);
-  	var bound = new $runtime.PooledFloat32Array([1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0]]);
-  	return min(max(v, new $runtime.PooledFloat32Array([-bound[0], -bound[1], -bound[2]])), bound);
-  };
-  function productError (a, b, p) {
-  	var sa = pin(4097 * a);
-  	var ah = pin(sa - pin(sa - a));
-  	var al = a - ah;
-  	var sb = pin(4097 * b);
-  	var bh = pin(sb - pin(sb - b));
-  	var bl = b - bh;
-  	return pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
-  };
-  function divRound (a, b) {
-  	var q = pin(a / b);
-  	var p = pin(q * b);
-  	var r = pin(pin(a - p) - productError(q, b, p));
-  	return pin(q + pin(r / b));
   };
   function main () {
   	(fragColor[0] = bgColor[0] * bgAlpha, fragColor[1] = bgColor[1] * bgAlpha, fragColor[2] = bgColor[2] * bgAlpha, fragColor[3] = bgAlpha, fragColor);
   	(geoOut[0] = 0.5, geoOut[1] = 0.5, geoOut[2] = 1, geoOut[3] = 1, geoOut);
   	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
-  	if (VIEW_MODE == 2) {
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0] - fullRes[0] * 0.5), fullRes[1]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1] - fullRes[1] * 0.5), fullRes[1])]);
-  	renderPerspective(uv);
-  	} else {
-  	var size = (volumeSize);
-  	if (FILTERING == 0) {
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0] - fullRes[0] * 0.5), fullRes[1]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1] - fullRes[1] * 0.5), fullRes[1])]);
-  	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
-  	var span = $runtime.fdiv(((max(1.632993221282959, $runtime.fdiv(1.4142135381698608, aspect))) * size) * 1.0800000429153442, max(zoom, 0.0010000000474974513));
-  	var right = new $runtime.PooledFloat32Array([0.7071067690849304, 0, -0.7071067690849304]);
-  	var up = new $runtime.PooledFloat32Array([-0.40824830532073975, 0.8164966106414795, -0.40824830532073975]);
-  	var origin = new $runtime.PooledFloat32Array([size * 2.5 + (right[0] * (uv[0] + panX)) * span + (up[0] * (uv[1] + panY)) * span, size * 2.5 + (right[1] * (uv[0] + panX)) * span + (up[1] * (uv[1] + panY)) * span, size * 2.5 + (right[2] * (uv[0] + panX)) * span + (up[2] * (uv[1] + panY)) * span]);
-  	var nearT = new $runtime.PooledFloat32Array([origin[0] - size, origin[1] - size, origin[2] - size]);
-  	var enter = max(max(nearT[0], nearT[1]), nearT[2]);
-  	var leave = min(min(origin[0], origin[1]), origin[2]);
-  	if (enter >= leave) {
-  	return;
-  	};
-  	var distance = max(enter, 0);
-  	var normal = new $runtime.PooledFloat32Array([0, 0, 1]);
-  	if ((nearT[1] >= nearT[0]) && (nearT[1] >= nearT[2])) {
-  	(normal[0] = 0, normal[1] = 1, normal[2] = 0, normal);
-  	} else {
-  	if (nearT[0] >= nearT[2]) {
-  	(normal[0] = 1, normal[1] = 0, normal[2] = 0, normal);
-  	};
-  	};
-  	var hit = traceIsosurface(origin, new $runtime.PooledFloat32Array([-1, -1, -1]), distance, leave);
-  	var hitDist = hit.distance instanceof Float32Array ? $runtime.copy(hit.distance) : hit.distance;
-  	if (hitDist < 0) {
-  	return;
-  	};
-  	var p = hit.position instanceof Float32Array ? $runtime.copy(hit.position) : hit.position;
-  	if (hitDist > distance) {
-  	isosurfaceNormal(p, normal).reduce((res,el,i)=>(res[i] = el, res), normal);
-  	};
-  	new $runtime.PooledFloat32Array([...lighting(new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, sampleAtlasCoords(volumeCache, hit.coords, true))), normal, new $runtime.PooledFloat32Array([0.5773502588272095, 0.5773502588272095, 0.5773502588272095])), 1]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
-  	new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([normal[0] * 0.5 + 0.5, normal[1] * 0.5 + 0.5, normal[2] * 0.5 + 0.5]), clamp($runtime.fdiv(hitDist, (size * 4)), 0, 1)]).reduce((res,el,i)=>(res[i] = el, res), geoOut);
-  	return;
-  	};
-  	var fitHeight = uintBitsToFloat(1070663148);
-  	var fitWidth = uintBitsToFloat(1068827891);
-  	var margin = uintBitsToFloat(1066024305);
-  	var minZoom = uintBitsToFloat(981668463);
-  	var rightAxis = uintBitsToFloat(1060439283);
-  	var upXZ = uintBitsToFloat(3201369580);
-  	var upY = uintBitsToFloat(1062274540);
-  	var eps = uintBitsToFloat(953267991);
-  	var isoRight = new $runtime.PooledFloat32Array([rightAxis, 0, -rightAxis]);
-  	var isoUp = new $runtime.PooledFloat32Array([upXZ, upY, upXZ]);
-  	var coord = new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]);
-  	var ux = divRound(pin(pin(coord[0] + tileOffset[0]) - pin(fullRes[0] * 0.5)), fullRes[1]);
-  	var uy = divRound(pin(pin(coord[1] + tileOffset[1]) - pin(fullRes[1] * 0.5)), fullRes[1]);
-  	var aspect = divRound(fullRes[0], fullRes[1]);
-  	var baseFit = max(fitHeight, divRound(fitWidth, aspect));
-  	var span = divRound(pin((pin(baseFit * size)) * margin), max(zoom, minZoom));
-  	var px = pin(ux + panX);
-  	var py = pin(uy + panY);
-  	var baseOrigin = new $runtime.PooledFloat32Array([pin(size * 2.5), pin(size * 2.5), pin(size * 2.5)]);
-  	var rightOffset = pin3(pin3(new $runtime.PooledFloat32Array([isoRight[0] * px, isoRight[1] * px, isoRight[2] * px])).map(function (_) {return _ * span;}));
-  	var upOffset = pin3(pin3(new $runtime.PooledFloat32Array([isoUp[0] * py, isoUp[1] * py, isoUp[2] * py])).map(function (_) {return _ * span;}));
-  	var origin = pin3(vec3.add([], pin3(new $runtime.PooledFloat32Array([baseOrigin[0] + rightOffset[0], baseOrigin[1] + rightOffset[1], baseOrigin[2] + rightOffset[2]])), upOffset));
-  	var nearT = pin3(new $runtime.PooledFloat32Array([origin[0] - size, origin[1] - size, origin[2] - size]));
-  	var enter = max(max(nearT[0], nearT[1]), nearT[2]);
-  	var leave = min(min(origin[0], origin[1]), origin[2]);
-  	if (enter >= leave) {
-  	return;
-  	};
-  	var distance = max(enter, 0);
-  	var cell = clamp(cpu_ivec3_vec3(floor(pin3(new $runtime.PooledFloat32Array([origin[0] - pin(distance + eps), origin[1] - pin(distance + eps), origin[2] - pin(distance + eps)])))), cpu_ivec3(0), cpu_ivec3(volumeSize - 1));
-  	var nextT = pin3(new $runtime.PooledFloat32Array([origin[0] - cell[0], origin[1] - cell[1], origin[2] - cell[2]]));
-  	var normal = new $runtime.PooledFloat32Array([0, 0, 1]);
-  	if ((nearT[1] >= nearT[0]) && (nearT[1] >= nearT[2])) {
-  	(normal[0] = 0, normal[1] = 1, normal[2] = 0, normal);
-  	} else {
-  	if (nearT[0] >= nearT[2]) {
-  	(normal[0] = 1, normal[1] = 0, normal[2] = 0, normal);
-  	};
-  	};
-  	var crossed = new $runtime.PooledFloat32Array([false, false, false]);
-  	for (var step = 0; step < (volumeSize * 3); step++) {
-  	if ((any(lessThan(cell, cpu_ivec3(0)))) || (distance >= leave)) {
-  	break;
-  	};
-  	var atlas = cpu_ivec2_float_float(cell[0], cell[1] + cell[2] * volumeSize);
-  	var density = texelFetch(analyticalGeo, atlas, 0)[3];
-  	if ((density > 0) && (density >= threshold)) {
-  	exposedFace(cell, crossed, cpu_ivec3(-1), normal).reduce((res,el,i)=>(res[i] = el, res), normal);
-  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texelFetch(volumeCache, atlas, 0)));
-  	new $runtime.PooledFloat32Array([...lighting(color, normal, new $runtime.PooledFloat32Array([0.5773502588272095, 0.5773502588272095, 0.5773502588272095])), 1]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
-  	new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([normal[0] * 0.5 + 0.5, normal[1] * 0.5 + 0.5, normal[2] * 0.5 + 0.5]), clamp($runtime.fdiv(distance, (size * 4)), 0, 1)]).reduce((res,el,i)=>(res[i] = el, res), geoOut);
-  	return;
-  	};
-  	distance = min(min(nextT[0], nextT[1]), nextT[2]);
-  	crossed = lessThanEqual(nextT, new $runtime.PooledFloat32Array([distance, distance, distance]));
-  	if (crossed[1]) {
-  	(normal[0] = 0, normal[1] = 1, normal[2] = 0, normal);
-  	} else {
-  	if (crossed[0]) {
-  	(normal[0] = 1, normal[1] = 0, normal[2] = 0, normal);
-  	} else {
-  	(normal[0] = 0, normal[1] = 0, normal[2] = 1, normal);
-  	};
-  	};
-  	cpu_ivec3(crossed).reduce((res,el,i)=>(res[i] -= el, res), cell);
-  	pin3(new $runtime.PooledFloat32Array([nextT[0] + crossed[0], nextT[1] + crossed[1], nextT[2] + crossed[2]])).reduce((res,el,i)=>(res[i] = el, res), nextT);
-  	};
-  	};
+  	var uv = new $runtime.PooledFloat32Array([divRound(pin(pin(gl_FragCoord[0] + tileOffset[0]) - pin(fullRes[0] * 0.5)), fullRes[1]), divRound(pin(pin(gl_FragCoord[1] + tileOffset[1]) - pin(fullRes[1] * 0.5)), fullRes[1])]);
+  	renderView(uv);
   };
   return function canonicalKernel(context, out) {
     $runtime.beginPixel(context)

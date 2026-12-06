@@ -11,7 +11,7 @@ import { CpuRenderer, createDefaultRegistry, kernelFactories } from '../src/inde
 // terrain itself.
 
 const program = (posZ) => `search synth, synth3d, render
-heightmap3d(heightTex: solid(color: #ffffff), tex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1).renderLandscape3d(viewMode: perspective, rotateX: 1.5708, posZ: ${posZ}, bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)
+heightmap3d(heightTex: solid(color: #ffffff), tex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1).renderLandscape3d(viewMode: perspective, rotation: vec3(90.0002, 0, 0), translation: vec3(0, 0, ${posZ / 40 + 3}), zoom: 0.8, bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)
 render(o0)`
 
 const frameShapes = [

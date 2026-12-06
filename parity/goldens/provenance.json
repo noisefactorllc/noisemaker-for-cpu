@@ -1,18 +1,11 @@
 {
   "format": 1,
-  "note": "Reference-image provenance for the retained parity goldens. captureRevision is null and provenance is unknown for every golden committed without an explicit capture record; a capture revision may only be recorded from a documented capture (GPU session, host revision, authority backend) \u2014 never from the generated kernel pin, which is the candidate source revision reported as sourceRevision.",
+  "note": "Reference-image provenance for the retained parity goldens. captureRevision is null and provenance is unknown for every golden committed without an explicit capture record; a capture revision may only be recorded from a documented capture (GPU session, host revision, authority backend) — never from the generated kernel pin, which is the candidate source revision reported as sourceRevision.",
   "goldens": {
-    "defaults/filter3d__flow3d.golden.png": {
-      "sha256": "0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da",
-      "bytes": 178,
-      "introducedIn": "a39f94f24fd9550a74384867334fbd55cf173a84",
-      "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-flow3d-timed60",
-      "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The noise3d, flow3d, render3d, runtime pipeline, and shader demo files have no diff through the current CPU source pin 6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d. The default 8x8 fixture has noise seed 0, renderer seed 1, and final time 0.25. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at times 0.1516666667 through 0.25 in steps of 1/600, with the preceding animated noise3d generator rerun each frame. Two independent captures produced identical PNG bytes (SHA-256 0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da). The CPU oneShot initial output recomputes noise3d per flow3d tick and matches all 256 RGBA channels. A two-frame capture at final time 0.1533333333 also matches byte-for-byte."
-    },
     "classic/classicNoisedeck__bitEffects.golden.png": {
       "sha256": "e849f194ae2f24a1f1985fc406e777902d6c2aa7bec78727adf356b33c2b8105",
       "bytes": 160,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -41,7 +34,7 @@
     "classic/classicNoisedeck__caustic.golden.png": {
       "sha256": "0e6505194787f39fac685dcf6efba9673ffa9cf013b5593a8ddd85a67ed7a67c",
       "bytes": 241,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -70,7 +63,7 @@
     "classic/classicNoisedeck__cellNoise.golden.png": {
       "sha256": "e4da467447cc550c1674d9ccbf6e2f0149b5bb134a5ac2703e423abea84e61a8",
       "bytes": 289,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -99,7 +92,7 @@
     "classic/classicNoisedeck__cellRefract.golden.png": {
       "sha256": "65f1e8b5175ea78251165f843c97e16af9a3b646a59a8f3c230c9deb4bae4b2b",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -128,7 +121,7 @@
     "classic/classicNoisedeck__coalesce.golden.png": {
       "sha256": "c1a8f410f509c0b98531e7f79a88fa39b3b9c6b6b58428f47e571a4c34a73bfc",
       "bytes": 317,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -157,7 +150,7 @@
     "classic/classicNoisedeck__colorLab.golden.png": {
       "sha256": "d6b61f67265e803b12b7cc42d4d02b7ad922b1260974d5a11c16f0fdf0651624",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -186,7 +179,7 @@
     "classic/classicNoisedeck__composite.golden.png": {
       "sha256": "ec829f1c8f35c61e22046c42e82024944e2f814eae0d49d94e0d65fcafbff66d",
       "bytes": 320,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -215,7 +208,7 @@
     "classic/classicNoisedeck__effects.golden.png": {
       "sha256": "65f1e8b5175ea78251165f843c97e16af9a3b646a59a8f3c230c9deb4bae4b2b",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -244,7 +237,7 @@
     "classic/classicNoisedeck__fractal.golden.png": {
       "sha256": "8f55457635c78f8199c7b2d3c1cc0b7d5ce72e14fd9b0d6f889c52ad1275bd50",
       "bytes": 197,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -273,7 +266,7 @@
     "classic/classicNoisedeck__glitch.golden.png": {
       "sha256": "65f1e8b5175ea78251165f843c97e16af9a3b646a59a8f3c230c9deb4bae4b2b",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -302,7 +295,7 @@
     "classic/classicNoisedeck__kaleido.golden.png": {
       "sha256": "1c44b5b54f4f614dde6c8d2784f2bc7981119560fe2f3420ae41e312be90dff2",
       "bytes": 142,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -331,7 +324,7 @@
     "classic/classicNoisedeck__lensDistortion.golden.png": {
       "sha256": "65f1e8b5175ea78251165f843c97e16af9a3b646a59a8f3c230c9deb4bae4b2b",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -360,7 +353,7 @@
     "classic/classicNoisedeck__moodscape.golden.png": {
       "sha256": "cbee6dd4162112db557fb03fb7d32037a775abd1399d4e3f143bf9fd5689867b",
       "bytes": 308,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -389,7 +382,7 @@
     "classic/classicNoisedeck__noise.golden.png": {
       "sha256": "ae77ea37aac902dfb5a91e21e067280619441954fc0ba616e10ef9a35dfa1812",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -447,7 +440,7 @@
     "classic/classicNoisedeck__refract.golden.png": {
       "sha256": "427dd08bc59b03ef1cd22dc115ae4f23f0090da897ed734eaac6c91ecfd6434a",
       "bytes": 316,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -476,7 +469,7 @@
     "classic/classicNoisedeck__shapeMixer.golden.png": {
       "sha256": "ec735b864d5046f870be306f9c4809d32210a776e8a3b77f5e2148f746bce1ed",
       "bytes": 310,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -505,7 +498,7 @@
     "classic/classicNoisedeck__shapes.golden.png": {
       "sha256": "2d77cf45b6562f63a6fc07343acc5b1bdc48d3dcc6d6af3bae0675c79db41f70",
       "bytes": 139,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -563,7 +556,7 @@
     "classic/classicNoisedeck__splat.golden.png": {
       "sha256": "88a8b5faa37ed34ba278c8186e92b99bd62cf169de7199d9f376cdaec9c970ab",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -588,6 +581,13 @@
         "completedAt": "2026-10-21T23:23:21.530Z",
         "durationMs": 71
       }
+    },
+    "defaults/filter3d__flow3d.golden.png": {
+      "sha256": "0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da",
+      "bytes": 178,
+      "introducedIn": "a39f94f24fd9550a74384867334fbd55cf173a84",
+      "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-flow3d-timed60",
+      "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The noise3d, flow3d, render3d, runtime pipeline, and shader demo files have no diff through the current CPU source pin 6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d. The default 8x8 fixture has noise seed 0, renderer seed 1, and final time 0.25. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at times 0.1516666667 through 0.25 in steps of 1/600, with the preceding animated noise3d generator rerun each frame. Two independent captures produced identical PNG bytes (SHA-256 0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da). The CPU oneShot initial output recomputes noise3d per flow3d tick and matches all 256 RGBA channels. A two-frame capture at final time 0.1533333333 also matches byte-for-byte."
     },
     "defaults/filter3d__palette3d.golden.png": {
       "sha256": "f18f20c161467f82b227e753e7a73717e3cb0c882ad713268dfd523fd6281ab0",
@@ -621,7 +621,7 @@
     "defaults/filter__adjust.golden.png": {
       "sha256": "e5daf99d76a42a7c7459ecd75baeafab74ba6407469acdb29f60c3f3c25c949c",
       "bytes": 319,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -650,14 +650,14 @@
     "defaults/filter__bc.golden.png": {
       "sha256": "7ee832684df1c4cef9668408741d43fed893ae53aeb08930324165d756fe9d07",
       "bytes": 297,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "defaults/filter__bloom.golden.png": {
       "sha256": "4bdd738d24d4e6b0ddce0b5fc4e41909757b7a8d1d48f19f8e3d2360d9aa51f1",
       "bytes": 313,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -706,7 +706,7 @@
     "defaults/filter__blur.golden.png": {
       "sha256": "c6e978f8d9482f2c8adfed23b454079618d05aaf2252c4350959a8559c0bc25f",
       "bytes": 270,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -735,7 +735,7 @@
     "defaults/filter__bulge.golden.png": {
       "sha256": "3d9b0c77b5019e7fd94914e85dac84d727c9e231afadc7e40d72d77c6af9226a",
       "bytes": 130,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -764,7 +764,7 @@
     "defaults/filter__celShading.golden.png": {
       "sha256": "61fdf76efa6cb48c2b5354cfd929a4fa011e279962958a7ef8e4e35ba8961360",
       "bytes": 90,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -793,7 +793,7 @@
     "defaults/filter__channel.golden.png": {
       "sha256": "6f6579b4d8e514a9f631ffd99e055a6d5e8c841d29b966f7be3683a0487f0b52",
       "bytes": 291,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -822,7 +822,7 @@
     "defaults/filter__chroma.golden.png": {
       "sha256": "4e4c09c763bb1675ef1a30894e4dce8ad50d9bc56db50ede5228060cbea4a748",
       "bytes": 241,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -851,7 +851,7 @@
     "defaults/filter__chromaticAberration.golden.png": {
       "sha256": "bb96ba76ea185eb975ec92f6e3701201366bd854070959bc41acde83ed18387f",
       "bytes": 280,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -880,7 +880,7 @@
     "defaults/filter__chrome.golden.png": {
       "sha256": "793ca47d46292088fe5703a86d8f3d61c98a8da99f530e8eb505b0f8e04e7dc1",
       "bytes": 181,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -929,7 +929,7 @@
     "defaults/filter__clouds.golden.png": {
       "sha256": "49d17eefad0835b6370f9190326cc64d21afe7f4fd17a77f83eeabc2f83f888e",
       "bytes": 255,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -958,7 +958,7 @@
     "defaults/filter__colorReplace.golden.png": {
       "sha256": "66df1aee21d14b78d9ac4e4d08f10708303d89c9d593bdb644e934def49c3dad",
       "bytes": 250,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -987,7 +987,7 @@
     "defaults/filter__colorspace.golden.png": {
       "sha256": "128b699d14f0cf3c75600c841078aab24057496228102fd0614ac9b6285b0f17",
       "bytes": 296,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
@@ -1001,7 +1001,7 @@
     "defaults/filter__corrupt.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1030,7 +1030,7 @@
     "defaults/filter__craquelure.golden.png": {
       "sha256": "cf67e2cabab82d34767fe2786d63dee259b2e33979788929a2a34a276a43e8b5",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-11-05-gpu-webgl2-stipple-craquelure-sync",
       "captureRecord": {
         "sourceRevision": "1faed961be169863e84fd719a4ca85c27a8b1322",
@@ -1074,14 +1074,14 @@
     "defaults/filter__crt.golden.png": {
       "sha256": "908fe6f6a21e5d9e3606aafae40aaf535e918acec9aef4563a1736b9712183f2",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "defaults/filter__degauss.golden.png": {
       "sha256": "2cf33578fe0c0a78af81f3228540fcb373208849c654473208a6bbe90374f038",
       "bytes": 283,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -1130,7 +1130,7 @@
     "defaults/filter__deriv.golden.png": {
       "sha256": "279dbc8245f45c5ec0a657fe401d30048c28ca36fc1e6e7d2c68bd2d6d1e6f1a",
       "bytes": 311,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1159,7 +1159,7 @@
     "defaults/filter__directionalBlur.golden.png": {
       "sha256": "03e0e979445062dbc15ef51aa6b35b1f1758d349ec7c89cccb9338d1d66b9553",
       "bytes": 280,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1188,7 +1188,7 @@
     "defaults/filter__dither.golden.png": {
       "sha256": "925ac45467558b006781657d83840e0032b1f708fd24b6cc98775d3669131f78",
       "bytes": 167,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1217,7 +1217,7 @@
     "defaults/filter__edge.golden.png": {
       "sha256": "7b84278a5b56c6920c866eb861d9c20353d35af115201c02413e9c50fe4fc5d7",
       "bytes": 143,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -1266,7 +1266,7 @@
     "defaults/filter__emboss.golden.png": {
       "sha256": "597a01fcc350f12a99ba35cc95d0f13e30dd3cb7e697d1bdb6610817fce8a344",
       "bytes": 243,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -1315,7 +1315,7 @@
     "defaults/filter__extrude.golden.png": {
       "sha256": "ee69ffc51c4544fd202c887b6e4d939e221213fbbff91b020abf6c4ee748a234",
       "bytes": 93,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1351,7 +1351,7 @@
     "defaults/filter__fibers.golden.png": {
       "sha256": "17f43b975a40d97983f28db4594404c2a3d499b43d4ff19f2659f1dcb965b517",
       "bytes": 74,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1380,7 +1380,7 @@
     "defaults/filter__flipMirror.golden.png": {
       "sha256": "e8aac7c70c3a7b5ac20cf05e3d6fa2c5a842385a8a8454658b8a07280034931d",
       "bytes": 172,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1409,7 +1409,7 @@
     "defaults/filter__fxaa.golden.png": {
       "sha256": "6507e0024804f6fdeb4eb1eec51e69276b639b00e7cb3a9f820571d0bd84f8a0",
       "bytes": 312,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1438,7 +1438,7 @@
     "defaults/filter__glowingEdge.golden.png": {
       "sha256": "715677f3f2b9775554cfb42ad3263f32d2c470f2ea4c79e9943ac679d6d51008",
       "bytes": 246,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1467,7 +1467,7 @@
     "defaults/filter__glyphMap.golden.png": {
       "sha256": "c16fb9f50ac9301bda08713ae655866a0932fcb99661341de8001456dcdb7294",
       "bytes": 86,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1496,7 +1496,7 @@
     "defaults/filter__grade.golden.png": {
       "sha256": "8ebde03ed240bdc852c3be166ece90a07182a38d69c60e8984a9c0a563ffc4c9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -1545,7 +1545,7 @@
     "defaults/filter__grain.golden.png": {
       "sha256": "e4757b0c630d8279f82873e608dd24bcc37462a071df9595281993242ee812a5",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1574,7 +1574,7 @@
     "defaults/filter__grime.golden.png": {
       "sha256": "cbdd180a850f3898c47b552c617a7ac9f84f4bdd1544b011ac1c5833838de554",
       "bytes": 217,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1603,7 +1603,7 @@
     "defaults/filter__halftone.golden.png": {
       "sha256": "0ac81affaf40442d5f261905f5a1001ec64f6b283c9f0149e06efe7107ef9cec",
       "bytes": 181,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1632,7 +1632,7 @@
     "defaults/filter__hatch.golden.png": {
       "sha256": "7923a4c4a40f8bd2becbea1d832950cf74ac7e8ef48eba1ba6854a46bc038cdc",
       "bytes": 109,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1661,7 +1661,7 @@
     "defaults/filter__highPass.golden.png": {
       "sha256": "3bd63bb87583f4c09e01be10dcdf30fb2add0cb6066c9b8a93df0abc0eff3006",
       "bytes": 326,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1690,7 +1690,7 @@
     "defaults/filter__historicPalette.golden.png": {
       "sha256": "28ae2ff06e99bbbc82d09f0081a71aacefca77a39e6a80e356e8862d1d69da0f",
       "bytes": 149,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1719,14 +1719,14 @@
     "defaults/filter__hs.golden.png": {
       "sha256": "97caeac340fe55eba07749deb2d430ab2f945519921f2cca7575eac1ef60f1da",
       "bytes": 314,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "defaults/filter__invert.golden.png": {
       "sha256": "ba13f130bd76b5f56826ba914bafa21d8beb48630c129798fd7a266abafbcf8f",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1755,7 +1755,7 @@
     "defaults/filter__lens.golden.png": {
       "sha256": "876499642b8007d36ebf5968ecc5115e7df714e13f66791de881ad00fb884d6a",
       "bytes": 131,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1784,7 +1784,7 @@
     "defaults/filter__lensFlare.golden.png": {
       "sha256": "ad425c722f832701488fcafc4fee9ccd355df82039d80fa05f7af58a67a36289",
       "bytes": 322,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -1833,7 +1833,7 @@
     "defaults/filter__lensWarp.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1862,7 +1862,7 @@
     "defaults/filter__lightLeak.golden.png": {
       "sha256": "43bcd6e5a987e33aefdebdaa5ac940d5600bf436b6ba2563c980c7c03976d8f7",
       "bytes": 318,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1891,7 +1891,7 @@
     "defaults/filter__lighting.golden.png": {
       "sha256": "63e53fbd26eb06f53ac17c7826a7595091c0bff5d642a43c9b5dbeeb7bcda8a0",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1920,7 +1920,7 @@
     "defaults/filter__lowPoly.golden.png": {
       "sha256": "32c1669363661e9ce5fed171f52ae974f40e3857be6891567ed0cafc338620f1",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -1969,7 +1969,7 @@
     "defaults/filter__median.golden.png": {
       "sha256": "82850e7e7f5453fe39f95089a1e2be2b2c427666af81117f492762247a73139e",
       "bytes": 186,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -1998,7 +1998,7 @@
     "defaults/filter__morphology.golden.png": {
       "sha256": "d78dd4e4cfaded31a8c56fac43cc726a2d0eba3e34c4add74aa883bf87a16d9a",
       "bytes": 91,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2027,7 +2027,7 @@
     "defaults/filter__mosaicTiles.golden.png": {
       "sha256": "b08f4f12cf3f957141d5e54eba6d0e9eb8d010055fd33087be2e378eb63fba76",
       "bytes": 181,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2063,7 +2063,7 @@
     "defaults/filter__normalMap.golden.png": {
       "sha256": "df34eeff74245c539a75c8b4a48c9a0382e1b238361c6f415c3bb813a9c09bc0",
       "bytes": 327,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2092,7 +2092,7 @@
     "defaults/filter__normalize.golden.png": {
       "sha256": "ee2e213339a30325a69fc6dbbb236123bb02363cf5f2337f8619ffc94f224019",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -2141,7 +2141,7 @@
     "defaults/filter__octaveWarp.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2170,7 +2170,7 @@
     "defaults/filter__oilPaint.golden.png": {
       "sha256": "d4ced3de05ff6b8d6e0c196d54d2e407fb27ae7af4b1267c94878981815f22ae",
       "bytes": 323,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2199,7 +2199,7 @@
     "defaults/filter__osd.golden.png": {
       "sha256": "e1a269ff47b06881113b892d4f004dfdef06fec2c9aefa9c0908f3c89faf8df8",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -2248,7 +2248,7 @@
     "defaults/filter__outline.golden.png": {
       "sha256": "7ba5238e79b4ace710c1c7f8468699b49b39117741223fb5bf0ac7fd92bf284b",
       "bytes": 112,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2277,7 +2277,7 @@
     "defaults/filter__palette.golden.png": {
       "sha256": "50976755c0f1f5664b70eec0c1d1496d8fa65f5b03ce968f2bbb927c13be90b7",
       "bytes": 328,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2306,7 +2306,7 @@
     "defaults/filter__parallax.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2335,7 +2335,7 @@
     "defaults/filter__patchwork.golden.png": {
       "sha256": "cc8803795161dda43182c5dbc3739d6eb3e5732499abe85d5d20ac276ea28b19",
       "bytes": 151,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2364,7 +2364,7 @@
     "defaults/filter__photocopy.golden.png": {
       "sha256": "d9b362c66eb97fe7b2c1666f355fba0990b68147b569c1b0475b85c2f32db889",
       "bytes": 160,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2393,7 +2393,7 @@
     "defaults/filter__pinch.golden.png": {
       "sha256": "63287fd0cb7f198808594b3ba7fa4f2bb2fdf8b6561a70fcb5778209d7df3639",
       "bytes": 322,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2422,7 +2422,7 @@
     "defaults/filter__pixelSort.golden.png": {
       "sha256": "655c3321aef83a5893dc9b747119bf46dce559a37791330afe26b54e263ee1dc",
       "bytes": 314,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2451,7 +2451,7 @@
     "defaults/filter__pixels.golden.png": {
       "sha256": "9063ea118b21c4a781784994443d0035eb867fc964c24a3e060bd0d6b11d2933",
       "bytes": 93,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2480,7 +2480,7 @@
     "defaults/filter__plasticWrap.golden.png": {
       "sha256": "2e6076ee093442b452b12b0a0ed3829f0179ead8a412a479ea8fe6eb76ad7eb5",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2509,7 +2509,7 @@
     "defaults/filter__polar.golden.png": {
       "sha256": "09722c7c6ca00fa765daa80219540d4f65f15730a0216b48bb27646a6419be1a",
       "bytes": 245,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2538,7 +2538,7 @@
     "defaults/filter__pondRipples.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2567,7 +2567,7 @@
     "defaults/filter__posterize.golden.png": {
       "sha256": "758f0ddd9d532b77dac34e6bc532a39ed06f19a3c9ab822ec2eac6f517b44a64",
       "bytes": 311,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2596,7 +2596,7 @@
     "defaults/filter__prismaticAberration.golden.png": {
       "sha256": "bb96ba76ea185eb975ec92f6e3701201366bd854070959bc41acde83ed18387f",
       "bytes": 280,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2625,7 +2625,7 @@
     "defaults/filter__reindex.golden.png": {
       "sha256": "3ced3de63969287d62dd8886188e460aaf5d60de6e8838bbd77f7d8bf154d440",
       "bytes": 160,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2654,7 +2654,7 @@
     "defaults/filter__relief.golden.png": {
       "sha256": "539098921efcef3e1e41bb4c28c094876b0aebb1d069f6f3bab6475f615a403f",
       "bytes": 266,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2683,7 +2683,7 @@
     "defaults/filter__repeat.golden.png": {
       "sha256": "74246cf91541571c5cc797ed0eb09d71e2cff6b1a18617dc7d16c8c250915e34",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2712,7 +2712,7 @@
     "defaults/filter__reverb.golden.png": {
       "sha256": "f95874c7210518c60679325d9c193b4cfdbdec4bdab4d773fbc6202cacc467d5",
       "bytes": 319,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2741,7 +2741,7 @@
     "defaults/filter__ridge.golden.png": {
       "sha256": "ae1d4346013a7b3357f6c50093dded60a6b4a7b797d6137bc124aac25a07f427",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2770,7 +2770,7 @@
     "defaults/filter__rotate.golden.png": {
       "sha256": "1046a54d1bb28c9b8dc81502d86c9418051687730632d49ecd93caecc1abefad",
       "bytes": 291,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -2819,7 +2819,7 @@
     "defaults/filter__scale.golden.png": {
       "sha256": "d4aad2c80e9d2a8de646b39014263ece64c7cf048d6aaf632d59709f6e9d6a25",
       "bytes": 149,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2848,7 +2848,7 @@
     "defaults/filter__scanlineError.golden.png": {
       "sha256": "e2f0baf8b2e2b1857c2f8ba22c2267ffde75215b4b500e70e0da0b1890c20c91",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -2897,7 +2897,7 @@
     "defaults/filter__scatter.golden.png": {
       "sha256": "75f44d992e29d5857cf31a83bc5a9e40fc012cc821a1e4792fdfcba1a077ab3f",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-11-04-gpu-webgl2-scatter-jitter-sync",
       "captureRecord": {
         "sourceRevision": "7aa54b54492c0a158b000a5c563e94e6e4dce3dc",
@@ -2941,7 +2941,7 @@
     "defaults/filter__scratches.golden.png": {
       "sha256": "ee4402df7c33118eddd82c91a1c2ce86c4cdb69ae5a5f9ddad6892f2755c57d4",
       "bytes": 75,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2970,7 +2970,7 @@
     "defaults/filter__scroll.golden.png": {
       "sha256": "3f5c8402e47fdd741e50ae5a02724a2c8715360cfd4a3a3005f6a30c12c98c0c",
       "bytes": 86,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -2999,7 +2999,7 @@
     "defaults/filter__seamless.golden.png": {
       "sha256": "1f6c46506e0d636ad71f41ab91afdce4fc2b5f9c12c7f3610eb932bfd44f96ad",
       "bytes": 149,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3028,7 +3028,7 @@
     "defaults/filter__sharpen.golden.png": {
       "sha256": "17f43b975a40d97983f28db4594404c2a3d499b43d4ff19f2659f1dcb965b517",
       "bytes": 74,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3057,7 +3057,7 @@
     "defaults/filter__simpleAberration.golden.png": {
       "sha256": "bb96ba76ea185eb975ec92f6e3701201366bd854070959bc41acde83ed18387f",
       "bytes": 280,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3086,7 +3086,7 @@
     "defaults/filter__sine.golden.png": {
       "sha256": "796eac393c8a83b024ddb51d9ff1525bcdf055c6ac57e9d37e9fdfd042655246",
       "bytes": 326,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3115,7 +3115,7 @@
     "defaults/filter__skew.golden.png": {
       "sha256": "605a1bc86816e36e49f28ef4ffa31f8453fcf2717fd9aee3bd2cd21671018937",
       "bytes": 93,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3144,7 +3144,7 @@
     "defaults/filter__smooth.golden.png": {
       "sha256": "683aef3aacd40dcf3bec2fcfe0549ef3b8cb16508bb08ae0f973687c439196fe",
       "bytes": 125,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3173,7 +3173,7 @@
     "defaults/filter__smoothstep.golden.png": {
       "sha256": "8d4ed156c8101358d24cb4d543da073e1fe95102eaa3bf323169da51fcdfa6ed",
       "bytes": 203,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3202,7 +3202,7 @@
     "defaults/filter__snow.golden.png": {
       "sha256": "89e3c6c044de053e9ee715f6ad9a971a590fe83128f2c1740009a7e73aa15612",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-17-m4-metal-webgl2-gap002-snow",
       "captureRecord": {
         "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
@@ -3268,7 +3268,7 @@
     "defaults/filter__sobel.golden.png": {
       "sha256": "3bafb913ea6d4b9eced71e62110ee94870af47f47070a414a68e46787f027ef9",
       "bytes": 248,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3297,7 +3297,7 @@
     "defaults/filter__spatter.golden.png": {
       "sha256": "bbef66237515ce3b71d968a1be55de23e578aec5e99bc0873e0fd230d0485e3c",
       "bytes": 91,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3326,7 +3326,7 @@
     "defaults/filter__spinBlur.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3355,7 +3355,7 @@
     "defaults/filter__spiral.golden.png": {
       "sha256": "e8d86b669f3dc70989b9f8b6322c9da1142953212b43b04288c87da27268c8ca",
       "bytes": 326,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3384,7 +3384,7 @@
     "defaults/filter__spookyTicker.golden.png": {
       "sha256": "fc3578b16a159ca64d083bab49c0af5e994f7903f33b07d389f51a798d832e66",
       "bytes": 314,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3413,7 +3413,7 @@
     "defaults/filter__stamp.golden.png": {
       "sha256": "74e17ea3a2c6ae23695d91871250cbe466c42b9583bb354cd33de63055ba68e9",
       "bytes": 104,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3442,7 +3442,7 @@
     "defaults/filter__step.golden.png": {
       "sha256": "4f72cc06508c322f7a6384b01051410ea43790ce77fbb2271744295265069598",
       "bytes": 293,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3471,7 +3471,7 @@
     "defaults/filter__stipple.golden.png": {
       "sha256": "bbda9c7e2addc22c73dc1f1734ea6b403aa79c86a5e9ac8db449a91dbb381fd2",
       "bytes": 201,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-11-05-gpu-webgl2-stipple-craquelure-sync",
       "captureRecord": {
         "sourceRevision": "1faed961be169863e84fd719a4ca85c27a8b1322",
@@ -3515,7 +3515,7 @@
     "defaults/filter__strayHair.golden.png": {
       "sha256": "6624f33d8078372bd43bd4f074ad21b5c04c167df82b6bb70a1707aeae91f632",
       "bytes": 318,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3544,7 +3544,7 @@
     "defaults/filter__strokes.golden.png": {
       "sha256": "7f50d413590b9500b1cacc29fc678719c08dc212aa6ca918d9474295cfa32cd6",
       "bytes": 321,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3580,7 +3580,7 @@
     "defaults/filter__tetraColorArray.golden.png": {
       "sha256": "bae9888437a9481ca1b5485384fc21f9b1539a1fd0e491df85ebc66208dcc8d4",
       "bytes": 129,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3609,7 +3609,7 @@
     "defaults/filter__tetraCosine.golden.png": {
       "sha256": "7a2d78391436fa988763e0ba7430eaa1beaa9a3e9f3daa553ed02ee927b659af",
       "bytes": 328,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3638,7 +3638,7 @@
     "defaults/filter__text.golden.png": {
       "sha256": "638ff0edfe4a1a428a1151837ad5dbf871860c03da538c8682303d759d09084b",
       "bytes": 316,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-20-m4-metal-webgl2-pin-advance-text-default",
       "captureRecord": {
         "sourceRevision": "f6b196dc42568576dfc40794040675fde42d2dc1",
@@ -3698,7 +3698,7 @@
     "defaults/filter__texture.golden.png": {
       "sha256": "2f7b82603054ae0776ac2e9be8f580e0a8145d87e5ceb79dd5c7a4842329ae74",
       "bytes": 179,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3727,7 +3727,7 @@
     "defaults/filter__threshold.golden.png": {
       "sha256": "99936a4fad14f10aa54bbb26cdabac3c1693f9f0127f764d5fea5af1817fb99b",
       "bytes": 293,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3756,7 +3756,7 @@
     "defaults/filter__tile.golden.png": {
       "sha256": "9c1869c2f108c0c346ecf58d1ed70e1ee772e1563f776915e380b41d3ed774c6",
       "bytes": 99,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3785,7 +3785,7 @@
     "defaults/filter__tint.golden.png": {
       "sha256": "8e48fa8ce46c52594e187d0d93dbc7ccb5360730276deb9a14275bc98b650be9",
       "bytes": 308,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3814,7 +3814,7 @@
     "defaults/filter__translate.golden.png": {
       "sha256": "3f5c8402e47fdd741e50ae5a02724a2c8715360cfd4a3a3005f6a30c12c98c0c",
       "bytes": 86,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3843,7 +3843,7 @@
     "defaults/filter__tunnel.golden.png": {
       "sha256": "f0e0612e83330360badbb9b69396230d634cbb13197afaf2f1346a580dfea99d",
       "bytes": 183,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3872,7 +3872,7 @@
     "defaults/filter__unsharpMask.golden.png": {
       "sha256": "9cb977d6330f138d35ad743f6a2f7ae4a2c1bda06ff10d3d715a5f8fc2dcf9fe",
       "bytes": 251,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -3921,7 +3921,7 @@
     "defaults/filter__vaseline.golden.png": {
       "sha256": "210bffb0362037841e35b018cf8d440a065c8589218abee1dcab212513864602",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3950,7 +3950,7 @@
     "defaults/filter__vignette.golden.png": {
       "sha256": "b863444730b6781ffc06d24ce676daa10a6a2ef7c2b22d56212188c8ef1ec92a",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -3979,7 +3979,7 @@
     "defaults/filter__warp.golden.png": {
       "sha256": "c6ff570aa222299f056853028b87f9f50ba4e94d07a7219970d946395c02cfe1",
       "bytes": 310,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4008,7 +4008,7 @@
     "defaults/filter__watercolor.golden.png": {
       "sha256": "5db234b3bfa95df68e1b74d13f6e9388428593cb6f3529f0a9c194a62195bf18",
       "bytes": 297,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4037,7 +4037,7 @@
     "defaults/filter__waves.golden.png": {
       "sha256": "39560ca5139cd0c541f1a207739dcf2d47f49c4051e160ccf9f74179f105616d",
       "bytes": 324,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4066,7 +4066,7 @@
     "defaults/filter__wind.golden.png": {
       "sha256": "f2d1dfa0e57163a7b5237f54ff26a4405f7bc6f5f022447b2bf2ccb400bfb646",
       "bytes": 323,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4095,7 +4095,7 @@
     "defaults/filter__wobble.golden.png": {
       "sha256": "9b3a7a2427be73731b824ae93fb651860e2a441f35c74aa62b6af940bb9077b9",
       "bytes": 332,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4124,7 +4124,7 @@
     "defaults/filter__wormhole.golden.png": {
       "sha256": "81ba6537397028b03c6c4ac2b52953600481235ee85478df105f669bc17f13bd",
       "bytes": 281,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4153,7 +4153,7 @@
     "defaults/filter__zoomBlur.golden.png": {
       "sha256": "f6b0eec034dc169ea3a5082fe967219ed519fd87748e515abf6ae81986e08c18",
       "bytes": 329,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4182,7 +4182,7 @@
     "defaults/mixer__alphaMask.golden.png": {
       "sha256": "5c61881f7fe1d18401637ea90c368d9b6f4f3672cf5100c5968c996e50b2854b",
       "bytes": 328,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4211,7 +4211,7 @@
     "defaults/mixer__applyMode.golden.png": {
       "sha256": "9ab0fa60cc172e0dc5fdb379470fc79f75e203b32de0d9627fa282a23512aebf",
       "bytes": 330,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4240,7 +4240,7 @@
     "defaults/mixer__blendMode.golden.png": {
       "sha256": "6239f5b7188f05f567d981fb5cf1ab74aee69b97075a4105c65c9ceffec7dc8a",
       "bytes": 316,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4269,7 +4269,7 @@
     "defaults/mixer__cellSplit.golden.png": {
       "sha256": "947c8882fc7f8c0958d175d6eb1dd835e325aba0e02fa9a10f5b16a6ce5f70c1",
       "bytes": 206,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4298,7 +4298,7 @@
     "defaults/mixer__centerMask.golden.png": {
       "sha256": "e639fac1a86e46e2ddab9acbd21820f6607af5cbf027cd0897083bf514bd4121",
       "bytes": 325,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -4347,7 +4347,7 @@
     "defaults/mixer__channelCombine.golden.png": {
       "sha256": "b8142ab566dbe800d6ef0b7f4e937eba9f4d456b0cc9d2e21d09797d01985c1f",
       "bytes": 312,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -4396,7 +4396,7 @@
     "defaults/mixer__distortion.golden.png": {
       "sha256": "a7b14c4c9e25efefe019da48508e7be082f0ac20d52a9e1199ad781ff4b50a6b",
       "bytes": 275,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4425,7 +4425,7 @@
     "defaults/mixer__focusBlur.golden.png": {
       "sha256": "8d92b3d2bebac5cf82084de213ad4258cfa08ccd92aa4b66ccb962faaf53a138",
       "bytes": 293,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4454,7 +4454,7 @@
     "defaults/mixer__mashup.golden.png": {
       "sha256": "502a9eaf8c24f86c6b112ce23eea1ff2b227715ece24f446b2685ae401e18bec",
       "bytes": 312,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4483,7 +4483,7 @@
     "defaults/mixer__patternMix.golden.png": {
       "sha256": "b70b5241a2dcd23ce0fb644b6ff6abd948ae047ca18baee885563b0e9f10f3a9",
       "bytes": 319,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4512,7 +4512,7 @@
     "defaults/mixer__shadow.golden.png": {
       "sha256": "077752d56191823caad8c2220a8b06488efb82bc5b9fbf60a0ff9c484fff4b95",
       "bytes": 311,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4541,7 +4541,7 @@
     "defaults/mixer__shapeMask.golden.png": {
       "sha256": "399fc8c96c78a44269a65c849fda99bd6c9faaec74604abc11b45d080fe7f2d0",
       "bytes": 313,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4570,7 +4570,7 @@
     "defaults/mixer__split.golden.png": {
       "sha256": "a17fbd165bd9d1e8b14ea9842df3be916001879b0316c14877960b570375e688",
       "bytes": 328,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4599,7 +4599,7 @@
     "defaults/mixer__thresholdMix.golden.png": {
       "sha256": "11757d10c2331cf3a78217c89a3acf6d2a57644c6d03bf8ea0abadb2d7ae6eb9",
       "bytes": 189,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4628,7 +4628,7 @@
     "defaults/mixer__uvRemap.golden.png": {
       "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
       "bytes": 75,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -4659,7 +4659,109 @@
       "bytes": 199,
       "introducedIn": "0c4e4f0df1068deb78f4f45cc1af80d8ec4da5ea",
       "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate-60frame",
-      "captureRecord": "2026-10-02 M4/Metal authority capture (60-frame protocol): authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, blank imageTex/textTex, 60 render(0.25) calls before the readback (the settled-state span the CPU iterates per render; protocol validated by reproducing the committed filter/temporalAberration golden exactly), readPixels('global_{output}_write') twice with identical bytes, {output} parsed from the fixture DSL; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1, evidence archive gap003 (skips-recapture-60f.json, skips-compare-60f.txt)"
+      "captureRecord": {
+        "historicalRecord": "2026-10-02 M4/Metal authority capture (60-frame protocol): authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, blank imageTex/textTex, 60 render(0.25) calls before the readback (the settled-state span the CPU iterates per render; protocol validated by reproducing the committed filter/temporalAberration golden exactly), readPixels('global_{output}_write') twice with identical bytes, {output} parsed from the fixture DSL; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1, evidence archive gap003 (skips-recapture-60f.json, skips-compare-60f.txt)",
+        "authorityValidation": {
+          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+          "fixtureSha256": "40f0d773504b5b909462972c9df8e4f49cdbd6d14e465ace774258da5315c79d",
+          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+          "size": 8,
+          "time": 0.25,
+          "seed": 1,
+          "frames": 60,
+          "programStateApplied": true,
+          "surface": {
+            "read": "global_o0_read",
+            "write": "global_o0_write",
+            "presented": "global_o0_read"
+          },
+          "readbacks": [
+            {
+              "surface": "global_o0_write",
+              "sha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
+              "repeatSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
+              "independentPageSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519"
+            },
+            {
+              "surface": "global_o0_read",
+              "sha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+              "repeatSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+              "independentPageSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a"
+            }
+          ],
+          "capturedAt": "2026-12-06T01:23:30.959Z",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "Renders through render/pointsRender(viewMode: 1) updated by 71aeb041",
+          "frameTimes": {
+            "first": 0.15166666666666662,
+            "last": 0.25,
+            "step": "1/600",
+            "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+          }
+        }
+      }
+    },
+    "defaults/points__buddhabrot.golden.png": {
+      "sha256": "d5f2d4316afeb89d1cc3fc92295ae6b2dc4a9d912f91f1308eb19a90deb130df",
+      "bytes": 128,
+      "introducedIn": "662eec0932d8548bde1494ef38eafed03834639c",
+      "captureRevision": "2026-10-16-m4-metal-webgl2-gap035-buddhabrot",
+      "captureRecord": {
+        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "frameTimeStep": 0.0016666666666666668,
+        "surface": {
+          "read": "global_o0_read",
+          "write": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "id": "global_o0_read",
+            "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+            "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
+          },
+          {
+            "id": "global_o0_write",
+            "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+            "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+          }
+        ],
+        "authorityValidation": {
+          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+          "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
+          "independentRenderers": 2,
+          "readsPerRenderer": 2,
+          "programStateApplied": true,
+          "readbacks": [
+            {
+              "surface": "global_o0_read",
+              "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+              "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+              "independentSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+              "independentRepeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
+            },
+            {
+              "surface": "global_o0_write",
+              "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+              "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+              "independentSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+              "independentRepeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+            }
+          ],
+          "startedAt": "2026-10-21T23:25:28.431Z",
+          "completedAt": "2026-10-21T23:25:28.803Z",
+          "sourceFilesVerified": 1600
+        }
+      }
     },
     "defaults/points__dla.golden.png": {
       "sha256": "7ab91c13ee526db34321aef75c38756043899eb804f0c464f19cb161d81fe129",
@@ -4847,30 +4949,57 @@
       "sha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
       "bytes": 74,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-06-m4-metal-webgl2-pin-15e79dca-2x",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-        "fixtureSha256": "68845b00d4ea1cfe2d55f313399cfcbf018ece44d8b935f1c8b5746e36914d09",
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "307acb377ff316f96a859c976981b100feb86efc7cce78ac6b870b5c9a673a4a",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
         "programStateApplied": true,
         "surface": {
-          "write": "global_o0_write"
+          "read": "global_o0_read",
+          "write": "global_o0_write",
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
-            "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+            "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+            "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+          },
+          {
+            "surface": "global_o0_read",
+            "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+            "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+            "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 174,
-        "frameTimes": "60 times from 0.15166666666666662 through 0.25 in steps of 1/600 (the retained reference protocol)"
+        "capturedAt": "2026-12-06T01:23:24.513Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl",
+        "frameTimes": {
+          "first": 0.15166666666666662,
+          "last": 0.25,
+          "step": "1/600",
+          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+        },
+        "protocol": "Upstream CanvasRenderer from an exact archive of pinned source 15e79dca902a194f26ce4fd2f2fc78da602f5c1b (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render 60 frames at times wrap01(0.25 - (59 - i) / 600) for i = 0..59 at 8x8 seed 1, and read read/write surfaces twice on one page and once on an independent fresh page through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+        "pixelComparison": {
+          "previousCaptureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "previousPngSha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
+          "previousRawSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl"
+        }
       }
     },
     "defaults/points__hydraulic.golden.png": {
@@ -4941,6 +5070,36 @@
         }
       }
     },
+    "defaults/points__lenia.golden.png": {
+      "sha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+      "bytes": 72,
+      "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
+      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRecord": {
+        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "fixtureSha256": "97937dd58b9a815302f29489c16e7b6a11b0ae8e52e502799f802be1838853fd",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "programStateApplied": true,
+        "surface": {
+          "write": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+            "repeatSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546"
+          }
+        ],
+        "startedAt": "2026-10-21T23:23:05.089Z",
+        "completedAt": "2026-10-21T23:23:21.530Z",
+        "durationMs": 209,
+        "frameTimes": "60 times from 0.15166666666666662 through 0.25 in steps of 1/600 (the retained reference protocol)"
+      }
+    },
     "defaults/points__life.golden.png": {
       "sha256": "b4e8e9900fe4df71fd45c74bb2a34c8b71cde9ad23cdfed282c5775f5df0d4ea",
       "bytes": 132,
@@ -4987,36 +5146,6 @@
           "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
           "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
         }
-      }
-    },
-    "defaults/points__lenia.golden.png": {
-      "sha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
-      "bytes": 72,
-      "introducedIn": "9d8fc85e7468c21bde6acbb2c54971924c925a85",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
-      "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-        "fixtureSha256": "97937dd58b9a815302f29489c16e7b6a11b0ae8e52e502799f802be1838853fd",
-        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "size": 8,
-        "time": 0.25,
-        "seed": 1,
-        "frames": 60,
-        "programStateApplied": true,
-        "surface": {
-          "write": "global_o0_write"
-        },
-        "readbacks": [
-          {
-            "surface": "global_o0_write",
-            "sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-            "repeatSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546"
-          }
-        ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 209,
-        "frameTimes": "60 times from 0.15166666666666662 through 0.25 in steps of 1/600 (the retained reference protocol)"
       }
     },
     "defaults/points__physarum.golden.png": {
@@ -5188,6 +5317,48 @@
           "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
           "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
           "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+        },
+        "authorityValidation": {
+          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+          "fixtureSha256": "a17b8aac814822b44ed4a44d163ae036a4a4c8749d213cd945a7379cd174a3cf",
+          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+          "size": 8,
+          "time": 0.25,
+          "seed": 1,
+          "frames": 60,
+          "programStateApplied": true,
+          "surface": {
+            "read": "global_o1_read",
+            "write": "global_o1_write",
+            "presented": "global_o1_read"
+          },
+          "readbacks": [
+            {
+              "surface": "global_o1_write",
+              "sha256": "544cc4d6fff5d64c087dfd242e347e3dbafeda0a2cdb565f349a14453d534bc8",
+              "repeatSha256": "544cc4d6fff5d64c087dfd242e347e3dbafeda0a2cdb565f349a14453d534bc8",
+              "independentPageSha256": "544cc4d6fff5d64c087dfd242e347e3dbafeda0a2cdb565f349a14453d534bc8"
+            },
+            {
+              "surface": "global_o1_read",
+              "sha256": "55448b1a7966e1f88c88cfd533ab82869864d72e961789252f38d216cf26db13",
+              "repeatSha256": "55448b1a7966e1f88c88cfd533ab82869864d72e961789252f38d216cf26db13",
+              "independentPageSha256": "55448b1a7966e1f88c88cfd533ab82869864d72e961789252f38d216cf26db13"
+            }
+          ],
+          "capturedAt": "2026-12-06T01:23:27.452Z",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "71aeb041 particle program-camera migration and depthKeys camera projection",
+          "frameTimes": {
+            "first": 0.15166666666666662,
+            "last": 0.25,
+            "step": "1/600",
+            "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+          }
         }
       }
     },
@@ -5284,6 +5455,48 @@
           "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
           "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
           "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+        },
+        "authorityValidation": {
+          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+          "fixtureSha256": "1908808aa79d3cc398880a5b09e3bfaca4068db7b42cca36eca74b589bbb8659",
+          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+          "size": 8,
+          "time": 0.25,
+          "seed": 1,
+          "frames": 60,
+          "programStateApplied": true,
+          "surface": {
+            "read": "global_o0_read",
+            "write": "global_o0_write",
+            "presented": "global_o0_read"
+          },
+          "readbacks": [
+            {
+              "surface": "global_o0_write",
+              "sha256": "06c5f7d61dbc900a3ad8dd74b29d9c4b2bb01f4ef6e89d4d7eb84a2238863526",
+              "repeatSha256": "06c5f7d61dbc900a3ad8dd74b29d9c4b2bb01f4ef6e89d4d7eb84a2238863526",
+              "independentPageSha256": "06c5f7d61dbc900a3ad8dd74b29d9c4b2bb01f4ef6e89d4d7eb84a2238863526"
+            },
+            {
+              "surface": "global_o0_read",
+              "sha256": "79bebf5df740aaa26a72bab9eb61c05ef014ac1c89bee555bf98e5f9135424d7",
+              "repeatSha256": "79bebf5df740aaa26a72bab9eb61c05ef014ac1c89bee555bf98e5f9135424d7",
+              "independentPageSha256": "79bebf5df740aaa26a72bab9eb61c05ef014ac1c89bee555bf98e5f9135424d7"
+            }
+          ],
+          "capturedAt": "2026-12-06T01:23:26.659Z",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "71aeb041 particle program-camera migration",
+          "frameTimes": {
+            "first": 0.15166666666666662,
+            "last": 0.25,
+            "step": "1/600",
+            "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+          }
         }
       }
     },
@@ -5400,7 +5613,43 @@
         ],
         "startedAt": "2026-10-21T23:23:05.089Z",
         "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 77
+        "durationMs": 77,
+        "authorityValidation": {
+          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+          "fixtureSha256": "46bf5746f65d4076e84aad4fa7bc8c0e0a4c4a004ec25964139bd7de5d804459",
+          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+          "size": 8,
+          "time": 0.25,
+          "seed": 1,
+          "frames": 1,
+          "programStateApplied": true,
+          "surface": {
+            "read": "global_o0_read",
+            "write": "global_o0_write",
+            "presented": "global_o0_write"
+          },
+          "readbacks": [
+            {
+              "surface": "global_o0_write",
+              "sha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+              "repeatSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+              "independentPageSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf"
+            },
+            {
+              "surface": "global_o0_read",
+              "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+              "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+              "independentPageSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+            }
+          ],
+          "capturedAt": "2026-12-06T01:23:25.182Z",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "GAP-119 renderLandscape3d isosurface arithmetic and abf051a9 landscape program-camera migration"
+        }
       }
     },
     "defaults/render__renderLit3d.golden.png": {
@@ -5461,6 +5710,42 @@
         "durationMs": 74
       }
     },
+    "defaults/synth3d__cellularAutomata3d.golden.png": {
+      "sha256": "36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1",
+      "bytes": 180,
+      "introducedIn": "acab424fb72a18f13873e3cde61c11a59dc413d8",
+      "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-cellularAutomata3d-60f",
+      "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The source files for cellularAutomata3d, render3d, runtime pipeline, and shader demo match that revision byte-for-byte. The CPU fixture at 8x8 and time 0.25 has DSL effect seed 1. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at fixed time 0.25. A second 60-frame capture with time advancing from 0.1516666667 to 0.25 in 1/600 steps produced identical RGBA bytes, confirming that these two time sequences have the same output for this fixture and its CPU default iterationCount 60. Two independent captures produced identical PNG bytes (SHA-256 36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1). The CPU oneShot initial output, called with renderer seed 1, differs in three RGBA channels by at most 1 and passes the published tolerance of 2."
+    },
+    "defaults/synth3d__flythrough3d.golden.png": {
+      "sha256": "57ad324735faaccc20350b9dc4a7fd5a34fdbdffd995ef6326ce2a3cf7cfc044",
+      "bytes": 153,
+      "introducedIn": "4394a87482292cc56a2ae936f03d7d363d2a036a",
+      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRecord": {
+        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "fixtureSha256": "031bc2a32831b81288d551df9d66a48ab373952d66f117d70f03cfe03ab57792",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "surface": {
+          "write": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "4c1ae7b1c7af2b45cbc591c741262ad7d8e0aa136949b171a4e4dd1916adf79b",
+            "repeatSha256": "4c1ae7b1c7af2b45cbc591c741262ad7d8e0aa136949b171a4e4dd1916adf79b"
+          }
+        ],
+        "startedAt": "2026-10-21T23:23:05.089Z",
+        "completedAt": "2026-10-21T23:23:21.530Z",
+        "durationMs": 80
+      }
+    },
     "defaults/synth3d__fractal3d.golden.png": {
       "sha256": "09340f2b257cce26698d33829957d79c742ea43b7473729f227e31c60ae84181",
       "bytes": 111,
@@ -5490,42 +5775,6 @@
         "durationMs": 73
       }
     },
-    "defaults/synth3d__cellularAutomata3d.golden.png": {
-      "sha256": "36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1",
-      "bytes": 180,
-      "introducedIn": "bd5c7b7968780c1d16716e6e4dd66f9e4a79be8a",
-      "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-cellularAutomata3d-60f",
-      "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The source files for cellularAutomata3d, render3d, runtime pipeline, and shader demo match that revision byte-for-byte. The CPU fixture at 8x8 and time 0.25 has DSL effect seed 1. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at fixed time 0.25. A second 60-frame capture with time advancing from 0.1516666667 to 0.25 in 1/600 steps produced identical RGBA bytes, confirming that these two time sequences have the same output for this fixture and its CPU default iterationCount 60. Two independent captures produced identical PNG bytes (SHA-256 36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1). The CPU oneShot initial output, called with renderer seed 1, differs in three RGBA channels by at most 1 and passes the published tolerance of 2."
-    },
-    "defaults/synth3d__flythrough3d.golden.png": {
-      "sha256": "57ad324735faaccc20350b9dc4a7fd5a34fdbdffd995ef6326ce2a3cf7cfc044",
-      "bytes": 153,
-      "introducedIn": "77b34ba904ed18e6040c99e96acff9e6c43ef73a",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
-      "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-        "fixtureSha256": "031bc2a32831b81288d551df9d66a48ab373952d66f117d70f03cfe03ab57792",
-        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "size": 8,
-        "time": 0.25,
-        "seed": 1,
-        "frames": 1,
-        "programStateApplied": true,
-        "surface": {
-          "write": "global_o0_write"
-        },
-        "readbacks": [
-          {
-            "surface": "global_o0_write",
-            "sha256": "4c1ae7b1c7af2b45cbc591c741262ad7d8e0aa136949b171a4e4dd1916adf79b",
-            "repeatSha256": "4c1ae7b1c7af2b45cbc591c741262ad7d8e0aa136949b171a4e4dd1916adf79b"
-          }
-        ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 80
-      }
-    },
     "defaults/synth3d__heightmap3d.golden.png": {
       "sha256": "c98d3739546a45840ea1af9b556a1507ed43fc4fd7c05fb6c2e4b78eb72218f9",
       "bytes": 146,
@@ -5552,7 +5801,43 @@
         ],
         "startedAt": "2026-10-21T23:23:05.089Z",
         "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 74
+        "durationMs": 74,
+        "authorityValidation": {
+          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+          "fixtureSha256": "46bf5746f65d4076e84aad4fa7bc8c0e0a4c4a004ec25964139bd7de5d804459",
+          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+          "size": 8,
+          "time": 0.25,
+          "seed": 1,
+          "frames": 1,
+          "programStateApplied": true,
+          "surface": {
+            "read": "global_o0_read",
+            "write": "global_o0_write",
+            "presented": "global_o0_write"
+          },
+          "readbacks": [
+            {
+              "surface": "global_o0_write",
+              "sha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+              "repeatSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+              "independentPageSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf"
+            },
+            {
+              "surface": "global_o0_read",
+              "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+              "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+              "independentPageSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+            }
+          ],
+          "capturedAt": "2026-12-06T01:23:25.962Z",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "Renders through render/renderLandscape3d updated by GAP-119 and abf051a9"
+        }
       }
     },
     "defaults/synth3d__noise3d.golden.png": {
@@ -5588,8 +5873,8 @@
       "sha256": "225dd65393ef570a40dd5afef18b3fe82d857ec9c63db4f79381765f2d22240b",
       "bytes": 131,
       "introducedIn": "ea4abf3f12215e8c884d364b764342bd42ac5c01",
-      "captureRevision": "2026-10-09-m4-metal-webgl2-automated-job-4907b00c",
-      "captureRecord": "2026-10-09 M4/Metal authority re-capture: authority CanvasRenderer at source revision 700ac32e8b4f80a221754e62302e63ac76f5ecc5 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4, chrome-headless-shell 1243), 8x8 gate fixture, time 0.25, blank imageTex/textTex, readPixels('global_o0_write') twice with identical bytes; Automated job 4907b00c-b544-482e-880d-f20f5dcaee70"
+      "captureRevision": "2026-10-09-m4-metal-webgl2-automated-job-4907b00c-rd3d",
+      "captureRecord": "2026-10-09 M4/Metal authority re-capture: authority CanvasRenderer at source revision 700ac32e8b4f80a221754e62302e63ac76f5ecc5 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4, Chromium headless-shell 1243), 8x8 gate fixture, time 0.25, blank imageTex/textTex, single render(0.25) then readPixels('global_o0_write') twice with identical bytes; Automated job 4907b00c-b544-482e-880d-f20f5dcaee70, evidence archive cpu-sync-700ac32-capture (parity/upstream-defaults/synth3d__reactionDiffusion3d.dsl: reactionDiffusion3d(seed: 1, volumeSize: x32).render3d(volumeSize: v32).write(o0); render(o0); each pass executes its repeat-count per frame, no group-level multiplier, matching upstream pipeline.js render()/resolveRepeatCount). Residual: the CPU port's evolved sim state matches this capture's authority volume atlas at 99.3% of bytes and the port's render3d reproduces the authority output byte-exact given the authority volume, but the port's sim (hash3 seed threshold straddlers plus 8-iteration fp drift, the docs/CRT-PARITY.md capture-backend transcendental-provenance class) renders one pixel of 64 at level 163 versus the authority's 177, outside the port's +/-2 contract; diagnostics archived with the job evidence (gpu-rd-frames, cpu-r3d-isolate, hash variants)"
     },
     "defaults/synth3d__shape3d.golden.png": {
       "sha256": "439777d3b5a406385660f37b7e36e7a68110afba8b0f7be6fe7efa6b41e67375",
@@ -5623,7 +5908,7 @@
     "defaults/synth__bitwise.golden.png": {
       "sha256": "ebfcc6c3f5d579d5b631acc0163dd40e39de61dff0796e0aa09b0a855221353d",
       "bytes": 86,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5652,7 +5937,7 @@
     "defaults/synth__cell.golden.png": {
       "sha256": "3dbda0bcb16591348dc3ac042bba3374ef7fcef2cdcb5201e2c7e9c03c313c7c",
       "bytes": 292,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5729,7 +6014,7 @@
     "defaults/synth__curl.golden.png": {
       "sha256": "567cd6207b62e13988437e94baf825fab1285370d1d3eaae6452ec212520dbb2",
       "bytes": 319,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5758,7 +6043,7 @@
     "defaults/synth__gabor.golden.png": {
       "sha256": "227c64c4c54b47b2673fac079351d795f8f3af0f9d5ac4b026143e2d8ea5d0ba",
       "bytes": 293,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5787,7 +6072,7 @@
     "defaults/synth__gradient.golden.png": {
       "sha256": "243471dbdf40609e8f7610438243ac56aeb35a98b8a5403728db27b7c8655570",
       "bytes": 189,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -5836,7 +6121,7 @@
     "defaults/synth__julia.golden.png": {
       "sha256": "7a01170c1636d1837790f5da8ab8f3b270b687c48d2575591bfd3477b4ebf537",
       "bytes": 185,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5865,7 +6150,7 @@
     "defaults/synth__mandala.golden.png": {
       "sha256": "02eddecb19db22850638fa4fda61b92c3448c3687f86858a212db9816a9bb1d3",
       "bytes": 94,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5894,7 +6179,7 @@
     "defaults/synth__mandelbrot.golden.png": {
       "sha256": "35a71af5dce9800c5be16325c16deae0b9f5a945cbf29b648fb5cbd3fe2aeff6",
       "bytes": 123,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -5923,7 +6208,7 @@
     "defaults/synth__media.golden.png": {
       "sha256": "f7384f4a77fcb038a8e41d555cb28cdb5170d0427a11932d3e8c5c7e66df71f3",
       "bytes": 70,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6000,7 +6285,7 @@
     "defaults/synth__modPattern.golden.png": {
       "sha256": "fdf61afdc036a884e02dd7ce745e6ca534ced039df5f6821d9f267ca33c54819",
       "bytes": 143,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6026,10 +6311,62 @@
         "durationMs": 65
       }
     },
+    "defaults/synth__navierStokes.golden.png": {
+      "sha256": "9bac02b87364fbca263f6c63f92c9c9f1e995f41b430a17fa841708b77a4e9bc",
+      "bytes": 273,
+      "introducedIn": "deff194f4e3da035a0d92aa1f7417bd70c56303d",
+      "captureRevision": "2026-10-17-m4-metal-webgl2-gap035-navierstokes",
+      "captureRecord": {
+        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "fixtureSha256": "3a6794f151d5257c9d3ee7223bb63b42c35c4a615f325ba69dddb9beb84db6d3",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "surface": {
+          "read": "global_o1_read",
+          "write": "global_o1_write",
+          "presented": "global_o1_write"
+        },
+        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source. Load the manifest and every effect, compile the fixture, stop automatic rendering, render(0.25) once, and read each o1 texture as top-down RGBA8 through WebGL2Backend.readPixels. Two renderers in each of two headless browser sessions.",
+        "readbacks": [
+          {
+            "id": "global_o1_write",
+            "sha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
+            "repeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3"
+          },
+          {
+            "id": "global_o1_read",
+            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+          }
+        ],
+        "authorityValidation": {
+          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+          "fixtureSha256": "3a6794f151d5257c9d3ee7223bb63b42c35c4a615f325ba69dddb9beb84db6d3",
+          "programStateApplied": true,
+          "independentRenderers": 2,
+          "readsPerRenderer": 2,
+          "readbacks": [
+            {
+              "surface": "global_o1_write",
+              "sha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
+              "repeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
+              "independentSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
+              "independentRepeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3"
+            }
+          ],
+          "startedAt": "2026-10-21T23:25:28.254Z",
+          "completedAt": "2026-10-21T23:25:28.405Z",
+          "sourceFilesVerified": 1600
+        }
+      }
+    },
     "defaults/synth__newton.golden.png": {
       "sha256": "d7a16e15e41c53620f131b8d0c122f92e47b22a9f65674078a0e65036f5c0447",
       "bytes": 200,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6052,13 +6389,49 @@
         ],
         "startedAt": "2026-10-21T23:23:05.089Z",
         "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 67
+        "durationMs": 67,
+        "authorityValidation": {
+          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+          "fixtureSha256": "55a5be96c75234d96c9504d95b10b90953e11f71e9ca09418cc06bea8edec0eb",
+          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+          "size": 8,
+          "time": 0.25,
+          "seed": 1,
+          "frames": 1,
+          "programStateApplied": true,
+          "surface": {
+            "read": "global_o0_read",
+            "write": "global_o0_write",
+            "presented": "global_o0_write"
+          },
+          "readbacks": [
+            {
+              "surface": "global_o0_write",
+              "sha256": "efdcfdad8da0ca36477aaa3414baaa20d0004191e5938e5f4085be04351e83fa",
+              "repeatSha256": "efdcfdad8da0ca36477aaa3414baaa20d0004191e5938e5f4085be04351e83fa",
+              "independentPageSha256": "efdcfdad8da0ca36477aaa3414baaa20d0004191e5938e5f4085be04351e83fa"
+            },
+            {
+              "surface": "global_o0_read",
+              "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+              "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+              "independentPageSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+            }
+          ],
+          "capturedAt": "2026-12-06T01:23:31.244Z",
+          "maxError": 0,
+          "differingChannels": 0,
+          "reason": "Upstream synth/newton native pin() df64 barrier at 15e79dca"
+        }
       }
     },
     "defaults/synth__noise.golden.png": {
       "sha256": "96c8cdddc719bbd133b9bda4667deba53cbd5a8fdd8882aa36e2b78325460c62",
       "bytes": 329,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6087,7 +6460,7 @@
     "defaults/synth__osc2d.golden.png": {
       "sha256": "a75eef610ce1d234c2b7390a79387613fc281f25c47b01438e541549ded0c5e0",
       "bytes": 102,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6116,7 +6489,7 @@
     "defaults/synth__pattern.golden.png": {
       "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
       "bytes": 75,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6145,7 +6518,7 @@
     "defaults/synth__perlin.golden.png": {
       "sha256": "fc3578b16a159ca64d083bab49c0af5e994f7903f33b07d389f51a798d832e66",
       "bytes": 314,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6174,7 +6547,7 @@
     "defaults/synth__polygon.golden.png": {
       "sha256": "a589182b1ef63ddcfd15098af5e58f673da831b46c0d61f6af8f0444e5cbbbff",
       "bytes": 81,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6267,7 +6640,7 @@
     "defaults/synth__remap.golden.png": {
       "sha256": "9dc681968c63ee057c802937fc0a6ea19ce3e6c582db817567a88d93e6e686f8",
       "bytes": 75,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6303,7 +6676,7 @@
     "defaults/synth__sacredGeometry.golden.png": {
       "sha256": "9dd657f1252ea02bdf690c78ec598a0e9153d0ea8fc31926c9b973be67936529",
       "bytes": 102,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6339,7 +6712,7 @@
     "defaults/synth__shape.golden.png": {
       "sha256": "be5d13d7ffd9242d7a5d985f2d3b46311e6765801acc09f0b78009925eedb1ad",
       "bytes": 137,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
       "captureRecord": {
         "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
@@ -6388,7 +6761,7 @@
     "defaults/synth__solid.golden.png": {
       "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
       "bytes": 75,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6424,7 +6797,7 @@
     "defaults/synth__subdivide.golden.png": {
       "sha256": "17f43b975a40d97983f28db4594404c2a3d499b43d4ff19f2659f1dcb965b517",
       "bytes": 74,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6453,7 +6826,7 @@
     "defaults/synth__testPattern.golden.png": {
       "sha256": "3f5c8402e47fdd741e50ae5a02724a2c8715360cfd4a3a3005f6a30c12c98c0c",
       "bytes": 86,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
       "captureRecord": {
         "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
@@ -6482,35 +6855,35 @@
     "probes/classic-noise-mono.golden.png": {
       "sha256": "8f34f256d65cacc694e4d68cbc3a6640e59ec274824e201c49f6375eee34482d",
       "bytes": 792,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "probes/classic-noise-static.golden.png": {
       "sha256": "92c0fef88946616f62d9eeef4d79cfcc5f186f51affa9e391984f84358fe7e68",
       "bytes": 778,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "smoke/invert.golden.png": {
       "sha256": "14a00ece07f8ae54b3cf339424e49a15fa2ecd08c40de05aa898baa096baa081",
       "bytes": 83,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "smoke/noise.golden.png": {
       "sha256": "8f34f256d65cacc694e4d68cbc3a6640e59ec274824e201c49f6375eee34482d",
       "bytes": 792,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
     "smoke/solid.golden.png": {
       "sha256": "6899f834c4e765d5083bc9c8f4d5f3c6655dab711240baf687da4fb83c2ac8d5",
       "bytes": 82,
-      "introducedIn": "5f12866e919f76fc19e4d3e6f0670d61d10dc672",
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
       "captureRevision": null,
       "captureRecord": null
     },
@@ -6560,116 +6933,6 @@
           "rgbaSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
           "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-lenia-density01-timed60",
           "reason": "The replaced capture held the authority write texture, frame 59 of 60. After 60 frames the presented surface is the read texture, which every other iterated gate golden holds."
-        }
-      }
-    },
-    "defaults/points__buddhabrot.golden.png": {
-      "sha256": "d5f2d4316afeb89d1cc3fc92295ae6b2dc4a9d912f91f1308eb19a90deb130df",
-      "bytes": 128,
-      "introducedIn": "662eec0932d8548bde1494ef38eafed03834639c",
-      "captureRevision": "2026-10-16-m4-metal-webgl2-gap035-buddhabrot",
-      "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
-        "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
-        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "size": 8,
-        "time": 0.25,
-        "seed": 1,
-        "frames": 60,
-        "frameTimeStep": 0.0016666666666666668,
-        "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write"
-        },
-        "readbacks": [
-          {
-            "id": "global_o0_read",
-            "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-            "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
-          },
-          {
-            "id": "global_o0_write",
-            "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-            "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
-          }
-        ],
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
-          "independentRenderers": 2,
-          "readsPerRenderer": 2,
-          "programStateApplied": true,
-          "readbacks": [
-            {
-              "surface": "global_o0_read",
-              "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-              "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-              "independentSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-              "independentRepeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
-            },
-            {
-              "surface": "global_o0_write",
-              "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-              "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-              "independentSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-              "independentRepeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
-            }
-          ],
-          "startedAt": "2026-10-21T23:25:28.431Z",
-          "completedAt": "2026-10-21T23:25:28.803Z",
-          "sourceFilesVerified": 1600
-        }
-      }
-    },
-    "defaults/synth__navierStokes.golden.png": {
-      "sha256": "9bac02b87364fbca263f6c63f92c9c9f1e995f41b430a17fa841708b77a4e9bc",
-      "bytes": 273,
-      "introducedIn": "deff194f4e3da035a0d92aa1f7417bd70c56303d",
-      "captureRevision": "2026-10-17-m4-metal-webgl2-gap035-navierstokes",
-      "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
-        "fixtureSha256": "3a6794f151d5257c9d3ee7223bb63b42c35c4a615f325ba69dddb9beb84db6d3",
-        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
-        "size": 8,
-        "time": 0.25,
-        "seed": 1,
-        "frames": 1,
-        "surface": {
-          "read": "global_o1_read",
-          "write": "global_o1_write",
-          "presented": "global_o1_write"
-        },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source. Load the manifest and every effect, compile the fixture, stop automatic rendering, render(0.25) once, and read each o1 texture as top-down RGBA8 through WebGL2Backend.readPixels. Two renderers in each of two headless browser sessions.",
-        "readbacks": [
-          {
-            "id": "global_o1_write",
-            "sha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-            "repeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3"
-          },
-          {
-            "id": "global_o1_read",
-            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
-          }
-        ],
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "3a6794f151d5257c9d3ee7223bb63b42c35c4a615f325ba69dddb9beb84db6d3",
-          "programStateApplied": true,
-          "independentRenderers": 2,
-          "readsPerRenderer": 2,
-          "readbacks": [
-            {
-              "surface": "global_o1_write",
-              "sha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-              "repeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-              "independentSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-              "independentRepeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3"
-            }
-          ],
-          "startedAt": "2026-10-21T23:25:28.254Z",
-          "completedAt": "2026-10-21T23:25:28.405Z",
-          "sourceFilesVerified": 1600
         }
       }
     }

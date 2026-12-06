@@ -31,7 +31,7 @@
 // edge (measure-zero for a continuous `clipCenter`/rotation), and none of these 21 stateful/
 // particle effects has a GPU-rendered golden to compare against, so in practice the difference is
 // unobservable.
-import { computeClipCenter, fract, texelFetchAgent, GOLDEN_RATIO_CONJUGATE } from './points-deposit.js'
+import { computeClipCenter, fract, imageToClip, resolveScatterView, texelFetchAgent, GOLDEN_RATIO_CONJUGATE } from './points-deposit.js'
 import { sampleBilinear, sampleNearestBottomLeft } from '../../runtime/sampler.js'
 
 // deposit.vert's literal rotation-range constant. NOT `2 * Math.PI` - ported as the exact
@@ -279,7 +279,7 @@ function shadeParticle(shapeMode, spriteTex, spriteMeanTex, u, v, agentColor, op
 // port uses `destination.width`/`destination.height` directly wherever the shader reads
 // `resolution` - the actual value a real renderer would bind it to (the render target's own
 // pixel dimensions), not a stand-in default.
-export function pointsBillboardRenderDepositAdapter({ pass, uniforms, inputs, destination }) {
+export function pointsBillboardRenderDepositAdapter({ pass, uniforms, bindings, inputs, destination }) {
   const xyzTex = inputs.xyzTex
   const rgbaTex = inputs.rgbaTex
   const orderTex = inputs.orderTex
@@ -309,7 +309,29 @@ export function pointsBillboardRenderDepositAdapter({ pass, uniforms, inputs, de
   const sizeDistance = uniforms.sizeDistance ?? 0
   const brightnessDistance = uniforms.brightnessDistance ?? 0
   const aperture = uniforms.aperture ?? 0
-  const focalDistance = uniforms.focalDistance ?? 80
+  const focalDistance = uniforms.focalDistance ?? 2
+
+  const view = resolveScatterView(uniforms, bindings, destWidth, destHeight)
+  const fullWidth = view.fullWidth
+  const fullHeight = view.fullHeight
+  let targetScaleX
+  let targetScaleY
+  let targetShiftX
+  let targetShiftY
+  if (viewMode === 0) {
+    targetScaleX = fullWidth / destWidth
+    targetScaleY = fullHeight / destHeight
+    targetShiftX = (fullWidth - 2 * view.tileOffsetX - destWidth) / destWidth
+    targetShiftY = (fullHeight - 2 * view.tileOffsetY - destHeight) / destHeight
+  } else {
+    const m = view.projectionMatrix
+    const clipW = -m[11] + m[15]
+    if (!(clipW > 0)) return { pixels: 0 }
+    targetScaleX = (m[0] * view.aspect * view.viewTanHalfFov) / clipW
+    targetScaleY = (m[5] * view.viewTanHalfFov) / clipW
+    targetShiftX = (-m[8] + m[12]) / clipW
+    targetShiftY = (-m[9] + m[13]) / clipW
+  }
 
   const src = [0, 0, 0, 0]
   const pixelColor = [0, 0, 0, 0]
@@ -339,9 +361,11 @@ export function pointsBillboardRenderDepositAdapter({ pass, uniforms, inputs, de
     if (pos[3] < 0.5) continue // alive = pos.w
 
     const agentColor = texelFetchAgent(rgbaTex, sx, sy)
-    const clip = computeClipCenter(pos[0], pos[1], pos[2], uniforms, destWidth, destHeight)
-    if (clip === null) continue
-    const { clipX: clipCenterX, clipY: clipCenterY, cameraDepth, cameraDistance, projectedScale } = clip
+    const center = computeClipCenter(pos[0], pos[1], pos[2], uniforms, destWidth, destHeight, bindings)
+    if (center === null) continue
+    const { clipX: ndcX, clipY: ndcY, cameraDepth, cameraDistance, projectedScale } = center
+    const clipCenterX = ndcX * targetScaleX + targetShiftX
+    const clipCenterY = ndcY * targetScaleY + targetShiftY
 
     const sizeNoise = hash(particleId, seed)
     const sizeMultiplier = 1.0 - sizeVariationFraction * (sizeNoise - 0.5)
@@ -351,7 +375,7 @@ export function pointsBillboardRenderDepositAdapter({ pass, uniforms, inputs, de
     if (viewMode !== 0) {
       if (sizeDistance > 0) sizeFade = 1 - smoothstep(0, sizeDistance, cameraDistance)
       if (brightnessDistance > 0) brightnessFade = 1 - smoothstep(0, brightnessDistance, cameraDistance)
-      blurPixels = Math.min(32, (aperture * Math.abs(cameraDepth - focalDistance)) / Math.max(Math.abs(cameraDepth), 0.1))
+      blurPixels = Math.min(32, (aperture * Math.abs(cameraDepth - focalDistance)) / Math.max(Math.abs(cameraDepth), 0.0025))
     }
     const baseSize = pointSize * sizeMultiplier * projectedScale
     const blurRadius = blurPixels / Math.max(baseSize, 0.001)
@@ -374,8 +398,8 @@ export function pointsBillboardRenderDepositAdapter({ pass, uniforms, inputs, de
     const sinR = Math.sin(rotation)
 
     const halfSize = finalSize * 0.5
-    const sizeClipX = halfSize * (2.0 / destWidth)
-    const sizeClipY = halfSize * (2.0 / destHeight)
+    const sizeClipX = halfSize * (2.0 / fullWidth) * targetScaleX
+    const sizeClipY = halfSize * (2.0 / fullHeight) * targetScaleY
     const uvScale = 0.5 + blurPadding + supportRadius
 
     // AABB (in destination GL-pixel space, bottom-up) over the 4 rotated+scaled corners.

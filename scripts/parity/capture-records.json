@@ -470,30 +470,57 @@
     }
   },
   "defaults/points__heightGrid.golden.png": {
-    "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+    "captureRevision": "2026-12-06-m4-metal-webgl2-pin-15e79dca-2x",
     "captureRecord": {
-      "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-      "fixtureSha256": "68845b00d4ea1cfe2d55f313399cfcbf018ece44d8b935f1c8b5746e36914d09",
+      "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+      "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+      "fixtureSha256": "307acb377ff316f96a859c976981b100feb86efc7cce78ac6b870b5c9a673a4a",
+      "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
       "size": 8,
       "time": 0.25,
       "seed": 1,
       "frames": 60,
       "programStateApplied": true,
       "surface": {
-        "write": "global_o0_write"
+        "read": "global_o0_read",
+        "write": "global_o0_write",
+        "presented": "global_o0_write"
       },
       "readbacks": [
         {
           "surface": "global_o0_write",
           "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
-          "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+          "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+          "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+        },
+        {
+          "surface": "global_o0_read",
+          "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+          "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+          "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
         }
       ],
-      "startedAt": "2026-10-21T23:23:05.089Z",
-      "completedAt": "2026-10-21T23:23:21.530Z",
-      "durationMs": 174,
-      "frameTimes": "60 times from 0.15166666666666662 through 0.25 in steps of 1/600 (the retained reference protocol)"
+      "capturedAt": "2026-12-06T01:23:24.513Z",
+      "maxError": 0,
+      "differingChannels": 0,
+      "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl",
+      "frameTimes": {
+        "first": 0.15166666666666662,
+        "last": 0.25,
+        "step": "1/600",
+        "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+      },
+      "protocol": "Upstream CanvasRenderer from an exact archive of pinned source 15e79dca902a194f26ce4fd2f2fc78da602f5c1b (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render 60 frames at times wrap01(0.25 - (59 - i) / 600) for i = 0..59 at 8x8 seed 1, and read read/write surfaces twice on one page and once on an independent fresh page through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+      "pixelComparison": {
+        "previousCaptureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+        "previousPngSha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
+        "previousRawSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl"
+      }
     }
   },
   "defaults/points__hydraulic.golden.png": {
@@ -783,6 +810,48 @@
         "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
         "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
         "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+      },
+      "authorityValidation": {
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "1908808aa79d3cc398880a5b09e3bfaca4068db7b42cca36eca74b589bbb8659",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "programStateApplied": true,
+        "surface": {
+          "read": "global_o0_read",
+          "write": "global_o0_write",
+          "presented": "global_o0_read"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "06c5f7d61dbc900a3ad8dd74b29d9c4b2bb01f4ef6e89d4d7eb84a2238863526",
+            "repeatSha256": "06c5f7d61dbc900a3ad8dd74b29d9c4b2bb01f4ef6e89d4d7eb84a2238863526",
+            "independentPageSha256": "06c5f7d61dbc900a3ad8dd74b29d9c4b2bb01f4ef6e89d4d7eb84a2238863526"
+          },
+          {
+            "surface": "global_o0_read",
+            "sha256": "79bebf5df740aaa26a72bab9eb61c05ef014ac1c89bee555bf98e5f9135424d7",
+            "repeatSha256": "79bebf5df740aaa26a72bab9eb61c05ef014ac1c89bee555bf98e5f9135424d7",
+            "independentPageSha256": "79bebf5df740aaa26a72bab9eb61c05ef014ac1c89bee555bf98e5f9135424d7"
+          }
+        ],
+        "capturedAt": "2026-12-06T01:23:26.659Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "71aeb041 particle program-camera migration",
+        "frameTimes": {
+          "first": 0.15166666666666662,
+          "last": 0.25,
+          "step": "1/600",
+          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+        }
       }
     }
   },
@@ -809,7 +878,43 @@
       ],
       "startedAt": "2026-10-21T23:23:05.089Z",
       "completedAt": "2026-10-21T23:23:21.530Z",
-      "durationMs": 77
+      "durationMs": 77,
+      "authorityValidation": {
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "46bf5746f65d4076e84aad4fa7bc8c0e0a4c4a004ec25964139bd7de5d804459",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "surface": {
+          "read": "global_o0_read",
+          "write": "global_o0_write",
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+            "repeatSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+            "independentPageSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf"
+          },
+          {
+            "surface": "global_o0_read",
+            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "independentPageSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+          }
+        ],
+        "capturedAt": "2026-12-06T01:23:25.182Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "GAP-119 renderLandscape3d isosurface arithmetic and abf051a9 landscape program-camera migration"
+      }
     }
   },
   "defaults/synth3d__heightmap3d.golden.png": {
@@ -835,7 +940,43 @@
       ],
       "startedAt": "2026-10-21T23:23:05.089Z",
       "completedAt": "2026-10-21T23:23:21.530Z",
-      "durationMs": 74
+      "durationMs": 74,
+      "authorityValidation": {
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "46bf5746f65d4076e84aad4fa7bc8c0e0a4c4a004ec25964139bd7de5d804459",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "surface": {
+          "read": "global_o0_read",
+          "write": "global_o0_write",
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+            "repeatSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf",
+            "independentPageSha256": "5ff07d9994395eeab65b9748fa27919183db8b817b7fadee60789b8aa5fde7cf"
+          },
+          {
+            "surface": "global_o0_read",
+            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "independentPageSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+          }
+        ],
+        "capturedAt": "2026-12-06T01:23:25.962Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "Renders through render/renderLandscape3d updated by GAP-119 and abf051a9"
+      }
     }
   },
   "defaults/synth__roll.golden.png": {
@@ -1055,6 +1196,48 @@
         "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
         "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
         "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+      },
+      "authorityValidation": {
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "a17b8aac814822b44ed4a44d163ae036a4a4c8749d213cd945a7379cd174a3cf",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "programStateApplied": true,
+        "surface": {
+          "read": "global_o1_read",
+          "write": "global_o1_write",
+          "presented": "global_o1_read"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o1_write",
+            "sha256": "544cc4d6fff5d64c087dfd242e347e3dbafeda0a2cdb565f349a14453d534bc8",
+            "repeatSha256": "544cc4d6fff5d64c087dfd242e347e3dbafeda0a2cdb565f349a14453d534bc8",
+            "independentPageSha256": "544cc4d6fff5d64c087dfd242e347e3dbafeda0a2cdb565f349a14453d534bc8"
+          },
+          {
+            "surface": "global_o1_read",
+            "sha256": "55448b1a7966e1f88c88cfd533ab82869864d72e961789252f38d216cf26db13",
+            "repeatSha256": "55448b1a7966e1f88c88cfd533ab82869864d72e961789252f38d216cf26db13",
+            "independentPageSha256": "55448b1a7966e1f88c88cfd533ab82869864d72e961789252f38d216cf26db13"
+          }
+        ],
+        "capturedAt": "2026-12-06T01:23:27.452Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "71aeb041 particle program-camera migration and depthKeys camera projection",
+        "frameTimes": {
+          "first": 0.15166666666666662,
+          "last": 0.25,
+          "step": "1/600",
+          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+        }
       }
     }
   },
@@ -1068,7 +1251,51 @@
   },
   "defaults/points__attractor.golden.png": {
     "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate-60frame",
-    "captureRecord": "2026-10-02 M4/Metal authority capture (60-frame protocol): authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, blank imageTex/textTex, 60 render(0.25) calls before the readback (the settled-state span the CPU iterates per render; protocol validated by reproducing the committed filter/temporalAberration golden exactly), readPixels('global_{output}_write') twice with identical bytes, {output} parsed from the fixture DSL; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1, evidence archive gap003 (skips-recapture-60f.json, skips-compare-60f.txt)"
+    "captureRecord": {
+      "historicalRecord": "2026-10-02 M4/Metal authority capture (60-frame protocol): authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, blank imageTex/textTex, 60 render(0.25) calls before the readback (the settled-state span the CPU iterates per render; protocol validated by reproducing the committed filter/temporalAberration golden exactly), readPixels('global_{output}_write') twice with identical bytes, {output} parsed from the fixture DSL; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1, evidence archive gap003 (skips-recapture-60f.json, skips-compare-60f.txt)",
+      "authorityValidation": {
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "40f0d773504b5b909462972c9df8e4f49cdbd6d14e465ace774258da5315c79d",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "programStateApplied": true,
+        "surface": {
+          "read": "global_o0_read",
+          "write": "global_o0_write",
+          "presented": "global_o0_read"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
+            "repeatSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
+            "independentPageSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519"
+          },
+          {
+            "surface": "global_o0_read",
+            "sha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+            "repeatSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+            "independentPageSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a"
+          }
+        ],
+        "capturedAt": "2026-12-06T01:23:30.959Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "Renders through render/pointsRender(viewMode: 1) updated by 71aeb041",
+        "frameTimes": {
+          "first": 0.15166666666666662,
+          "last": 0.25,
+          "step": "1/600",
+          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+        }
+      }
+    }
   },
   "defaults/render__loopBegin.golden.png": {
     "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate-60frame",
@@ -4891,7 +5118,43 @@
       ],
       "startedAt": "2026-10-21T23:23:05.089Z",
       "completedAt": "2026-10-21T23:23:21.530Z",
-      "durationMs": 67
+      "durationMs": 67,
+      "authorityValidation": {
+        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "fixtureSha256": "55a5be96c75234d96c9504d95b10b90953e11f71e9ca09418cc06bea8edec0eb",
+        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "surface": {
+          "read": "global_o0_read",
+          "write": "global_o0_write",
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "efdcfdad8da0ca36477aaa3414baaa20d0004191e5938e5f4085be04351e83fa",
+            "repeatSha256": "efdcfdad8da0ca36477aaa3414baaa20d0004191e5938e5f4085be04351e83fa",
+            "independentPageSha256": "efdcfdad8da0ca36477aaa3414baaa20d0004191e5938e5f4085be04351e83fa"
+          },
+          {
+            "surface": "global_o0_read",
+            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "independentPageSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+          }
+        ],
+        "capturedAt": "2026-12-06T01:23:31.244Z",
+        "maxError": 0,
+        "differingChannels": 0,
+        "reason": "Upstream synth/newton native pin() df64 barrier at 15e79dca"
+      }
     }
   },
   "defaults/synth__noise.golden.png": {

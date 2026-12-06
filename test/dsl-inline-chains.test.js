@@ -96,7 +96,7 @@ function renderBytes(source) {
 test('the committed authority case programs are the parity-case.json files of the pinned manifest', () => {
   assert.equal(fixture.revision, PINNED_UPSTREAM_REVISION)
   const expected = manifest.entries.filter((entry) => entry.path.endsWith('/parity-case.json'))
-  assert.equal(expected.length, 157)
+  assert.equal(expected.length, 210)
   assert.deepEqual(fixture.cases.map(({ path }) => path), expected.map(({ path }) => path))
   for (const [index, { content }] of fixture.cases.entries()) {
     const bytes = Buffer.from(content, 'utf8')

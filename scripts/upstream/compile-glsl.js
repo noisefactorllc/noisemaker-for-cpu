@@ -1239,64 +1239,6 @@ function adaptCanonicalSource(effectId, source) {
     source = source
       .replace('cHi = p.center.xy + vec2(centerHiX, centerHiY);', 'cHi = vec2(p.center.x, p.center.y) + vec2(centerHiX, centerHiY);')
       .replace('cLo = p.center.zw + vec2(centerLoX, centerLoY);', 'cLo = vec2(p.center.z, p.center.w) + vec2(centerLoX, centerLoY);')
-    // Preserve Dekker/Knuth df64 error terms under float64 JS evaluation until
-    // the pinned shader source carries upstream's pin() barrier directly.
-    if (!source.includes('float pin(')) {
-      source = source
-        .replace(
-          'vec2 df64_quick_two_sum(float a, float b) {\n    float s = a + b;\n    float e = b - (s - a);\n    return vec2(s, e);\n}',
-          [
-            'float pin(float x) {',
-            '    return uintBitsToFloat(floatBitsToUint(x) ^ uint(resolution.x < 0.0));',
-            '}',
-            '',
-            'vec2 df64_quick_two_sum(float a, float b) {',
-            '    float s = pin(a + b);',
-            '    float e = pin(b - pin(s - a));',
-            '    return vec2(s, e);',
-            '}',
-          ].join('\n'),
-        )
-        .replace(
-          'vec2 df64_two_sum(float a, float b) {\n    float s = a + b;\n    float v = s - a;\n    float e = (a - (s - v)) + (b - v);\n    return vec2(s, e);\n}',
-          [
-            'vec2 df64_two_sum(float a, float b) {',
-            '    float s = pin(a + b);',
-            '    float v = pin(s - a);',
-            '    float e = pin(pin(a - pin(s - v)) + pin(b - v));',
-            '    return vec2(s, e);',
-            '}',
-          ].join('\n'),
-        )
-        .replace(
-          [
-            'vec2 df64_two_prod(float a, float b) {',
-            '    float p = a * b;',
-            '    float ca = 4097.0 * a;',
-            '    float ah = ca - (ca - a);',
-            '    float al = a - ah;',
-            '    float cb = 4097.0 * b;',
-            '    float bh = cb - (cb - b);',
-            '    float bl = b - bh;',
-            '    float e = ((ah * bh - p) + ah * bl + al * bh) + al * bl;',
-            '    return vec2(p, e);',
-            '}',
-          ].join('\n'),
-          [
-            'vec2 df64_two_prod(float a, float b) {',
-            '    float p = pin(a * b);',
-            '    float ca = pin(4097.0 * a);',
-            '    float ah = pin(ca - pin(ca - a));',
-            '    float al = pin(a - ah);',
-            '    float cb = pin(4097.0 * b);',
-            '    float bh = pin(cb - pin(cb - b));',
-            '    float bl = pin(b - bh);',
-            '    float e = pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);',
-            '    return vec2(p, e);',
-            '}',
-          ].join('\n'),
-        )
-    }
   }
   if (effectId === 'classicNoisedeck/shapes3d') {
     // glsl-transpiler resolves `data.repeatSpacing` as the owning TransformData

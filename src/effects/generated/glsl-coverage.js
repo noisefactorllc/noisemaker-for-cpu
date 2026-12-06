@@ -2185,10 +2185,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "1a026b7c2f347e7d41e58d81b1674b000d73bd77be1d983e4b58ee8a89be248a",
-    "sourceBytes": 1607,
-    "normalizedBytes": 1679,
-    "generatedBytes": 1535
+    "sourceSha256": "800875cbd1b174a52f4bffa1ad513ef4eb9bba334d1363007435381fc51a9db2",
+    "sourceBytes": 2005,
+    "normalizedBytes": 2077,
+    "generatedBytes": 1654
   },
   {
     "effectId": "points/heightGrid",
@@ -2455,10 +2455,10 @@ export const programCoverage = Object.freeze([
     "program": "depthKeys",
     "file": "depthKeys.glsl",
     "status": "generated",
-    "sourceSha256": "70435ced4eaad1f78853ff17996a72d3b212330f3c95dc32503221f061f44fa9",
-    "sourceBytes": 1161,
-    "normalizedBytes": 1545,
-    "generatedBytes": 1792
+    "sourceSha256": "1b502635b3035566ef85892e01ffbe0c2e1afcaa9145e31688653d4439898ca1",
+    "sourceBytes": 1670,
+    "normalizedBytes": 2054,
+    "generatedBytes": 2161
   },
   {
     "effectId": "render/pointsBillboardRender",
@@ -2595,10 +2595,10 @@ export const programCoverage = Object.freeze([
     "program": "landscape",
     "file": "landscape.glsl",
     "status": "generated",
-    "sourceSha256": "2d902696294c96a9d96094102ffe40d537fa6b2d010168d10b7f5678acd66d4c",
-    "sourceBytes": 17970,
-    "normalizedBytes": 18581,
-    "generatedBytes": 21869
+    "sourceSha256": "fcddc7f09299f53715432bae73e861066e3ac55eed5c1aeea258692ae9a9ca41",
+    "sourceBytes": 16888,
+    "normalizedBytes": 17249,
+    "generatedBytes": 17961
   },
   {
     "effectId": "render/renderLit3d",
@@ -2825,9 +2825,9 @@ export const programCoverage = Object.freeze([
     "program": "newton",
     "file": "newton.glsl",
     "status": "generated",
-    "sourceSha256": "603090e299ccb08fd4db4bf54a2aa6668ed81be971a84a8b679c7f560e5c27ac",
-    "sourceBytes": 10325,
-    "normalizedBytes": 10565,
+    "sourceSha256": "24c36d8b0c48ed525678d6c653f98e90aae8f2b0ba14b6d4b3d30223c90eb8fd",
+    "sourceBytes": 10819,
+    "normalizedBytes": 10850,
     "generatedBytes": 9332
   },
   {

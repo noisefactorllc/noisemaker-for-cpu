@@ -118,7 +118,7 @@ class Parser {
   }
 
   parseProgram() {
-    const ast = { kind: 'DslProgram', search: [], seed: null, gamut: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
+    const ast = { kind: 'DslProgram', search: [], seed: null, gamut: null, migration: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
     if (this.match('search')) {
       do ast.search.push(this.searchNamespace().lexeme)
       while (this.match(','))
@@ -132,6 +132,10 @@ class Parser {
       }
       if (this.atGamutDirective()) {
         this.parseGamutDirective(ast)
+        continue
+      }
+      if (this.atMigrationDirective()) {
+        this.parseMigrationDirective(ast)
         continue
       }
       // Upstream: `part <name> {` declares a part, at the top level only.
@@ -235,6 +239,33 @@ class Parser {
     }
     this.current += 1
     ast.gamut = { value: 'p3', loc: location(start) }
+    while (this.match(';')) continue
+  }
+
+  // Upstream: `migration` begins the migration directive only where a statement
+  // could not begin. A call (`migration(`) or a chain (`migration.`) is not a directive.
+  atMigrationDirective() {
+    const token = this.peek()
+    if (token.type !== 'identifier' || token.lexeme !== 'migration') return false
+    const next = this.peek(1)
+    return !(next.type === 'punctuation' && (next.lexeme === '(' || next.lexeme === '.'))
+  }
+
+  // Upstream parseMigrationDirective: `migration <revision>`, once, after the
+  // search directive and before every statement (in any order with seed and gamut).
+  parseMigrationDirective(ast) {
+    const start = this.tokens[this.current++]
+    if (ast.migration !== null) throw new DslError('Only one migration directive is allowed per program', location(start), 'P013')
+    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.cameraStatements?.length || ast.render) {
+      throw new DslError("'migration' directive must appear before other statements", location(start), 'P013')
+    }
+    if (ast.search.length === 0) throw new DslError("'migration' directive must follow the search directive", location(start), 'P013')
+    const value = this.peek()
+    if (value.type !== 'number' || !/^[0-9]+$/.test(value.lexeme) || Number(value.lexeme) < 1 || Number(value.lexeme) > MAX_SEED) {
+      throw new DslError('The migration revision must be a whole number from 1 to 4294967295', location(value), 'P013')
+    }
+    this.current += 1
+    ast.migration = { value: Number(value.lexeme), loc: location(start) }
     while (this.match(';')) continue
   }
 

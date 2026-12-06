@@ -60,7 +60,7 @@ function buildExpectedGrid(width, height, seedColor, overrides) {
   return [...expected.data]
 }
 
-const FLAT_VIEW_UNIFORMS = { density: 100, viewMode: 0, rotateX: 0, rotateY: 0, rotateZ: 0, viewScale: 1, posX: 0, posY: 0 }
+const FLAT_VIEW_UNIFORMS = { density: 100, viewMode: 0, rotation: [0, 0, 0], translation: [0, 0, 0], zoom: 1 }
 
 function closeTo(actual, expected, epsilon, message) {
   assert.ok(Math.abs(actual - expected) < epsilon, `${message}: expected ~${expected}, got ${actual}`)
@@ -76,8 +76,8 @@ test('pointsRender deposit writes one additive pixel per live, non-culled agent'
   //   v=2 -> 0.236067977...  (irrelevant - dead) v=3 -> 0.854101966... (culled, > 0.7)
   const xyzTex = makeAgentSurface(2, 2)
   const rgbaTex = makeAgentSurface(2, 2)
-  pokeAgent(xyzTex, 0, 0, [0.25, 0.25, 0, 1]); pokeAgent(rgbaTex, 0, 0, [1, 0, 0, 1]) // v=0 alive, red
-  pokeAgent(xyzTex, 1, 0, [0.75, 0.75, 0, 1]); pokeAgent(rgbaTex, 1, 0, [0, 1, 0, 1]) // v=1 alive, green
+  pokeAgent(xyzTex, 0, 0, [2.5 / 8, 2.5 / 8, 0, 1]); pokeAgent(rgbaTex, 0, 0, [1, 0, 0, 1]) // v=0 alive, red
+  pokeAgent(xyzTex, 1, 0, [6.5 / 8, 6.5 / 8, 0, 1]); pokeAgent(rgbaTex, 1, 0, [0, 1, 0, 1]) // v=1 alive, green
   pokeAgent(xyzTex, 0, 1, [0.1, 0.1, 0, 0]); pokeAgent(rgbaTex, 0, 1, [0, 0, 1, 1]) // v=2 dead
   pokeAgent(xyzTex, 1, 1, [0.9, 0.1, 0, 1]); pokeAgent(rgbaTex, 1, 1, [1, 1, 1, 1]) // v=3 alive, density-culled
 
@@ -160,11 +160,11 @@ test('pointsRender ortho mode: 2D system (no rotation) centers, scales 3.5x, and
 })
 
 test('pointsRender ortho mode: non-2D (3D attractor) coordinates divide by 40, no centering', () => {
-  // z=5 -> |z|<1 is false -> not is2DSystem; clip = (10/40, -5/40) = (0.25,-0.125)
+  // z=5 -> |z|<1 is false -> not is2DSystem; ndc = (12/40, -5/40) = (0.3,-0.125)
   // -> GL pixel (col=5,row=3) -> storageRow = 8-1-3 = 4.
   const xyzTex = makeAgentSurface(1, 1)
   const rgbaTex = makeAgentSurface(1, 1)
-  pokeAgent(xyzTex, 0, 0, [10, -5, 5, 1])
+  pokeAgent(xyzTex, 0, 0, [12, -5, 5, 1])
   pokeAgent(rgbaTex, 0, 0, [0, 1, 0, 1])
   const destination = new Surface(8, 8)
   const uniforms = { ...FLAT_VIEW_UNIFORMS, viewMode: 1 }
@@ -173,8 +173,8 @@ test('pointsRender ortho mode: non-2D (3D attractor) coordinates divide by 40, n
   assert.deepEqual(pixelAt(destination, 4, 5), [0, 1, 0, 1])
 })
 
-test('pointsRender ortho mode applies the rotateX/Y/Z pipeline (rotateZ=PI flips a centered 2D agent)', () => {
-  // Same agent as the "2D system" test above, but rotateZ=PI: cos(PI)=-1, sin(PI)~=1.2e-16.
+test('pointsRender ortho mode applies the rotation pipeline (rotation.z=PI flips a centered 2D agent)', () => {
+  // Same agent as the "2D system" test above, but rotation=[0, 0, PI]: cos(PI)=-1, sin(PI)~=1.2e-16.
   // fx = 0.25*cos - 0.25*sin ~= -0.25, fy = 0.25*sin + 0.25*cos ~= -0.25 (tiny float residue,
   // hence the epsilon compare on the derived clip position via the touched-pixel choice, not a
   // fuzzy pixel index - floor() lands on an exact integer pixel either way).
@@ -186,7 +186,7 @@ test('pointsRender ortho mode applies the rotateX/Y/Z pipeline (rotateZ=PI flips
   pokeAgent(xyzTex, 0, 0, [0.75, 0.75, 0, 1])
   pokeAgent(rgbaTex, 0, 0, [0, 0, 1, 1])
   const destination = new Surface(8, 8)
-  const uniforms = { ...FLAT_VIEW_UNIFORMS, viewMode: 1, rotateZ: Math.PI }
+  const uniforms = { ...FLAT_VIEW_UNIFORMS, viewMode: 1, rotation: [0, 0, Math.PI] }
   const result = pointsRenderDepositAdapter({ uniforms, inputs: { xyzTex, rgbaTex }, destination })
   assert.equal(result.pixels, 1)
   assert.deepEqual(pixelAt(destination, 7, 0), [0, 0, 1, 1])
@@ -197,7 +197,7 @@ test('computeClipCenter flat mode ignores viewMode uniforms entirely (pure 2x-1 
   assert.deepEqual(computeClipCenter(0.5, 0.25, 999, { viewMode: 0 }), {
     clipX: 0,
     clipY: -0.5,
-    cameraDepth: 80,
+    cameraDepth: 0,
     cameraDistance: 0,
     projectedScale: 1,
   })
@@ -843,8 +843,7 @@ test('billboard deposit perspective mode (viewMode 2) draws a live agent somewhe
   const uniforms = {
     ...BILLBOARD_BASE_UNIFORMS,
     viewMode: 2,
-    posZ: 0,
-    fieldOfView: 60,
+    translation: [0, 0, 0],
     pointSize: 4,
     shapeMode: 1,
     depositOpacity: 100,
@@ -855,15 +854,15 @@ test('billboard deposit perspective mode (viewMode 2) draws a live agent somewhe
   assert.ok(destination.data.every((value) => Number.isFinite(value)), 'no NaN/Infinity leaked into the destination')
 })
 
-test('billboard deposit perspective mode culls an agent behind the near plane (cameraDepth <= 0.1)', () => {
+test('billboard deposit perspective mode culls an agent behind the near plane (cameraDepth <= 0.0025)', () => {
   const xyzTex = makeAgentSurface(1, 1)
   const rgbaTex = makeAgentSurface(1, 1)
-  // z=100 puts the agent far behind the camera (camera at world Z=80 looking down -Z).
-  pokeAgent(xyzTex, 0, 0, [0, 0, 100, 1])
+  // z=240 (world z=6.0) puts the agent behind the default camera (at world Z=5 looking down -Z).
+  pokeAgent(xyzTex, 0, 0, [0, 0, 240, 1])
   pokeAgent(rgbaTex, 0, 0, [1, 1, 1, 1])
   const destination = new Surface(8, 8)
   destination.clear([0, 0, 0, 0])
-  const uniforms = { ...BILLBOARD_BASE_UNIFORMS, viewMode: 2, fieldOfView: 60, pointSize: 4, shapeMode: 1 }
+  const uniforms = { ...BILLBOARD_BASE_UNIFORMS, viewMode: 2, pointSize: 4, shapeMode: 1 }
   const inputs = { xyzTex, rgbaTex, spriteTex: new Surface(1, 1) }
   const result = pointsBillboardRenderDepositAdapter({ pass: ADDITIVE_PASS, uniforms, inputs, destination })
   assert.equal(result.pixels, 0, 'an agent behind the near plane must be culled, not drawn')
@@ -950,7 +949,7 @@ test('billboard deposit aperture defocus (blurRadius>0) samples spriteMeanTex an
     pointSize: 2,
     shapeMode: 0,
     aperture: 10,
-    focalDistance: 80,
+    focalDistance: 2,
     depositOpacity: 100,
   }
   const inputs = { xyzTex, rgbaTex, spriteTex: new Surface(1, 1), spriteMeanTex }

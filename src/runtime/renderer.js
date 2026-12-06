@@ -21,6 +21,23 @@ import { isStateParameter } from './state-parameter.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
 import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
 
+const RADIAN_ROTATION_RENDERERS = new Set([
+  'render/renderLandscape3d',
+  'render/pointsRender',
+  'render/pointsBillboardRender',
+])
+
+function withRotationRadians(effectId, uniforms) {
+  if (!effectId || !RADIAN_ROTATION_RENDERERS.has(effectId)) return uniforms
+  const degrees = uniforms.rotation
+  if (typeof degrees === 'number') {
+    uniforms.rotation = (degrees * Math.PI) / 180
+  } else if (Array.isArray(degrees) || ArrayBuffer.isView(degrees)) {
+    uniforms.rotation = Array.from(degrees, (d) => (d * Math.PI) / 180)
+  }
+  return uniforms
+}
+
 // Pass an isolated sink failure to the sink that threw it. A sink opts in
 // with an optional onError(error) method, for example to end an output whose
 // new size it cannot send. Rendering and the other sinks continue either way.
@@ -734,7 +751,7 @@ export class CpuRenderer {
     return factory
   }
 
-  passUniforms(pass, params, baseUniforms) {
+  passUniforms(pass, params, baseUniforms, effectId = null) {
     const uniforms = { ...baseUniforms }
     for (const [uniformName, source] of Object.entries(pass.uniforms ?? {})) {
       if (typeof source === 'string' && source in params) uniforms[uniformName] = params[source]
@@ -747,7 +764,7 @@ export class CpuRenderer {
     // ordinary uniforms instead (see compile-glsl.js's runtimeDefines) and binds the literal
     // value here, at the same precedence as a pass.uniforms literal.
     for (const [name, value] of Object.entries(pass.defines ?? {})) uniforms[name] = value
-    return uniforms
+    return withRotationRadians(effectId, uniforms)
   }
 
   canonicalDestination(definition, outputName, params, renderOptions, pass = null, resources = null) {
@@ -1256,6 +1273,9 @@ export class CpuRenderer {
   // deliberately NOT the full `createCanonicalBindings` shape, which carries a lot of
   // GLSL-kernel-only scaffolding (renderScale/motion/tileOffset/...) an adapter has no use for.
   buildScatterBindings(destination, renderOptions) {
+    const fullResolution = renderOptions.fullResolution ?? [renderOptions.width, renderOptions.height]
+    const tileOffset = renderOptions.tileOffset ?? [0, 0]
+    const aspect = fullResolution[0] / fullResolution[1]
     return {
       time: Math.fround(renderOptions.time),
       frame: renderOptions.frame,
@@ -1264,7 +1284,10 @@ export class CpuRenderer {
       width: destination.width,
       height: destination.height,
       resolution: [destination.width, destination.height],
-      fullResolution: [renderOptions.width, renderOptions.height],
+      fullResolution: [fullResolution[0], fullResolution[1]],
+      tileOffset: [tileOffset[0], tileOffset[1]],
+      aspect: Math.fround(aspect),
+      viewGlobals: renderOptions.viewGlobals ?? null,
     }
   }
 
@@ -1461,7 +1484,7 @@ export class CpuRenderer {
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
           const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
-          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
           quantizeTexture(destination, destination.format)
@@ -1477,7 +1500,7 @@ export class CpuRenderer {
       if (pass.drawBuffers >= 2 && Array.isArray(factory.outputNames)) {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
-          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const destinations = this.groupMrtDestinations(definition, pass, factory, state, stepStates, iterationOptions, owned)
           const surfaceList = destinations.map((entry) => entry.surface)
           const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, state.params, iterationOptions)
@@ -1531,7 +1554,7 @@ export class CpuRenderer {
           frame: iterationOptions.frame,
           deltaTime: iterationOptions.deltaTime,
           seed: iterationOptions.seed,
-          uniforms: this.passUniforms(pass, state.params, bindings.uniforms),
+          uniforms: this.passUniforms(pass, state.params, bindings.uniforms, definition.id),
           textures: inputs,
           fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
           viewGlobals: iterationOptions.viewGlobals,
@@ -1585,7 +1608,7 @@ export class CpuRenderer {
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
           const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
-          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
           quantizeTexture(destination, destination.format)
@@ -1601,7 +1624,7 @@ export class CpuRenderer {
       if (pass.drawBuffers >= 2 && Array.isArray(factory.outputNames)) {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
-          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const destinations = this.groupMrtDestinations(definition, pass, factory, state, stepStates, iterationOptions, owned)
           const surfaceList = destinations.map((entry) => entry.surface)
           const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, state.params, iterationOptions)
@@ -1656,7 +1679,7 @@ export class CpuRenderer {
           frame: iterationOptions.frame,
           deltaTime: iterationOptions.deltaTime,
           seed: iterationOptions.seed,
-          uniforms: this.passUniforms(pass, state.params, bindings.uniforms),
+          uniforms: this.passUniforms(pass, state.params, bindings.uniforms, definition.id),
           textures: inputs,
           fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
           viewGlobals: iterationOptions.viewGlobals,
@@ -1713,7 +1736,7 @@ export class CpuRenderer {
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
-          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms, step.definition.id)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params })
           quantizeTexture(destination, destination.format)
@@ -1737,7 +1760,7 @@ export class CpuRenderer {
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
-          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms, step.definition.id)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params, externalInputs: renderOptions.externalInputs })
           quantizeTexture(destination, destination.format)
@@ -1753,7 +1776,7 @@ export class CpuRenderer {
       if (pass.drawBuffers >= 2 && Array.isArray(factory.outputNames)) {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
           const textures = this.canonicalTextures(step.definition, pass, resources)
-          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms, step.definition.id)
           const destinations = this.canonicalMrtDestinations(step.definition, pass, factory, params, renderOptions, owned, resources)
           const surfaceList = destinations.map((entry) => entry.surface)
           const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, params, renderOptions)
@@ -1808,7 +1831,7 @@ export class CpuRenderer {
           frame: renderOptions.frame,
           deltaTime: renderOptions.deltaTime ?? 0,
           seed: renderOptions.seed,
-          uniforms: this.passUniforms(pass, params, bindings.uniforms),
+          uniforms: this.passUniforms(pass, params, bindings.uniforms, step.definition.id),
           textures,
           fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
           viewGlobals: renderOptions.viewGlobals,
@@ -1873,7 +1896,7 @@ export class CpuRenderer {
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
-          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms, step.definition.id)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params })
           quantizeTexture(destination, destination.format)
@@ -1897,7 +1920,7 @@ export class CpuRenderer {
           const textures = this.canonicalTextures(step.definition, pass, resources)
           const previous = textureSurface(resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
-          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms, step.definition.id)
           const scatterBindings = this.buildScatterBindings(destination, renderOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs: textures, destination, params, externalInputs: renderOptions.externalInputs })
           quantizeTexture(destination, destination.format)
@@ -1913,7 +1936,7 @@ export class CpuRenderer {
       if (pass.drawBuffers >= 2 && Array.isArray(factory.outputNames)) {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
           const textures = this.canonicalTextures(step.definition, pass, resources)
-          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms)
+          const passUniformValues = this.passUniforms(pass, params, bindings.uniforms, step.definition.id)
           const destinations = this.canonicalMrtDestinations(step.definition, pass, factory, params, renderOptions, owned, resources)
           const surfaceList = destinations.map((entry) => entry.surface)
           const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, params, renderOptions)
@@ -1969,7 +1992,7 @@ export class CpuRenderer {
           frame: renderOptions.frame,
           deltaTime: renderOptions.deltaTime ?? 0,
           seed: renderOptions.seed,
-          uniforms: this.passUniforms(pass, params, bindings.uniforms),
+          uniforms: this.passUniforms(pass, params, bindings.uniforms, step.definition.id),
           textures,
           fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
           viewGlobals: renderOptions.viewGlobals,
