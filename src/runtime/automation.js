@@ -145,6 +145,21 @@ export function isAutomationValue(value) {
   return !!value && typeof value === 'object' && value.type === 'Oscillator'
 }
 
+export function isBoundVector(value) {
+  return Array.isArray(value) && value.some(isAutomationValue)
+}
+
+export function isBoundValue(value) {
+  return isAutomationValue(value) || isBoundVector(value)
+}
+
+function componentRange(spec, index) {
+  if (!spec) return null
+  const min = Array.isArray(spec.min) ? spec.min[index] : spec.min
+  const max = Array.isArray(spec.max) ? spec.max[index] : spec.max
+  return Number.isFinite(min) && Number.isFinite(max) ? { min, max } : null
+}
+
 function scaleAutomationValue(value, range) {
   if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max)) return value
   return range.min + value * (range.max - range.min)
@@ -270,11 +285,18 @@ export function evaluateAutomation(config, normalizedTime, range, depth = 0, sta
   return scaleAutomationValue(value, range)
 }
 
-// Port of upstream Pipeline.resolveUniformValue: resolve an automation value for
-// the current frame, scaled into the consumer parameter's declared range, with
-// the upstream integer rounding for `type: 'int'` consumers. Non-automation
-// values pass through unchanged.
+// Port of upstream Pipeline.resolveUniformValue: resolve an automation value
+// (or a vector with bound components) for the current frame, scaled into the
+// consumer parameter's declared range, with the upstream integer rounding for
+// `type: 'int'` consumers. Non-automation values pass through unchanged.
 export function resolveAutomationUniform(value, normalizedTime, spec) {
+  if (isBoundVector(value)) {
+    return value.map((component, index) => (
+      isAutomationValue(component)
+        ? evaluateAutomation(component, normalizedTime, componentRange(spec, index))
+        : component
+    ))
+  }
   if (!isAutomationValue(value)) return value
   const resolved = evaluateAutomation(value, normalizedTime, spec)
   return spec?.type === 'int' ? Math.round(resolved) : resolved

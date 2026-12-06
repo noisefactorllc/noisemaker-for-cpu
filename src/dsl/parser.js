@@ -52,6 +52,14 @@ function location(token) {
   return { sourceName: token.sourceName, line: token.line, column: token.column, index: token.index }
 }
 
+// A top-level single camera(...) call with no write() declares the program's
+// camera and draws nothing. A camera(...) chain with a write() stays an
+// ordinary chain.
+export function isProgramCameraStatement(chain) {
+  return chain?.kind === 'Chain' && chain.calls?.length === 1 &&
+    chain.calls[0]?.kind === 'Call' && chain.calls[0].name === 'camera' && !chain.calls[0].namespace
+}
+
 function parseColor(lexeme) {
   let hex = lexeme.slice(1)
   if (hex.length === 3) hex = [...hex].map((char) => char + char).join('')
@@ -160,8 +168,17 @@ class Parser {
         this.consume(')')
         this.match(';')
       } else {
-        ast.chains.push(this.parseChain())
+        const chain = this.parseChain()
         this.match(';')
+        if (isProgramCameraStatement(chain)) {
+          Object.defineProperty(chain, 'planIndex', { value: ast.chains.length, enumerable: false, writable: true, configurable: true })
+          Object.defineProperty(chain, 'varsBefore', { value: ast.bindings.length, enumerable: false, writable: true, configurable: true })
+          Object.defineProperty(chain, 'partsBefore', { value: ast.parts.length, enumerable: false, writable: true, configurable: true })
+          if (!ast.cameraStatements) ast.cameraStatements = []
+          ast.cameraStatements.push(chain)
+        } else {
+          ast.chains.push(chain)
+        }
       }
     }
     return ast
@@ -181,7 +198,7 @@ class Parser {
   parseSeedDirective(ast) {
     const start = this.tokens[this.current++]
     if (ast.seed) throw new DslError('Only one seed directive is allowed per program', location(start), 'P011')
-    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.render) {
+    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.cameraStatements?.length || ast.render) {
       throw new DslError("'seed' directive must appear before other statements", location(start), 'P011')
     }
     if (ast.search.length === 0) throw new DslError("'seed' directive must follow the search directive", location(start), 'P011')
@@ -208,7 +225,7 @@ class Parser {
   parseGamutDirective(ast) {
     const start = this.tokens[this.current++]
     if (ast.gamut !== null) throw new DslError('Only one gamut directive is allowed per program', location(start), 'P012')
-    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.render) {
+    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.cameraStatements?.length || ast.render) {
       throw new DslError("'gamut' directive must appear before other statements", location(start), 'P012')
     }
     if (ast.search.length === 0) throw new DslError("'gamut' directive must follow the search directive", location(start), 'P012')
@@ -586,12 +603,17 @@ class Parser {
         const nextMode = isNamed ? 'named' : 'positional'
         mode = mode && mode !== nextMode ? 'mixed' : nextMode
         let argName = null
+        let nameLoc = null
         if (isNamed) {
-          argName = this.identifier().lexeme
+          const keyToken = this.identifier()
+          argName = keyToken.lexeme
+          nameLoc = location(keyToken)
           this.consume(':')
         }
         const start = this.peek()
-        args.push({ name: argName, value: this.parseValueExpression(), loc: location(start) })
+        const argEntry = { name: argName, value: this.parseValueExpression(), loc: location(start) }
+        if (nameLoc) Object.defineProperty(argEntry, 'nameLoc', { value: nameLoc, enumerable: false })
+        args.push(argEntry)
         if (mode === 'positional' && name.lexeme === 'write') {
           this.parseIoElementId(args)
           break

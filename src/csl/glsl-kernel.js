@@ -1,4 +1,5 @@
 import { bindGlslKernel } from './glsl-runtime.js'
+import { ViewContext } from '../runtime/view-context.js'
 
 export const GLSL_STDLIB_NAMES = Object.freeze([
   'bool', 'int', 'uint', 'float', 'vec2', 'vec3', 'vec4', 'ivec2', 'ivec3', 'ivec4',
@@ -17,6 +18,28 @@ function f32(value) {
   return Math.fround(value)
 }
 
+function normalizeViewBindings(raw) {
+  return {
+    viewMatrix: raw.viewMatrix instanceof Float32Array ? raw.viewMatrix : new Float32Array(raw.viewMatrix),
+    projectionMatrix: raw.projectionMatrix instanceof Float32Array ? raw.projectionMatrix : new Float32Array(raw.projectionMatrix),
+    inverseViewProjection: raw.inverseViewProjection instanceof Float32Array ? raw.inverseViewProjection : new Float32Array(raw.inverseViewProjection),
+    viewPosition: raw.viewPosition instanceof Float32Array ? raw.viewPosition : new Float32Array(raw.viewPosition),
+    viewNear: f32(raw.viewNear),
+    viewFar: f32(raw.viewFar),
+    viewTanHalfFov: f32(raw.viewTanHalfFov),
+    viewOrthoHeight: f32(raw.viewOrthoHeight),
+  }
+}
+
+function defaultViewBindings(width, height, tileOffset, fullResolution) {
+  const viewContext = new ViewContext()
+  const region = tileOffset && fullResolution
+    ? { offset: [tileOffset[0], tileOffset[1]], fullResolution: [fullResolution[0], fullResolution[1]] }
+    : null
+  viewContext.latch(width, height, region)
+  return normalizeViewBindings(viewContext.writeGlobals({}, 'webgl2'))
+}
+
 export function createCanonicalBindings(options) {
   const {
     width,
@@ -29,6 +52,7 @@ export function createCanonicalBindings(options) {
     textures = {},
     tileOffset = null,
     fullResolution = null,
+    viewGlobals = null,
   } = options
   if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
     throw new RangeError('canonical GLSL bindings require positive integer width and height')
@@ -43,6 +67,9 @@ export function createCanonicalBindings(options) {
   // way: tiling uses the full image's aspect and dimensions, otherwise the
   // render's own.
   const aspectValue = completeResolution[0] / completeResolution[1]
+  const resolvedViewGlobals = viewGlobals
+    ? normalizeViewBindings(viewGlobals)
+    : defaultViewBindings(width, height, tileOffset, fullResolution)
   return Object.freeze({
     renderScale: 1,
     speed: 0,
@@ -69,6 +96,7 @@ export function createCanonicalBindings(options) {
     globalTime: f32(time),
     deltaTime: f32(deltaTime),
     frame,
+    ...resolvedViewGlobals,
   })
 }
 

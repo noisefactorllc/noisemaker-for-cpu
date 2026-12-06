@@ -1,8 +1,9 @@
 import { DslError } from './error.js'
 import { chanceFrom, joinKey, pathSegment } from './draws.js'
-import { parseDsl } from './parser.js'
+import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isAutomationValue } from '../runtime/automation.js'
+import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
 import { elementIdentity, elementStateKey } from '../runtime/element-state-keys.js'
 import { isParameterStateName } from '../runtime/state-parameter.js'
 
@@ -686,6 +687,8 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
     } else if (matchingVector) {
       resolved = resolved.map((item, index) => {
         if (typeof item === 'number') return tupleNumber(item, valueMeta.fromLet || clonedComponents?.[index])
+        if (param.type === 'vec3' && isAutomationValue(item)) return item
+        if (param.type === 'vec3' && item === undefined) return param.default?.[index] ?? 0
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
@@ -858,7 +861,7 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
           Array.isArray(resolved) &&
           (resolved.kind !== 'vector' || resolved.vectorWidth === 3) &&
           resolved.length === 3 &&
-          resolved.every((item) => typeof item === 'number' || (clonedTuple && item === null)))) {
+          resolved.every((item) => typeof item === 'number' || isAutomationValue(item) || (clonedTuple && item === null)))) {
         bindings.diagnostics.push(Object.freeze({
           code: 'S002',
           severity: 'warning',
@@ -2597,6 +2600,9 @@ function checkPendingReads(value, bindings) {
 // when it is taken; its body compiles, and draws, either way. A use on its own
 // expands its part's statements in the instance's scope.
 function compileStatement(statement, bindings) {
+  if (isProgramCameraStatement(statement)) {
+    throw new DslError('camera() is a program statement: write it in the program body, not inside a block', statement.calls[0].loc, 'S001')
+  }
   // Control flow compiles, and draws, as upstream compiles it; its program is
   // not rendered, as upstream's runtime does not execute control flow yet.
   if (statement.kind === 'If') {
@@ -2652,6 +2658,7 @@ function compileStatement(statement, bindings) {
     bindings.withUse(calls[0], (part, declare) => {
       for (const item of part.body) {
         if (item.kind === 'Binding') declare(item)
+        else if (isProgramCameraStatement(item)) throw new DslError('camera() is a program statement: write it in the program body, not inside a block', item.calls[0].loc, 'S001')
         else if (item.kind === 'Maybe' || item.kind === 'If' || (item.kind === 'Chain' && writes(item))) chains.push(...compileStatement(item, bindings))
         else throw new DslError(`part '${part.name}' continues a chain; use it in a chain`, calls[0].loc, 'S005')
       }
@@ -2692,6 +2699,105 @@ function compileBlock(items, bindings) {
   return chains
 }
 
+const CAMERA_KEYS = new Set(Object.keys(CAMERA_FIELDS))
+
+function defaultCompiledCamera() {
+  const defaults = defaultProgramCamera()
+  const fields = {}
+  for (const [name, value] of Object.entries(defaults)) {
+    fields[name] = Array.isArray(value) ? Object.freeze(value) : value
+  }
+  return Object.freeze({ source: 'default', fields: Object.freeze(fields), bound: Object.freeze([]) })
+}
+
+// Compile one top-level camera(...) statement into the program camera contract,
+// mirroring upstream compileProgramCameraCall (shaders/src/rendering/scene-compiler.js):
+// keywords only, every CAMERA_FIELDS key accepted with defaults, vec3 fields take
+// arrays or vec3() with numeric or bound components, scalar fields take finite
+// numbers or bindings, and every literal rule is checked with its location.
+function compileProgramCameraCall(call, bindings) {
+  for (const arg of call.args) {
+    if (arg.name === null) {
+      throw new DslError('camera() takes keyword arguments only', arg.loc ?? call.loc, 'S001')
+    }
+    if (!CAMERA_KEYS.has(arg.name)) {
+      throw new DslError(`camera() has no keyword '${arg.name}'; valid: ${[...CAMERA_KEYS].join(', ')}`, arg.nameLoc ?? arg.loc ?? call.loc, 'S001')
+    }
+  }
+  const kwargs = new Map()
+  for (const arg of call.args) kwargs.set(arg.name, arg)
+
+  const fields = {}
+  const bound = []
+  const locOf = (name) => kwargs.get(name)?.value?.loc ?? kwargs.get(name)?.loc ?? call.loc
+
+  for (const [name, spec] of Object.entries(CAMERA_FIELDS)) {
+    const arg = kwargs.get(name)
+    if (!arg) {
+      fields[name] = spec.type === 'vec3' ? Object.freeze([...spec.default]) : spec.default
+      continue
+    }
+    const loc = locOf(name)
+    if (spec.type === 'vec3') {
+      const directExpr = boundExpression(arg.value, bindings)
+      if (directExpr?.kind === 'Call' && (directExpr.name === 'midi' || directExpr.name === 'audio')) {
+        throw new DslError(`camera() ${name} takes three components; bind a component, as in vec3(0, osc(), 0)`, loc, 'S001')
+      }
+      const value = evaluateValue(arg.value, bindings, 0, [], null)
+      if (isAutomationValue(value)) {
+        throw new DslError(`camera() ${name} takes three components; bind a component, as in vec3(0, osc(), 0)`, loc, 'S001')
+      }
+      if (!Array.isArray(value) || value.kind === 'color' || (value.kind === 'vector' && value.vectorWidth !== 3) || value.length !== 3) {
+        throw new DslError(`${name} must contain exactly 3 values`, loc, 'S001')
+      }
+      const components = value.map((component, index) => {
+        if (component === undefined) return spec.default[index]
+        if ((typeof component === 'number' && Number.isFinite(component)) || isAutomationValue(component)) return component
+        throw new DslError(`${name} must contain finite numbers, or osc(), midi() or audio() components`, loc, 'S001')
+      })
+      fields[name] = Object.freeze(components)
+      if (components.some(isAutomationValue)) bound.push(name)
+    } else {
+      const value = evaluateValue(arg.value, bindings, 0, [], null)
+      if (value === undefined) {
+        fields[name] = spec.default
+        continue
+      }
+      if (isAutomationValue(value)) {
+        fields[name] = value
+        bound.push(name)
+        continue
+      }
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        throw new DslError(`${name} must be a finite number`, loc, 'S001')
+      }
+      fields[name] = value
+    }
+  }
+
+  const literal = (name) => !bound.includes(name)
+  if (literal('fov') && !(fields.fov > 0 && fields.fov <= 179)) {
+    throw new DslError('fov must be between 0 and 179 degrees', locOf('fov'), 'S001')
+  }
+  if (literal('height') && !(fields.height > 0)) {
+    throw new DslError('height must be greater than zero', locOf('height'), 'S001')
+  }
+  if (literal('near') && !(fields.near > 0)) {
+    throw new DslError('near must be greater than zero', locOf('near'), 'S001')
+  }
+  if (literal('far') && !(fields.far > 0)) {
+    throw new DslError('far must be greater than zero', locOf('far'), 'S001')
+  }
+  if (literal('near') && literal('far') && !(fields.far > fields.near)) {
+    throw new DslError('far must be greater than near', locOf(kwargs.has('far') ? 'far' : 'near'), 'S001')
+  }
+  if (literal('pos') && literal('target') &&
+      [0, 1, 2].every((i) => Math.fround(fields.pos[i]) === Math.fround(fields.target[i]))) {
+    throw new DslError('camera() pos must not equal its target', locOf(kwargs.has('pos') ? 'pos' : 'target'), 'S001')
+  }
+  return Object.freeze({ source: 'statement', fields: Object.freeze(fields), bound: Object.freeze(bound) })
+}
+
 export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
   if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc)
@@ -2699,10 +2805,41 @@ export function compileDsl(source, registry, options = {}) {
   const bindings = new CompileScope(registry, ast.search, drawContext(ast.seed?.value ?? null, options.onDraw))
   // The naming body's ids: every `_id:` written in the program.
   collectIds([...ast.bindings.map((binding) => binding.value), ...ast.chains], bindings.bodyIds)
+  const cameraStatements = ast.cameraStatements ?? []
   let nextBinding = 0
+  let nextCamera = 0
+  let compiledCamera = null
+  let firstCameraLoc = null
+  const declareBindingsCount = (count) => {
+    while (nextBinding < ast.bindings.length && nextBinding < count) {
+      declareBinding(ast.bindings[nextBinding++], bindings)
+    }
+  }
   const declareThrough = (chainIndex) => {
     while (nextBinding < ast.bindings.length && (ast.bindings[nextBinding].planIndex ?? 0) <= chainIndex) {
       declareBinding(ast.bindings[nextBinding++], bindings)
+    }
+  }
+  const declareCamerasBefore = (chainIndex) => {
+    while (nextCamera < cameraStatements.length && (cameraStatements[nextCamera].planIndex ?? 0) <= chainIndex) {
+      const statement = cameraStatements[nextCamera++]
+      declareBindingsCount(statement.varsBefore ?? 0)
+      bindings.pendingNames = new Set(ast.bindings.slice(nextBinding).map((binding) => binding.name))
+      try {
+        const call = statement.calls[0]
+        if (firstCameraLoc) {
+          const where = ` (line ${firstCameraLoc.line}, column ${firstCameraLoc.column})`
+          throw new DslError(
+            `A program has one camera: this camera() is a second declaration; the first is earlier${where}`,
+            call.loc,
+            'S001',
+          )
+        }
+        firstCameraLoc = call.loc
+        compiledCamera = compileProgramCameraCall(call, bindings)
+      } finally {
+        bindings.pendingNames = null
+      }
     }
   }
 
@@ -2720,6 +2857,7 @@ export function compileDsl(source, registry, options = {}) {
   const chains = []
   ast.chains.forEach((statement, chainIndex) => {
     bindings.statementIndex = chainIndex
+    declareCamerasBefore(chainIndex)
     declareThrough(chainIndex)
     // pendingNames covers the whole chain compile, including inline chains:
     // every argument position reports a pending read, as upstream does.
@@ -2730,6 +2868,7 @@ export function compileDsl(source, registry, options = {}) {
       bindings.pendingNames = null
     }
   })
+  declareCamerasBefore(Infinity)
   declareThrough(Infinity)
 
   let lastWrittenSurface = null
@@ -2786,6 +2925,7 @@ export function compileDsl(source, registry, options = {}) {
   const plan = {
     search: Object.freeze(ast.search.slice()),
     gamut: ast.gamut?.value ?? null,
+    camera: compiledCamera ?? defaultCompiledCamera(),
     chains: Object.freeze(chains),
     renderSurface,
     controlFlow: Object.freeze(bindings.controlFlow.slice()),

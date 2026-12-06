@@ -84,7 +84,9 @@ function normalizeValue(param, value, name, options) {
     case 'vec3':
     case 'vec4': {
       const width = Number(param.type.at(-1))
-      if (!Array.isArray(value) || value.length !== width || value.some((item) => !isTupleComponent(item, options))) {
+      if (!Array.isArray(value) || value.length !== width || value.some((item) => !(
+        isTupleComponent(item, options) || (param.type === 'vec3' && isAutomationValue(item))
+      ))) {
         throw new TypeError(`Parameter "${name}" must be a ${param.type}`)
       }
       break

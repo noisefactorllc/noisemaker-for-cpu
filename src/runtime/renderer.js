@@ -14,7 +14,9 @@ import { resolveScatterAdapter } from '../effects/cpu/scatter-registry.js'
 import { resolveMeshAdapter } from '../effects/cpu/mesh-render.js'
 import { externalDataSurface } from './external-textures.js'
 import { emptyMeshData } from './external-input.js'
-import { isAutomationValue, resolveAutomationUniform } from './automation.js'
+import { isBoundValue, resolveAutomationUniform } from './automation.js'
+import { CAMERA_FIELDS, ProgramCamera, validateProgramCamera } from './camera-contract.js'
+import { ViewContext } from './view-context.js'
 import { isStateParameter } from './state-parameter.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
 import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
@@ -223,6 +225,16 @@ function automationParamSpec(param) {
     }
     return spec
   }
+  if (param.type === 'vec3') {
+    const components = (bound) => {
+      if (Number.isFinite(bound)) return [bound, bound, bound]
+      if (Array.isArray(bound) && bound.length === 3 && bound.every(Number.isFinite)) return bound.slice()
+      return null
+    }
+    const min = components(param.min)
+    const max = components(param.max)
+    return min && max ? { type: 'vec3', min, max } : undefined
+  }
   return undefined
 }
 
@@ -232,7 +244,7 @@ function automationParamSpec(param) {
 function resolveEffectParameters(definition, params, renderOptions) {
   let hasDynamic = false
   for (const value of Object.values(params)) {
-    if (isAutomationValue(value) || isStateParameter(value)) {
+    if (isBoundValue(value) || isStateParameter(value)) {
       hasDynamic = true
       break
     }
@@ -244,12 +256,45 @@ function resolveEffectParameters(definition, params, renderOptions) {
       const current = renderOptions[value.name]
       resolved[name] = ['bool', 'boolean'].includes(definition.params[name].type) ? Boolean(current) : current
     } else {
-      resolved[name] = isAutomationValue(value)
+      resolved[name] = isBoundValue(value)
         ? resolveAutomationUniform(value, renderOptions.time, automationParamSpec(definition.params[name]))
         : value
     }
   }
   return Object.freeze(resolved)
+}
+
+function evaluateProgramViewGlobals(programCamera, renderOptions) {
+  const fields = {}
+  for (const [name, value] of Object.entries(programCamera.fields)) {
+    fields[name] = Array.isArray(value) ? [...value] : value
+  }
+  for (const name of programCamera.bound) {
+    const [min, max] = CAMERA_FIELDS[name].range
+    fields[name] = resolveAutomationUniform(programCamera.fields[name], renderOptions.time, { min, max })
+  }
+  let validated
+  try {
+    validated = validateProgramCamera(fields)
+  } catch (error) {
+    const refusal = new RangeError(`The program camera at time ${renderOptions.time} is refused: ${error.message}`)
+    refusal.code = 'ERR_CAMERA_REFUSED'
+    refusal.time = renderOptions.time
+    throw refusal
+  }
+  const viewContext = new ViewContext(new ProgramCamera(validated))
+  viewContext.latch(renderOptions.width, renderOptions.height)
+  const raw = viewContext.writeGlobals({}, 'webgl2')
+  return Object.freeze({
+    viewMatrix: new Float32Array(raw.viewMatrix),
+    projectionMatrix: new Float32Array(raw.projectionMatrix),
+    inverseViewProjection: new Float32Array(raw.inverseViewProjection),
+    viewPosition: new Float32Array(raw.viewPosition),
+    viewNear: Math.fround(raw.viewNear),
+    viewFar: Math.fround(raw.viewFar),
+    viewTanHalfFov: Math.fround(raw.viewTanHalfFov),
+    viewOrthoHeight: Math.fround(raw.viewOrthoHeight),
+  })
 }
 
 function bundleOutput(name, inherited, resources, groupResources) {
@@ -1042,7 +1087,7 @@ export class CpuRenderer {
   refreshIterationParams(state, inputBundle, iterationOptions) {
     let hasDynamicParams = false
     for (const value of Object.values(state.rawStep.params)) {
-      if (isAutomationValue(value) || isStateParameter(value)) {
+      if (isBoundValue(value) || isStateParameter(value)) {
         hasDynamicParams = true
         break
       }
@@ -1449,6 +1494,7 @@ export class CpuRenderer {
             uniforms: passUniformValues,
             textures: inputs,
             fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
+            viewGlobals: iterationOptions.viewGlobals,
           })
           const passStats = this.runCanonicalMrtPass({
             kernel,
@@ -1488,6 +1534,7 @@ export class CpuRenderer {
           uniforms: this.passUniforms(pass, state.params, bindings.uniforms),
           textures: inputs,
           fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
+          viewGlobals: iterationOptions.viewGlobals,
         })
         const passStats = runPass({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, viewport })
         finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
@@ -1571,6 +1618,7 @@ export class CpuRenderer {
             uniforms: passUniformValues,
             textures: inputs,
             fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
+            viewGlobals: iterationOptions.viewGlobals,
           })
           const passStats = await this.runCanonicalMrtPassAsync({
             kernel,
@@ -1611,6 +1659,7 @@ export class CpuRenderer {
           uniforms: this.passUniforms(pass, state.params, bindings.uniforms),
           textures: inputs,
           fullResolution: new Float32Array([iterationOptions.width, iterationOptions.height]),
+          viewGlobals: iterationOptions.viewGlobals,
         })
         const passStats = await runPassAsync({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, scheduler, viewport })
         finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
@@ -1721,6 +1770,7 @@ export class CpuRenderer {
             uniforms: passUniformValues,
             textures,
             fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
+            viewGlobals: renderOptions.viewGlobals,
           })
           const passStats = this.runCanonicalMrtPass({
             kernel,
@@ -1761,6 +1811,7 @@ export class CpuRenderer {
           uniforms: this.passUniforms(pass, params, bindings.uniforms),
           textures,
           fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
+          viewGlobals: renderOptions.viewGlobals,
         })
         const passStats = runPass({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, viewport })
         finishPixelAttachment(pass, outputName, destination, resources)
@@ -1879,6 +1930,7 @@ export class CpuRenderer {
             uniforms: passUniformValues,
             textures,
             fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
+            viewGlobals: renderOptions.viewGlobals,
           })
           const passStats = await this.runCanonicalMrtPassAsync({
             kernel,
@@ -1920,6 +1972,7 @@ export class CpuRenderer {
           uniforms: this.passUniforms(pass, params, bindings.uniforms),
           textures,
           fullResolution: new Float32Array([renderOptions.width, renderOptions.height]),
+          viewGlobals: renderOptions.viewGlobals,
         })
         const passStats = await runPassAsync({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, scheduler, viewport })
         finishPixelAttachment(pass, outputName, destination, resources)
@@ -1988,7 +2041,7 @@ export class CpuRenderer {
       const passStats = runPass({
         kernel: this.resolveKernel(pass.kernel),
         destination,
-        uniforms: { ...bindings.uniforms, ...(pass.uniforms ?? {}) },
+        uniforms: { ...(renderOptions.viewGlobals ?? {}), ...bindings.uniforms, ...(pass.uniforms ?? {}) },
         textures,
         time: renderOptions.time,
         seed: renderOptions.seed,
@@ -2025,7 +2078,7 @@ export class CpuRenderer {
       const passStats = await runPassAsync({
         kernel: this.resolveKernel(pass.kernel),
         destination,
-        uniforms: { ...bindings.uniforms, ...(pass.uniforms ?? {}) },
+        uniforms: { ...(renderOptions.viewGlobals ?? {}), ...bindings.uniforms, ...(pass.uniforms ?? {}) },
         textures,
         time: renderOptions.time,
         seed: renderOptions.seed,
@@ -2180,10 +2233,11 @@ export class CpuRenderer {
   render(source, options = {}) {
     const startedAt = performance.now()
     const renderOptions = assertRenderOptions(options)
-    this._configureSinks(renderOptions.width, renderOptions.height)
     const plan = compileDsl(source, this.registry, options)
     assertNoControlFlow(plan)
-    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null }
+    const viewGlobals = evaluateProgramViewGlobals(plan.camera, renderOptions)
+    this._configureSinks(renderOptions.width, renderOptions.height)
+    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null, viewGlobals }
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
@@ -2200,10 +2254,11 @@ export class CpuRenderer {
   async renderAsync(source, options = {}) {
     const startedAt = performance.now()
     const renderOptions = assertRenderOptions(options)
-    this._configureSinks(renderOptions.width, renderOptions.height)
     const plan = compileDsl(source, this.registry, options)
     assertNoControlFlow(plan)
-    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null }
+    const viewGlobals = evaluateProgramViewGlobals(plan.camera, renderOptions)
+    this._configureSinks(renderOptions.width, renderOptions.height)
+    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null, viewGlobals }
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
