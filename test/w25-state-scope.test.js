@@ -118,6 +118,16 @@ test('coincidental global_* names without a shared cooperatingGroup never share 
   assert.notEqual(stepA.state.global_shared_name, stepB.state.global_shared_name)
   assert.equal(stepA.shared, undefined)
   assert.equal(stepB.shared, undefined)
+
+  // Real catalog effects declaring the same private global_ca_state in one chain stay isolated
+  const caPlan = compileDsl(
+    'search synth, synth3d, render\ncellularAutomata().cellularAutomata3d().render3d().write(o0)\nrender(o0)',
+    registry,
+  )
+  const ca2d = Object.values(caPlan.stepStateKeys).find((entry) => entry.op === 'synth.cellularAutomata')
+  const ca3d = Object.values(caPlan.stepStateKeys).find((entry) => entry.op === 'synth3d.cellularAutomata3d')
+  assert.ok(ca2d?.state?.global_ca_state && ca3d?.state?.global_ca_state)
+  assert.notEqual(ca2d.state.global_ca_state, ca3d.state.global_ca_state)
 })
 
 test('CpuRenderer isolates private per-step particle behavior state while sharing emitter global_xyz/vel/rgba', () => {

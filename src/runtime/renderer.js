@@ -1,5 +1,6 @@
 import { compileDsl } from '../dsl/compiler.js'
 import { extractShadersPragma, resolveLegacyEdition } from '../dsl/shaders-pragma.js'
+import { defaultLegacyShadersProvider } from '../effects/legacy-1x.js'
 import { bindCanonicalKernel } from '../csl/glsl-kernel.js'
 import { BufferPool } from './buffer-pool.js'
 import { blendPassOutput, runPass, runPassAsync } from './pass-runner.js'
@@ -588,7 +589,10 @@ export class CpuRenderer {
     this.registry = options.registry
     this.kernels = options.kernels instanceof Map ? options.kernels : new Map(Object.entries(options.kernels ?? {}))
     this.kernelFactories = options.kernelFactories instanceof Map ? options.kernelFactories : new Map(Object.entries(options.kernelFactories ?? {}))
-    this.legacyShadersProvider = options.legacyShadersProvider ?? options.legacyEditions ?? null
+    const hasExplicitProvider = Object.hasOwn(options, 'legacyShadersProvider') || Object.hasOwn(options, 'legacyEditions')
+    this.legacyShadersProvider = hasExplicitProvider
+      ? (options.legacyShadersProvider ?? options.legacyEditions ?? null)
+      : defaultLegacyShadersProvider
     this.tileRows = options.tileRows ?? 32
     this.pool = options.pool ?? new BufferPool()
     this.emptySurface = options.emptySurface ?? new Surface(1, 1)
@@ -2341,7 +2345,10 @@ export class CpuRenderer {
   _resolveLegacyRenderer(source, options) {
     const requestedVersion = extractShadersPragma(source, options)
     if (requestedVersion === null) return null
-    const provider = options.legacyShadersProvider ?? options.legacyEditions ?? this.legacyShadersProvider
+    const hasExplicitOption = Object.hasOwn(options, 'legacyShadersProvider') || Object.hasOwn(options, 'legacyEditions')
+    const provider = hasExplicitOption
+      ? (options.legacyShadersProvider ?? options.legacyEditions ?? null)
+      : this.legacyShadersProvider
     const edition = resolveLegacyEdition(requestedVersion, provider)
     if (!edition) {
       throw new Error(`No 1.x shader edition available to render 'shaders ${requestedVersion}'`)
@@ -2350,6 +2357,7 @@ export class CpuRenderer {
       registry: edition.registry,
       kernels: edition.kernels,
       kernelFactories: edition.kernelFactories,
+      legacyShadersProvider: null,
       pool: this.pool,
       tileRows: this.tileRows,
       emptySurface: this.emptySurface,

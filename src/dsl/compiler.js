@@ -5,6 +5,8 @@ import { drawKeyEffectName, drawKeyParamName } from './migration-entries.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
+import { defaultLegacyShadersProvider } from '../effects/legacy-1x.js'
+import { EffectRegistry } from '../effects/registry.js'
 import { ALIAS_EOL_DATE, isStarterDefinition } from '../effects/definition.js'
 import { isAutomationValue } from '../runtime/automation.js'
 import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
@@ -2857,26 +2859,38 @@ function compileProgramCameraCall(call, bindings) {
   return Object.freeze({ source: 'statement', fields: Object.freeze(fields), bound: Object.freeze(bound) })
 }
 
+function withHostUserEffects(editionRegistry, hostRegistry) {
+  if (!hostRegistry || hostRegistry === editionRegistry || typeof hostRegistry.list !== 'function') {
+    return editionRegistry
+  }
+  const userEffects = hostRegistry.list().filter((effect) => effect.namespace === 'user')
+  if (userEffects.length === 0) return editionRegistry
+  const combined = new EffectRegistry(editionRegistry.list())
+  for (const effect of userEffects) combined.register(effect)
+  return combined
+}
+
 export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
   if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc)
 
   const shadersVersion = ast.shaders?.value ?? null
-  const legacyProvider = options.legacyShadersProvider ?? options.legacyEditions ?? null
+  const hasExplicitProvider = Object.hasOwn(options, 'legacyShadersProvider') || Object.hasOwn(options, 'legacyEditions')
+  const legacyProvider = hasExplicitProvider
+    ? (options.legacyShadersProvider ?? options.legacyEditions ?? null)
+    : defaultLegacyShadersProvider
   let activeRegistry = registry
   let shadersEdition = null
   if (shadersVersion !== null) {
     if (options._resolvedLegacyEdition) {
       shadersEdition = options._resolvedLegacyEdition
-      activeRegistry = shadersEdition.registry
-    } else if (legacyProvider) {
+      activeRegistry = withHostUserEffects(shadersEdition.registry, registry)
+    } else {
       shadersEdition = resolveLegacyEdition(shadersVersion, legacyProvider)
       if (!shadersEdition) {
         throw new DslError(`No 1.x shader edition available for 'shaders ${shadersVersion}'`, ast.shaders.loc, 'S001')
       }
-      activeRegistry = shadersEdition.registry
-    } else if (options.requireLegacyEdition) {
-      throw new DslError(`No 1.x shader edition provider configured for 'shaders ${shadersVersion}'`, ast.shaders.loc, 'S001')
+      activeRegistry = withHostUserEffects(shadersEdition.registry, registry)
     }
   }
 

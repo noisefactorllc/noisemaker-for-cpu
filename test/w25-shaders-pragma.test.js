@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import test from 'node:test'
 
 import { compileDsl } from '../src/dsl/compiler.js'
@@ -13,9 +17,14 @@ import {
 import { createDefaultRegistry, kernelFactories } from '../src/effects/catalog.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
+import {
+  BUNDLED_LEGACY_1X_RELEASES,
+  defaultLegacyShadersProvider,
+} from '../src/effects/legacy-1x.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 
 const registry = createDefaultRegistry()
+const CLI_PATH = resolve('bin/noisemaker-cpu.js')
 
 function createLegacy1xEdition(resolvedVersion, colorRgb) {
   const legacyRegistry = new EffectRegistry()
@@ -52,7 +61,8 @@ test('shaders pragma parses 1, 1.0, and 1.0.353 with exact precision and any hea
   assert.equal(SHADERS_PRAGMA_PATTERN.test('1.0.353'), true)
   assert.equal(SHADERS_PRAGMA_PATTERN.test('2.0'), false)
 
-  for (const [version, precision] of [['1', 'major'], ['1.0', 'minor'], ['1.0.353', 'patch'], ['1.5', 'minor'], ['1.5.12', 'patch']]) {
+  const v2Noise = registry.get('synth', 'noise')
+  for (const [version, precision] of [['1', 'major'], ['1.0', 'minor'], ['1.0.353', 'patch'], ['1.5', 'minor'], ['1.5.48', 'patch']]) {
     const parsed = parseShadersPragma(version)
     assert.deepEqual(parsed, { version, precision, pathSegment: `/${version}/` })
     const src = `search synth\nshaders ${version}\nnoise().write(o0)\nrender(o0)`
@@ -61,8 +71,20 @@ test('shaders pragma parses 1, 1.0, and 1.0.353 with exact precision and any hea
     assert.equal(extractShadersPragma(src), version)
     const plan = compileDsl(src, registry)
     assert.equal(plan.shaders, version)
+    assert.equal(plan.shadersEdition?.precision, precision)
+    assert.equal(plan.shadersEdition?.requestedVersion, version)
+    assert.equal(plan.shadersEdition?.resolvedVersion, BUNDLED_LEGACY_1X_RELEASES[version])
     assert.equal(isLegacy1xEdition(plan), true)
+    // Registry isolation: compiled step definition comes from the isolated 1.x edition, never 2.x registry
+    assert.notEqual(plan.chains[0].steps[0].definition, v2Noise)
   }
+
+  // Syntactically valid but unbundled 1.x patch pins parse cleanly and fail closed at compile time
+  assert.deepEqual(parseShadersPragma('1.5.12'), { version: '1.5.12', precision: 'patch', pathSegment: '/1.5.12/' })
+  assert.throws(
+    () => compileDsl('search synth\nshaders 1.5.12\nnoise().write(o0)\nrender(o0)', registry),
+    (err) => err?.code === 'S001' && /No 1\.x shader edition available/.test(err.message),
+  )
 
   // Plain 2.x program has shaders: null
   const plain = compileDsl('search synth\nnoise().write(o0)\nrender(o0)', registry)
@@ -146,20 +168,35 @@ test('isolated 1.x editions compile, draw, and render without mutating 2.x regis
   assert.equal(resolvedPinned.requestedVersion, '1.0.353')
   assert.equal(resolvedPinned.resolvedVersion, '1.0.353')
 
-  // Missing 1.x edition fails closed when provider is given or when rendering
+  // Missing 1.x edition fails closed when provider is absent, empty, or omits the requested version
+  assert.throws(
+    () => compileDsl('search synth\nshaders 1\nnoise().write(o0)\nrender(o0)', registry, { legacyShadersProvider: null }),
+    (err) => err?.code === 'S001' && /shaders 1/.test(err.message),
+  )
   assert.throws(
     () => compileDsl('search synth\nshaders 1.0\nnoise().write(o0)\nrender(o0)', registry, { legacyShadersProvider: provider }),
     /1\.0/,
   )
-  const rendererWithoutLegacy = new CpuRenderer({ registry, kernelFactories })
+  const rendererWithoutLegacy = new CpuRenderer({ registry, kernelFactories, legacyShadersProvider: null })
   assert.throws(
     () => rendererWithoutLegacy.render('search synth\nshaders 1\nnoise().write(o0)\nrender(o0)', { width: 4, height: 4 }),
     /shaders 1/,
   )
+  const defaultRenderer = new CpuRenderer({ registry, kernelFactories })
+  assert.throws(
+    () => defaultRenderer.render('search synth\nshaders 1\nnoise().write(o0)\nrender(o0)', { width: 4, height: 4, legacyShadersProvider: null }),
+    /shaders 1/,
+  )
+  assert.throws(
+    () => defaultRenderer.render('search synth\nshaders 1.99.999\nnoise().write(o0)\nrender(o0)', { width: 4, height: 4 }),
+    /shaders 1\.99\.999/,
+  )
 
-  // Rendering with isolated provider renders 1.x pixels and keeps 2.x registry completely untouched
+  // Rendering with isolated custom provider renders 1.x pixels for all three precisions and keeps 2.x untouched
+  const v1Minor = createLegacy1xEdition('1.0.353', [0.5, 0.75, 0.25])
+  const fullProvider = { ...provider, '1.0': v1Minor }
   const v2NoiseBefore = registry.get('synth', 'noise')
-  const renderer = new CpuRenderer({ registry, kernelFactories, legacyShadersProvider: provider })
+  const renderer = new CpuRenderer({ registry, kernelFactories, legacyShadersProvider: fullProvider })
 
   const r1 = renderer.render('search synth\nshaders 1\nseed 7\nnoise(legacyScale: 12).write(o0)\nrender(o0)', { width: 2, height: 2 })
   const rgba1 = r1.toRgba8()
@@ -169,6 +206,14 @@ test('isolated 1.x editions compile, draw, and render without mutating 2.x regis
   assert.equal(rgba1[3], 255)
   assert.equal(r1.shaders, '1')
   assert.deepEqual(r1.shadersEdition, { requestedVersion: '1', resolvedVersion: '1.5.9', precision: 'major' })
+
+  const rMinor = renderer.render('search synth\nshaders 1.0\nnoise().write(o0)\nrender(o0)', { width: 2, height: 2 })
+  const rgbaMinor = rMinor.toRgba8()
+  assert.equal(rgbaMinor[0], 128)
+  assert.equal(rgbaMinor[1], 191)
+  assert.equal(rgbaMinor[2], 64)
+  assert.equal(rMinor.shaders, '1.0')
+  assert.deepEqual(rMinor.shadersEdition, { requestedVersion: '1.0', resolvedVersion: '1.0.353', precision: 'minor' })
 
   const rPinned = renderer.render('search synth\nshaders 1.0.353\nnoise().write(o0)\nrender(o0)', { width: 2, height: 2 })
   const rgbaPinned = rPinned.toRgba8()
@@ -184,4 +229,51 @@ test('isolated 1.x editions compile, draw, and render without mutating 2.x regis
     () => compileDsl('search synth\nnoise(legacyFlag: 2).write(o0)\nrender(o0)', registry),
     /Unknown parameter/,
   )
+})
+
+test('bundled 1.x shader edition renders real fixtures for shaders 1, 1.0, and 1.0.353 via CpuRenderer and CLI', async () => {
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const v2Noise = registry.get('synth', 'noise')
+  const fixtures = [
+    { version: '1', precision: 'major', resolvedVersion: BUNDLED_LEGACY_1X_RELEASES['1'] },
+    { version: '1.0', precision: 'minor', resolvedVersion: BUNDLED_LEGACY_1X_RELEASES['1.0'] },
+    { version: '1.0.353', precision: 'patch', resolvedVersion: BUNDLED_LEGACY_1X_RELEASES['1.0.353'] },
+  ]
+
+  const tempDir = mkdtempSync(join(tmpdir(), 'nm-cpu-shaders-pragma-'))
+  try {
+    for (const fixture of fixtures) {
+      const edition = resolveLegacyEdition(fixture.version, defaultLegacyShadersProvider)
+      assert.ok(edition, `bundled edition must exist for ${fixture.version}`)
+      assert.notEqual(edition.registry.get('synth', 'noise'), v2Noise)
+
+      const dsl = `search synth\nshaders ${fixture.version}\nseed 7\nnoise(scaleX: 50, scaleY: 50).write(o0)\nrender(o0)\n`
+      const syncResult = renderer.render(dsl, { width: 8, height: 8 })
+      assert.equal(syncResult.shaders, fixture.version)
+      assert.deepEqual(syncResult.shadersEdition, {
+        requestedVersion: fixture.version,
+        resolvedVersion: fixture.resolvedVersion,
+        precision: fixture.precision,
+      })
+      const syncBytes = syncResult.toRgba8()
+      assert.equal(syncBytes.length, 8 * 8 * 4)
+      const distinctValues = new Set(syncBytes)
+      assert.ok(distinctValues.size > 4, `expected non-trivial noise render for shaders ${fixture.version}`)
+
+      const asyncResult = await renderer.renderAsync(dsl, { width: 8, height: 8, scheduler: async () => {} })
+      assert.deepEqual(asyncResult.toRgba8(), syncBytes)
+      assert.deepEqual(asyncResult.shadersEdition, syncResult.shadersEdition)
+
+      const dslPath = join(tempDir, `fixture-${fixture.version}.dsl`)
+      const outPath = join(tempDir, `fixture-${fixture.version}.png`)
+      writeFileSync(dslPath, dsl, 'utf8')
+      execFileSync(process.execPath, [CLI_PATH, 'render', dslPath, '--width', '8', '--height', '8', '--output', outPath], {
+        stdio: 'pipe',
+      })
+      const png = readFileSync(outPath)
+      assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true })
+  }
 })

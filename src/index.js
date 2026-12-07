@@ -11,6 +11,7 @@ export { tokenizeDsl } from './dsl/tokenize.js'
 export { EffectDefinition } from './effects/definition.js'
 export { EffectRegistry } from './effects/registry.js'
 export { canonicalAdapterFactories, canonicalKernelFactories, createDefaultRegistry, effectCatalog, kernelFactories, kernels } from './effects/catalog.js'
+export { BUNDLED_LEGACY_1X_RELEASES, BUNDLED_LEGACY_1X_REVISION, createBundledLegacy1xProvider, createLegacy1xRegistry, defaultLegacyShadersProvider } from './effects/legacy-1x.js'
 
 export { Surface } from './runtime/surface.js'
 export { BufferPool } from './runtime/buffer-pool.js'
