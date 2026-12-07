@@ -20,7 +20,7 @@ for (const [parameter, expression, original, expected, draw] of [
   ['scaleX', '100', 100, 100],
   ['scaleX', '50', 50, 50],
   ['scaleX', '2 - 5', -3, 1],
-  ['octaves', '100.5', 100.5, 8],
+  ['octaves', '100.5', 101, 8],
 ]) {
   test(`${parameter}: ${expression} matches the authority's value, S002 warning and draws`, () => {
     const source = `search synth, filter, mixer\nseed 3\nnoise(${parameter}: ${expression}).write(o0)\nrender(o0)`

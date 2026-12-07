@@ -8,6 +8,8 @@
 // MIDI and audio input are unsupported in CPU ports. Their DSL calls warn and
 // leave parameter defaults in place; this evaluator handles only time-based osc().
 
+import { coerceDiscreteInt } from '../dsl/discrete-int.js'
+
 const TAU = Math.PI * 2
 
 function oscSine(t) {
@@ -299,5 +301,12 @@ export function resolveAutomationUniform(value, normalizedTime, spec) {
   }
   if (!isAutomationValue(value)) return value
   const resolved = evaluateAutomation(value, normalizedTime, spec)
-  return spec?.type === 'int' ? Math.round(resolved) : resolved
+  if (spec?.type === 'int') {
+    const coerced = coerceDiscreteInt(resolved, { min: spec.min, max: spec.max })
+    if (!coerced.ok) {
+      throw new RangeError(`Automation value for integer parameter must be finite and within |round(value)| < 2^24 (got ${resolved})`)
+    }
+    return coerced.value
+  }
+  return resolved
 }

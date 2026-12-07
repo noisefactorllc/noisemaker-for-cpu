@@ -232,7 +232,7 @@ function inheritVolumeSize(definition, params, inputBundle) {
 function automationParamSpec(param) {
   if (!param) return undefined
   if ((param.type === 'float' || param.type === 'int') && !param.choices) {
-    return { min: param.min ?? 0, max: param.max ?? 100 }
+    return { type: param.type, min: param.min ?? 0, max: param.max ?? 100 }
   }
   if (param.type === 'int' && param.choices) {
     const spec = { type: 'int' }

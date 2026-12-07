@@ -81,64 +81,6 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'synth',
   ],
 
-  // Direct inline non-finite scalars on positive-min int (synth/noise.octaves [1, 8])
-  [
-    'inline 1 / 0 on positive-min int octaves',
-    'noise(octaves: 1 / 0).write(o0)',
-    'synth/noise',
-    'octaves',
-    8,
-    ["Argument out of range for 'octaves' in noise() (got Infinity, clamped to 8)"],
-    'synth',
-  ],
-  [
-    'inline -1 / 0 on positive-min int octaves',
-    'noise(octaves: -1 / 0).write(o0)',
-    'synth/noise',
-    'octaves',
-    1,
-    ["Argument out of range for 'octaves' in noise() (got -Infinity, clamped to 1)"],
-    'synth',
-  ],
-  [
-    'inline 0 / 0 on positive-min int octaves',
-    'noise(octaves: 0 / 0).write(o0)',
-    'synth/noise',
-    'octaves',
-    NaN,
-    ["Argument out of range for 'octaves' in noise() (got NaN, clamped to NaN)"],
-    'synth',
-  ],
-
-  // Direct inline non-finite scalars on negative-min int (synth/noise.speed [-100, 100])
-  [
-    'inline 1 / 0 on negative-min int speed',
-    'noise(speed: 1 / 0).write(o0)',
-    'synth/noise',
-    'speed',
-    100,
-    ["Argument out of range for 'speed' in noise() (got Infinity, clamped to 100)"],
-    'synth',
-  ],
-  [
-    'inline -1 / 0 on negative-min int speed',
-    'noise(speed: -1 / 0).write(o0)',
-    'synth/noise',
-    'speed',
-    -100,
-    ["Argument out of range for 'speed' in noise() (got -Infinity, clamped to -100)"],
-    'synth',
-  ],
-  [
-    'inline 0 / 0 on negative-min int speed',
-    'noise(speed: 0 / 0).write(o0)',
-    'synth/noise',
-    'speed',
-    NaN,
-    ["Argument out of range for 'speed' in noise() (got NaN, clamped to NaN)"],
-    'synth',
-  ],
-
   // Direct inline non-finite scalars on zero-min float (filter/adjust.brightness [0, 10])
   [
     'inline 1 / 0 on zero-min float brightness',
@@ -196,32 +138,13 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     ["Argument out of range for 'rotation' in historicPalette() (got NaN, clamped to NaN)"],
     'synth, filter',
   ],
+  // Negative zero inline vs let-cloned (int canonicalizes -0 to +0)
   [
-    'inline 1 / 0 on unbounded int mode',
-    'noise().adjust(mode: 1 / 0).write(o0)',
-    'filter/adjust',
-    'mode',
-    Infinity,
-    [],
-    'synth, filter',
-  ],
-  [
-    'inline 0 / 0 on unbounded int mode',
-    'noise().adjust(mode: 0 / 0).write(o0)',
-    'filter/adjust',
-    'mode',
-    NaN,
-    ["Argument out of range for 'mode' in adjust() (got NaN, clamped to NaN)"],
-    'synth, filter',
-  ],
-
-  // Negative zero inline vs let-cloned
-  [
-    'inline -0 on negative-min int speed stays -0',
+    'inline -0 on negative-min int speed canonicalizes to +0',
     'noise(speed: -0).write(o0)',
     'synth/noise',
     'speed',
-    -0,
+    0,
     [],
     'synth',
   ],
@@ -273,33 +196,6 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'synth',
   ],
   [
-    'let 1 / 0 on positive-min int octaves clamps null to 1',
-    'let s = 1 / 0\nnoise(octaves: s).write(o0)',
-    'synth/noise',
-    'octaves',
-    1,
-    ["Argument out of range for 'octaves' in noise() (got null, clamped to 1)"],
-    'synth',
-  ],
-  [
-    'let -1 / 0 on positive-min int octaves clamps null to 1',
-    'let s = -1 / 0\nnoise(octaves: s).write(o0)',
-    'synth/noise',
-    'octaves',
-    1,
-    ["Argument out of range for 'octaves' in noise() (got null, clamped to 1)"],
-    'synth',
-  ],
-  [
-    'let 0 / 0 on positive-min int octaves clamps null to 1',
-    'let s = 0 / 0\nnoise(octaves: s).write(o0)',
-    'synth/noise',
-    'octaves',
-    1,
-    ["Argument out of range for 'octaves' in noise() (got null, clamped to 1)"],
-    'synth',
-  ],
-  [
     'chained let alias 1 / 0 on scaleX clamps null to 1',
     'let s = 1 / 0\nlet t = s\nnoise(scaleX: t).write(o0)',
     'synth/noise',
@@ -318,24 +214,6 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'synth',
   ],
   [
-    'let 1 / 0 on negative-min int speed keeps null without diagnostic',
-    'let s = 1 / 0\nnoise(speed: s).write(o0)',
-    'synth/noise',
-    'speed',
-    null,
-    [],
-    'synth',
-  ],
-  [
-    'let 0 / 0 on negative-min int speed keeps null without diagnostic',
-    'let s = 0 / 0\nnoise(speed: s).write(o0)',
-    'synth/noise',
-    'speed',
-    null,
-    [],
-    'synth',
-  ],
-  [
     'let 1 / 0 on zero-min float brightness keeps null without diagnostic',
     'let s = 1 / 0\nnoise().adjust(brightness: s).write(o0)',
     'filter/adjust',
@@ -349,15 +227,6 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'let s = 1 / 0\nnoise().historicPalette(rotation: s).write(o0)',
     'filter/historicPalette',
     'rotation',
-    null,
-    [],
-    'synth, filter',
-  ],
-  [
-    'let 1 / 0 on unbounded int mode keeps null without diagnostic',
-    'let s = 1 / 0\nnoise().adjust(mode: s).write(o0)',
-    'filter/adjust',
-    'mode',
     null,
     [],
     'synth, filter',
@@ -380,15 +249,6 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'scaleX',
     1,
     ["Argument out of range for 'scaleX' in noise() (got null, clamped to 1)"],
-    'synth',
-  ],
-  [
-    'let partial speed: 1 / 0 keeps null without diagnostic',
-    'let n = noise(speed: 1 / 0)\nn().write(o0)',
-    'synth/noise',
-    'speed',
-    null,
-    [],
     'synth',
   ],
   [
@@ -419,31 +279,12 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'synth',
   ],
   [
-    'let positional partial merged with keyword override preserves let-cloned positional arg',
-    'let n = noise(10, 1 / 0)\nn(scaleX: 50).write(o0)',
-    'synth/noise',
-    'octaves',
-    1,
-    ["Argument out of range for 'octaves' in noise() (got null, clamped to 1)"],
-    'synth',
-  ],
-  [
     'let chain passed as inline texture clones scaleX: 1 / 0 to null -> 1',
     'let c = noise(scaleX: 1 / 0).blur()\nnoise().blendMode(tex: c).write(o0)',
     'synth/noise',
     'scaleX',
     1,
     ["Argument out of range for 'scaleX' in noise() (got null, clamped to 1)"],
-    'synth, filter, mixer',
-    1,
-  ],
-  [
-    'let chain passed as inline texture clones speed: 1 / 0 to null without diagnostic',
-    'let c = noise(speed: 1 / 0).blur()\nnoise().blendMode(tex: c).write(o0)',
-    'synth/noise',
-    'speed',
-    null,
-    [],
     'synth, filter, mixer',
     1,
   ],
@@ -524,11 +365,11 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     'synth',
   ],
   [
-    'finite fractional int control 2.5 on octaves passes without diagnostics in DSL',
+    'finite fractional int control 2.5 on octaves rounds to 3 without diagnostics in DSL',
     'noise(octaves: 2.5).write(o0)',
     'synth/noise',
     'octaves',
-    2.5,
+    3,
     [],
     'synth',
   ],
@@ -545,6 +386,34 @@ for (const [label, body, effectId, parameter, expected, expectedDiags, search = 
     })
   })
 }
+
+test('non-finite int parameters reject fail-closed with S016 across inline, let, partial, and inline-chain forms', () => {
+  for (const [body, search = 'synth'] of [
+    ['noise(octaves: 1 / 0).write(o0)'],
+    ['noise(octaves: -1 / 0).write(o0)'],
+    ['noise(octaves: 0 / 0).write(o0)'],
+    ['noise(speed: 1 / 0).write(o0)'],
+    ['noise(speed: -1 / 0).write(o0)'],
+    ['noise(speed: 0 / 0).write(o0)'],
+    ['noise().adjust(mode: 1 / 0).write(o0)', 'synth, filter'],
+    ['noise().adjust(mode: 0 / 0).write(o0)', 'synth, filter'],
+    ['let s = 1 / 0\nnoise(octaves: s).write(o0)'],
+    ['let s = -1 / 0\nnoise(octaves: s).write(o0)'],
+    ['let s = 0 / 0\nnoise(octaves: s).write(o0)'],
+    ['let s = 1 / 0\nnoise(speed: s).write(o0)'],
+    ['let s = 0 / 0\nnoise(speed: s).write(o0)'],
+    ['let s = 1 / 0\nnoise().adjust(mode: s).write(o0)', 'synth, filter'],
+    ['let n = noise(speed: 1 / 0)\nn().write(o0)'],
+    ['let n = noise(10, 1 / 0)\nn(scaleX: 50).write(o0)'],
+    ['let c = noise(speed: 1 / 0).blur()\nnoise().blendMode(tex: c).write(o0)', 'synth, filter, mixer'],
+  ]) {
+    assert.throws(
+      () => compileProgram(body, search),
+      (err) => err?.code === 'S016',
+      `expected S016 for ${body}`,
+    )
+  }
+})
 
 test('direct JavaScript normalizeArguments rejects non-finite, null, and fractional int values', () => {
   const noiseDef = registry.resolve('noise', ['synth'])

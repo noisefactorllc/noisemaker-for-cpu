@@ -1,3 +1,4 @@
+import { DISCRETE_INT_LIMIT } from '../dsl/discrete-int.js'
 import { isAutomationValue } from '../runtime/automation.js'
 import { isStateParameter } from '../runtime/state-parameter.js'
 
@@ -69,6 +70,10 @@ function normalizeValue(param, value, name, options) {
       if (typeof value !== 'number' || !(options?.allowFractionalInt ? Number.isFinite(value) : Number.isInteger(value))) {
         throw new TypeError(`Parameter "${name}" must be an integer`)
       }
+      if (Math.abs(value) >= DISCRETE_INT_LIMIT) {
+        throw new RangeError(`Parameter "${name}" must satisfy |value| < ${DISCRETE_INT_LIMIT}`)
+      }
+      if (value === 0) value = 0
       break
     case 'bool':
     case 'boolean':

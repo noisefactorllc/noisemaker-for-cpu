@@ -1,4 +1,5 @@
 import { DslError } from './error.js'
+import { DISCRETE_INT_LIMIT, coerceDiscreteInt } from './discrete-int.js'
 import { chanceFrom, joinKey, pathSegment } from './draws.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
@@ -727,21 +728,44 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }))
         resolved = param.default
       }
-      const allowNonFinite = param.type === 'float' || param.type === 'int' || param.type === 'palette'
-      if (typeof resolved === 'number' && (allowNonFinite || Number.isFinite(resolved))) {
-        if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg))) {
-          if (!Number.isFinite(resolved)) resolved = null
-          else if (Object.is(resolved, -0)) resolved = 0
+      if (param.type === 'int') {
+        if (typeof resolved === 'number') {
+          const rawValue = (valueMeta.fromLet || bindings.letClonedArgs.has(arg)) && !Number.isFinite(resolved)
+            ? null
+            : resolved
+          const coerced = coerceDiscreteInt(rawValue, { min: param.min, max: param.max })
+          if (!coerced.ok) {
+            const detail = coerced.reason === 'non-finite'
+              ? `Integer parameter '${name}' in ${call.name}() requires a finite number (got ${rawValue})`
+              : `Integer parameter '${name}' in ${call.name}() must round to an exact integer within |value| < ${DISCRETE_INT_LIMIT} (got ${rawValue})`
+            throw new DslError(detail, arg.value?.loc ?? arg.loc ?? call.loc, 'S016')
+          }
+          if (coerced.outOfRange) {
+            bindings.diagnostics.push(Object.freeze({
+              code: 'S002',
+              severity: 'warning',
+              message: `Argument out of range for '${name}' in ${call.name}() (got ${coerced.rounded}, clamped to ${coerced.value})`,
+            }))
+          }
+          resolved = coerced.value
         }
-        const clamped = typeof param.min === 'number' && resolved < param.min ? param.min
-          : typeof param.max === 'number' && resolved > param.max ? param.max : resolved
-        if (clamped !== resolved) {
-          bindings.diagnostics.push(Object.freeze({
-            code: 'S002',
-            severity: 'warning',
-            message: `Argument out of range for '${name}' in ${call.name}() (got ${resolved}, clamped to ${clamped})`,
-          }))
-          resolved = clamped
+      } else {
+        const allowNonFinite = param.type === 'float' || param.type === 'palette'
+        if (typeof resolved === 'number' && (allowNonFinite || Number.isFinite(resolved))) {
+          if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg))) {
+            if (!Number.isFinite(resolved)) resolved = null
+            else if (Object.is(resolved, -0)) resolved = 0
+          }
+          const clamped = typeof param.min === 'number' && resolved < param.min ? param.min
+            : typeof param.max === 'number' && resolved > param.max ? param.max : resolved
+          if (clamped !== resolved) {
+            bindings.diagnostics.push(Object.freeze({
+              code: 'S002',
+              severity: 'warning',
+              message: `Argument out of range for '${name}' in ${call.name}() (got ${resolved}, clamped to ${clamped})`,
+            }))
+            resolved = clamped
+          }
         }
       }
     } else if (param?.type === 'member' || param?.type === 'enum') {
