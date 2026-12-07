@@ -157,6 +157,69 @@ export function hashUintLcg(value) {
   return ((word >>> 22) ^ word) >>> 0
 }
 
+// W25 F1 shared bit-exact 32-bit unsigned integer hash, random, and lattice
+// helpers matching noisemaker/shaders/shared/hash.glsl bit for bit.
+export function nmHashU32(u) {
+  return hashUintLcg(u)
+}
+
+export function nmHashUvec2(v) {
+  return nmHashU32(((v[0] >>> 0) ^ nmHashU32(v[1])) >>> 0)
+}
+
+export function nmHashUvec3(v) {
+  return nmHashU32(((v[0] >>> 0) ^ nmHashU32(((v[1] >>> 0) ^ nmHashU32(v[2])) >>> 0)) >>> 0)
+}
+
+export function nmHashUvec4(v) {
+  return nmHashU32(((v[0] >>> 0) ^ nmHashU32(((v[1] >>> 0) ^ nmHashU32(((v[2] >>> 0) ^ nmHashU32(v[3])) >>> 0)) >>> 0)) >>> 0)
+}
+
+export function nmPcg3d(v, out = [0, 0, 0]) {
+  return pcg3d(v, out)
+}
+
+export function nmHashToUnorm(h) {
+  return F32(((h >>> 0) >>> 8) * (1.0 / 16777216.0))
+}
+
+export function nmSeedU32(seed) {
+  return (seed | 0) >>> 0
+}
+
+export function nmRandU32(seed, index) {
+  return nmHashU32(((seed >>> 0) ^ nmHashU32(index)) >>> 0)
+}
+
+export function nmRandF32(seed, index) {
+  return nmHashToUnorm(nmRandU32(seed, index))
+}
+
+export function nmLatticeI32(x) {
+  return Math.floor(x) | 0
+}
+
+export function nmLatticeIvec2(p, out = [0, 0]) {
+  out[0] = Math.floor(p[0]) | 0
+  out[1] = Math.floor(p[1]) | 0
+  return out
+}
+
+export function nmLatticeIvec3(p, out = [0, 0, 0]) {
+  out[0] = Math.floor(p[0]) | 0
+  out[1] = Math.floor(p[1]) | 0
+  out[2] = Math.floor(p[2]) | 0
+  return out
+}
+
+export function nmCellHash2(cell, seed) {
+  return nmHashU32(((cell[0] >>> 0) ^ nmHashU32(((cell[1] >>> 0) ^ nmHashU32(seed)) >>> 0)) >>> 0)
+}
+
+export function nmCellHash3(cell, seed) {
+  return nmHashU32(((cell[0] >>> 0) ^ nmHashU32(((cell[1] >>> 0) ^ nmHashU32(((cell[2] >>> 0) ^ nmHashU32(seed)) >>> 0)) >>> 0)) >>> 0)
+}
+
 function halfToFloat(value) {
   const sign = (value & 0x8000) ? -1 : 1
   const exponent = (value >>> 10) & 0x1f
@@ -575,6 +638,20 @@ export class GlslCpuRuntime {
         return out
       },
       pcg3d: (value) => pcg3d(value, this.#allocInteger(3, true)),
+      nm_hash_u32: nmHashU32,
+      nm_hash_uvec2: nmHashUvec2,
+      nm_hash_uvec3: nmHashUvec3,
+      nm_hash_uvec4: nmHashUvec4,
+      nm_pcg3d: (value) => nmPcg3d(value, this.#allocInteger(3, true)),
+      nm_hash_to_unorm: nmHashToUnorm,
+      nm_seed_u32: nmSeedU32,
+      nm_rand_u32: nmRandU32,
+      nm_rand_f32: nmRandF32,
+      nm_lattice_i32: nmLatticeI32,
+      nm_lattice_ivec2: (value) => nmLatticeIvec2(value, this.#allocInteger(2, false)),
+      nm_lattice_ivec3: (value) => nmLatticeIvec3(value, this.#allocInteger(3, false)),
+      nm_cell_hash2: nmCellHash2,
+      nm_cell_hash3: nmCellHash3,
     })
   }
 

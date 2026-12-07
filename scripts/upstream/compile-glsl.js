@@ -3,13 +3,14 @@
 import GLSL from 'glsl-transpiler'
 import Descriptor from 'glsl-transpiler/lib/descriptor.js'
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { dirname, extname, resolve } from 'node:path'
+import { dirname, extname, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { normalizeCanonicalGlsl } from '../../src/csl/glsl-normalize.js'
 import { GLSL_STDLIB_NAMES } from '../../src/csl/glsl-kernel.js'
+import { computeStageIncludeDigest, resolveStageIncludes } from '../../src/csl/shader-includes.js'
 import { UPSTREAM_REVISION, effectRecords } from '../../src/effects/generated/upstream-snapshot.js'
 import { PINNED_UPSTREAM_REVISION, assertPinnedSource } from './source-lock.js'
 import { stageVectorComponentWrites } from './vector-writes.js'
@@ -47,10 +48,22 @@ const adapters = new Set([
   'render/pointsBillboardRender:deposit',
 ])
 
-assertPinnedSource(referenceRoot)
-if (UPSTREAM_REVISION !== PINNED_UPSTREAM_REVISION) {
-  throw new Error(`Generated effect snapshot revision mismatch: expected ${PINNED_UPSTREAM_REVISION}, received ${UPSTREAM_REVISION}`)
-}
+const SHARED_HASH_FUNCTIONS = Object.freeze([
+  ['nm_hash_u32', 1],
+  ['nm_hash_uvec2', 1],
+  ['nm_hash_uvec3', 1],
+  ['nm_hash_uvec4', 1],
+  ['nm_pcg3d', 1],
+  ['nm_hash_to_unorm', 1],
+  ['nm_seed_u32', 1],
+  ['nm_rand_u32', 2],
+  ['nm_rand_f32', 2],
+  ['nm_lattice_i32', 1],
+  ['nm_lattice_ivec2', 1],
+  ['nm_lattice_ivec3', 1],
+  ['nm_cell_hash2', 2],
+  ['nm_cell_hash3', 2],
+])
 
 // Names (not values) of every #define a program's body reads as an ordinary identifier: from
 // effect-level globals declaring `define: 'MACRO'` (NOISE_TYPE, renderLandscape3d's own
@@ -354,7 +367,20 @@ function lowerUnsignedJavaScript(transpiled, originalSource) {
   if (/\bcpu_float\s*\(/.test(lowered) && !/function cpu_float\s*\(/.test(lowered)) {
     lowered = `function cpu_float (value) { return $runtime.stdlib.float(value); };\n${lowered}`
   }
+  lowered = lowerSharedHashLibrary(lowered, originalSource)
   return lowered
+}
+
+function lowerSharedHashLibrary(transpiled, originalSource) {
+  let out = transpiled
+  for (const [name, arity] of SHARED_HASH_FUNCTIONS) {
+    if (!new RegExp(`\\b${name}\\s*\\(`).test(originalSource)) continue
+    const params = arity === 1 ? 'a' : 'a, b'
+    const pattern = new RegExp(`function ${name} \\([^)]*\\) \\{[\\s\\S]*?\\};`)
+    if (!pattern.test(out)) continue
+    out = out.replace(pattern, `function ${name} (${params}) { return $runtime.stdlib.${name}(${params}); };`)
+  }
+  return out
 }
 
 function lowerFloatLiterals(transpiled) {
@@ -1509,70 +1535,172 @@ function factorySource(index, effectId, transpiled, normalized, originalSource) 
     (isMrt ? `canonicalFactory${index}.outputNames = ${JSON.stringify(outputNames)}\n` : '')
 }
 
-if (!existsSync(effectsRoot)) throw new Error(`No Noisemaker effect tree at ${effectsRoot}; set NM_REFERENCE_ROOT`)
-
-const coverage = []
-const factories = []
-let paletteData = null
-let historicPaletteData = null
-for (const record of effectRecords) {
-  const glslDirectory = resolve(effectsRoot, record.id, 'glsl')
-  if (!existsSync(glslDirectory)) throw new Error(`${record.id} has no canonical GLSL directory`)
-  const files = (await readdir(glslDirectory)).filter((file) => ['.glsl', '.frag'].includes(extname(file))).sort()
-  if (files.length === 0) throw new Error(`${record.id} has no canonical fragment program`)
-  for (const file of files) {
-    const program = file.slice(0, -extname(file).length)
-    const sourceName = `${record.id}/glsl/${file}`
-    const source = await readFile(resolve(glslDirectory, file), 'utf8')
-    if (record.id === 'filter/palette') paletteData = parsePaletteEntries(source)
-    if (record.id === 'filter/historicPalette') historicPaletteData = parseHistoricPaletteEntries(source)
-    const rawNormalized = normalizeCanonicalGlsl(source, { sourceName, runtimeDefines: runtimeDefines(record) })
-    const normalized = Object.freeze({ ...rawNormalized, source: adaptCanonicalSource(record.id, rawNormalized.source) })
-    let generatedBytes = 0
-    let transpiled = ''
-    const status = adapters.has(`${record.id}:${program}`) ? 'adapter' : 'generated'
-    if (status === 'generated') {
-      try {
-        transpiled = transpile(normalized.source, divisionScopeFor(runtimeDefines(record)))
-        generatedBytes = Buffer.byteLength(transpiled)
-      } catch (error) {
-        throw new Error(`${sourceName} failed CPU transpilation: ${error.message}`, { cause: error })
+async function loadSharedFileMap(root) {
+  const sharedRoot = resolve(root, 'shaders', 'shared')
+  const fileMap = new Map()
+  if (!existsSync(sharedRoot)) return fileMap
+  async function walk(directory) {
+    const entries = (await readdir(directory, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))
+    for (const entry of entries) {
+      const fullPath = resolve(directory, entry.name)
+      if (entry.isDirectory()) {
+        await walk(fullPath)
+      } else if (entry.isFile()) {
+        const rel = relative(sharedRoot, fullPath).split(/[/\\]/).join(posix.sep)
+        fileMap.set(`shared/${rel}`, await readFile(fullPath, 'utf8'))
       }
     }
-    coverage.push({
-      effectId: record.id,
-      program,
-      file,
-      status,
-      // sha256 of the exact canonical source bytes this kernel was built from,
-      // recorded so tests can tie the committed kernels to the pinned tree's
-      // GLSL via scripts/upstream/pinned-source-manifest.json: if upstream GLSL
-      // changes and the kernels are not regenerated, these hashes stop
-      // matching the manifest and the suite fails instead of silently shipping
-      // stale kernels.
-      sourceSha256: createHash('sha256').update(source).digest('hex'),
-      sourceBytes: Buffer.byteLength(source),
-      normalizedBytes: Buffer.byteLength(normalized.source),
-      generatedBytes,
-    })
-    if (status === 'generated') {
-      factories.push({ key: `${record.id}:${program}`, source: factorySource(factories.length, record.id, transpiled, normalized, source) })
-    }
+  }
+  await walk(sharedRoot)
+  return fileMap
+}
+
+export function transpileGlslStage({
+  effectId,
+  stagePath,
+  source,
+  declaredIncludes = [],
+  fileMap = new Map(),
+  runtimeDefines: stageRuntimeDefines = {},
+  factoryIndex = 0,
+}) {
+  const included = resolveStageIncludes({
+    stagePath,
+    source,
+    language: 'glsl',
+    declaredIncludes,
+    fileMap,
+  })
+  if (included.diagnostics.length > 0) {
+    const summary = included.diagnostics.map((d) => `${d.code}: ${d.message}`).join('; ')
+    throw new Error(`${stagePath} failed include resolution: ${summary}`)
+  }
+  const expanded = included.expanded
+  const includeDigest = computeStageIncludeDigest({
+    stagePath,
+    sourceBytes: source,
+    reachableIncludes: included.reachable,
+    fileMap,
+  })
+  const rawNormalized = normalizeCanonicalGlsl(expanded, {
+    sourceName: stagePath,
+    runtimeDefines: stageRuntimeDefines,
+  })
+  const normalized = Object.freeze({
+    ...rawNormalized,
+    source: adaptCanonicalSource(effectId, rawNormalized.source),
+  })
+  const transpiled = transpile(normalized.source, divisionScopeFor(stageRuntimeDefines))
+  const factory = factorySource(factoryIndex, effectId, transpiled, normalized, expanded)
+  return {
+    expanded,
+    reachableIncludes: included.reachable,
+    includeDigest,
+    normalized,
+    transpiled,
+    factorySource: factory,
   }
 }
 
-const moduleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
-  `export const programCoverage = Object.freeze(${JSON.stringify(coverage, null, 2)})\n`
-await mkdir(dirname(outputPath), { recursive: true })
-await writeFile(outputPath, moduleSource)
-const kernelModuleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
-  factories.map((factory) => factory.source).join('\n') + '\n' +
-  `export const canonicalKernelFactories = Object.freeze({\n` +
-  factories.map((factory, index) => `  ${JSON.stringify(factory.key)}: canonicalFactory${index},`).join('\n') + '\n})\n'
-await writeFile(kernelsPath, kernelModuleSource)
-if (!paletteData || !historicPaletteData) throw new Error('Canonical adapter palette tables were not generated')
-const adapterDataModule = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
-  `export const paletteData = Object.freeze(${JSON.stringify(paletteData)}.map((entry) => Object.freeze(entry)))\n` +
-  `export const historicPaletteData = Object.freeze(${JSON.stringify(historicPaletteData)}.map((entry) => Object.freeze(entry)))\n`
-await writeFile(adapterDataPath, adapterDataModule)
-console.log(`Classified ${coverage.length} canonical programs: ${coverage.filter((item) => item.status === 'generated').length} generated, ${coverage.filter((item) => item.status === 'adapter').length} adapters`)
+async function runCli() {
+  assertPinnedSource(referenceRoot)
+  if (UPSTREAM_REVISION !== PINNED_UPSTREAM_REVISION) {
+    throw new Error(`Generated effect snapshot revision mismatch: expected ${PINNED_UPSTREAM_REVISION}, received ${UPSTREAM_REVISION}`)
+  }
+  if (!existsSync(effectsRoot)) throw new Error(`No Noisemaker effect tree at ${effectsRoot}; set NM_REFERENCE_ROOT`)
+  const sharedFileMap = await loadSharedFileMap(referenceRoot)
+
+  const coverage = []
+  const factories = []
+  let paletteData = null
+  let historicPaletteData = null
+  for (const record of effectRecords) {
+    const glslDirectory = resolve(effectsRoot, record.id, 'glsl')
+    if (!existsSync(glslDirectory)) throw new Error(`${record.id} has no canonical GLSL directory`)
+    const files = (await readdir(glslDirectory)).filter((file) => ['.glsl', '.frag'].includes(extname(file))).sort()
+    if (files.length === 0) throw new Error(`${record.id} has no canonical fragment program`)
+    const declaredIncludes = Array.isArray(record.includes) ? record.includes : []
+    for (const file of files) {
+      const program = file.slice(0, -extname(file).length)
+      const sourceName = `${record.id}/glsl/${file}`
+      const rawSource = await readFile(resolve(glslDirectory, file), 'utf8')
+      const included = resolveStageIncludes({
+        stagePath: `glsl/${file}`,
+        source: rawSource,
+        language: 'glsl',
+        declaredIncludes,
+        fileMap: sharedFileMap,
+      })
+      if (included.diagnostics.length > 0) {
+        const summary = included.diagnostics.map((d) => `${d.code}: ${d.message}`).join('; ')
+        throw new Error(`${sourceName} failed include resolution: ${summary}`)
+      }
+      const source = included.expanded
+      if (record.id === 'filter/palette') paletteData = parsePaletteEntries(source)
+      if (record.id === 'filter/historicPalette') historicPaletteData = parseHistoricPaletteEntries(source)
+      const rawNormalized = normalizeCanonicalGlsl(source, { sourceName, runtimeDefines: runtimeDefines(record) })
+      const normalized = Object.freeze({ ...rawNormalized, source: adaptCanonicalSource(record.id, rawNormalized.source) })
+      let generatedBytes = 0
+      let transpiled = ''
+      const status = adapters.has(`${record.id}:${program}`) ? 'adapter' : 'generated'
+      if (status === 'generated') {
+        try {
+          transpiled = transpile(normalized.source, divisionScopeFor(runtimeDefines(record)))
+          generatedBytes = Buffer.byteLength(transpiled)
+        } catch (error) {
+          throw new Error(`${sourceName} failed CPU transpilation: ${error.message}`, { cause: error })
+        }
+      }
+      const coverageEntry = {
+        effectId: record.id,
+        program,
+        file,
+        status,
+        // sha256 of the exact canonical source bytes this kernel was built from,
+        // recorded so tests can tie the committed kernels to the pinned tree's
+        // GLSL via scripts/upstream/pinned-source-manifest.json: if upstream GLSL
+        // changes and the kernels are not regenerated, these hashes stop
+        // matching the manifest and the suite fails instead of silently shipping
+        // stale kernels.
+        sourceSha256: createHash('sha256').update(rawSource).digest('hex'),
+        sourceBytes: Buffer.byteLength(rawSource),
+        normalizedBytes: Buffer.byteLength(normalized.source),
+        generatedBytes,
+      }
+      if (included.reachable.length > 0) {
+        coverageEntry.includes = included.reachable
+        coverageEntry.includeDigest = computeStageIncludeDigest({
+          stagePath: `glsl/${file}`,
+          sourceBytes: rawSource,
+          reachableIncludes: included.reachable,
+          fileMap: sharedFileMap,
+        })
+      }
+      coverage.push(coverageEntry)
+      if (status === 'generated') {
+        factories.push({ key: `${record.id}:${program}`, source: factorySource(factories.length, record.id, transpiled, normalized, source) })
+      }
+    }
+  }
+
+  const moduleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
+    `export const programCoverage = Object.freeze(${JSON.stringify(coverage, null, 2)})\n`
+  await mkdir(dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, moduleSource)
+  const kernelModuleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
+    factories.map((factory) => factory.source).join('\n') + '\n' +
+    `export const canonicalKernelFactories = Object.freeze({\n` +
+    factories.map((factory, index) => `  ${JSON.stringify(factory.key)}: canonicalFactory${index},`).join('\n') + '\n})\n'
+  await writeFile(kernelsPath, kernelModuleSource)
+  if (!paletteData || !historicPaletteData) throw new Error('Canonical adapter palette tables were not generated')
+  const adapterDataModule = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
+    `export const paletteData = Object.freeze(${JSON.stringify(paletteData)}.map((entry) => Object.freeze(entry)))\n` +
+    `export const historicPaletteData = Object.freeze(${JSON.stringify(historicPaletteData)}.map((entry) => Object.freeze(entry)))\n`
+  await writeFile(adapterDataPath, adapterDataModule)
+  console.log(`Classified ${coverage.length} canonical programs: ${coverage.filter((item) => item.status === 'generated').length} generated, ${coverage.filter((item) => item.status === 'adapter').length} adapters`)
+}
+
+const isMain = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+if (isMain) {
+  await runCli()
+}
