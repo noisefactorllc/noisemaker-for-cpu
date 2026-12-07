@@ -18,6 +18,7 @@ import { createDefaultRegistry, kernelFactories } from '../src/effects/catalog.j
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
 import {
+  BUNDLED_LEGACY_1X_EDITIONS,
   BUNDLED_LEGACY_1X_RELEASES,
   defaultLegacyShadersProvider,
 } from '../src/effects/legacy-1x.js'
@@ -231,41 +232,100 @@ test('isolated 1.x editions compile, draw, and render without mutating 2.x regis
   )
 })
 
-test('bundled 1.x shader edition renders real fixtures for shaders 1, 1.0, and 1.0.353 via CpuRenderer and CLI', async () => {
+test('bundled 1.x shader editions are immutable, independent of rolling generated files, and distinguish 1, 1.0, and 1.0.353', async () => {
+  // Immutable source isolation: neither legacy-1x.js nor src/effects/legacy-1x/* may import rolling generated/ files
+  for (const relPath of [
+    'src/effects/legacy-1x.js',
+    'src/effects/legacy-1x/catalog.js',
+    'src/effects/legacy-1x/editions.js',
+    'src/effects/legacy-1x/kernels.js',
+    'src/effects/adapters/palette-core.js',
+    'src/effects/adapters/bit-effects-core.js',
+  ]) {
+    const srcText = readFileSync(resolve(relPath), 'utf8')
+    assert.doesNotMatch(srcText, /['"].*generated\//, `${relPath} must not import rolling src/effects/generated/`)
+  }
+
+  // Distinct pinned upstream 1.x commits and source-manifest digests for each resolved release
+  const expectedEditions = {
+    '1': { version: '1.5.48', precision: 'major', revision: '8fe30fe6729f520fbb06951d0df7c2b86c2583c2' },
+    '1.0': { version: '1.0.359', precision: 'minor', revision: 'bd38cd7f91caab0914711022da72b24526640a16' },
+    '1.0.353': { version: '1.0.353', precision: 'patch', revision: '7c1ec2270057f89981b336aebad505fad351bc63' },
+  }
+  const edMajor = resolveLegacyEdition('1', defaultLegacyShadersProvider)
+  const edMinor = resolveLegacyEdition('1.0', defaultLegacyShadersProvider)
+  const edPatch = resolveLegacyEdition('1.0.353', defaultLegacyShadersProvider)
+  assert.equal(edMajor.resolvedVersion, '1.5.48')
+  assert.equal(edMinor.resolvedVersion, '1.0.359')
+  assert.equal(edPatch.resolvedVersion, '1.0.353')
+  assert.equal(edMajor.revision, expectedEditions['1'].revision)
+  assert.equal(edMinor.revision, expectedEditions['1.0'].revision)
+  assert.equal(edPatch.revision, expectedEditions['1.0.353'].revision)
+  assert.equal(new Set([edMajor.sourceManifestDigest, edMinor.sourceManifestDigest, edPatch.sourceManifestDigest]).size, 3)
+
+  // Edition-specific definition & kernel identity differences:
+  // 1) 1.0.359 vs 1.5.48: render/render3d drops analyticalGeo input in 1.5.48, and renderLandscape3d differs across all three
+  const render3dMinor = edMinor.registry.get('render', 'render3d')
+  const render3dMajor = edMajor.registry.get('render', 'render3d')
+  assert.equal(render3dMinor.passes[0].inputs.analyticalGeo, 'inputGeo')
+  assert.equal(render3dMajor.passes[0].inputs.analyticalGeo, undefined)
+  assert.equal(
+    new Set([
+      BUNDLED_LEGACY_1X_EDITIONS['1.5.48'].kernels['render/renderLandscape3d:landscape'],
+      BUNDLED_LEGACY_1X_EDITIONS['1.0.359'].kernels['render/renderLandscape3d:landscape'],
+      BUNDLED_LEGACY_1X_EDITIONS['1.0.353'].kernels['render/renderLandscape3d:landscape'],
+    ]).size,
+    3,
+    'renderLandscape3d kernel must be distinct across 1.5.48, 1.0.359, and 1.0.353',
+  )
+  assert.notEqual(
+    BUNDLED_LEGACY_1X_EDITIONS['1.0.359'].kernels['synth3d/heightmap3d:precompute'],
+    BUNDLED_LEGACY_1X_EDITIONS['1.0.353'].kernels['synth3d/heightmap3d:precompute'],
+    'heightmap3d precompute kernel must differ between 1.0.359 and 1.0.353',
+  )
+
   const renderer = new CpuRenderer({ registry, kernelFactories })
   const v2Noise = registry.get('synth', 'noise')
-  const fixtures = [
-    { version: '1', precision: 'major', resolvedVersion: BUNDLED_LEGACY_1X_RELEASES['1'] },
-    { version: '1.0', precision: 'minor', resolvedVersion: BUNDLED_LEGACY_1X_RELEASES['1.0'] },
-    { version: '1.0.353', precision: 'patch', resolvedVersion: BUNDLED_LEGACY_1X_RELEASES['1.0.353'] },
-  ]
 
+  // 2) Behavioral render differentiation between shaders 1.0 (1.0.359 aspect-preserving terrainSpan)
+  //    and shaders 1.0.353 (square footprint stretch) on a non-square 16x8 frame
+  const terrainBody = [
+    'search synth, synth3d, render',
+    '__PRAGMA__',
+    'gradient(type: linear).write(o1)',
+    'heightmap3d(heightTex: read(o1), tex: read(o1), volumeSize: 16).renderLandscape3d().write(o0)',
+    'render(o0)',
+  ].join('\n')
+  const terrainMinor = renderer.render(terrainBody.replace('__PRAGMA__', 'shaders 1.0'), { width: 16, height: 8 }).toRgba8()
+  const terrainPatch = renderer.render(terrainBody.replace('__PRAGMA__', 'shaders 1.0.353'), { width: 16, height: 8 }).toRgba8()
+  assert.notDeepEqual(terrainMinor, terrainPatch, 'shaders 1.0 (1.0.359) and shaders 1.0.353 must render distinct heightmap3d pixels on a non-square frame')
+
+  // 3) Real bundled rendering fixtures for all three precisions (1, 1.0, 1.0.353) via CpuRenderer (sync/async) and CLI
   const tempDir = mkdtempSync(join(tmpdir(), 'nm-cpu-shaders-pragma-'))
   try {
-    for (const fixture of fixtures) {
-      const edition = resolveLegacyEdition(fixture.version, defaultLegacyShadersProvider)
-      assert.ok(edition, `bundled edition must exist for ${fixture.version}`)
+    for (const [version, expected] of Object.entries(expectedEditions)) {
+      const edition = resolveLegacyEdition(version, defaultLegacyShadersProvider)
+      assert.ok(edition, `bundled edition must exist for ${version}`)
       assert.notEqual(edition.registry.get('synth', 'noise'), v2Noise)
 
-      const dsl = `search synth\nshaders ${fixture.version}\nseed 7\nnoise(scaleX: 50, scaleY: 50).write(o0)\nrender(o0)\n`
+      const dsl = `search synth\nshaders ${version}\nseed 7\nnoise(scaleX: 50, scaleY: 50).write(o0)\nrender(o0)\n`
       const syncResult = renderer.render(dsl, { width: 8, height: 8 })
-      assert.equal(syncResult.shaders, fixture.version)
+      assert.equal(syncResult.shaders, version)
       assert.deepEqual(syncResult.shadersEdition, {
-        requestedVersion: fixture.version,
-        resolvedVersion: fixture.resolvedVersion,
-        precision: fixture.precision,
+        requestedVersion: version,
+        resolvedVersion: expected.version,
+        precision: expected.precision,
       })
       const syncBytes = syncResult.toRgba8()
       assert.equal(syncBytes.length, 8 * 8 * 4)
-      const distinctValues = new Set(syncBytes)
-      assert.ok(distinctValues.size > 4, `expected non-trivial noise render for shaders ${fixture.version}`)
+      assert.ok(new Set(syncBytes).size > 4, `expected non-trivial noise render for shaders ${version}`)
 
       const asyncResult = await renderer.renderAsync(dsl, { width: 8, height: 8, scheduler: async () => {} })
       assert.deepEqual(asyncResult.toRgba8(), syncBytes)
       assert.deepEqual(asyncResult.shadersEdition, syncResult.shadersEdition)
 
-      const dslPath = join(tempDir, `fixture-${fixture.version}.dsl`)
-      const outPath = join(tempDir, `fixture-${fixture.version}.png`)
+      const dslPath = join(tempDir, `fixture-${version}.dsl`)
+      const outPath = join(tempDir, `fixture-${version}.png`)
       writeFileSync(dslPath, dsl, 'utf8')
       execFileSync(process.execPath, [CLI_PATH, 'render', dslPath, '--width', '8', '--height', '8', '--output', outPath], {
         stdio: 'pipe',

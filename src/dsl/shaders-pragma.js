@@ -61,6 +61,8 @@ export function resolveLegacyEdition(version, provider) {
     resolvedVersion,
     precision: parsed.precision,
     pathSegment: parsed.pathSegment,
+    ...(typeof supplied.revision === 'string' ? { revision: supplied.revision } : {}),
+    ...(typeof supplied.sourceManifestDigest === 'string' ? { sourceManifestDigest: supplied.sourceManifestDigest } : {}),
     registry: supplied.registry,
     kernelFactories: supplied.kernelFactories ?? new Map(),
     kernels: supplied.kernels ?? new Map(),
