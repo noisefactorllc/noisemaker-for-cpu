@@ -196,12 +196,18 @@ function resolvePick(call, ctx, path, evaluate) {
   return chosen.value
 }
 
-// Seed parameters with another name that inherit as `seed` does, as upstream
-// marks them with `inheritsSeed: true` in their definitions.
-const INHERITS_SEED = new Set(['classicNoisedeck/splat:speckSeed', 'points/life:matrixSeed'])
+// Pre-W25 snapshot fallback for seed parameters with another name that inherit
+// as `seed` does. W25 definitions carry `inheritsSeed: true` directly on the
+// parameter spec and are read dynamically; legacy 1.x editions without
+// `inheritsSeed` never receive a 2.x overlay.
+const INHERITS_SEED_FALLBACK = new Set(['classicNoisedeck/splat:speckSeed', 'points/life:matrixSeed'])
 
-export function isSeedParam(definition, name) {
-  return name === 'seed' || INHERITS_SEED.has(`${definition.id}:${name}`)
+export function isSeedParam(definition, name, { legacy1x = false } = {}) {
+  const param = definition?.params?.[name]
+  if (typeof param?.inheritsSeed === 'boolean') return param.inheritsSeed
+  if (name === 'seed') return true
+  if (legacy1x) return false
+  return INHERITS_SEED_FALLBACK.has(`${definition?.id}:${name}`)
 }
 
 // Whether a seed parameter can inherit: it needs a finite range to draw over.

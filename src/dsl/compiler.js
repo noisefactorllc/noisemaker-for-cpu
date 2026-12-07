@@ -1820,7 +1820,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     if ((bindings.draws.directive || bindings.seedScopes.length) && elementKey) {
       let inherited = null
       for (const name of definition.paramNames) {
-        if (!isSeedParam(definition, name) || explicitParams.includes(name) || !canInheritSeed(definition.params[name])) continue
+        if (!isSeedParam(definition, name, { legacy1x: bindings.isLegacy1x }) || explicitParams.includes(name) || !canInheritSeed(definition.params[name])) continue
         inherited ??= {}
         inherited[name] = inheritedSeed(bindings.draws.draw(bindings.scopeSeed(), joinKey(elementKey, name, 'inherit')), definition.params[name])
       }

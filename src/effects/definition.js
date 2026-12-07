@@ -6,6 +6,17 @@ import { isStateParameter } from '../runtime/state-parameter.js'
 // ALIAS_EOL_DATE (shaders/src/lang/paramAliases.js).
 const ALIAS_EOL_DATE = '2027-06-01'
 
+export const PORTABLE_FORMAT = 'noisemaker-portable-effect'
+export const PORTABLE_VERSION = 2
+
+function normalizePasses(spec) {
+  if (Array.isArray(spec.passes)) return spec.passes
+  if (spec.format === PORTABLE_FORMAT && spec.passes && typeof spec.passes === 'object') {
+    return Object.entries(spec.passes).map(([name, pass]) => ({ name, ...pass }))
+  }
+  return null
+}
+
 const STARTER_PIPELINE_INPUTS = new Set([
   'inputTex', 'inputTex3d',
   'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7',
@@ -168,9 +179,18 @@ function normalizeValue(param, value, name, options) {
 
 export class EffectDefinition {
   constructor(spec) {
+    if (spec?.format !== undefined) {
+      if (spec.format !== PORTABLE_FORMAT) {
+        throw new TypeError(`Unsupported effect definition format "${spec.format}"; expected "${PORTABLE_FORMAT}"`)
+      }
+      if (spec.version !== PORTABLE_VERSION) {
+        throw new TypeError(`Unsupported portable effect version "${spec.version}"; supported version is ${PORTABLE_VERSION}`)
+      }
+    }
     if (!spec?.namespace || !spec?.func) throw new TypeError('Effect definition requires namespace and func')
     if (!['generator', 'filter', 'mixer'].includes(spec.kind)) throw new TypeError(`Invalid effect kind "${spec.kind}"`)
-    if (!Array.isArray(spec.passes) || spec.passes.length === 0) throw new TypeError('Effect definition requires at least one pass')
+    const rawPasses = normalizePasses(spec)
+    if (!Array.isArray(rawPasses) || rawPasses.length === 0) throw new TypeError('Effect definition requires at least one pass')
 
     this.namespace = spec.namespace
     this.func = spec.func
@@ -192,7 +212,7 @@ export class EffectDefinition {
     this.paramNames = Object.freeze(Object.keys(this.params))
     // A CPU pixel kernel writes the same Surface whether the upstream fragment
     // equivalent calls it a color attachment or a compute storage target.
-    this.passes = cloneValue(spec.passes.map((pass) =>
+    this.passes = cloneValue(rawPasses.map((pass) =>
       pass.storageTextures && !Object.keys(pass.outputs ?? {}).length
         ? { ...pass, outputs: pass.storageTextures }
         : pass))
@@ -208,6 +228,11 @@ export class EffectDefinition {
     }
     this.loopRole = spec.loopRole ?? null
     this.cooperatingGroups = Array.isArray(spec.cooperatingGroups) ? cloneValue(spec.cooperatingGroups) : null
+    this.tiling = spec.tiling ?? null
+    this.tilingReason = spec.tilingReason ?? null
+    this.samplingRadius = spec.samplingRadius !== undefined ? cloneValue(spec.samplingRadius) : null
+    this.loopLevel = spec.loopLevel ?? null
+    this.includes = Array.isArray(spec.includes) ? cloneValue(spec.includes) : null
     this.starter = typeof spec.starter === 'boolean'
       ? spec.starter
       : (this.kind === 'generator' || !this.passes.some((pass) =>

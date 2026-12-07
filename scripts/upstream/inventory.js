@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { PORTABLE_FORMAT, PORTABLE_VERSION } from '../../src/effects/definition.js'
 import { assertPinnedSource, computeSourceManifest, PINNED_SOURCE_MANIFEST_DIGEST, PINNED_SOURCE_MANIFEST_PATH, PINNED_SOURCE_PATHS, PINNED_UPSTREAM_REVISION, sourceManifestDigest } from './source-lock.js'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -63,15 +64,27 @@ const ITERATED = new Set([
   'synth3d/reactionDiffusion3d',
 ])
 
-function projectParam(param, stdEnums) {
+export function projectParam(param, stdEnums = {}) {
   const projected = {}
-  for (const key of ['type', 'default', 'uniform', 'define', 'min', 'max', 'zero', 'choices', 'enum', 'enumPath', 'colorModeUniform', 'cpuOnly']) {
+  for (const key of [
+    'type', 'default', 'uniform', 'define', 'min', 'max', 'zero',
+    'choices', 'enum', 'enumPath', 'colorModeUniform', 'cpuOnly',
+    'unset', 'inheritsSeed', 'displayOrder', 'ui',
+  ]) {
     if (param[key] !== undefined) projected[key] = param[key]
   }
   if (!projected.choices && projected.enum && stdEnums[projected.enum]) {
     projected.choices = Object.fromEntries(Object.entries(stdEnums[projected.enum]).map(([name, value]) => [name, value.value]))
   }
   return projected
+}
+
+function normalizeDefinitionPasses(definition) {
+  if (Array.isArray(definition.passes)) return definition.passes
+  if (definition.passes && typeof definition.passes === 'object') {
+    return Object.entries(definition.passes).map(([name, pass]) => ({ name, ...pass }))
+  }
+  return []
 }
 
 function projectPass(pass) {
@@ -168,6 +181,50 @@ async function sourceInventory() {
   return ids.sort()
 }
 
+const RECORD_METADATA_KEYS = ['starter', 'tiling', 'tilingReason', 'samplingRadius', 'loopLevel', 'cooperatingGroups', 'includes']
+
+export function projectDefinitionRecord(id, namespace, directoryName, definition, stdEnums = {}) {
+  if (definition.format !== undefined) {
+    if (definition.format !== PORTABLE_FORMAT) {
+      throw new TypeError(`${id}: unsupported definition format "${definition.format}"`)
+    }
+    if (definition.version !== PORTABLE_VERSION) {
+      throw new TypeError(`${id}: unsupported portable definition version "${definition.version}"; supported: ${PORTABLE_VERSION}`)
+    }
+  }
+  const normalizedPasses = normalizeDefinitionPasses(definition)
+  const definitionForKind = Array.isArray(definition.passes) ? definition : { ...definition, passes: normalizedPasses }
+  const record = {
+    id,
+    directoryName,
+    name: definition.name ?? definition.func ?? directoryName,
+    namespace: definition.namespace ?? namespace,
+    func: definition.func ?? directoryName,
+    kind: inferKind(namespace, definitionForKind),
+    domain: inferDomain(id, namespace),
+    tags: definition.tags ?? [],
+    description: definition.description ?? '',
+    params: Object.fromEntries(Object.entries(definition.globals ?? {}).map(([name, param]) => [name, projectParam(param, stdEnums)])),
+    passes: normalizedPasses.map(projectPass),
+    textures: projectTextures(definition.textures),
+    externalTexture: definition.externalTexture ?? null,
+    ...(definition.paramAliases ? { paramAliases: { ...definition.paramAliases } } : {}),
+  }
+  for (const key of OUTPUT_KEYS) {
+    if (definition[key] !== undefined) record[key] = definition[key]
+  }
+  for (const key of RECORD_METADATA_KEYS) {
+    if (definition[key] !== undefined) record[key] = definition[key]
+  }
+  if (id === 'render/loopBegin') record.loopRole = 'begin'
+  if (id === 'render/loopEnd') record.loopRole = 'end'
+  if (ITERATED.has(id)) {
+    record.iterated = true
+    record.params.iterationCount = { type: 'int', default: 60, min: 0, max: 10000, cpuOnly: true }
+  }
+  return record
+}
+
 async function inventory() {
   if (!existsSync(effectsRoot)) throw new Error(`No Noisemaker effect tree at ${effectsRoot}; set NM_REFERENCE_ROOT`)
   const { stdEnums } = await import(pathToFileURL(resolve(referenceRoot, 'shaders', 'src', 'lang', 'std_enums.js')).href)
@@ -179,56 +236,38 @@ async function inventory() {
       const definitionPath = resolve(effectsRoot, id, 'definition.js')
       if (!existsSync(definitionPath) || excluded.has(id)) continue
       const definition = await loadDefinition(namespace, directoryName)
-      const record = {
-        id,
-        directoryName,
-        name: definition.name ?? definition.func ?? directoryName,
-        namespace: definition.namespace ?? namespace,
-        func: definition.func ?? directoryName,
-        kind: inferKind(namespace, definition),
-        domain: inferDomain(id, namespace),
-        tags: definition.tags ?? [],
-        description: definition.description ?? '',
-        params: Object.fromEntries(Object.entries(definition.globals ?? {}).map(([name, param]) => [name, projectParam(param, stdEnums)])),
-        passes: (definition.passes ?? []).map(projectPass),
-        textures: projectTextures(definition.textures),
-        externalTexture: definition.externalTexture ?? null,
-        ...(definition.paramAliases ? { paramAliases: { ...definition.paramAliases } } : {}),
-      }
-      for (const key of OUTPUT_KEYS) {
-        if (definition[key] !== undefined) record[key] = definition[key]
-      }
-      if (id === 'render/loopBegin') record.loopRole = 'begin'
-      if (id === 'render/loopEnd') record.loopRole = 'end'
-      if (ITERATED.has(id)) {
-        record.iterated = true
-        record.params.iterationCount = { type: 'int', default: 60, min: 0, max: 10000, cpuOnly: true }
-      }
-      records.push(record)
+      records.push(projectDefinitionRecord(id, namespace, directoryName, definition, stdEnums))
     }
   }
   records.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
   return records
 }
 
-const upstreamRevision = assertPinnedSource(referenceRoot)
-const sourceEffectIds = await sourceInventory()
-const effectRecords = await inventory()
-const manifest = computeSourceManifest(referenceRoot)
-const manifestDigest = sourceManifestDigest(manifest)
-if (manifestDigest !== PINNED_SOURCE_MANIFEST_DIGEST) {
-  throw new Error(`Pinned source manifest digest mismatch: expected ${PINNED_SOURCE_MANIFEST_DIGEST}, received ${manifestDigest}. Regenerate the pin from the correct upstream revision (see source-lock.js).`)
-}
-const excludedEffects = {}
-const source = `// Generated by scripts/upstream/inventory.js. Do not edit.\n` +
-  `export const UPSTREAM_REVISION = ${JSON.stringify(upstreamRevision)}\n` +
-  `export const sourceEffectIds = Object.freeze(${JSON.stringify(sourceEffectIds, null, 2)})\n` +
-  `export const excludedEffects = Object.freeze(${JSON.stringify(excludedEffects, null, 2)})\n` +
-  `export const effectRecords = Object.freeze(${JSON.stringify(effectRecords, null, 2)})\n` +
-  `export const eligibleEffectIds = Object.freeze(effectRecords.map((effect) => effect.id))\n`
+async function runCli() {
+  const upstreamRevision = assertPinnedSource(referenceRoot)
+  const sourceEffectIds = await sourceInventory()
+  const effectRecords = await inventory()
+  const manifest = computeSourceManifest(referenceRoot)
+  const manifestDigest = sourceManifestDigest(manifest)
+  if (manifestDigest !== PINNED_SOURCE_MANIFEST_DIGEST) {
+    throw new Error(`Pinned source manifest digest mismatch: expected ${PINNED_SOURCE_MANIFEST_DIGEST}, received ${manifestDigest}. Regenerate the pin from the correct upstream revision (see source-lock.js).`)
+  }
+  const excludedEffects = {}
+  const source = `// Generated by scripts/upstream/inventory.js. Do not edit.\n` +
+    `export const UPSTREAM_REVISION = ${JSON.stringify(upstreamRevision)}\n` +
+    `export const sourceEffectIds = Object.freeze(${JSON.stringify(sourceEffectIds, null, 2)})\n` +
+    `export const excludedEffects = Object.freeze(${JSON.stringify(excludedEffects, null, 2)})\n` +
+    `export const effectRecords = Object.freeze(${JSON.stringify(effectRecords, null, 2)})\n` +
+    `export const eligibleEffectIds = Object.freeze(effectRecords.map((effect) => effect.id))\n`
 
-await mkdir(dirname(outputPath), { recursive: true })
-await writeFile(outputPath, source)
-const manifestPath = resolve(projectRoot, 'scripts', 'upstream', PINNED_SOURCE_MANIFEST_PATH)
-await writeFile(manifestPath, JSON.stringify({ revision: upstreamRevision, paths: [...PINNED_SOURCE_PATHS], entries: manifest }, null, 1) + '\n')
-console.log(`Imported ${effectRecords.length} eligible effects from Noisemaker ${upstreamRevision}`)
+  await mkdir(dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, source)
+  const manifestPath = resolve(projectRoot, 'scripts', 'upstream', PINNED_SOURCE_MANIFEST_PATH)
+  await writeFile(manifestPath, JSON.stringify({ revision: upstreamRevision, paths: [...PINNED_SOURCE_PATHS], entries: manifest }, null, 1) + '\n')
+  console.log(`Imported ${effectRecords.length} eligible effects from Noisemaker ${upstreamRevision}`)
+}
+
+const isMain = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+if (isMain) {
+  await runCli()
+}
