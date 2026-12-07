@@ -657,6 +657,8 @@ export class CpuRenderer {
         }
       }
     }
+    const isParticleEmitter = Object.hasOwn(definition.textures ?? {}, 'global_xyz')
+    const inheritedParticleSurfaces = !isParticleEmitter ? (renderOptions?.particleSurfaces ?? null) : null
     for (const name of definition.paramNames) {
       const param = definition.params[name]
       const value = params[name]
@@ -665,6 +667,14 @@ export class CpuRenderer {
         let isBound = value !== null
         if (name === inlineSurfaceTarget) {
           surface = current
+          isBound = true
+        } else if (
+          inheritedParticleSurfaces &&
+          (name === 'heightTex' || name === 'diffuseTex') &&
+          !authoredSet.has(name) &&
+          inheritedParticleSurfaces[name]
+        ) {
+          surface = inheritedParticleSurfaces[name]
           isBound = true
         } else if (value === null) surface = this.emptySurface
         else if (value.kind === 'input') surface = current ?? this.emptySurface
@@ -1366,6 +1376,24 @@ export class CpuRenderer {
     }
   }
 
+  resolveGroupParticleSurfaces(stepStates, surfaces, currentImage) {
+    const emitter = stepStates.find((state) => Object.hasOwn(state.definition.textures ?? {}, 'global_xyz'))
+    if (!emitter) return null
+    const forwarded = {}
+    let any = false
+    for (const name of ['heightTex', 'diffuseTex']) {
+      if (emitter.definition.params[name]?.type !== 'surface') continue
+      const value = emitter.params[name]
+      if (value === null || value === undefined) continue
+      const surface = value.kind === 'input' ? (currentImage ?? null) : (surfaces.get(value.name) ?? null)
+      if (surface) {
+        forwarded[name] = surface
+        any = true
+      }
+    }
+    return any ? forwarded : null
+  }
+
   runIteratedGroupSync(group, groupInput, surfaces, owned, renderOptions, stats, chainResources) {
     // Upstream (shaders/src/runtime/pipeline.js render()) executes each pass exactly
     // resolveRepeatCount(pass) times per frame — there is no group-level multiplier.
@@ -1410,11 +1438,13 @@ export class CpuRenderer {
     const inputBundle = chainBundle(groupInput)
     const stepStates = group.steps.map((step, index) =>
       this.initializeGroupStepState(step, index === 0 ? undefined : ownerStateSize, inputBundle, renderOptions, owned))
+    const particleSurfaces = this.resolveGroupParticleSurfaces(stepStates, surfaces, inputBundle.image)
 
     let lastGroupOutput = null
     for (let i = 0; i < N; i += 1) {
       const iterationOptions = {
         ...renderOptions,
+        ...(particleSurfaces ? { particleSurfaces } : {}),
         frame: i,
         deltaTime: ITERATION_DELTA_TIME,
         time: wrap01(renderOptions.time - (N - 1 - i) * ITERATION_DELTA_TIME),
@@ -1466,11 +1496,13 @@ export class CpuRenderer {
     const inputBundle = chainBundle(groupInput)
     const stepStates = group.steps.map((step, index) =>
       this.initializeGroupStepState(step, index === 0 ? undefined : ownerStateSize, inputBundle, renderOptions, owned))
+    const particleSurfaces = this.resolveGroupParticleSurfaces(stepStates, surfaces, inputBundle.image)
 
     let lastGroupOutput = null
     for (let i = 0; i < N; i += 1) {
       const iterationOptions = {
         ...renderOptions,
+        ...(particleSurfaces ? { particleSurfaces } : {}),
         frame: i,
         deltaTime: ITERATION_DELTA_TIME,
         time: wrap01(renderOptions.time - (N - 1 - i) * ITERATION_DELTA_TIME),
