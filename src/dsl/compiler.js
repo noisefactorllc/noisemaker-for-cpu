@@ -4,6 +4,7 @@ import { chanceFrom, joinKey, pathSegment } from './draws.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
+import { isStarterDefinition } from '../effects/definition.js'
 import { isAutomationValue } from '../runtime/automation.js'
 import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
 import { assignPlanStateScopes } from '../runtime/state-scope.js'
@@ -1740,13 +1741,19 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     if (!definition) throw new DslError(`Unknown effect "${call.name}" in search namespaces ${namespaces.join(', ')}`, call.loc, 'S001')
     const skipped = metadata._skip === true
+    const starterEffect = isStarterDefinition(definition)
+    let isInlineStarter = false
     if (definition.domain === 'volume-generator') {
-      if (!start && !(definition.iterated && hasVolume)) {
-        throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
+      if (!start) {
+        if (bindings.isLegacy1x && !(definition.iterated && hasVolume)) {
+          throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
+        }
+        if (!bindings.isLegacy1x) isInlineStarter = true
       }
       if (start) startsWithGenerator = true
       hasInput = true
       hasVolume = true
+      if (isInlineStarter) hasImage = false
     } else if (definition.domain === 'volume-filter') {
       if (!skipped) {
         if (!hasVolume) throw new DslError(`volume filter ${definition.id} requires a volume input`, call.loc)
@@ -1770,11 +1777,18 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (!openLoop) throw new DslError('loopEnd has no matching loopBegin', call.loc)
       if (!skipped ? !hasImage : !hasInput) throw new DslError(`${definition.id} requires a current image`, call.loc, skipped ? 'S005' : null)
       openLoop = null
-    } else if (definition.kind === 'generator') {
-      if (!start) throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
-      startsWithGenerator = true
+    } else if (definition.kind === 'generator' || starterEffect) {
+      if (!start) {
+        if (bindings.isLegacy1x) {
+          throw new DslError(`Generator ${definition.id} must begin a chain`, call.loc, 'S005')
+        }
+        isInlineStarter = true
+      } else {
+        startsWithGenerator = true
+      }
       hasInput = true
       hasImage = true
+      if (isInlineStarter) hasVolume = false
     } else if (!hasImage) {
       const requiresInputTex = definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))
       if (requiresInputTex) {
@@ -1813,7 +1827,19 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       if (inherited) params = Object.isFrozen(params) ? Object.freeze({ ...params, ...inherited }) : Object.assign(params, inherited)
     }
     if (ownSeed) bindings.seedScopes.pop()
-    const step = { kind: 'effect', ...metadata, definition, params, explicitParams, loc: call.loc }
+    const authoredInputs = isInlineStarter
+      ? explicitParams.filter((name) => ['surface', 'volume', 'geometry'].includes(definition.params[name]?.type))
+      : null
+    const step = {
+      kind: 'effect',
+      ...metadata,
+      definition,
+      params,
+      explicitParams,
+      ...(isInlineStarter ? { inlineStarter: true } : {}),
+      ...(authoredInputs?.length ? { authoredInputs: Object.freeze(authoredInputs) } : {}),
+      loc: call.loc,
+    }
     const scope = metadata._id !== undefined ? bindings.idScope() : ''
     if (scope) step.idScope = scope
     if (inlineChains.length > 0) step.inlineChains = Object.freeze(inlineChains)

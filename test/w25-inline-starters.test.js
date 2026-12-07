@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { compileDsl } from '../src/dsl/compiler.js'
+import { drawU32, randFrom, randIntFrom } from '../src/dsl/draws.js'
+import { createDefaultRegistry, kernelFactories } from '../src/effects/catalog.js'
+import { EffectDefinition, isStarterDefinition } from '../src/effects/definition.js'
+import { EffectRegistry } from '../src/effects/registry.js'
+import { CpuRenderer } from '../src/runtime/renderer.js'
+
+const registry = createDefaultRegistry()
+
+function registryWithProbeStarters() {
+  const custom = new EffectRegistry()
+  for (const effect of registry.list()) custom.register(effect)
+  custom.register(new EffectDefinition({
+    namespace: 'user',
+    func: 'twoInputStarter',
+    kind: 'generator',
+    starter: true,
+    params: {
+      firstTex: { type: 'surface', default: 'none', texture: 'firstTex', colorModeUniform: 'firstActive' },
+      secondTex: { type: 'surface', default: 'none', texture: 'secondTex', colorModeUniform: 'secondActive' },
+    },
+    passes: [{ name: 'main', program: 'main', inputs: { firstTex: 'firstTex', secondTex: 'secondTex' }, outputs: { fragColor: 'outputTex' } }],
+  }))
+  return custom
+}
+
+test('2.x allows starters inline after upstream steps while shaders 1 rejects them with S005', () => {
+  assert.equal(isStarterDefinition(registry.get('synth', 'solid')), true)
+  assert.equal(isStarterDefinition(registry.get('synth', 'noise')), true)
+  assert.equal(isStarterDefinition(registry.get('filter', 'invert')), false)
+
+  // Mid-chain 2D and 3D starters compile cleanly on 2.x with inlineStarter: true
+  const plan2d = compileDsl('search synth\nsolid().noise().write(o0)\nrender(o0)', registry)
+  assert.equal(plan2d.chains[0].steps[1].inlineStarter, true)
+
+  const planSub = compileDsl('search synth\nsolid().subchain() { .noise() }.write(o0)\nrender(o0)', registry)
+  assert.equal(planSub.chains[0].steps[1].inlineStarter, true)
+
+  const plan3d = compileDsl('search synth, synth3d, render\nnoise3d().noise3d().render3d().write(o0)\nrender(o0)', registry)
+  assert.equal(plan3d.chains[0].steps[1].inlineStarter, true)
+
+  // Replacing 3D chain with 2D starter compiles cleanly
+  const planReplace = compileDsl('search synth, synth3d\nnoise3d().solid().write(o0)\nrender(o0)', registry)
+  assert.equal(planReplace.chains[0].steps[1].inlineStarter, true)
+
+  // Under shaders 1, mid-chain starters still fail with S005
+  for (const src of [
+    'search synth\nshaders 1\nsolid().noise().write(o0)\nrender(o0)',
+    'search synth\nshaders 1.0\nsolid().subchain() { .noise() }.write(o0)\nrender(o0)',
+    'search synth, synth3d, render\nshaders 1.0.353\nnoise3d().noise3d().render3d().write(o0)\nrender(o0)',
+  ]) {
+    assert.throws(() => compileDsl(src, registry), (err) => err?.code === 'S005', src)
+  }
+})
+
+test('inline starter seeded draw keys use chain occurrence name and inherit seed without e:<op> nesting', () => {
+  const draws = []
+  const plan = compileDsl(
+    'search synth\nseed 11\nsolid().noise(scaleY: rand(1, 10)).write(o0)\nrender(o0)',
+    registry,
+    { onDraw: (entry) => draws.push(entry) },
+  )
+  const noiseStep = plan.chains[0].steps[1]
+  assert.equal(noiseStep.definition.id, 'synth/noise')
+  assert.equal(noiseStep.inlineStarter, true)
+  const expectedScaleY = randFrom(drawU32(11, 'synth.noise@noise_1/scaleY'), 1, 10)
+  const expectedSeed = randIntFrom(drawU32(11, 'synth.noise@noise_1/seed/inherit'), 1, 100)
+  assert.equal(noiseStep.params.scaleY, expectedScaleY)
+  assert.equal(noiseStep.params.seed, expectedSeed)
+  assert.deepEqual(draws.map((d) => d.key), [
+    'synth.noise@noise_1/scaleY',
+    'synth.noise@noise_1/seed/inherit',
+  ])
+})
+
+test('inline starter binds received image to first unset matching surface input and never overrides authored inputs', () => {
+  const custom = registryWithProbeStarters()
+  const observed = []
+  const customFactories = new Map(kernelFactories)
+  customFactories.set('user/twoInputStarter:main', (bindings) => {
+    observed.push({
+      firstActive: bindings.firstActive,
+      secondActive: bindings.secondActive,
+      firstR: bindings.firstTex.data[0],
+      secondR: bindings.secondTex.data[0],
+      firstB: bindings.firstTex.data[2],
+      secondB: bindings.secondTex.data[2],
+    })
+    return (_ctx, out) => {
+      out[0] = bindings.firstTex.data[0]
+      out[1] = bindings.secondTex.data[0]
+      out[2] = bindings.firstTex.data[2]
+      out[3] = 1
+    }
+  })
+
+  const renderer = new CpuRenderer({ registry: custom, kernelFactories: customFactories })
+
+  // Case 1: no authored inputs -> upstream red binds firstTex and turns firstActive on; secondTex stays unset (0)
+  const res1 = renderer.render(
+    'search synth, user\nsolid(color: #ff0000).twoInputStarter().write(o0)\nrender(o0)',
+    { width: 2, height: 2 },
+  )
+  assert.equal(observed[0].firstActive, 1)
+  assert.equal(observed[0].secondActive, 0)
+  assert.equal(observed[0].firstR, 1)
+  assert.equal(res1.toRgba8()[0], 255)
+  assert.equal(res1.toRgba8()[1], 0)
+
+  // Case 2: firstTex authored (blue from o1) -> authored firstTex kept, upstream red binds secondTex and turns secondActive on
+  const res2 = renderer.render(
+    'search synth, user\nsolid(color: #0000ff).write(o1)\nsolid(color: #ff0000).twoInputStarter(firstTex: read(o1)).write(o0)\nrender(o0)',
+    { width: 2, height: 2 },
+  )
+  assert.equal(observed[1].firstActive, 1)
+  assert.equal(observed[1].secondActive, 1)
+  assert.equal(observed[1].firstB, 1)
+  assert.equal(observed[1].secondR, 1)
+  assert.equal(res2.toRgba8()[0], 0)
+  assert.equal(res2.toRgba8()[1], 255)
+  assert.equal(res2.toRgba8()[2], 255)
+
+  // Case 3: starter with no unset surface replaces chain image cleanly (noise3d().solid() clears 3D channels)
+  const res3 = renderer.render(
+    'search synth, synth3d\nnoise3d(volumeSize: x16).solid(color: #00ff00).write(o0)\nrender(o0)',
+    { width: 2, height: 2 },
+  )
+  assert.deepEqual([...res3.toRgba8().slice(0, 4)], [0, 255, 0, 255])
+})
+
+test('inline 3D starter isolates volumeSize from parent chain and binds unset volume/geometry inputs', () => {
+  const plan = compileDsl(
+    'search synth, synth3d\nnoise3d(_id: "outer", volumeSize: x16).noise3d(_id: "inner", volumeSize: x32).write3d(vol0, geo0)\nsolid().write(o0)\nrender(o0)',
+    registry,
+  )
+  assert.equal(plan.elementKeys.outer.state.volumeSize, 'volumeSize_id_outer@synth3d.noise3d')
+  assert.equal(plan.elementKeys.inner.state.volumeSize, 'volumeSize_id_inner@synth3d.noise3d')
+
+  // Runtime render: inner noise3d(volumeSize: x32) writes a 32x1024 volume even though outer produced 16x256
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const res = renderer.render(
+    'search synth, synth3d, render\nnoise3d(volumeSize: x16).noise3d(volumeSize: x32).render3d().write(o0)\nrender(o0)',
+    { width: 4, height: 4 },
+  )
+  assert.equal(res.width, 4)
+  assert.equal(res.height, 4)
+})

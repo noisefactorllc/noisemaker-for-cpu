@@ -6,6 +6,22 @@ import { isStateParameter } from '../runtime/state-parameter.js'
 // ALIAS_EOL_DATE (shaders/src/lang/paramAliases.js).
 const ALIAS_EOL_DATE = '2027-06-01'
 
+const STARTER_PIPELINE_INPUTS = new Set([
+  'inputTex', 'inputTex3d',
+  'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7',
+])
+
+export function isStarterDefinition(definition) {
+  if (!definition) return false
+  if (typeof definition.starter === 'boolean') return definition.starter
+  if (definition.kind === 'generator') return true
+  const passes = definition.passes ?? []
+  if (passes.length === 0) return true
+  return !passes.some((pass) =>
+    pass.inputs && Object.values(pass.inputs).some((val) => STARTER_PIPELINE_INPUTS.has(val)),
+  )
+}
+
 function cloneValue(value) {
   if (Array.isArray(value)) return Object.freeze(value.map(cloneValue))
   if (value && typeof value === 'object') {
@@ -192,6 +208,10 @@ export class EffectDefinition {
     }
     this.loopRole = spec.loopRole ?? null
     this.cooperatingGroups = Array.isArray(spec.cooperatingGroups) ? cloneValue(spec.cooperatingGroups) : null
+    this.starter = typeof spec.starter === 'boolean'
+      ? spec.starter
+      : (this.kind === 'generator' || !this.passes.some((pass) =>
+          pass.inputs && Object.values(pass.inputs).some((val) => STARTER_PIPELINE_INPUTS.has(val))))
     // Deprecated parameter names, mirroring upstream's `paramAliases`
     // (shaders/src/lang/paramAliases.js): named arguments using an old name
     // resolve to the new name, and a directly supplied new-name value wins.

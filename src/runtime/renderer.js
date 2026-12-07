@@ -222,7 +222,8 @@ function chainSurfaces(value) {
   return [textureSurface(value.image), value.volume, value.geometry, textureSurface(value.inputXyz), textureSurface(value.inputVel), textureSurface(value.inputRgba)]
 }
 
-function inheritVolumeSize(definition, params, inputBundle) {
+function inheritVolumeSize(definition, params, inputBundle, step = null) {
+  if (step?.inlineStarter) return params
   const volume = inputBundle.volume
   if (!volume || !Object.hasOwn(params, 'volumeSize')) return params
   if (definition.domain !== 'volume-generator' && definition.domain !== 'volume-filter' && definition.domain !== 'volume-renderer') return params
@@ -350,8 +351,8 @@ function handedOnAgentTexture(definition, field, inputName, resources, groupReso
 }
 
 // Resolve all channels before any step or group scratch surfaces go back to the pool.
-function canonicalStepOutput(definition, params, current, resources, lastOutput, groupResources) {
-  const input = chainBundle(current)
+function canonicalStepOutput(definition, params, current, resources, lastOutput, groupResources, inlineStarter = false) {
+  const input = inlineStarter ? { image: null, volume: null, geometry: null, volumeSize: null } : chainBundle(current)
   const isVolumeDomain = definition.domain.startsWith('volume-')
   const inheritedImage = definition.outputTex || isVolumeDomain ? (input.imageBinding ?? input.image) : lastOutput
   const image = bundleOutput(outputTextureName(definition, 'outputTex', resources), inheritedImage, resources, groupResources)
@@ -646,12 +647,26 @@ export class CpuRenderer {
     const uniforms = {}
     const textures = {}
     if (current) textures.inputTex = current
+    const authoredSet = new Set(explicitParams ?? [])
+    let inlineSurfaceTarget = null
+    if (step?.inlineStarter && !renderOptions?.legacy1x && current) {
+      for (const name of definition.paramNames) {
+        if (definition.params[name]?.type === 'surface' && !authoredSet.has(name)) {
+          inlineSurfaceTarget = name
+          break
+        }
+      }
+    }
     for (const name of definition.paramNames) {
       const param = definition.params[name]
       const value = params[name]
       if (param.type === 'surface') {
         let surface
-        if (value === null) surface = this.emptySurface
+        let isBound = value !== null
+        if (name === inlineSurfaceTarget) {
+          surface = current
+          isBound = true
+        } else if (value === null) surface = this.emptySurface
         else if (value.kind === 'input') surface = current ?? this.emptySurface
         else {
           surface = surfaces.get(value.name)
@@ -659,7 +674,7 @@ export class CpuRenderer {
         }
         if (!surface) throw new Error(`${definition.id} parameter "${name}" requires an input surface`)
         textures[param.texture ?? name] = surface
-        if (param.colorModeUniform) uniforms[param.colorModeUniform] = value === null ? 0 : 1
+        if (param.colorModeUniform) uniforms[param.colorModeUniform] = isBound ? 1 : 0
       } else {
         if (param.define) uniforms[param.define] = value
         else uniforms[param.uniform ?? name] = value
@@ -1095,7 +1110,7 @@ export class CpuRenderer {
     const sourceStep = inheritsStateSize || inheritedStateSize !== undefined
       ? { definition, params: { ...step.params, ...(inheritedStateSize !== undefined ? { stateSize: inheritedStateSize } : {}) }, explicitParams: step.explicitParams }
       : step
-    const params = inheritVolumeSize(definition, this.effectParams(sourceStep, renderOptions), inputBundle)
+    const params = inheritVolumeSize(definition, this.effectParams(sourceStep, renderOptions), inputBundle, step)
     const usesSelfTex = (definition.passes ?? []).some((pass) =>
       Object.values(pass.inputs ?? {}).some((value) => value === 'selfTex' || value === 'feedback'))
     const resources = new Map()
@@ -1122,7 +1137,7 @@ export class CpuRenderer {
       }
     }
     if (!hasDynamicParams) return null
-    return inheritVolumeSize(state.definition, this.effectParams(state.rawStep, iterationOptions), inputBundle)
+    return inheritVolumeSize(state.definition, this.effectParams(state.rawStep, iterationOptions), inputBundle, state.step)
   }
 
   // Resolves the `{definition, params}` pair whose OWN `textures[name]` spec (and own, already
@@ -1236,7 +1251,7 @@ export class CpuRenderer {
     }
   }
 
-  seedTypedChainResources(definition, params, inputBundle, resources, renderOptions, owned) {
+  seedTypedChainResources(definition, params, inputBundle, resources, renderOptions, owned, step = null, surfaces = null) {
     if (inputBundle.imageBinding) {
       for (const [name, resource] of resources) {
         if (resource === inputBundle.image) resources.set(name, inputBundle.imageBinding)
@@ -1253,14 +1268,32 @@ export class CpuRenderer {
       resources.set(name, binding)
     }
     for (const [, name] of agentTextureFields) {
-      if (!Object.hasOwn(definition.textures, 'global_xyz') && inputBundle[name]) resources.set(name, inputBundle[name])
+      if (!Object.hasOwn(definition.textures, 'global_xyz') && !step?.inlineStarter && inputBundle[name]) resources.set(name, inputBundle[name])
       else resources.delete(name)
     }
+    const isInlineStarter = Boolean(step?.inlineStarter && !renderOptions?.legacy1x)
+    const authoredSet = isInlineStarter ? new Set(step.explicitParams ?? []) : null
+    let inlineBoundVolume = false
+    let inlineBoundGeo = false
     for (const name of definition.paramNames) {
       const type = definition.params[name].type
       if (type !== 'volume' && type !== 'geometry') continue
-      const input = type === 'volume' ? inputBundle.volume : inputBundle.geometry
+      if (isInlineStarter && authoredSet.has(name)) {
+        const refName = params[name]
+        const authoredSurface = typeof refName === 'string' && surfaces ? surfaces.get(refName) : null
+        if (authoredSurface) {
+          resources.set(name, authoredSurface)
+          continue
+        }
+      }
+      const input = type === 'volume'
+        ? (isInlineStarter ? (!inlineBoundVolume ? inputBundle.volume : null) : inputBundle.volume)
+        : (isInlineStarter ? (!inlineBoundGeo ? inputBundle.geometry : null) : inputBundle.geometry)
       if (input) {
+        if (isInlineStarter) {
+          if (type === 'volume') inlineBoundVolume = true
+          else inlineBoundGeo = true
+        }
         resources.set(name, input)
         continue
       }
@@ -1481,7 +1514,7 @@ export class CpuRenderer {
     this.seedSkippedChainInputs(definition, inputBundle, state.resources)
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) state.resources.set('inputGeo', inputBundle.geometry)
-    this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned)
+    this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned, state.step, surfaces)
     this.ensureGroupScratchResources(definition, state.params, state.resources, iterationOptions, owned)
     let lastOutput = null
 
@@ -1585,7 +1618,7 @@ export class CpuRenderer {
       }
     }
 
-    const result = canonicalStepOutput(definition, state.params, iterationInput, state.resources, lastOutput, groupResources)
+    const result = canonicalStepOutput(definition, state.params, iterationInput, state.resources, lastOutput, groupResources, Boolean(state.step.inlineStarter))
     if (state.selfTexSurface) {
       const resultImage = chainBundle(result).image
       assertSelfTexMatchesOutput(definition.id, resultImage, state.selfTexSurface)
@@ -1605,7 +1638,7 @@ export class CpuRenderer {
     this.seedSkippedChainInputs(definition, inputBundle, state.resources)
     if (inputBundle.volume) state.resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) state.resources.set('inputGeo', inputBundle.geometry)
-    this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned)
+    this.seedTypedChainResources(definition, state.params, inputBundle, state.resources, iterationOptions, owned, state.step, surfaces)
     this.ensureGroupScratchResources(definition, state.params, state.resources, iterationOptions, owned)
     let lastOutput = null
 
@@ -1710,7 +1743,7 @@ export class CpuRenderer {
       }
     }
 
-    const result = canonicalStepOutput(definition, state.params, iterationInput, state.resources, lastOutput, groupResources)
+    const result = canonicalStepOutput(definition, state.params, iterationInput, state.resources, lastOutput, groupResources, Boolean(state.step.inlineStarter))
     if (state.selfTexSurface) {
       const resultImage = chainBundle(result).image
       assertSelfTexMatchesOutput(definition.id, resultImage, state.selfTexSurface)
@@ -1722,7 +1755,7 @@ export class CpuRenderer {
   runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats, chainResources = null) {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
-    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle)
+    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle, step)
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
@@ -1732,7 +1765,7 @@ export class CpuRenderer {
     if (inputBundle.volume) resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) resources.set('inputGeo', inputBundle.geometry)
     this.seedSkippedChainInputs(step.definition, inputBundle, resources)
-    this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned)
+    this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned, step, surfaces)
     this.initializeCanonicalResources(step.definition, params, resources, renderOptions, owned)
     let lastOutput = null
 
@@ -1862,7 +1895,7 @@ export class CpuRenderer {
       }
     }
 
-    const result = canonicalStepOutput(step.definition, params, current, resources, lastOutput)
+    const result = canonicalStepOutput(step.definition, params, current, resources, lastOutput, undefined, Boolean(step.inlineStarter))
     const retained = new Set(chainSurfaces(result))
     if (chainResources && step.definition.loopRole === 'end') {
       const accum = textureSurface(resources.get('global_accum'))
@@ -1882,7 +1915,7 @@ export class CpuRenderer {
   async runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler, chainResources = null) {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
-    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle)
+    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle, step)
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
@@ -1892,7 +1925,7 @@ export class CpuRenderer {
     if (inputBundle.volume) resources.set('inputTex3d', inputBundle.volume)
     if (inputBundle.geometry) resources.set('inputGeo', inputBundle.geometry)
     this.seedSkippedChainInputs(step.definition, inputBundle, resources)
-    this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned)
+    this.seedTypedChainResources(step.definition, params, inputBundle, resources, renderOptions, owned, step, surfaces)
     this.initializeCanonicalResources(step.definition, params, resources, renderOptions, owned)
     let lastOutput = null
 
@@ -2023,7 +2056,7 @@ export class CpuRenderer {
       }
     }
 
-    const result = canonicalStepOutput(step.definition, params, current, resources, lastOutput)
+    const result = canonicalStepOutput(step.definition, params, current, resources, lastOutput, undefined, Boolean(step.inlineStarter))
     const retained = new Set(chainSurfaces(result))
     if (chainResources && step.definition.loopRole === 'end') {
       const accum = textureSurface(resources.get('global_accum'))
