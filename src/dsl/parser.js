@@ -3,6 +3,7 @@ import { RANDOM_FUNCTIONS } from './random.js'
 import { tokenizeDsl } from './tokenize.js'
 
 const MAX_SEED = 4294967295
+const SHADERS_VERSION_RE = /^1(?:\.(?:0|[1-9][0-9]*)){0,2}$/
 
 // Upstream's parser defers an arithmetic operation only when an operand is a
 // random call or another deferred arithmetic node (isDeferred, toNumber).
@@ -118,7 +119,7 @@ class Parser {
   }
 
   parseProgram() {
-    const ast = { kind: 'DslProgram', search: [], seed: null, gamut: null, migration: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
+    const ast = { kind: 'DslProgram', search: [], shaders: null, seed: null, gamut: null, migration: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
     if (this.match('search')) {
       do ast.search.push(this.searchNamespace().lexeme)
       while (this.match(','))
@@ -126,6 +127,10 @@ class Parser {
     }
     while (!this.atEnd()) {
       if (this.match(';')) continue
+      if (this.atShadersDirective()) {
+        this.parseShadersDirective(ast)
+        continue
+      }
       if (this.atSeedDirective()) {
         this.parseSeedDirective(ast)
         continue
@@ -186,6 +191,59 @@ class Parser {
       }
     }
     return ast
+  }
+
+  // Upstream: `shaders` begins the shaders directive only where a statement
+  // could not begin. A call (`shaders(`) or a chain (`shaders.`) is not a directive.
+  atShadersDirective() {
+    const token = this.peek()
+    if (token.type !== 'identifier' || token.lexeme !== 'shaders') return false
+    const next = this.peek(1)
+    return !(next.type === 'punctuation' && (next.lexeme === '(' || next.lexeme === '.'))
+  }
+
+  // Upstream parseShadersDirective: `shaders 1`, `shaders 1.0`, or `shaders 1.0.353`,
+  // once, after the search directive and before every statement, in any order
+  // with migration, gamut, and seed. Enforces zero-gap same-line adjacency.
+  parseShadersDirective(ast) {
+    const start = this.tokens[this.current++]
+    if (ast.shaders !== null) {
+      throw new DslError('Only one shaders directive is allowed per program', location(start), 'P014')
+    }
+    if (ast.chains.length || ast.bindings.length || ast.parts.length || ast.cameraStatements?.length || ast.render) {
+      throw new DslError("'shaders' directive must appear before other statements", location(start), 'P014')
+    }
+    if (ast.search.length === 0) {
+      throw new DslError("'shaders' directive must follow the search directive", location(start), 'P014')
+    }
+    const first = this.peek()
+    if (first.type !== 'number' || first.line !== start.line) {
+      throw new DslError('The shaders version must be a 1.x version (1, 1.0, or 1.0.353)', location(first), 'P014')
+    }
+    let prev = this.tokens[this.current++]
+    let version = prev.lexeme
+    while (
+      this.peek().type === 'number' &&
+      this.peek().lexeme.startsWith('.') &&
+      this.peek().line === prev.line &&
+      this.peek().column === prev.column + prev.lexeme.length
+    ) {
+      prev = this.tokens[this.current++]
+      version += prev.lexeme
+    }
+    const trailing = this.peek()
+    if (
+      trailing.line === start.line &&
+      trailing.type !== 'eof' &&
+      !(trailing.type === 'punctuation' && trailing.lexeme === ';')
+    ) {
+      throw new DslError(`Unexpected token '${trailing.lexeme}' in shaders directive`, location(trailing), 'P014')
+    }
+    if (!SHADERS_VERSION_RE.test(version)) {
+      throw new DslError(`The shaders version '${version}' must be a 1.x version (1, 1.0, or 1.0.353)`, location(first), 'P014')
+    }
+    ast.shaders = { value: version, loc: location(start) }
+    while (this.match(';')) continue
   }
 
   // Upstream: `seed` begins the seed directive only where a statement could not

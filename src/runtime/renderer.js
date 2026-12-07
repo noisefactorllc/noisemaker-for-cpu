@@ -1,4 +1,5 @@
 import { compileDsl } from '../dsl/compiler.js'
+import { extractShadersPragma, resolveLegacyEdition } from '../dsl/shaders-pragma.js'
 import { bindCanonicalKernel } from '../csl/glsl-kernel.js'
 import { BufferPool } from './buffer-pool.js'
 import { blendPassOutput, runPass, runPassAsync } from './pass-runner.js'
@@ -229,13 +230,13 @@ function inheritVolumeSize(definition, params, inputBundle) {
 // only rounded to the selected integer, scaled into its declared range when it
 // declares one. Everything else gets no spec, so an automation value resolves
 // unscaled.
-function automationParamSpec(param) {
+function automationParamSpec(param, legacy1x = false) {
   if (!param) return undefined
   if ((param.type === 'float' || param.type === 'int') && !param.choices) {
-    return { type: param.type, min: param.min ?? 0, max: param.max ?? 100 }
+    return { type: param.type, min: param.min ?? 0, max: param.max ?? 100, ...(legacy1x ? { legacy1x: true } : {}) }
   }
   if (param.type === 'int' && param.choices) {
-    const spec = { type: 'int' }
+    const spec = { type: 'int', ...(legacy1x ? { legacy1x: true, legacyRound: true } : {}) }
     if (Number.isFinite(param.min) && Number.isFinite(param.max)) {
       spec.min = param.min
       spec.max = param.max
@@ -274,7 +275,7 @@ function resolveEffectParameters(definition, params, renderOptions) {
       resolved[name] = ['bool', 'boolean'].includes(definition.params[name].type) ? Boolean(current) : current
     } else {
       resolved[name] = isBoundValue(value)
-        ? resolveAutomationUniform(value, renderOptions.time, automationParamSpec(definition.params[name]))
+        ? resolveAutomationUniform(value, renderOptions.time, automationParamSpec(definition.params[name], Boolean(renderOptions.legacy1x)))
         : value
     }
   }
@@ -575,6 +576,7 @@ export class CpuRenderer {
     this.registry = options.registry
     this.kernels = options.kernels instanceof Map ? options.kernels : new Map(Object.entries(options.kernels ?? {}))
     this.kernelFactories = options.kernelFactories instanceof Map ? options.kernelFactories : new Map(Object.entries(options.kernelFactories ?? {}))
+    this.legacyShadersProvider = options.legacyShadersProvider ?? options.legacyEditions ?? null
     this.tileRows = options.tileRows ?? 32
     this.pool = options.pool ?? new BufferPool()
     this.emptySurface = options.emptySurface ?? new Surface(1, 1)
@@ -2132,6 +2134,8 @@ export class CpuRenderer {
       seed: renderOptions.seed,
       time: renderOptions.time,
       gamut: plan.gamut ?? null,
+      shaders: plan.shaders ?? null,
+      shadersEdition: plan.shadersEdition ?? null,
       stats,
     })
   }
@@ -2253,14 +2257,43 @@ export class CpuRenderer {
     return current
   }
 
+  _resolveLegacyRenderer(source, options) {
+    const requestedVersion = extractShadersPragma(source, options)
+    if (requestedVersion === null) return null
+    const provider = options.legacyShadersProvider ?? options.legacyEditions ?? this.legacyShadersProvider
+    const edition = resolveLegacyEdition(requestedVersion, provider)
+    if (!edition) {
+      throw new Error(`No 1.x shader edition available to render 'shaders ${requestedVersion}'`)
+    }
+    const renderer = new CpuRenderer({
+      registry: edition.registry,
+      kernels: edition.kernels,
+      kernelFactories: edition.kernelFactories,
+      pool: this.pool,
+      tileRows: this.tileRows,
+      emptySurface: this.emptySurface,
+      cpuTextureCacheByteLimit: this.cpuTextureCacheByteLimit,
+    })
+    return { edition, renderer }
+  }
+
   render(source, options = {}) {
+    if (!options._resolvedLegacyEdition) {
+      const legacy = this._resolveLegacyRenderer(source, options)
+      if (legacy) {
+        const result = legacy.renderer.render(source, { ...options, _resolvedLegacyEdition: legacy.edition })
+        this._configureSinks(result.width, result.height)
+        this._submitToSinks(result, options.presentationTimestamp)
+        return result
+      }
+    }
     const startedAt = performance.now()
     const renderOptions = assertRenderOptions(options)
     const plan = compileDsl(source, this.registry, options)
     assertNoControlFlow(plan)
     const viewGlobals = evaluateProgramViewGlobals(plan.camera, renderOptions)
     this._configureSinks(renderOptions.width, renderOptions.height)
-    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null, viewGlobals }
+    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null, legacy1x: Boolean(plan.shaders), viewGlobals }
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
@@ -2275,13 +2308,22 @@ export class CpuRenderer {
   }
 
   async renderAsync(source, options = {}) {
+    if (!options._resolvedLegacyEdition) {
+      const legacy = this._resolveLegacyRenderer(source, options)
+      if (legacy) {
+        const result = await legacy.renderer.renderAsync(source, { ...options, _resolvedLegacyEdition: legacy.edition })
+        this._configureSinks(result.width, result.height)
+        this._submitToSinks(result, options.presentationTimestamp)
+        return result
+      }
+    }
     const startedAt = performance.now()
     const renderOptions = assertRenderOptions(options)
     const plan = compileDsl(source, this.registry, options)
     assertNoControlFlow(plan)
     const viewGlobals = evaluateProgramViewGlobals(plan.camera, renderOptions)
     this._configureSinks(renderOptions.width, renderOptions.height)
-    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null, viewGlobals }
+    const chainOptions = { ...renderOptions, gamut: plan.gamut ?? null, legacy1x: Boolean(plan.shaders), viewGlobals }
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }

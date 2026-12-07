@@ -11,6 +11,8 @@ export class RenderResult {
     this.seed = metadata.seed ?? 1
     this.time = metadata.time ?? 0
     this.gamut = metadata.gamut ?? null
+    this.shaders = metadata.shaders ?? null
+    this.shadersEdition = metadata.shadersEdition ?? null
     this.stats = Object.freeze({ ...(metadata.stats ?? {}) })
   }
 

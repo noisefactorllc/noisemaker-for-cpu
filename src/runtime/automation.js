@@ -302,6 +302,9 @@ export function resolveAutomationUniform(value, normalizedTime, spec) {
   if (!isAutomationValue(value)) return value
   const resolved = evaluateAutomation(value, normalizedTime, spec)
   if (spec?.type === 'int') {
+    if (spec.legacy1x) {
+      return spec.legacyRound ? Math.round(resolved) : resolved
+    }
     const coerced = coerceDiscreteInt(resolved, { min: spec.min, max: spec.max })
     if (!coerced.ok) {
       throw new RangeError(`Automation value for integer parameter must be finite and within |round(value)| < 2^24 (got ${resolved})`)

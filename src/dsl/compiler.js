@@ -3,6 +3,7 @@ import { DISCRETE_INT_LIMIT, coerceDiscreteInt } from './discrete-int.js'
 import { chanceFrom, joinKey, pathSegment } from './draws.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
+import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
 import { isAutomationValue } from '../runtime/automation.js'
 import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
 import { elementIdentity, elementStateKey } from '../runtime/element-state-keys.js'
@@ -2826,7 +2827,28 @@ export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
   if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc)
 
-  const bindings = new CompileScope(registry, ast.search, drawContext(ast.seed?.value ?? null, options.onDraw))
+  const shadersVersion = ast.shaders?.value ?? null
+  const legacyProvider = options.legacyShadersProvider ?? options.legacyEditions ?? null
+  let activeRegistry = registry
+  let shadersEdition = null
+  if (shadersVersion !== null) {
+    if (options._resolvedLegacyEdition) {
+      shadersEdition = options._resolvedLegacyEdition
+      activeRegistry = shadersEdition.registry
+    } else if (legacyProvider) {
+      shadersEdition = resolveLegacyEdition(shadersVersion, legacyProvider)
+      if (!shadersEdition) {
+        throw new DslError(`No 1.x shader edition available for 'shaders ${shadersVersion}'`, ast.shaders.loc, 'S001')
+      }
+      activeRegistry = shadersEdition.registry
+    } else if (options.requireLegacyEdition) {
+      throw new DslError(`No 1.x shader edition provider configured for 'shaders ${shadersVersion}'`, ast.shaders.loc, 'S001')
+    }
+  }
+
+  const bindings = new CompileScope(activeRegistry, ast.search, drawContext(ast.seed?.value ?? null, options.onDraw))
+  bindings.shadersVersion = shadersVersion
+  bindings.isLegacy1x = isLegacy1xEdition(shadersVersion)
   // The naming body's ids: every `_id:` written in the program.
   collectIds([...ast.bindings.map((binding) => binding.value), ...ast.chains], bindings.bodyIds)
   const cameraStatements = ast.cameraStatements ?? []
@@ -2948,6 +2970,14 @@ export function compileDsl(source, registry, options = {}) {
 
   const plan = {
     search: Object.freeze(ast.search.slice()),
+    shaders: shadersVersion,
+    ...(shadersEdition ? {
+      shadersEdition: Object.freeze({
+        requestedVersion: shadersEdition.requestedVersion,
+        resolvedVersion: shadersEdition.resolvedVersion,
+        precision: shadersEdition.precision,
+      }),
+    } : {}),
     gamut: ast.gamut?.value ?? null,
     migration: ast.migration?.value ?? null,
     camera: compiledCamera ?? defaultCompiledCamera(),
