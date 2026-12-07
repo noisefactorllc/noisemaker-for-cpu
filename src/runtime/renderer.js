@@ -21,6 +21,7 @@ import { ViewContext } from './view-context.js'
 import { isStateParameter } from './state-parameter.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
 import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
+import { isCooperatingGroupShared, isSharedParticleResource } from './state-scope.js'
 
 const RADIAN_ROTATION_RENDERERS = new Set([
   'render/renderLandscape3d',
@@ -169,10 +170,16 @@ export class TextureBinding {
   }
 }
 
-// Upstream scopes a global used by different effects to their chain. A private
-// storage target of repeated instances stays local; particle targets already
-// belong to their emitter's group and global_accum to its loop region.
-function sharedStorageTargets(steps) {
+function isGroupSharedParticleTex(definition, name, legacy1x = false) {
+  return legacy1x ? isParticleStateName(name) : isSharedParticleResource(definition, name)
+}
+
+// Upstream scopes a global used by different effects to their chain only when
+// they belong to the same cooperating group (or under shaders 1* legacy
+// editions). A private storage target of repeated or unrelated effects stays
+// local; particle targets already belong to their emitter's group and
+// global_accum to its loop region.
+function sharedStorageTargets(steps, legacy1x = false) {
   const targets = new Map()
   for (const step of steps) {
     if (step._skip === true) continue
@@ -190,6 +197,9 @@ function sharedStorageTargets(steps) {
       if (step._skip === true) continue
       const definition = step.definition
       if (!definition) continue
+      if (!legacy1x && definition !== writer.definition && !isCooperatingGroupShared(writer.definition, definition, name)) {
+        continue
+      }
       if (Object.hasOwn(definition.textures, name)) {
         owner = step
         users.add(definition)
@@ -1163,9 +1173,10 @@ export class CpuRenderer {
   // surface params, and the pre-seeded selfTex/feedback placeholder) comes from the step's own
   // persistent `state.resources`, exactly like the non-iterated path's `canonicalTextures`.
   groupInputTextures(definition, pass, state, stepStates, groupResources, renderOptions, owned) {
+    const legacy1x = Boolean(renderOptions?.legacy1x)
     const textures = {}
     for (const [uniformName, resourceName] of Object.entries(pass.inputs ?? {})) {
-      if (isParticleStateName(resourceName)) {
+      if (isGroupSharedParticleTex(definition, resourceName, legacy1x)) {
         textures[uniformName] = this.resolveGroupParticleTexture(resourceName, stepStates, state, groupResources, renderOptions, owned)
         continue
       }
@@ -1181,13 +1192,13 @@ export class CpuRenderer {
     return textures
   }
 
-  // Allocates a fresh destination for a pass output name: particle-state names are sized via
-  // `groupTextureSpec`; everything else via the step's own declared texture spec, exactly like
-  // the non-iterated path's `canonicalDestination`. Always a brand-new pool surface (never
-  // reused in place) — the old value under this name is released by `storeGroupOutput` below,
-  // same lifecycle as every other canonical pass output.
+  // Allocates a fresh destination for a pass output name: shared particle-state names are
+  // sized via `groupTextureSpec`; private per-step state and everything else via the step's
+  // own declared texture spec, exactly like the non-iterated path's `canonicalDestination`.
+  // Always a brand-new pool surface (never reused in place) — the old value under this name
+  // is released by `storeGroupOutput` below, same lifecycle as every other canonical pass output.
   groupOutputDestination(name, state, stepStates, renderOptions, owned, pass = null) {
-    if (isParticleStateName(name)) {
+    if (isGroupSharedParticleTex(state.definition, name, Boolean(renderOptions?.legacy1x))) {
       const { definition, params } = this.groupTextureSpec(name, stepStates, state)
       const surface = this.canonicalDestination(definition, name, params, renderOptions)
       owned.add(surface)
@@ -1198,22 +1209,26 @@ export class CpuRenderer {
     return surface
   }
 
-  storeGroupOutput(name, surface, state, groupResources, surfaces, owned) {
-    if (isParticleStateName(name) || name === 'global_accum') this.replaceCanonicalResource(name, surface, groupResources, surfaces, owned)
-    else this.replaceCanonicalResource(name, surface, state.resources, surfaces, owned)
+  storeGroupOutput(name, surface, state, groupResources, surfaces, owned, legacy1x = false) {
+    if (isGroupSharedParticleTex(state.definition, name, legacy1x) || name === 'global_accum') {
+      this.replaceCanonicalResource(name, surface, groupResources, surfaces, owned)
+    } else {
+      this.replaceCanonicalResource(name, surface, state.resources, surfaces, owned)
+    }
   }
 
   // Zero-fills (once; a harmless no-op every iteration after) every texture this step declares
-  // that isn't a particle-state name and isn't already present in `resources` — dropping the
-  // non-iterated path's "skip if some pass produces it" optimization, because that optimization
+  // that isn't a shared particle-state name and isn't already present in `resources` — dropping
+  // the non-iterated path's "skip if some pass produces it" optimization, because that optimization
   // is unsafe for a self-referencing state texture (e.g. `synth/cellularAutomata`'s `update`
   // pass both reads AND writes `global_ca_state` in the same pass: on iteration 0 it must exist,
   // zeroed, before that first read). Ambiguity resolution: "create once, zero-filled, at
   // iteration 0" — satisfied whether the zero-fill happens once at setup or, as here, every
   // iteration (idempotent after the first, since `resources.has(name)` is then always true).
   ensureGroupScratchResources(definition, params, resources, renderOptions, owned) {
+    const legacy1x = Boolean(renderOptions?.legacy1x)
     for (const name of Object.keys(definition.textures ?? {})) {
-      if (isParticleStateName(name) || resources.has(name)) continue
+      if (isGroupSharedParticleTex(definition, name, legacy1x) || resources.has(name)) continue
       const surface = this.canonicalDestination(definition, name, params, renderOptions)
       surface.clear()
       owned.add(surface)
@@ -1484,7 +1499,7 @@ export class CpuRenderer {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
           const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
-          const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
+          const previous = textureSurface(isGroupSharedParticleTex(definition, outputName, Boolean(iterationOptions?.legacy1x)) ? groupResources.get(outputName) : state.resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
@@ -1492,7 +1507,7 @@ export class CpuRenderer {
           quantizeTexture(destination, destination.format)
           stats.passes += 1
           stats.pixels += passStats.pixels
-          this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned)
+          this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
           lastOutput = destination
         }
         continue
@@ -1533,7 +1548,7 @@ export class CpuRenderer {
           })
           for (const { name, surface } of destinations) {
             finishPixelAttachment(pass, name, surface, state.resources, groupResources)
-            this.storeGroupOutput(name, surface, state, groupResources, surfaces, owned)
+            this.storeGroupOutput(name, surface, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
           }
           stats.passes += 1
           stats.pixels += passStats.pixels
@@ -1565,7 +1580,7 @@ export class CpuRenderer {
         finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
         stats.passes += 1
         stats.pixels += passStats.pixels
-        this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned)
+        this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
         lastOutput = destination
       }
     }
@@ -1608,7 +1623,7 @@ export class CpuRenderer {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
           const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
           const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
-          const previous = textureSurface(isParticleStateName(outputName) ? groupResources.get(outputName) : state.resources.get(outputName))
+          const previous = textureSurface(isGroupSharedParticleTex(definition, outputName, Boolean(iterationOptions?.legacy1x)) ? groupResources.get(outputName) : state.resources.get(outputName))
           restorePassBackdrop(pass, destination, previous)
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
@@ -1616,7 +1631,7 @@ export class CpuRenderer {
           quantizeTexture(destination, destination.format)
           stats.passes += 1
           stats.pixels += passStats.pixels
-          this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned)
+          this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
           lastOutput = destination
         }
         continue
@@ -1658,7 +1673,7 @@ export class CpuRenderer {
           })
           for (const { name, surface } of destinations) {
             finishPixelAttachment(pass, name, surface, state.resources, groupResources)
-            this.storeGroupOutput(name, surface, state, groupResources, surfaces, owned)
+            this.storeGroupOutput(name, surface, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
           }
           stats.passes += 1
           stats.pixels += passStats.pixels
@@ -1690,7 +1705,7 @@ export class CpuRenderer {
         finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
         stats.passes += 1
         stats.pixels += passStats.pixels
-        this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned)
+        this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
         lastOutput = destination
       }
     }
@@ -2188,7 +2203,7 @@ export class CpuRenderer {
   }
 
   beginChainStorage(chain, surfaces, renderOptions) {
-    const sharedStorage = sharedStorageTargets(chain.steps)
+    const sharedStorage = sharedStorageTargets(chain.steps, Boolean(renderOptions?.legacy1x))
     // The named-surface table retains a shared target between steps. The
     // binding itself is its private key, invisible to DSL surface names.
     for (const { binding } of sharedStorage.values()) surfaces.set(binding, binding)

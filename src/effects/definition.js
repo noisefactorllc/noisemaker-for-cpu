@@ -191,6 +191,7 @@ export class EffectDefinition {
       this[field] = name
     }
     this.loopRole = spec.loopRole ?? null
+    this.cooperatingGroups = Array.isArray(spec.cooperatingGroups) ? cloneValue(spec.cooperatingGroups) : null
     // Deprecated parameter names, mirroring upstream's `paramAliases`
     // (shaders/src/lang/paramAliases.js): named arguments using an old name
     // resolve to the new name, and a directly supplied new-name value wins.

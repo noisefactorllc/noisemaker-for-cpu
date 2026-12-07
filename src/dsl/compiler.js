@@ -6,7 +6,7 @@ import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheri
 import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
 import { isAutomationValue } from '../runtime/automation.js'
 import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
-import { elementIdentity, elementStateKey } from '../runtime/element-state-keys.js'
+import { assignPlanStateScopes } from '../runtime/state-scope.js'
 import { isParameterStateName } from '../runtime/state-parameter.js'
 
 // Mirrors upstream std_enums.js oscKind (sine..noise2d; noise/noise1d alias kind 5,
@@ -2928,45 +2928,7 @@ export function compileDsl(source, registry, options = {}) {
 
   bindings.settleElementIds()
 
-  const elementKeys = {}
-  const stepStateKeys = {}
-  const mediaSteps = []
-  let nextStepIndex = 0
-  const assignStepKeys = (chain) => {
-    for (const step of chain.steps) {
-      if (step.inlineChains) {
-        for (const inline of step.inlineChains) assignStepKeys(inline.chain)
-      }
-      const stepIndex = nextStepIndex++
-      if (step.kind !== 'effect') continue
-      step.stepIndex = stepIndex
-      const op = `${step.definition.namespace}.${step.definition.func}`
-      const keyed = typeof step._id === 'string' && !step.idDuplicate
-      const identity = keyed ? elementIdentity(step) : null
-      const stateKey = identity !== null ? elementStateKey(identity, op) : null
-      if (stateKey !== null) step.stateKey = stateKey
-      const extTex = step.definition.externalTexture
-      let mediaTextureId = null
-      if (extTex) {
-        mediaTextureId = stateKey !== null ? `${stateKey}_${extTex}` : `${extTex}_step_${stepIndex}`
-        step.mediaTextureId = mediaTextureId
-        mediaSteps.push(Object.freeze({ stepIndex, op, textureId: mediaTextureId, externalTexture: extTex, ...(stateKey !== null ? { stateKey, id: identity } : {}) }))
-      }
-      if (stateKey !== null) {
-        elementKeys[identity] = Object.freeze({
-          op,
-          key: stateKey,
-          ...(mediaTextureId !== null ? { mediaTextureId } : {}),
-        })
-      }
-      stepStateKeys[stepIndex] = Object.freeze({
-        op,
-        key: stateKey ?? `node_${stepIndex}`,
-        ...(mediaTextureId !== null ? { mediaTextureId } : {}),
-      })
-    }
-  }
-  for (const chain of chains) assignStepKeys(chain)
+  const { elementKeys, stepStateKeys, mediaSteps } = assignPlanStateScopes(chains, { legacy1x: bindings.isLegacy1x })
 
   const plan = {
     search: Object.freeze(ast.search.slice()),
