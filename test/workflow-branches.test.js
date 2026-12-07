@@ -56,9 +56,9 @@ const namesMain = (condition) => /refs\/heads\/main|ref_name == 'main'|head_bran
 // Every job of each workflow, by kind. A job that is not listed fails the
 // test, so a new job is classified before it can run on `2.x`.
 const WORKFLOWS = {
-  'export-kit.yml': { test: ['test', 'parity'], release: ['dispatch'] },
-  'platform-browser.yml': { test: ['windows', 'safari', 'webkit-floor', 'firefox-floor'], release: [] },
-  'downstream.yml': { test: [], release: ['notify'] },
+  'export-kit.yml': { test: ['test', 'parity'], release: ['dispatch'], manual2x: ['dispatch-2x'] },
+  'platform-browser.yml': { test: ['windows', 'safari', 'webkit-floor', 'firefox-floor'], release: [], manual2x: [] },
+  'downstream.yml': { test: [], release: ['notify'], manual2x: [] },
 }
 
 // A Windows checkout gives the workflow files CRLF line ends.
@@ -75,7 +75,7 @@ test('each workflow has only the jobs this contract classifies', () => {
   const files = readdirSync(new URL('../.github/workflows/', import.meta.url)).filter((file) => /\.ya?ml$/.test(file))
   assert.deepEqual(files.sort(), Object.keys(WORKFLOWS).sort(), 'every workflow file is classified')
   for (const [name, kinds] of Object.entries(WORKFLOWS)) {
-    assert.deepEqual(Object.keys(jobs(workflow(name))).sort(), [...kinds.test, ...kinds.release].sort(), name)
+    assert.deepEqual(Object.keys(jobs(workflow(name))).sort(), [...kinds.test, ...kinds.release, ...kinds.manual2x].sort(), name)
   }
 })
 
@@ -103,6 +103,27 @@ test('every release, notice or dispatch job runs only for main', () => {
     const byName = jobs(text)
     for (const job of kinds.release) {
       assert.ok(filteredToMain || forMainOnly(jobCondition(byName[job])), `${name} ${job} runs only for main`)
+    }
+  }
+})
+
+test('manual 2.x export-kit dispatch runs only on workflow_dispatch for 2.x after test and parity', () => {
+  for (const [name, kinds] of Object.entries(WORKFLOWS)) {
+    if (kinds.manual2x.length === 0) continue
+    const text = workflow(name)
+    const byName = jobs(text)
+    for (const job of kinds.manual2x) {
+      const lines = byName[job]
+      assert.ok(lines, `${name} defines ${job}`)
+      const condition = jobCondition(lines)
+      assert.ok(!/\|\||!(?!=)|[()]/.test(condition), `${name} ${job} condition has no alternative or negation: ${condition}`)
+      const terms = condition.split('&&').map((term) => term.trim())
+      assert.ok(terms.includes("github.event_name == 'workflow_dispatch'"), `${name} ${job} requires workflow_dispatch`)
+      assert.ok(terms.includes("github.ref == 'refs/heads/2.x'"), `${name} ${job} requires refs/heads/2.x`)
+      const needsLine = lines.find((line) => /^ {4}needs:/.test(line)) ?? ''
+      assert.match(needsLine, /needs:\s*\[\s*test\s*,\s*parity\s*\]/, `${name} ${job} waits on test and parity`)
+      const block = lines.join('\n')
+      assert.match(block, /-f series=2\.0/, `${name} ${job} dispatches series 2.0`)
     }
   }
 })

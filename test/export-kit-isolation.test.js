@@ -63,7 +63,7 @@ function validateKitConfig(value) {
   const expected = {
     configVersion: 1,
     id: 'cpu',
-    series: '0.1',
+    series: '2.0',
     shaderSource: 'kit',
     engineSource: 'kit',
     pageTemplate: false,
@@ -128,7 +128,7 @@ test('the package keeps its unpublished line and public entry paths', () => {
 })
 
 const configChanges = [
-  ['configVersion', 2], ['id', 'webgl2'], ['series', '2.0'],
+  ['configVersion', 2], ['id', 'webgl2'], ['series', '0.1'],
   ['shaderSource', 'cdn'], ['engineSource', 'cdn'], ['pageTemplate', true],
   ['forbidDirs', []], ['requireFiles', ['engine/src/index.js']],
   ['licenses', []], ['inject', { type: 'dsl-file', target: 'other.dsl' }],
