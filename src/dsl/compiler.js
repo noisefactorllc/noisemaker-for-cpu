@@ -1,10 +1,11 @@
 import { DslError } from './error.js'
 import { DISCRETE_INT_LIMIT, coerceDiscreteInt } from './discrete-int.js'
 import { chanceFrom, joinKey, pathSegment } from './draws.js'
+import { drawKeyEffectName, drawKeyParamName } from './migration-entries.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
-import { isStarterDefinition } from '../effects/definition.js'
+import { ALIAS_EOL_DATE, isStarterDefinition } from '../effects/definition.js'
 import { isAutomationValue } from '../runtime/automation.js'
 import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
 import { assignPlanStateScopes } from '../runtime/state-scope.js'
@@ -611,7 +612,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       entry.kind !== 'Call' || entry.name === 'read' || entry.name === 'read3d')) {
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
     }
-    const at = elementKey && name ? { key: joinKey(elementKey, name), path: [] } : null
+    const op = definition ? `${definition.namespace}.${definition.func}` : null
+    const drawParam = op && name ? drawKeyParamName(op, name) : name
+    const at = elementKey && drawParam ? { key: joinKey(elementKey, drawParam), path: [] } : null
     if (call.name === 'read' && containsRandomDeep(arg.value)) {
       throw new DslError('A random call cannot choose a surface', call.loc, 'S013')
     }
@@ -1660,7 +1663,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
           bindings.diagnostics.push(Object.freeze({
             code: 'S007',
             severity: 'warning',
-            message: `param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on 2027-06-01.`,
+            message: `param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on ${ALIAS_EOL_DATE}.`,
           }))
         }
       }
@@ -1672,10 +1675,11 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     // passed as a value counts after the element that takes it.
     let elementKey = null
     if (definition && !['read', 'write', 'write3d'].includes(call.name) && !(start && call.name === 'read3d' && read3dReferences(call))) {
-      const op = `${definition.namespace}.${definition.func}`
+      const op = drawKeyEffectName(`${definition.namespace}.${definition.func}`)
+      const drawFunc = op.includes('.') ? op.split('.').at(-1) : op
       // Calling a let's chosen effect does not take a numbered occurrence.
       let keyName = chosen ? call.name : null
-      if (!heldKey && !chosen && count) keyName = bindings.keyNameFor(bindings.nextOccurrence(definition.func), metadata._id)
+      if (!heldKey && !chosen && count) keyName = bindings.keyNameFor(bindings.nextOccurrence(drawFunc), metadata._id)
       // An element with its own `_seed:` restarts its keys at itself.
       if (metadata._seed !== undefined) elementKey = op
       else if (heldKey) elementKey = heldKey
@@ -1819,10 +1823,12 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     // Inside a `_seed:` scope too, with that scope's seed.
     if ((bindings.draws.directive || bindings.seedScopes.length) && elementKey) {
       let inherited = null
+      const op = `${definition.namespace}.${definition.func}`
       for (const name of definition.paramNames) {
         if (!isSeedParam(definition, name, { legacy1x: bindings.isLegacy1x }) || explicitParams.includes(name) || !canInheritSeed(definition.params[name])) continue
         inherited ??= {}
-        inherited[name] = inheritedSeed(bindings.draws.draw(bindings.scopeSeed(), joinKey(elementKey, name, 'inherit')), definition.params[name])
+        const drawParam = drawKeyParamName(op, name)
+        inherited[name] = inheritedSeed(bindings.draws.draw(bindings.scopeSeed(), joinKey(elementKey, drawParam, 'inherit')), definition.params[name])
       }
       if (inherited) params = Object.isFrozen(params) ? Object.freeze({ ...params, ...inherited }) : Object.assign(params, inherited)
     }
@@ -2078,7 +2084,8 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
     if (!countBody && partial) continue
     const definition = elementDefinition(call, bindings)
     if (definition) {
-      const func = definition.func
+      const drawOp = drawKeyEffectName(`${definition.namespace}.${definition.func}`)
+      const func = drawOp.includes('.') ? drawOp.split('.').at(-1) : drawOp
       let occurrence
       if (partial?.ownName) occurrence = partial.ownName
       else if (countBody) occurrence = bindings.nextOccurrence(func)
@@ -2105,7 +2112,7 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
       }
       names.add(name)
     }
-    const op = `${definition.namespace}.${definition.func}`
+    const op = drawKeyEffectName(`${definition.namespace}.${definition.func}`)
     const key = joinKey(letKey, `${op}@${name}`)
     bindings.letElements.set(call, { key, letKey, op, ownName: name, ownNames: names, body: bindings.partScope() })
   }
@@ -2366,12 +2373,13 @@ function declareBinding(binding, bindings) {
     }
     // A let names its element as a body does: an `_id:` written in the let,
     // else its occurrence name.
-    const op = definition ? `${definition.namespace}.${definition.func}` : null
+    const op = definition ? drawKeyEffectName(`${definition.namespace}.${definition.func}`) : null
+    const drawFunc = op ? (op.includes('.') ? op.split('.').at(-1) : op) : null
     let ownName = null
     const writtenId = validId(own.args.findLast((arg) => arg.name === '_id')?.value)
     if (previous?.kind === 'partial') ownName = writtenId ?? previous.ownName
     else if (definition) {
-      const occurrence = bindings.nextOccurrence(definition.func)
+      const occurrence = bindings.nextOccurrence(drawFunc)
       ownName = writtenId ?? occurrence
     }
     const element = ownName ? `${op}@${ownName}` : null

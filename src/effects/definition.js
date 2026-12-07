@@ -4,7 +4,7 @@ import { isStateParameter } from '../runtime/state-parameter.js'
 
 // Hard removal date for every deprecated parameter alias, mirroring upstream's
 // ALIAS_EOL_DATE (shaders/src/lang/paramAliases.js).
-const ALIAS_EOL_DATE = '2027-06-01'
+export const ALIAS_EOL_DATE = '2028-06-01'
 
 export const PORTABLE_FORMAT = 'noisemaker-portable-effect'
 export const PORTABLE_VERSION = 2

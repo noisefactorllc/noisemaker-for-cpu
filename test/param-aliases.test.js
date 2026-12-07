@@ -83,7 +83,7 @@ test('an alias hit warns with the upstream deprecation text', () => {
   } finally {
     console.warn = original
   }
-  const expected = "param 'fieldTex' is deprecated, use 'heightTex' instead. Aliases will be removed on 2027-06-01."
+  const expected = "param 'fieldTex' is deprecated, use 'heightTex' instead. Aliases will be removed on 2028-06-01."
   assert.deepEqual(warnings, [expected, expected])
 })
 
@@ -122,6 +122,6 @@ test('a real catalog alias hit emits the upstream deprecation warning', () => {
     console.warn = original
   }
   assert.deepEqual(warnings, [
-    "param 'fieldTex' is deprecated, use 'heightTex' instead. Aliases will be removed on 2027-06-01.",
+    "param 'fieldTex' is deprecated, use 'heightTex' instead. Aliases will be removed on 2028-06-01.",
   ])
 })

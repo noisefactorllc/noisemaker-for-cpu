@@ -16,7 +16,7 @@ function s007(oldName, newName) {
   return {
     code: 'S007',
     severity: 'warning',
-    message: `param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on 2027-06-01.`,
+    message: `param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on 2028-06-01.`,
   }
 }
 
