@@ -48,7 +48,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "8141548c1de6aa0da2dccf4599c2a1bf29a26321c837fa4802103014587a919b",
     "sourceBytes": 9885,
     "normalizedBytes": 9947,
-    "generatedBytes": 14565
+    "generatedBytes": 14573
   },
   {
     "effectId": "classicNoisedeck/colorLab",
@@ -158,7 +158,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "d9675b5de9c329aa619f4ef68129611faac8cbe515b6e80aa8528c593a49cfa2",
     "sourceBytes": 7973,
     "normalizedBytes": 7988,
-    "generatedBytes": 11065
+    "generatedBytes": 11073
   },
   {
     "effectId": "classicNoisedeck/shapeMixer",
@@ -528,7 +528,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "047cbf124875f9d146c41c24f58081e19fb78b7d8c5cf4887e4255ea5bb43ca3",
     "sourceBytes": 12346,
     "normalizedBytes": 12500,
-    "generatedBytes": 15021
+    "generatedBytes": 15029
   },
   {
     "effectId": "filter/fibers",
@@ -1528,7 +1528,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "84755c2b6b2bf86a9c0b73a1faceda9b9bbb5fbf7d7a0570e91e2caf979f52a6",
     "sourceBytes": 10823,
     "normalizedBytes": 11385,
-    "generatedBytes": 7202
+    "generatedBytes": 7204
   },
   {
     "effectId": "filter/strayHair",
@@ -1578,7 +1578,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "d5d298c95e663f89972292ac78767f35c8eba4c3ed08eb24381ac95b97bbc190",
     "sourceBytes": 2291,
     "normalizedBytes": 2414,
-    "generatedBytes": 2917
+    "generatedBytes": 2933
   },
   {
     "effectId": "filter/tetraColorArray",
@@ -2048,7 +2048,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "cfe98602348063ab7cb3aa0c642f70de000c2352a40368e8fc9eddcf47447e82",
     "sourceBytes": 6045,
     "normalizedBytes": 6128,
-    "generatedBytes": 6454
+    "generatedBytes": 6458
   },
   {
     "effectId": "points/attractor",
@@ -2068,7 +2068,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "efecb24d045790bee064e160a1b09a7f411589e76fee87591261bba0cc44870f",
     "sourceBytes": 6121,
     "normalizedBytes": 6200,
-    "generatedBytes": 6757
+    "generatedBytes": 6761
   },
   {
     "effectId": "points/buddhabrot",
@@ -2098,7 +2098,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "cae55bc611428b4e6938a79814898c8bda2a3af19b303502ec5b77f5479b88f9",
     "sourceBytes": 7791,
     "normalizedBytes": 7955,
-    "generatedBytes": 8032
+    "generatedBytes": 8038
   },
   {
     "effectId": "points/dla",
@@ -2148,7 +2148,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "3be70196fe1ffee473c7352e5a13d600f507a1bb6f6005622d1c1d03f8b6c156",
     "sourceBytes": 11303,
     "normalizedBytes": 11467,
-    "generatedBytes": 11916
+    "generatedBytes": 11918
   },
   {
     "effectId": "points/flock",
@@ -2168,7 +2168,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "f8149c037daa3172ccafdb0ffcadbebad3a5fd7d3b9fa1112861518cddfede06",
     "sourceBytes": 7515,
     "normalizedBytes": 7696,
-    "generatedBytes": 7316
+    "generatedBytes": 7318
   },
   {
     "effectId": "points/flow",
@@ -2208,7 +2208,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "02bff511e46a3e32cfd7d2aa0c8d49d24a9590441c8900379241ba210a06a0fc",
     "sourceBytes": 7967,
     "normalizedBytes": 8080,
-    "generatedBytes": 7183
+    "generatedBytes": 7185
   },
   {
     "effectId": "points/hydraulic",
@@ -2228,7 +2228,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "b5f996e1d84485c4726801aed539690cd242529a81d2101f98cb8ef2ccc56d87",
     "sourceBytes": 5099,
     "normalizedBytes": 5315,
-    "generatedBytes": 5462
+    "generatedBytes": 5464
   },
   {
     "effectId": "points/lenia",
@@ -2308,7 +2308,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "a9b21cee808cf70e7d29d05f27bdf9bd598ef1f5ac8dae492e6541cf21456e2f",
     "sourceBytes": 6510,
     "normalizedBytes": 6611,
-    "generatedBytes": 6857
+    "generatedBytes": 6859
   },
   {
     "effectId": "points/physarum",
@@ -2348,7 +2348,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "06f3afef8efeaba67f1babf129ee107b06e860ec8458e270ce404fc770b46615",
     "sourceBytes": 5690,
     "normalizedBytes": 5849,
-    "generatedBytes": 5509
+    "generatedBytes": 5511
   },
   {
     "effectId": "points/physical",
@@ -3048,7 +3048,7 @@ export const programCoverage = Object.freeze([
     "sourceSha256": "5048bda8ed7006354d5b2492a65a8ac7064d7ab0c3c74bd5d9f989ff4c3ba29b",
     "sourceBytes": 3221,
     "normalizedBytes": 3576,
-    "generatedBytes": 3730
+    "generatedBytes": 3732
   },
   {
     "effectId": "synth3d/noise3d",

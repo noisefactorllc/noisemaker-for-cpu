@@ -3,7 +3,7 @@
 import GLSL from 'glsl-transpiler'
 import Descriptor from 'glsl-transpiler/lib/descriptor.js'
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,11 +46,6 @@ const adapters = new Set([
   'render/pointsRender:deposit',
   'render/pointsBillboardRender:deposit',
 ])
-
-assertPinnedSource(referenceRoot)
-if (UPSTREAM_REVISION !== PINNED_UPSTREAM_REVISION) {
-  throw new Error(`Generated effect snapshot revision mismatch: expected ${PINNED_UPSTREAM_REVISION}, received ${UPSTREAM_REVISION}`)
-}
 
 // Names (not values) of every #define a program's body reads as an ordinary identifier: from
 // effect-level globals declaring `define: 'MACRO'` (NOISE_TYPE, renderLandscape3d's own
@@ -253,7 +248,114 @@ GLSL.prototype.processOperation = function processOperation(left, right, operato
   })
 }
 
-function transpile(source, scope = null) {
+// glsl-transpiler lowers whole-vector assignments (`lhs = expr;` and compound
+// `lhs += expr;`) as `${right}.reduce((res,el,i)=>(res[i] ${operator} el, res), ${target})`
+// without parenthesizing `right`. When `right` is a ternary (`cond ? a : b`,
+// including chained ternaries), JavaScript's member-access precedence binds
+// `.reduce(...)` to the final false branch only, so the true branch evaluates
+// without writing `target`. Parenthesize any ternary right-hand side before
+// `.reduce(...)` so both branches copy into `target`.
+const REDUCE_ASSIGN_MARKER = '.reduce((res,el,i)=>(res[i] '
+
+function hasTopLevelTernary(expression) {
+  let depth = 0
+  for (let index = 0; index < expression.length; index += 1) {
+    const character = expression[index]
+    if (character === '"' || character === "'") {
+      index += 1
+      while (index < expression.length && expression[index] !== character) {
+        if (expression[index] === '\\') index += 1
+        index += 1
+      }
+      continue
+    }
+    if ('([{'.includes(character)) depth += 1
+    else if (')]}'.includes(character)) depth -= 1
+    else if (character === '?' && depth === 0) return true
+  }
+  return false
+}
+
+function matchingClose(text, open) {
+  let depth = 0
+  for (let index = open; index < text.length; index += 1) {
+    const character = text[index]
+    if (character === '"' || character === "'") {
+      index += 1
+      while (index < text.length && text[index] !== character) {
+        if (text[index] === '\\') index += 1
+        index += 1
+      }
+      continue
+    }
+    if ('([{'.includes(character)) depth += 1
+    else if (')]}'.includes(character)) {
+      depth -= 1
+      if (depth === 0) return index
+    }
+  }
+  return -1
+}
+
+const transpilerAssign = GLSL.prototype.transforms.assign
+GLSL.prototype.transforms.assign = function assign(node) {
+  const result = transpilerAssign.call(this, node)
+  const text = String(result)
+  const reduceIndex = text.lastIndexOf(REDUCE_ASSIGN_MARKER)
+  if (reduceIndex <= 0) return result
+  if (matchingClose(text, reduceIndex + '.reduce'.length) !== text.length - 1) return result
+  const rightText = text.slice(0, reduceIndex)
+  if (node.children[1]?.type !== 'ternary' && !hasTopLevelTernary(rightText)) return result
+  return Descriptor(`(${rightText})${text.slice(reduceIndex)}`, {
+    type: result.type,
+    complexity: result.complexity,
+    components: result.components,
+    include: result.include,
+    optimize: result.optimize,
+  })
+}
+
+export function findUnparenthesizedTernaryReduces(source) {
+  const found = []
+  for (let index = source.indexOf(REDUCE_ASSIGN_MARKER); index >= 0; index = source.indexOf(REDUCE_ASSIGN_MARKER, index + 1)) {
+    let depth = 0
+    let cursor = index - 1
+    let sawTernary = false
+    while (cursor >= 0) {
+      const character = source[cursor]
+      if (character === '"' || character === "'") {
+        cursor -= 1
+        while (cursor >= 0) {
+          if (source[cursor] === character) {
+            let escapes = 0
+            while (cursor - 1 - escapes >= 0 && source[cursor - 1 - escapes] === '\\') escapes += 1
+            if (escapes % 2 === 0) break
+          }
+          cursor -= 1
+        }
+        cursor -= 1
+        continue
+      }
+      if (')]}'.includes(character)) {
+        depth += 1
+      } else if ('([{'.includes(character)) {
+        if (depth === 0) break
+        depth -= 1
+      } else if (depth === 0) {
+        if (character === ';' || character === ',') break
+        if (character === '?') sawTernary = true
+      }
+      cursor -= 1
+    }
+    if (sawTernary) {
+      const end = matchingClose(source, index + '.reduce'.length)
+      found.push({ index, snippet: source.slice(cursor + 1, end >= 0 ? end + 1 : index + REDUCE_ASSIGN_MARKER.length).trim() })
+    }
+  }
+  return found
+}
+
+export function transpile(source, scope = null) {
   const preprocess = source.split('\n').some((line) => /^\s*#/.test(line))
   const compile = GLSL({
     version: '300 es',
@@ -550,11 +652,6 @@ function restoreStippleUintSemantics(transpiled, originalSource, effectId) {
     // unsigned bit pattern in the map callback.
     ['var h = vec2.rshift([], new Float32Array([0, 1].map(function (x, i) { return this[x]}, pcg3d(cpu_uvec3(cpu_uvec2_vec2(vec2.add([], cpu_ivec2_vec2(g), cell)), s)))), cpu_uvec2(16));',
      'var h = vec2.rshift([], [0, 1].map(function (x, i) { return this[x] >>> 0 }, pcg3d(cpu_uvec3(cpu_uvec2_vec2(vec2.add([], cpu_ivec2_vec2(g), cell)), s))), cpu_uvec2(16));'],
-    // The transpiler lowers the source assignment `result = cond ? vec3(0.97) : vec3(0.05)`
-    // to a bare ternary whose false branch alone writes result through the reduce's
-    // accumulator; the paper branch must assign result too, as the source assignment does.
-    ['(inkStep(clumpNoise, l, d256)) > 0.5 ? new Float32Array([0.9700000286102295, 0.9700000286102295, 0.9700000286102295]) : new Float32Array([0.05000000074505806, 0.05000000074505806, 0.05000000074505806]).reduce((res,el,i)=>(res[i] = el, res), result);',
-     'result = (inkStep(clumpNoise, l, d256)) > 0.5 ? new Float32Array([0.9700000286102295, 0.9700000286102295, 0.9700000286102295]) : new Float32Array([0.05000000074505806, 0.05000000074505806, 0.05000000074505806]).reduce((res,el,i)=>(res[i] = el, res), result);'],
   ]
   let out = transpiled
   for (const [before, after] of rewrites) {
@@ -1509,70 +1606,83 @@ function factorySource(index, effectId, transpiled, normalized, originalSource) 
     (isMrt ? `canonicalFactory${index}.outputNames = ${JSON.stringify(outputNames)}\n` : '')
 }
 
-if (!existsSync(effectsRoot)) throw new Error(`No Noisemaker effect tree at ${effectsRoot}; set NM_REFERENCE_ROOT`)
+async function main() {
+  assertPinnedSource(referenceRoot)
+  if (UPSTREAM_REVISION !== PINNED_UPSTREAM_REVISION) {
+    throw new Error(`Generated effect snapshot revision mismatch: expected ${PINNED_UPSTREAM_REVISION}, received ${UPSTREAM_REVISION}`)
+  }
+  if (!existsSync(effectsRoot)) throw new Error(`No Noisemaker effect tree at ${effectsRoot}; set NM_REFERENCE_ROOT`)
 
-const coverage = []
-const factories = []
-let paletteData = null
-let historicPaletteData = null
-for (const record of effectRecords) {
-  const glslDirectory = resolve(effectsRoot, record.id, 'glsl')
-  if (!existsSync(glslDirectory)) throw new Error(`${record.id} has no canonical GLSL directory`)
-  const files = (await readdir(glslDirectory)).filter((file) => ['.glsl', '.frag'].includes(extname(file))).sort()
-  if (files.length === 0) throw new Error(`${record.id} has no canonical fragment program`)
-  for (const file of files) {
-    const program = file.slice(0, -extname(file).length)
-    const sourceName = `${record.id}/glsl/${file}`
-    const source = await readFile(resolve(glslDirectory, file), 'utf8')
-    if (record.id === 'filter/palette') paletteData = parsePaletteEntries(source)
-    if (record.id === 'filter/historicPalette') historicPaletteData = parseHistoricPaletteEntries(source)
-    const rawNormalized = normalizeCanonicalGlsl(source, { sourceName, runtimeDefines: runtimeDefines(record) })
-    const normalized = Object.freeze({ ...rawNormalized, source: adaptCanonicalSource(record.id, rawNormalized.source) })
-    let generatedBytes = 0
-    let transpiled = ''
-    const status = adapters.has(`${record.id}:${program}`) ? 'adapter' : 'generated'
-    if (status === 'generated') {
-      try {
-        transpiled = transpile(normalized.source, divisionScopeFor(runtimeDefines(record)))
-        generatedBytes = Buffer.byteLength(transpiled)
-      } catch (error) {
-        throw new Error(`${sourceName} failed CPU transpilation: ${error.message}`, { cause: error })
+  const coverage = []
+  const factories = []
+  let paletteData = null
+  let historicPaletteData = null
+  for (const record of effectRecords) {
+    const glslDirectory = resolve(effectsRoot, record.id, 'glsl')
+    if (!existsSync(glslDirectory)) throw new Error(`${record.id} has no canonical GLSL directory`)
+    const files = (await readdir(glslDirectory)).filter((file) => ['.glsl', '.frag'].includes(extname(file))).sort()
+    if (files.length === 0) throw new Error(`${record.id} has no canonical fragment program`)
+    for (const file of files) {
+      const program = file.slice(0, -extname(file).length)
+      const sourceName = `${record.id}/glsl/${file}`
+      const source = await readFile(resolve(glslDirectory, file), 'utf8')
+      if (record.id === 'filter/palette') paletteData = parsePaletteEntries(source)
+      if (record.id === 'filter/historicPalette') historicPaletteData = parseHistoricPaletteEntries(source)
+      const rawNormalized = normalizeCanonicalGlsl(source, { sourceName, runtimeDefines: runtimeDefines(record) })
+      const normalized = Object.freeze({ ...rawNormalized, source: adaptCanonicalSource(record.id, rawNormalized.source) })
+      let generatedBytes = 0
+      let transpiled = ''
+      const status = adapters.has(`${record.id}:${program}`) ? 'adapter' : 'generated'
+      if (status === 'generated') {
+        try {
+          transpiled = transpile(normalized.source, divisionScopeFor(runtimeDefines(record)))
+          generatedBytes = Buffer.byteLength(transpiled)
+        } catch (error) {
+          throw new Error(`${sourceName} failed CPU transpilation: ${error.message}`, { cause: error })
+        }
+      }
+      coverage.push({
+        effectId: record.id,
+        program,
+        file,
+        status,
+        // sha256 of the exact canonical source bytes this kernel was built from,
+        // recorded so tests can tie the committed kernels to the pinned tree's
+        // GLSL via scripts/upstream/pinned-source-manifest.json: if upstream GLSL
+        // changes and the kernels are not regenerated, these hashes stop
+        // matching the manifest and the suite fails instead of silently shipping
+        // stale kernels.
+        sourceSha256: createHash('sha256').update(source).digest('hex'),
+        sourceBytes: Buffer.byteLength(source),
+        normalizedBytes: Buffer.byteLength(normalized.source),
+        generatedBytes,
+      })
+      if (status === 'generated') {
+        factories.push({ key: `${record.id}:${program}`, source: factorySource(factories.length, record.id, transpiled, normalized, source) })
       }
     }
-    coverage.push({
-      effectId: record.id,
-      program,
-      file,
-      status,
-      // sha256 of the exact canonical source bytes this kernel was built from,
-      // recorded so tests can tie the committed kernels to the pinned tree's
-      // GLSL via scripts/upstream/pinned-source-manifest.json: if upstream GLSL
-      // changes and the kernels are not regenerated, these hashes stop
-      // matching the manifest and the suite fails instead of silently shipping
-      // stale kernels.
-      sourceSha256: createHash('sha256').update(source).digest('hex'),
-      sourceBytes: Buffer.byteLength(source),
-      normalizedBytes: Buffer.byteLength(normalized.source),
-      generatedBytes,
-    })
-    if (status === 'generated') {
-      factories.push({ key: `${record.id}:${program}`, source: factorySource(factories.length, record.id, transpiled, normalized, source) })
-    }
   }
+
+  const moduleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
+    `export const programCoverage = Object.freeze(${JSON.stringify(coverage, null, 2)})\n`
+  await mkdir(dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, moduleSource)
+  const kernelModuleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
+    factories.map((factory) => factory.source).join('\n') + '\n' +
+    `export const canonicalKernelFactories = Object.freeze({\n` +
+    factories.map((factory, index) => `  ${JSON.stringify(factory.key)}: canonicalFactory${index},`).join('\n') + '\n})\n'
+  await writeFile(kernelsPath, kernelModuleSource)
+  if (!paletteData || !historicPaletteData) throw new Error('Canonical adapter palette tables were not generated')
+  const adapterDataModule = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
+    `export const paletteData = Object.freeze(${JSON.stringify(paletteData)}.map((entry) => Object.freeze(entry)))\n` +
+    `export const historicPaletteData = Object.freeze(${JSON.stringify(historicPaletteData)}.map((entry) => Object.freeze(entry)))\n`
+  await writeFile(adapterDataPath, adapterDataModule)
+  console.log(`Classified ${coverage.length} canonical programs: ${coverage.filter((item) => item.status === 'generated').length} generated, ${coverage.filter((item) => item.status === 'adapter').length} adapters`)
 }
 
-const moduleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
-  `export const programCoverage = Object.freeze(${JSON.stringify(coverage, null, 2)})\n`
-await mkdir(dirname(outputPath), { recursive: true })
-await writeFile(outputPath, moduleSource)
-const kernelModuleSource = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
-  factories.map((factory) => factory.source).join('\n') + '\n' +
-  `export const canonicalKernelFactories = Object.freeze({\n` +
-  factories.map((factory, index) => `  ${JSON.stringify(factory.key)}: canonicalFactory${index},`).join('\n') + '\n})\n'
-await writeFile(kernelsPath, kernelModuleSource)
-if (!paletteData || !historicPaletteData) throw new Error('Canonical adapter palette tables were not generated')
-const adapterDataModule = `// Generated by scripts/upstream/compile-glsl.js. Do not edit.\n` +
-  `export const paletteData = Object.freeze(${JSON.stringify(paletteData)}.map((entry) => Object.freeze(entry)))\n` +
-  `export const historicPaletteData = Object.freeze(${JSON.stringify(historicPaletteData)}.map((entry) => Object.freeze(entry)))\n`
-await writeFile(adapterDataPath, adapterDataModule)
-console.log(`Classified ${coverage.length} canonical programs: ${coverage.filter((item) => item.status === 'generated').length} generated, ${coverage.filter((item) => item.status === 'adapter').length} adapters`)
+const invokedAsScript = Boolean(process.argv[1]) &&
+  existsSync(process.argv[1]) &&
+  realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+if (invokedAsScript) {
+  await main()
+}
