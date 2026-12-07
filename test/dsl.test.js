@@ -205,7 +205,7 @@ test('DSL lets an iterated volume generator consume an upstream volume without r
     ['synth3d/noise3d', 'synth3d/reactionDiffusion3d', 'render/render3d'],
   )
   assert.throws(
-    () => compileDsl('search synth3d\nnoise3d().shape3d().write(o0)', registry),
+    () => compileDsl('search synth3d\nshaders 1\nnoise3d().shape3d().write(o0)', registry),
     /Generator synth3d\/shape3d must begin a chain/,
   )
 })

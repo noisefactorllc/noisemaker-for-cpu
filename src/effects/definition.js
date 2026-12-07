@@ -18,19 +18,29 @@ function normalizePasses(spec) {
 }
 
 const STARTER_PIPELINE_INPUTS = new Set([
-  'inputTex', 'inputTex3d',
+  'inputTex', 'inputTex3d', 'inputGeo',
+  'inputXyz', 'inputVel', 'inputRgba',
+  'selfTex', 'feedback',
   'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7',
 ])
+
+function consumesPipelineInput(passes, textures) {
+  return passes.some((pass) =>
+    pass.inputs && Object.values(pass.inputs).some((val) =>
+      STARTER_PIPELINE_INPUTS.has(val) ||
+      (typeof val === 'string' && val.startsWith('global_') && !Object.hasOwn(textures ?? {}, val)),
+    ),
+  )
+}
 
 export function isStarterDefinition(definition) {
   if (!definition) return false
   if (typeof definition.starter === 'boolean') return definition.starter
   if (definition.kind === 'generator') return true
+  if (definition.kind !== 'mixer') return false
   const passes = definition.passes ?? []
   if (passes.length === 0) return true
-  return !passes.some((pass) =>
-    pass.inputs && Object.values(pass.inputs).some((val) => STARTER_PIPELINE_INPUTS.has(val)),
-  )
+  return !consumesPipelineInput(passes, definition.textures)
 }
 
 function cloneValue(value) {
@@ -235,8 +245,7 @@ export class EffectDefinition {
     this.includes = Array.isArray(spec.includes) ? cloneValue(spec.includes) : null
     this.starter = typeof spec.starter === 'boolean'
       ? spec.starter
-      : (this.kind === 'generator' || !this.passes.some((pass) =>
-          pass.inputs && Object.values(pass.inputs).some((val) => STARTER_PIPELINE_INPUTS.has(val))))
+      : (this.kind === 'generator' || (this.kind === 'mixer' && !consumesPipelineInput(this.passes, this.textures)))
     // Deprecated parameter names, mirroring upstream's `paramAliases`
     // (shaders/src/lang/paramAliases.js): named arguments using an old name
     // resolve to the new name, and a directly supplied new-name value wins.

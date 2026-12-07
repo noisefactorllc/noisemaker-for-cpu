@@ -364,6 +364,9 @@ async function main(argv) {
     if (!inputPath) throw new Error('apply requires an input file')
     if (rest.length > 0) throw new Error(`Unexpected argument "${rest[0]}"`)
     const effect = pickEffect(effectName, 'filter')
+    if (effect.kind === 'generator') {
+      throw new Error(`Generator ${effect.id} must begin a chain; use "effect ${effect.id}" or "generate ${effect.id}" instead of apply`)
+    }
     if (effect.domain !== 'image') {
       throw new Error(`apply only supports image-domain effects; use "effect ${effect.id}" or "render PROGRAM" for typed ${effect.domain} chains`)
     }

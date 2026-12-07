@@ -329,7 +329,7 @@ test('async volume rendering inherits the incoming atlas size for uniforms', asy
   assert.ok(Math.abs(result.surface.data[0] - 0.4) < 0.002, `async renderer volumeSize: ${result.surface.data[0]}`)
 })
 
-test('iterated volume generators inherit the incoming atlas size before state allocation and uniform binding', () => {
+test('inline iterated volume generators isolate their own volumeSize on 2.x and inherit under shaders 1', () => {
   const result = volumeFixture().render(`
     search synth3d, render
     volumeSeed(volumeSize: 4)
@@ -339,7 +339,23 @@ test('iterated volume generators inherit the incoming atlas size before state al
     render(o0)
   `, { width: 1, height: 1 })
 
-  assert.ok(Math.abs(result.surface.data[0] - 0.4) < 0.002, `iterated volumeSize: ${result.surface.data[0]}`)
+  assert.ok(Math.abs(result.surface.data[0] - 0.8) < 0.002, `2.x inline iterated volumeSize: ${result.surface.data[0]}`)
+
+  const fixture = volumeFixture()
+  const legacyResult = fixture.render(`
+    search synth3d, render
+    shaders 1
+    volumeSeed(volumeSize: 4)
+      .volumeSizeState(volumeSize: 8, iterationCount: 1)
+      .volumeRender(volumeSize: 4)
+      .write(o0)
+    render(o0)
+  `, {
+    width: 1,
+    height: 1,
+    legacyShadersProvider: { '1': { resolvedVersion: '1.5.0', registry: fixture.registry, kernelFactories: fixture.kernelFactories } },
+  })
+  assert.ok(Math.abs(legacyResult.surface.data[0] - 0.4) < 0.002, `shaders 1 inherited volumeSize: ${legacyResult.surface.data[0]}`)
 })
 
 test('renderLandscape3d renders both voxel and isosurface filtering modes across empty and solid rays', () => {

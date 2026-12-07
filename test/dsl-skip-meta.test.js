@@ -311,8 +311,8 @@ test('GAP-089 skipped effects pass through across 2D and 3D input domains while 
 
   // Structural S005 diagnostics and unskipped domain checks remain intact.
   const compile3d = (body) => compileDsl(`search synth, synth3d, filter, filter3d, mixer, render\nseed 3\n${body}\nrender(o0)`, registry)
-  assert.throws(() => compile3d('solid(color: #ff0000).noise3d(_skip: true).write(o0)'), (err) => err.code === 'S005')
-  assert.throws(() => compile3d('noise3d(volumeSize: 4).solid(_skip: true).render3d().write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('shaders 1\nsolid(color: #ff0000).noise3d(_skip: true).write(o0)'), (err) => err.code === 'S005')
+  assert.throws(() => compile3d('shaders 1\nnoise3d(volumeSize: 4).solid(_skip: true).render3d().write(o0)'), (err) => err.code === 'S005')
   assert.throws(() => compile3d('invert(_skip: true).write(o0)'), (err) => err.code === 'S005')
   assert.throws(() => compile3d('render3d(_skip: true).write(o0)'), (err) => err.code === 'S005')
   assert.throws(() => compile3d('flow3d(_skip: true).write(o0)'), (err) => err.code === 'S005')

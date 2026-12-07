@@ -198,7 +198,8 @@ function sharedStorageTargets(steps, legacy1x = false) {
       const definition = step.definition
       if (!definition) continue
       if (!legacy1x && definition !== writer.definition && !isCooperatingGroupShared(writer.definition, definition, name)) {
-        continue
+        const hasDeclaredGroups = Array.isArray(writer.definition.cooperatingGroups) || Array.isArray(definition.cooperatingGroups)
+        if (hasDeclaredGroups || (Object.hasOwn(writer.definition.textures ?? {}, name) && Object.hasOwn(definition.textures ?? {}, name))) continue
       }
       if (Object.hasOwn(definition.textures, name)) {
         owner = step
@@ -222,8 +223,8 @@ function chainSurfaces(value) {
   return [textureSurface(value.image), value.volume, value.geometry, textureSurface(value.inputXyz), textureSurface(value.inputVel), textureSurface(value.inputRgba)]
 }
 
-function inheritVolumeSize(definition, params, inputBundle, step = null) {
-  if (step?.inlineStarter) return params
+function inheritVolumeSize(definition, params, inputBundle, step = null, legacy1x = false) {
+  if (step?.inlineStarter && !legacy1x) return params
   const volume = inputBundle.volume
   if (!volume || !Object.hasOwn(params, 'volumeSize')) return params
   if (definition.domain !== 'volume-generator' && definition.domain !== 'volume-filter' && definition.domain !== 'volume-renderer') return params
@@ -1120,7 +1121,7 @@ export class CpuRenderer {
     const sourceStep = inheritsStateSize || inheritedStateSize !== undefined
       ? { definition, params: { ...step.params, ...(inheritedStateSize !== undefined ? { stateSize: inheritedStateSize } : {}) }, explicitParams: step.explicitParams }
       : step
-    const params = inheritVolumeSize(definition, this.effectParams(sourceStep, renderOptions), inputBundle, step)
+    const params = inheritVolumeSize(definition, this.effectParams(sourceStep, renderOptions), inputBundle, step, Boolean(renderOptions?.legacy1x))
     const usesSelfTex = (definition.passes ?? []).some((pass) =>
       Object.values(pass.inputs ?? {}).some((value) => value === 'selfTex' || value === 'feedback'))
     const resources = new Map()
@@ -1147,7 +1148,7 @@ export class CpuRenderer {
       }
     }
     if (!hasDynamicParams) return null
-    return inheritVolumeSize(state.definition, this.effectParams(state.rawStep, iterationOptions), inputBundle, state.step)
+    return inheritVolumeSize(state.definition, this.effectParams(state.rawStep, iterationOptions), inputBundle, state.step, Boolean(iterationOptions?.legacy1x))
   }
 
   // Resolves the `{definition, params}` pair whose OWN `textures[name]` spec (and own, already
@@ -1787,7 +1788,7 @@ export class CpuRenderer {
   runCanonicalEffectSync(step, current, surfaces, owned, renderOptions, stats, chainResources = null) {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
-    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle, step)
+    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle, step, Boolean(renderOptions?.legacy1x))
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)
@@ -1947,7 +1948,7 @@ export class CpuRenderer {
   async runCanonicalEffectAsync(step, current, surfaces, owned, renderOptions, stats, scheduler, chainResources = null) {
     const inputBundle = chainBundle(current)
     const currentImage = inputBundle.image
-    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle, step)
+    const params = inheritVolumeSize(step.definition, this.effectParams(step, renderOptions), inputBundle, step, Boolean(renderOptions?.legacy1x))
     const bindings = this.buildBindings(step.definition, params, step.explicitParams, currentImage, surfaces, renderOptions, step)
     const resources = new Map(Object.entries(bindings.textures))
     if (currentImage) resources.set('inputTex', currentImage)

@@ -23,12 +23,10 @@ function fallbackCooperatingGroupResource(definition, texName) {
     if (Object.hasOwn(definition.textures ?? {}, 'global_xyz')) {
       return { group: 'particles', role: 'owner', resourceRole: 'read-write' }
     }
-    if (definition.namespace === 'points') {
-      return { group: 'particles', role: 'reader-writer', resourceRole: 'read-write' }
-    }
     if (definition.id === 'render/pointsRender' || definition.id === 'render/pointsBillboardRender') {
       return { group: 'particles', role: 'reader', resourceRole: 'read' }
     }
+    return { group: 'particles', role: 'reader-writer', resourceRole: 'read-write' }
   }
   if (texName === 'global_accum') {
     if (definition.loopRole === 'end') return { group: 'loop', role: 'writer', resourceRole: 'write' }
