@@ -19,6 +19,14 @@ const LEGACY_PARTICLE_TEX_RE = /^global_(xyz|vel|rgba|points_trail|life_data|[a-
 
 function fallbackCooperatingGroupResource(definition, texName) {
   if (!definition || typeof texName !== 'string' || !texName.startsWith('global_')) return null
+  if (
+    definition.tiling != null ||
+    definition.loopLevel != null ||
+    definition.format != null ||
+    (definition.namespace !== 'points' && definition.namespace !== 'render')
+  ) {
+    return null
+  }
   if (SHARED_PARTICLE_RESOURCES.has(texName)) {
     if (Object.hasOwn(definition.textures ?? {}, 'global_xyz')) {
       return { group: 'particles', role: 'owner', resourceRole: 'read-write' }

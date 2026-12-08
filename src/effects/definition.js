@@ -205,6 +205,10 @@ export class EffectDefinition {
     this.namespace = spec.namespace
     this.func = spec.func
     this.id = `${spec.namespace}/${spec.func}`
+    if (spec.format !== undefined) {
+      this.format = spec.format
+      this.version = spec.version
+    }
     this.kind = spec.kind
     this.domain = spec.domain ?? 'image'
     if (!['image', 'volume-generator', 'volume-filter', 'volume-renderer', 'loop-begin', 'loop-end'].includes(this.domain)) {

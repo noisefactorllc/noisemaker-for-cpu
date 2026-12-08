@@ -215,3 +215,65 @@ test('CpuRenderer isolates private per-step particle behavior state while sharin
   assert.deepEqual(observedPrivates.get(0.75), [0, 0.75])
   assert.equal(res.toRgba8()[0], 191)
 })
+
+test('admitted Portable v2 user and native 2.x definitions do not infer cooperating groups without cooperatingGroups', () => {
+  const userV2NoGroups = new EffectDefinition({
+    namespace: 'user',
+    func: 'first',
+    kind: 'filter',
+    format: 'noisemaker-portable-effect',
+    version: 2,
+    loopRole: 'begin',
+    textures: {
+      global_accum: { width: '100%', height: '100%', format: 'rgba16f' },
+      global_xyz: { width: 4, height: 4, format: 'rgba32f' },
+    },
+    passes: [
+      { name: 'main', program: 'main', inputs: { a: 'global_accum', x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } },
+    ],
+  })
+  assert.equal(userV2NoGroups.format, 'noisemaker-portable-effect')
+  assert.equal(userV2NoGroups.version, 2)
+  assert.equal(findCooperatingGroupResource(userV2NoGroups, 'global_accum'), null)
+  assert.equal(findCooperatingGroupResource(userV2NoGroups, 'global_xyz'), null)
+  assert.equal(isSharedParticleResource(userV2NoGroups, 'global_xyz'), false)
+
+  const userV2Explicit = new EffectDefinition({
+    namespace: 'user',
+    func: 'second',
+    kind: 'filter',
+    format: 'noisemaker-portable-effect',
+    version: 2,
+    cooperatingGroups: [
+      { group: 'loop', role: 'writer', resources: { global_accum: 'write' } },
+    ],
+    textures: { global_accum: { width: '100%', height: '100%', format: 'rgba16f' } },
+    passes: [
+      { name: 'main', program: 'main', inputs: {}, outputs: { fragColor: 'global_accum' } },
+    ],
+  })
+  assert.equal(findCooperatingGroupResource(userV2Explicit, 'global_accum')?.group, 'loop')
+  assert.equal(findCooperatingGroupResource(userV2Explicit, 'global_xyz'), null)
+
+  // Native 2.x points/render definitions carrying tiling/loopLevel/format and unrelated namespaces
+  // never infer legacy groups without explicit cooperatingGroups.
+  for (const spec of [
+    { namespace: 'filter', func: 'customLoop', kind: 'filter', loopRole: 'begin', textures: { global_accum: {} }, passes: [{ name: 'm', program: 'm', inputs: {}, outputs: { fragColor: 'outputTex' } }] },
+    { namespace: 'render', func: 'v2Loop', kind: 'filter', loopRole: 'begin', format: 'noisemaker-portable-effect', version: 2, textures: { global_accum: {} }, passes: [{ name: 'm', program: 'm', inputs: {}, outputs: { fragColor: 'outputTex' } }] },
+    { namespace: 'points', func: 'v2Flow', kind: 'filter', tiling: 'none', textures: {}, passes: [{ name: 'm', program: 'm', inputs: { x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } }] },
+    { namespace: 'render', func: 'v2Render', kind: 'filter', loopLevel: 'frame', textures: {}, passes: [{ name: 'm', program: 'm', inputs: { x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } }] },
+  ]) {
+    const def = new EffectDefinition(spec)
+    assert.equal(findCooperatingGroupResource(def, 'global_accum'), null)
+    assert.equal(findCooperatingGroupResource(def, 'global_xyz'), null)
+  }
+
+  // Pre-metadata built-ins in points/render keep legacy family inference.
+  const preMetaFlow = registry.get('points', 'flow')
+  const preMetaLoopBegin = registry.get('render', 'loopBegin')
+  const preMetaMeshRender = registry.get('render', 'meshRender')
+  assert.equal(findCooperatingGroupResource(preMetaFlow, 'global_xyz')?.group, 'particles')
+  assert.equal(findCooperatingGroupResource(preMetaFlow, 'global_flow_base_color'), null)
+  assert.equal(findCooperatingGroupResource(preMetaLoopBegin, 'global_accum')?.group, 'loop')
+  assert.equal(findCooperatingGroupResource(preMetaMeshRender, 'global_mesh0_positions')?.group, 'mesh')
+})

@@ -70,12 +70,22 @@ for (const method of ['render', 'renderAsync']) {
         const iterated = mode !== 'ordinary'
         const emitter = mode === 'particle group' ? { global_xyz: { width: 1, height: 1 } } : {}
         const inputs = mode === 'particle group' ? { src: 'inputTex', positions: 'global_xyz' } : copy.inputs
+        const particleGroups = (role) => mode === 'particle group'
+          ? {
+            cooperatingGroups: [
+              { group: 'particles', role, resources: { global_xyz: 'read-write' } },
+              { group: 'work', role, resources: { global_work: 'read-write' } },
+            ],
+          }
+          : {}
         const engine = renderer([{
           func: 'emit', iterated, params: tinyIterations, outputTex: 'global_work',
           ...(withAgent ? { outputXyz: 'global_work' } : {}),
+          ...particleGroups('owner'),
           textures: { ...emitter, global_work: { width: 1, height: 1 } }, passes: [storage(0.25)],
         }, {
           func: 'edit', kind: 'filter', iterated, params: tinyIterations,
+          ...particleGroups('reader-writer'),
           passes: [storage(0.75), { ...copy, inputs }],
         }])
         const result = await engine[method](program('emit().edit()'), options)
@@ -95,12 +105,23 @@ for (const method of ['render', 'renderAsync']) {
       const textures = Object.fromEntries(source.map(name => [name, { width: 1, height: 1, format: 'rgba32f' }]))
       const update = () => (_ctx, out) => out.set([0.75, 0, 0, 1, 0.625, 0, 0, 1, 0.375, 0, 0, 1])
       update.outputNames = ['x', 'v', 'r']
+      const particleCoop = (role) => destination === 'local'
+        ? {}
+        : {
+          cooperatingGroups: [{
+            group: 'particles',
+            role,
+            resources: { global_xyz: 'read-write', global_vel: 'read-write', global_rgba: 'read-write' },
+          }],
+        }
       const engine = renderer([{
         func: 'emit', iterated: destination !== 'local', params: tinyIterations, textures,
         outputXyz: source[0], outputVel: source[1], outputRgba: source[2],
+        ...particleCoop('owner'),
         passes: [...source.map(name => pass(name, 0.25)), pass('outputTex', 0.125)],
       }, {
         func: 'edit', kind: 'filter', textures: { outputXyz: { width: 3, height: 3 } },
+        ...particleCoop('reader-writer'),
         passes: [
           { name: 'edit', program: 'update', drawBuffers: 3, outputs: { x: targets[0], v: targets[1], r: targets[2] } },
           pass('outputTex', 0.5),
@@ -171,10 +192,12 @@ for (const method of ['render', 'renderAsync']) {
     const emitter = {
       func: 'emit', kind: 'filter', iterated: true, params: { ...tinyIterations, position: { type: 'float', default: 0 } },
       textures: { global_xyz: { width: 1, height: 1 } }, outputXyz: 'global_xyz',
+      cooperatingGroups: [{ group: 'particles', role: 'owner', resources: { global_xyz: 'read-write' } }],
       passes: [{ ...pass('global_xyz'), uniforms: { value: 'position' } }, pass('outputTex')],
     }
     const behavior = {
       func: 'behavior', kind: 'filter', outputXyz: 'global_xyz',
+      cooperatingGroups: [{ group: 'particles', role: 'reader-writer', resources: { global_xyz: 'read-write' } }],
       passes: [{ ...copy, inputs: { src: 'global_xyz' } }],
     }
     const reader = { func: 'reader', kind: 'filter', passes: [{ ...copy, inputs: { src: 'inputXyz' } }] }
