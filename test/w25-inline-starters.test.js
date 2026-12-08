@@ -31,6 +31,33 @@ test('2.x allows starters inline after upstream steps while shaders 1 rejects th
   assert.equal(isStarterDefinition(registry.get('synth', 'solid')), true)
   assert.equal(isStarterDefinition(registry.get('synth', 'noise')), true)
   assert.equal(isStarterDefinition(registry.get('filter', 'invert')), false)
+  // Private feedback resources (selfTex, feedback) are not incoming pipeline inputs:
+  // a mixer without incoming pipeline inputs stays a starter unless starter: false is explicit.
+  assert.equal(isStarterDefinition(new EffectDefinition({
+    namespace: 'user',
+    func: 'selfTexMixer',
+    kind: 'mixer',
+    passes: [{ name: 'main', program: 'main', inputs: { s: 'selfTex' }, outputs: { fragColor: 'outputTex' } }],
+  })), true)
+  assert.equal(isStarterDefinition(new EffectDefinition({
+    namespace: 'user',
+    func: 'feedbackMixer',
+    kind: 'mixer',
+    passes: [{ name: 'main', program: 'main', inputs: { s: 'feedback' }, outputs: { fragColor: 'outputTex' } }],
+  })), true)
+  assert.equal(isStarterDefinition(new EffectDefinition({
+    namespace: 'user',
+    func: 'srcMixer',
+    kind: 'mixer',
+    passes: [{ name: 'main', program: 'main', inputs: { s: 'src' }, outputs: { fragColor: 'outputTex' } }],
+  })), false)
+  assert.equal(isStarterDefinition(new EffectDefinition({
+    namespace: 'user',
+    func: 'explicitNonStarterMixer',
+    kind: 'mixer',
+    starter: false,
+    passes: [{ name: 'main', program: 'main', inputs: { s: 'selfTex' }, outputs: { fragColor: 'outputTex' } }],
+  })), false)
 
   // Mid-chain 2D and 3D starters compile cleanly on 2.x with inlineStarter: true
   const plan2d = compileDsl('search synth\nsolid().noise().write(o0)\nrender(o0)', registry)

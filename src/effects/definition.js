@@ -20,7 +20,7 @@ function normalizePasses(spec) {
 const STARTER_PIPELINE_INPUTS = new Set([
   'inputTex', 'inputTex3d', 'inputGeo',
   'inputXyz', 'inputVel', 'inputRgba',
-  'selfTex', 'feedback',
+  'src',
   'o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7',
 ])
 
