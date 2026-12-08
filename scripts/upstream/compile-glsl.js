@@ -1317,7 +1317,15 @@ function adaptCanonicalSource(effectId, source) {
   }
   if (effectId === 'synth/noise') {
     const simplexX0 = 'vec2 x0 = uv - i + dot(i, C.xx);'
-    const periodic = 'return map(cos(p * 6.28318530718), -1.0, 1.0, 0.0, 1.0);'
+    const periodicLegacy = 'return map(cos(p * 6.28318530718), -1.0, 1.0, 0.0, 1.0);'
+    const periodicFma = 'return cos(p * 6.28318530718) * 0.5 + 0.5;'
+    const periodicFmaTau = 'return cos(p * TAU) * 0.5 + 0.5;'
+    const periodicSrc = source.includes(periodicLegacy)
+      ? periodicLegacy
+      : (source.includes(periodicFma) ? periodicFma : (source.includes(periodicFmaTau) ? periodicFmaTau : null))
+    const periodicDst = periodicSrc === periodicLegacy
+      ? 'return map(cos(float(p * 6.28318530718)), -1.0, 1.0, 0.0, 1.0);'
+      : 'return cos(float(p * 6.28318530718)) * 0.5 + 0.5;'
     const octave = [
       'vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {',
       '    vec3 color = vec3(0.0);',
@@ -1328,27 +1336,47 @@ function adaptCanonicalSource(effectId, source) {
       '}',
     ].join('\n')
     const simplexMatch = source.match(/float simplexValue\(vec2 st, vec2 freq, float s, float blend\) \{[\s\S]*?\n\}/)
+    const simplexRawMatch = source.match(/float simplexRaw\(vec2 st, vec2 freq, float s\) \{[\s\S]*?\n\}/)
     const simplexUv = '    vec2 uv = st * freq;\n    uv.x += s;'
-    if (!simplexMatch || !simplexMatch[0].includes(simplexX0) || !simplexMatch[0].includes(simplexUv) || !source.includes(periodic) || !source.includes(octave)) {
+    const legacySimplex = Boolean(simplexMatch && simplexMatch[0].includes(simplexX0) && simplexMatch[0].includes(simplexUv))
+    const rawSimplex = Boolean(simplexRawMatch && simplexRawMatch[0].includes(simplexX0) && simplexRawMatch[0].includes(simplexUv) && simplexMatch)
+    if ((!legacySimplex && !rawSimplex) || !periodicSrc || !source.includes(octave)) {
       throw new Error('synth/noise simplex/octave source changed')
     }
     // Match Apple Metal float32 lowering in simplex noise: round `uv - i` and
     // `p * TAU` to float32, and hoist the octave base x coordinate
     // `float(float(st.x * freq.x) + s)` across inlined RGB simplex calls while
     // keeping a single simplex body so the vector-write corpus stays unchanged.
-    const simplexBody = simplexMatch[0]
-    const simplexWithUvX = simplexBody
-      .replace('float simplexValue(vec2 st, vec2 freq, float s, float blend) {', 'float simplexValueWithUvX(vec2 st, vec2 freq, float uvX, float blend) {')
-      .replace(simplexUv, '    vec2 uv = vec2(uvX, float(st.y * freq.y));')
-      .replace(simplexX0, 'vec2 x0 = vec2(float(uv.x - i.x), float(uv.y - i.y)) + dot(i, C.xx);')
-    const simplexWrapper = [
-      'float simplexValue(vec2 st, vec2 freq, float s, float blend) {',
-      '    return simplexValueWithUvX(st, freq, float(float(st.x * freq.x) + s), blend);',
-      '}',
-    ].join('\n')
+    if (legacySimplex) {
+      const simplexBody = simplexMatch[0]
+      const simplexWithUvX = simplexBody
+        .replace('float simplexValue(vec2 st, vec2 freq, float s, float blend) {', 'float simplexValueWithUvX(vec2 st, vec2 freq, float uvX, float blend) {')
+        .replace(simplexUv, '    vec2 uv = vec2(uvX, float(st.y * freq.y));')
+        .replace(simplexX0, 'vec2 x0 = vec2(float(uv.x - i.x), float(uv.y - i.y)) + dot(i, C.xx);')
+      const simplexWrapper = [
+        'float simplexValue(vec2 st, vec2 freq, float s, float blend) {',
+        '    return simplexValueWithUvX(st, freq, float(float(st.x * freq.x) + s), blend);',
+        '}',
+      ].join('\n')
+      source = source.replace(simplexBody, `${simplexWithUvX}\n${simplexWrapper}`)
+    } else {
+      const simplexRawBody = simplexRawMatch[0]
+      const simplexRawWithUvX = simplexRawBody
+        .replace('float simplexRaw(vec2 st, vec2 freq, float s) {', 'float simplexRawWithUvX(vec2 st, vec2 freq, float uvX) {')
+        .replace(simplexUv, '    vec2 uv = vec2(uvX, float(st.y * freq.y));')
+        .replace(simplexX0, 'vec2 x0 = vec2(float(uv.x - i.x), float(uv.y - i.y)) + dot(i, C.xx);')
+      const simplexRawWrapper = [
+        'float simplexRaw(vec2 st, vec2 freq, float s) {',
+        '    return simplexRawWithUvX(st, freq, float(float(st.x * freq.x) + s));',
+        '}',
+        'float simplexValueWithUvX(vec2 st, vec2 freq, float uvX, float blend) {',
+        '    return periodicFunction(map(simplexRawWithUvX(st, freq, uvX), -1.0, 1.0, 0.0, 1.0) - blend);',
+        '}',
+      ].join('\n')
+      source = source.replace(simplexRawBody, `${simplexRawWithUvX}\n${simplexRawWrapper}`)
+    }
     source = source
-      .replace(simplexBody, `${simplexWithUvX}\n${simplexWrapper}`)
-      .replace(periodic, 'return map(cos(float(p * 6.28318530718)), -1.0, 1.0, 0.0, 1.0);')
+      .replace(periodicSrc, periodicDst)
       .replace(octave, [
         'vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {',
         '    vec3 color = vec3(0.0);',

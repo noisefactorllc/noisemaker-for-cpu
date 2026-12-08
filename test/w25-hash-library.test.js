@@ -324,3 +324,82 @@ void main() {
   assert.equal(out[2], nmHashToUnorm(fixture.pcg3d.find((r) => r.input[0] === 1).output[0]))
   assert.equal(out[3], nmHashToUnorm(nmCellHash3(nmLatticeIvec3([-0.25, 1.75, -2.0]), 7)))
 })
+
+test('compile-glsl adapts both legacy simplexValue and 2.x simplexRaw/FMA synth/noise shapes', () => {
+  const synthNoise2x = `#version 300 es
+precision highp float;
+precision highp int;
+#include "shared/hash.glsl"
+#ifndef NOISE_TYPE
+#define NOISE_TYPE 10
+#endif
+uniform vec2 resolution;
+out vec4 fragColor;
+#define TAU 6.28318530718
+float map(float value, float inMin, float inMax, float outMin, float outMax) {
+    return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+}
+float periodicFunction(float p) {
+    return cos(p * TAU) * 0.5 + 0.5;
+}
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+float simplexRaw(vec2 st, vec2 freq, float s) {
+    const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+    vec2 uv = st * freq;
+    uv.x += s;
+    vec2 i = floor(uv + dot(uv, C.yy));
+    vec2 x0 = uv - i + dot(i, C.xx);
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod289(i);
+    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+    m = m*m; m = m*m;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+    vec3 g;
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+}
+float simplexValue(vec2 st, vec2 freq, float s, float blend) {
+    return periodicFunction(map(simplexRaw(st, freq, s), -1.0, 1.0, 0.0, 1.0) - blend);
+}
+float value(vec2 st, vec2 freq, float s, float blend) {
+    return simplexValue(st, freq, s, blend);
+}
+vec3 generate_octave(vec2 st, vec2 freq, float s, float blend, float layer) {
+    vec3 color = vec3(0.0);
+    color.r = value(st, freq, s, blend);
+    color.g = value(st, freq, s + 10.0, blend);
+    color.b = value(st, freq, s + 20.0, blend);
+    return color;
+}
+void main() {
+    vec2 st = gl_FragCoord.xy / resolution;
+    fragColor = vec4(generate_octave(st, vec2(4.0), 1.0, 0.0, 0.0), 1.0);
+}
+`
+  const compiled = transpileGlslStage({
+    effectId: 'synth/noise',
+    stagePath: 'glsl/noise.glsl',
+    source: synthNoise2x,
+    declaredIncludes: ['shared/hash.glsl'],
+    fileMap: new Map([['shared/hash.glsl', HASH_GLSL]]),
+    runtimeDefines: { NOISE_TYPE: 'int' },
+  })
+  assert.equal(compiled.normalized.source.includes('simplexRawWithUvX'), true)
+  assert.equal(compiled.normalized.source.includes('simplexValueWithUvX'), true)
+  const factory = new Function(`return (${compiled.factorySource})`)()
+  const kernel = factory({ NOISE_TYPE: 10, resolution: [4, 4] }, new GlslCpuRuntime())
+  const out = new Float32Array(4)
+  kernel({ fragCoord: [0.5, 0.5, 0, 1], uv: [0.5, 0.5], resolution: [4, 4] }, out)
+  assert.equal(Number.isFinite(out[0]) && out[0] >= 0 && out[0] <= 1, true)
+  assert.equal(out[3], 1)
+})
