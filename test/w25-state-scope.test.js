@@ -260,8 +260,8 @@ test('admitted Portable v2 user and native 2.x definitions do not infer cooperat
   for (const spec of [
     { namespace: 'filter', func: 'customLoop', kind: 'filter', loopRole: 'begin', textures: { global_accum: {} }, passes: [{ name: 'm', program: 'm', inputs: {}, outputs: { fragColor: 'outputTex' } }] },
     { namespace: 'render', func: 'v2Loop', kind: 'filter', loopRole: 'begin', format: 'noisemaker-portable-effect', version: 2, textures: { global_accum: {} }, passes: [{ name: 'm', program: 'm', inputs: {}, outputs: { fragColor: 'outputTex' } }] },
-    { namespace: 'points', func: 'v2Flow', kind: 'filter', tiling: 'none', textures: {}, passes: [{ name: 'm', program: 'm', inputs: { x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } }] },
-    { namespace: 'render', func: 'v2Render', kind: 'filter', loopLevel: 'frame', textures: {}, passes: [{ name: 'm', program: 'm', inputs: { x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } }] },
+    { namespace: 'points', func: 'v2Flow', kind: 'filter', tiling: 'none', tilingReason: 'shared particle buffers', textures: {}, passes: [{ name: 'm', program: 'm', inputs: { x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } }] },
+    { namespace: 'render', func: 'v2Render', kind: 'filter', loopLevel: 'noise', textures: {}, passes: [{ name: 'm', program: 'm', inputs: { x: 'global_xyz' }, outputs: { fragColor: 'outputTex' } }] },
   ]) {
     const def = new EffectDefinition(spec)
     assert.equal(findCooperatingGroupResource(def, 'global_accum'), null)

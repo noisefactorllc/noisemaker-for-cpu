@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 
 import { compileDsl } from '../src/dsl/compiler.js'
 import { isSeedParam } from '../src/dsl/random.js'
 import { EffectDefinition, PORTABLE_FORMAT, PORTABLE_VERSION } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
-import { projectDefinitionRecord, projectParam } from '../scripts/upstream/inventory.js'
+import { loadDefinitionFromDirectory, projectDefinitionRecord, projectParam } from '../scripts/upstream/inventory.js'
 
 test('inventory projection retains W25 F1/F3/F5/F7/F8/F12 and inheritsSeed definition fields', () => {
   const param = projectParam({
@@ -32,8 +35,7 @@ test('inventory projection retains W25 F1/F3/F5/F7/F8/F12 and inheritsSeed defin
     description: 'W25 probe',
     tags: ['test'],
     tiling: 'overlap',
-    tilingReason: '3x3 neighborhood kernel',
-    samplingRadius: { max: 8 },
+    samplingRadius: { max: [{ px: 8, renderScale: true }, { param: 'mode', scale: 2, min: 0, max: 16 }] },
     loopLevel: 'exact',
     includes: ['shared/hash.glsl'],
     cooperatingGroups: [{ group: 'loop', role: 'reader', resources: { global_accum: 'read' } }],
@@ -48,8 +50,7 @@ test('inventory projection retains W25 F1/F3/F5/F7/F8/F12 and inheritsSeed defin
   }
   const record = projectDefinitionRecord('filter/probe', 'filter', 'probe', rawDef, {})
   assert.equal(record.tiling, 'overlap')
-  assert.equal(record.tilingReason, '3x3 neighborhood kernel')
-  assert.deepEqual(record.samplingRadius, { max: 8 })
+  assert.deepEqual(record.samplingRadius, { max: [{ px: 8, renderScale: true }, { param: 'mode', scale: 2, min: 0, max: 16 }] })
   assert.equal(record.loopLevel, 'exact')
   assert.deepEqual(record.includes, ['shared/hash.glsl'])
   assert.deepEqual(record.cooperatingGroups, [{ group: 'loop', role: 'reader', resources: { global_accum: 'read' } }])
@@ -59,9 +60,54 @@ test('inventory projection retains W25 F1/F3/F5/F7/F8/F12 and inheritsSeed defin
   assert.equal(record.params.blendTex.ui.category, 'input')
   assert.equal(record.passes.length, 1)
   assert.equal(record.passes[0].name, 'main')
+
+  const noneRecord = projectDefinitionRecord('filter/stateful', 'filter', 'stateful', {
+    ...rawDef,
+    func: 'stateful',
+    tiling: 'none',
+    tilingReason: 'reads previous frame history',
+    samplingRadius: undefined,
+    loopLevel: 'noise',
+  }, {})
+  assert.equal(noneRecord.tiling, 'none')
+  assert.equal(noneRecord.tilingReason, 'reads previous frame history')
+  assert.equal(noneRecord.loopLevel, 'noise')
 })
 
-test('EffectDefinition retains W25 fields and refuses unsupported Portable format/version fail-closed', () => {
+test('loadDefinitionFromDirectory merges sibling definition.json package metadata when definition.js omits includes', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'nm-cpu-inv-'))
+  try {
+    const dir = join(root, 'synth', 'hashNoise')
+    mkdirSync(dir, { recursive: true })
+    // Simulate runtime Effect instance from definition.js which omits package-only includes/format/version
+    writeFileSync(join(dir, 'definition.js'), [
+      'export default {',
+      '  name: "Hash Noise",',
+      '  namespace: "synth",',
+      '  func: "hashNoise",',
+      '  tiling: "exact",',
+      '  loopLevel: "noise",',
+      '  globals: {},',
+      '  passes: [{ name: "main", program: "main", inputs: {}, outputs: { fragColor: "outputTex" } }],',
+      '}',
+    ].join('\n'))
+    writeFileSync(join(dir, 'definition.json'), JSON.stringify({
+      format: PORTABLE_FORMAT,
+      version: PORTABLE_VERSION,
+      includes: ['shared/hash.glsl', 'shared/hash.wgsl'],
+    }))
+    const loaded = await loadDefinitionFromDirectory(root, 'synth', 'hashNoise')
+    assert.equal(loaded.format, PORTABLE_FORMAT)
+    assert.equal(loaded.version, PORTABLE_VERSION)
+    assert.deepEqual(loaded.includes, ['shared/hash.glsl', 'shared/hash.wgsl'])
+    const rec = projectDefinitionRecord('synth/hashNoise', 'synth', 'hashNoise', loaded, {})
+    assert.deepEqual(rec.includes, ['shared/hash.glsl', 'shared/hash.wgsl'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('EffectDefinition retains metadata and enforces Portable format/version and tiling-spec declarations fail-closed', () => {
   const validV2 = new EffectDefinition({
     format: PORTABLE_FORMAT,
     version: PORTABLE_VERSION,
@@ -69,8 +115,7 @@ test('EffectDefinition retains W25 fields and refuses unsupported Portable forma
     func: 'v2Probe',
     kind: 'filter',
     tiling: 'exact',
-    tilingReason: 'pointwise',
-    samplingRadius: { max: 0 },
+    samplingRadius: 0,
     loopLevel: 'exact',
     includes: ['shared/hash.glsl'],
     params: {
@@ -81,12 +126,69 @@ test('EffectDefinition retains W25 fields and refuses unsupported Portable forma
     },
   })
   assert.equal(validV2.tiling, 'exact')
-  assert.equal(validV2.tilingReason, 'pointwise')
-  assert.deepEqual(validV2.samplingRadius, { max: 0 })
+  assert.equal(validV2.tilingReason, null)
+  assert.equal(validV2.samplingRadius, 0)
   assert.equal(validV2.loopLevel, 'exact')
   assert.deepEqual(validV2.includes, ['shared/hash.glsl'])
   assert.equal(validV2.passes.length, 1)
   assert.equal(validV2.passes[0].name, 'render')
+
+  const validOverlap = new EffectDefinition({
+    format: PORTABLE_FORMAT,
+    version: PORTABLE_VERSION,
+    namespace: 'filter',
+    func: 'v2Overlap',
+    kind: 'filter',
+    tiling: 'overlap',
+    samplingRadius: { sum: [{ px: 2 }, { prod: [{ param: 'r', scale: 1.5, min: 0, max: 16 }, { px: 1 }] }] },
+    loopLevel: 'noise',
+    params: { r: { type: 'float', default: 2 } },
+    passes: { render: { program: 'main', inputs: { inputTex: 'inputTex' }, outputs: { fragColor: 'outputTex' } } },
+  })
+  assert.equal(validOverlap.tiling, 'overlap')
+  assert.equal(validOverlap.loopLevel, 'noise')
+
+  const validNone = new EffectDefinition({
+    format: PORTABLE_FORMAT,
+    version: PORTABLE_VERSION,
+    namespace: 'filter',
+    func: 'v2None',
+    kind: 'filter',
+    tiling: 'none',
+    tilingReason: 'reads previous frame state',
+    passes: [{ name: 'main', program: 'main' }],
+  })
+  assert.equal(validNone.tiling, 'none')
+  assert.equal(validNone.tilingReason, 'reads previous frame state')
+
+  for (const badExtra of [
+    { tiling: 'seamless' },
+    { tiling: 'overlap' },
+    { tiling: 'overlap', samplingRadius: 1, tilingReason: 'forbidden' },
+    { tiling: 'overlap', samplingRadius: -1 },
+    { tiling: 'overlap', samplingRadius: {} },
+    { tiling: 'overlap', samplingRadius: { param: 'missing' }, params: { r: { type: 'float', default: 1 } } },
+    { tiling: 'overlap', samplingRadius: { max: [] } },
+    { tiling: 'exact', samplingRadius: 2 },
+    { tiling: 'exact', tilingReason: 'forbidden' },
+    { tiling: 'none' },
+    { tiling: 'none', tilingReason: 'stateful', samplingRadius: 1 },
+    { samplingRadius: 1 },
+    { loopLevel: 'frame' },
+  ]) {
+    assert.throws(
+      () => new EffectDefinition({
+        format: PORTABLE_FORMAT,
+        version: PORTABLE_VERSION,
+        namespace: 'filter',
+        func: 'badTiling',
+        kind: 'filter',
+        passes: [{ name: 'main', program: 'main' }],
+        ...badExtra,
+      }),
+      TypeError,
+    )
+  }
 
   // Future/unsupported version fails closed
   assert.throws(

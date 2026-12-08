@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { PORTABLE_FORMAT, PORTABLE_VERSION } from '../../src/effects/definition.js'
+import { PORTABLE_FORMAT, PORTABLE_VERSION, validateTilingAndLoopMetadata } from '../../src/effects/definition.js'
 import { assertPinnedSource, computeSourceManifest, PINNED_SOURCE_MANIFEST_DIGEST, PINNED_SOURCE_MANIFEST_PATH, PINNED_SOURCE_PATHS, PINNED_UPSTREAM_REVISION, sourceManifestDigest } from './source-lock.js'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -163,12 +163,31 @@ function inferDomain(id, namespace) {
 
 const OUTPUT_KEYS = ['outputTex', 'outputTex3d', 'outputGeo', 'outputXyz', 'outputVel', 'outputRgba']
 
-async function loadDefinition(namespace, directoryName) {
-  const path = resolve(effectsRoot, namespace, directoryName, 'definition.js')
-  let definition = (await import(pathToFileURL(path).href)).default
+export async function loadDefinitionFromDirectory(rootDir, namespace, directoryName) {
+  const dir = resolve(rootDir, namespace, directoryName)
+  const jsPath = resolve(dir, 'definition.js')
+  let definition = (await import(pathToFileURL(jsPath).href)).default
   if (typeof definition === 'function') definition = new definition()
   if (!definition) throw new Error(`${namespace}/${directoryName} has no default effect definition`)
+  const jsonPath = resolve(dir, 'definition.json')
+  if (existsSync(jsonPath)) {
+    const jsonMeta = JSON.parse(readFileSync(jsonPath, 'utf8'))
+    const merged = { ...definition }
+    for (const key of ['format', 'version', 'includes']) {
+      if (merged[key] === undefined && jsonMeta[key] !== undefined) {
+        merged[key] = jsonMeta[key]
+      }
+    }
+    if (merged.starter === undefined && typeof definition.starter === 'boolean') {
+      merged.starter = definition.starter
+    }
+    return merged
+  }
   return definition
+}
+
+async function loadDefinition(namespace, directoryName) {
+  return loadDefinitionFromDirectory(effectsRoot, namespace, directoryName)
 }
 
 async function sourceInventory() {
@@ -192,6 +211,7 @@ export function projectDefinitionRecord(id, namespace, directoryName, definition
       throw new TypeError(`${id}: unsupported portable definition version "${definition.version}"; supported: ${PORTABLE_VERSION}`)
     }
   }
+  validateTilingAndLoopMetadata(definition, definition.globals ?? null)
   const normalizedPasses = normalizeDefinitionPasses(definition)
   const definitionForKind = Array.isArray(definition.passes) ? definition : { ...definition, passes: normalizedPasses }
   const record = {

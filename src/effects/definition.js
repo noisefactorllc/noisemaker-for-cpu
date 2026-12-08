@@ -9,6 +9,143 @@ export const ALIAS_EOL_DATE = '2028-06-01'
 export const PORTABLE_FORMAT = 'noisemaker-portable-effect'
 export const PORTABLE_VERSION = 2
 
+const TILING_MODES = new Set(['exact', 'overlap', 'none'])
+const LOOP_LEVELS = new Set(['noise', 'exact'])
+const RADIUS_PX_KEYS = new Set(['px', 'renderScale'])
+const RADIUS_PARAM_KEYS = new Set(['param', 'scale', 'add', 'min', 'max', 'abs', 'renderScale'])
+const RADIUS_COMBINE_KEYS = new Set(['max', 'sum', 'prod'])
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function validateSamplingRadius(spec, globalsMap, basePath = 'samplingRadius', depth = 0) {
+  if (depth > 8) {
+    throw new TypeError(`${basePath} exceeds maximum nesting depth`)
+  }
+  if (typeof spec === 'number') {
+    if (!Number.isFinite(spec) || spec < 0) {
+      throw new TypeError(`${basePath} must be a non-negative finite number`)
+    }
+    return
+  }
+  if (!isRecord(spec)) {
+    throw new TypeError(`${basePath} must be a non-negative number or a radius expression object`)
+  }
+  const keys = Object.keys(spec)
+  if (keys.length === 0) {
+    throw new TypeError(`${basePath} must not be empty`)
+  }
+  const hasPx = Object.hasOwn(spec, 'px')
+  const hasParam = Object.hasOwn(spec, 'param')
+  const combineKey = (!hasPx && !hasParam) ? keys.find((k) => RADIUS_COMBINE_KEYS.has(k)) : undefined
+  const formCount = (hasPx ? 1 : 0) + (hasParam ? 1 : 0) + (combineKey ? 1 : 0)
+  if (formCount !== 1) {
+    throw new TypeError(`${basePath} must specify exactly one of px, param, max, sum, or prod`)
+  }
+  if (hasPx) {
+    for (const key of keys) {
+      if (!RADIUS_PX_KEYS.has(key)) {
+        throw new TypeError(`${basePath}.${key} is not a recognized pixel-radius field`)
+      }
+    }
+    if (typeof spec.px !== 'number' || !Number.isFinite(spec.px) || spec.px < 0) {
+      throw new TypeError(`${basePath}.px must be a non-negative finite number`)
+    }
+    if (spec.renderScale !== undefined && typeof spec.renderScale !== 'boolean') {
+      throw new TypeError(`${basePath}.renderScale must be a boolean`)
+    }
+    return
+  }
+  if (hasParam) {
+    for (const key of keys) {
+      if (!RADIUS_PARAM_KEYS.has(key)) {
+        throw new TypeError(`${basePath}.${key} is not a recognized parameter-radius field`)
+      }
+    }
+    if (typeof spec.param !== 'string' || spec.param.length === 0) {
+      throw new TypeError(`${basePath}.param must be a non-empty parameter name`)
+    }
+    if (isRecord(globalsMap) && !Object.hasOwn(globalsMap, spec.param)) {
+      throw new TypeError(`${basePath}.param names '${spec.param}', which is not declared in globals`)
+    }
+    for (const numKey of ['scale', 'add', 'min', 'max']) {
+      if (spec[numKey] !== undefined && (typeof spec[numKey] !== 'number' || !Number.isFinite(spec[numKey]))) {
+        throw new TypeError(`${basePath}.${numKey} must be a finite number`)
+      }
+    }
+    if (typeof spec.min === 'number' && spec.min < 0) {
+      throw new TypeError(`${basePath}.min must be non-negative`)
+    }
+    if (typeof spec.max === 'number' && spec.max < 0) {
+      throw new TypeError(`${basePath}.max must be non-negative`)
+    }
+    if (typeof spec.min === 'number' && typeof spec.max === 'number' && spec.min > spec.max) {
+      throw new TypeError(`${basePath}.min (${spec.min}) must not exceed max (${spec.max})`)
+    }
+    for (const boolKey of ['abs', 'renderScale']) {
+      if (spec[boolKey] !== undefined && typeof spec[boolKey] !== 'boolean') {
+        throw new TypeError(`${basePath}.${boolKey} must be a boolean`)
+      }
+    }
+    return
+  }
+  for (const key of keys) {
+    if (key !== combineKey) {
+      throw new TypeError(`${basePath}.${key} is not allowed alongside '${combineKey}'`)
+    }
+  }
+  const items = spec[combineKey]
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new TypeError(`${basePath}.${combineKey} must be a non-empty array of radius expressions`)
+  }
+  for (let i = 0; i < items.length; i += 1) {
+    validateSamplingRadius(items[i], globalsMap, `${basePath}.${combineKey}.${i}`, depth + 1)
+  }
+}
+
+export function validateTilingAndLoopMetadata(spec, globalsMap = null) {
+  const { tiling, tilingReason, samplingRadius, loopLevel } = spec
+  if (tiling === undefined || tiling === null) {
+    if (tilingReason !== undefined && tilingReason !== null) {
+      throw new TypeError('tilingReason requires tiling: "none"')
+    }
+    if (samplingRadius !== undefined && samplingRadius !== null) {
+      throw new TypeError('samplingRadius requires a tiling declaration')
+    }
+  } else {
+    if (typeof tiling !== 'string' || !TILING_MODES.has(tiling)) {
+      throw new TypeError(`Invalid tiling "${tiling}"; expected one of exact, overlap, none`)
+    }
+    if (tiling === 'exact') {
+      if (tilingReason !== undefined && tilingReason !== null) {
+        throw new TypeError('tilingReason is only allowed when tiling is "none"')
+      }
+      if (samplingRadius !== undefined && samplingRadius !== null && samplingRadius !== 0) {
+        throw new TypeError('samplingRadius must be 0 or omitted when tiling is "exact"')
+      }
+    } else if (tiling === 'overlap') {
+      if (tilingReason !== undefined && tilingReason !== null) {
+        throw new TypeError('tilingReason is only allowed when tiling is "none"')
+      }
+      if (samplingRadius === undefined || samplingRadius === null) {
+        throw new TypeError('samplingRadius is required when tiling is "overlap"')
+      }
+      validateSamplingRadius(samplingRadius, globalsMap)
+    } else if (tiling === 'none') {
+      if (typeof tilingReason !== 'string' || tilingReason.trim().length === 0) {
+        throw new TypeError('tilingReason must be a non-empty string when tiling is "none"')
+      }
+      if (samplingRadius !== undefined && samplingRadius !== null) {
+        throw new TypeError('samplingRadius must be omitted when tiling is "none"')
+      }
+    }
+  }
+  if (loopLevel !== undefined && loopLevel !== null && (typeof loopLevel !== 'string' || !LOOP_LEVELS.has(loopLevel))) {
+    throw new TypeError(`Invalid loopLevel "${loopLevel}"; expected one of noise, exact`)
+  }
+}
+
 function normalizePasses(spec) {
   if (Array.isArray(spec.passes)) return spec.passes
   if (spec.format === PORTABLE_FORMAT && spec.passes && typeof spec.passes === 'object') {
@@ -242,6 +379,7 @@ export class EffectDefinition {
     }
     this.loopRole = spec.loopRole ?? null
     this.cooperatingGroups = Array.isArray(spec.cooperatingGroups) ? cloneValue(spec.cooperatingGroups) : null
+    validateTilingAndLoopMetadata(spec, spec.params ?? spec.globals ?? null)
     this.tiling = spec.tiling ?? null
     this.tilingReason = spec.tilingReason ?? null
     this.samplingRadius = spec.samplingRadius !== undefined ? cloneValue(spec.samplingRadius) : null
