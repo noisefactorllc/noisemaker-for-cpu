@@ -139,13 +139,21 @@ function createParticleSurfaceFixture() {
   return { registry: custom, renderer: new CpuRenderer({ registry: custom, kernelFactories: customFactories }), recorded }
 }
 
+function sampleSurfaceRgb(renderer, synthExpr) {
+  const out = renderer.render(`search synth\n${synthExpr}.write(o0)\nrender(o0)`, { width: 2, height: 2 })
+  return [out.surface.data[0], out.surface.data[1], out.surface.data[2]]
+}
+
 test('pointsEmit forwards heightTex and diffuseTex to downstream behaviors through subchains and skipped steps', () => {
   const { renderer, recorded } = createParticleSurfaceFixture()
+  const expectedHeight = sampleSurfaceRgb(renderer, 'noise(seed: 11)')
+  const expectedDiffuse = sampleSurfaceRgb(renderer, 'noise(seed: 29)')
+  recorded.length = 0
   const dsl = [
     'search synth, render, points',
-    'solid(color: #ff0000).write(o1)',
-    'solid(color: #0000ff).write(o2)',
-    'solid(color: #00ff00).subchain(name: "p", id: "s0") {',
+    'noise(seed: 11).write(o1)',
+    'noise(seed: 29).write(o2)',
+    'noise(seed: 3).subchain(name: "p", id: "s0") {',
     '  .pointsEmit(heightTex: read(o1), diffuseTex: read(o2))',
     '  .flock(_skip: true)',
     '  .flow()',
@@ -162,42 +170,45 @@ test('pointsEmit forwards heightTex and diffuseTex to downstream behaviors throu
   const grid = recorded.find((e) => e.op === 'heightGrid')
 
   assert.equal(emit.diffuseActive, 1)
-  assert.deepEqual(emit.diffuseRgb, [0, 0, 1])
+  assert.deepEqual(emit.diffuseRgb, expectedDiffuse)
 
   assert.equal(flow.fieldActive, 1)
   assert.equal(flow.diffuseActive, 1)
-  assert.deepEqual(flow.heightRgb, [1, 0, 0])
-  assert.deepEqual(flow.diffuseRgb, [0, 0, 1])
+  assert.deepEqual(flow.heightRgb, expectedHeight)
+  assert.deepEqual(flow.diffuseRgb, expectedDiffuse)
 
   assert.equal(flock.diffuseActive, 1)
-  assert.deepEqual(flock.diffuseRgb, [0, 0, 1])
+  assert.deepEqual(flock.diffuseRgb, expectedDiffuse)
 
-  assert.deepEqual(grid.heightRgb, [1, 0, 0])
-  assert.deepEqual(grid.diffuseRgb, [0, 0, 1])
+  assert.deepEqual(grid.heightRgb, expectedHeight)
+  assert.deepEqual(grid.diffuseRgb, expectedDiffuse)
 })
 
 test('behavior-side override or none stays local without clobbering emitter surfaces for later behaviors', () => {
   const { renderer, recorded } = createParticleSurfaceFixture()
+  const expectedDiffuseA = sampleSurfaceRgb(renderer, 'noise(seed: 11)')
+  const expectedDiffuseB = sampleSurfaceRgb(renderer, 'noise(seed: 29)')
+  recorded.length = 0
   const dsl = [
     'search synth, render, points',
-    'solid(color: #ff0000).write(o1)',
-    'solid(color: #0000ff).write(o2)',
-    'solid(color: #00ff00).pointsEmit(diffuseTex: read(o1)).flow(diffuseTex: read(o2)).flock().write(o0)',
+    'noise(seed: 11).write(o1)',
+    'noise(seed: 29).write(o2)',
+    'noise(seed: 3).pointsEmit(diffuseTex: read(o1)).flow(diffuseTex: read(o2)).flock().write(o0)',
     'render(o0)',
   ].join('\n')
   renderer.render(dsl, { width: 2, height: 2 })
   const flow = recorded.find((e) => e.op === 'flow')
   const flock = recorded.find((e) => e.op === 'flock')
   assert.equal(flow.diffuseActive, 1)
-  assert.deepEqual(flow.diffuseRgb, [0, 0, 1])
+  assert.deepEqual(flow.diffuseRgb, expectedDiffuseB)
   assert.equal(flock.diffuseActive, 1)
-  assert.deepEqual(flock.diffuseRgb, [1, 0, 0])
+  assert.deepEqual(flock.diffuseRgb, expectedDiffuseA)
 
   recorded.length = 0
   const clearedDsl = [
     'search synth, render, points',
-    'solid(color: #ff0000).write(o1)',
-    'solid(color: #00ff00).pointsEmit(diffuseTex: read(o1)).flow(diffuseTex: none).flock().write(o0)',
+    'noise(seed: 11).write(o1)',
+    'noise(seed: 3).pointsEmit(diffuseTex: read(o1)).flow(diffuseTex: none).flock().write(o0)',
     'render(o0)',
   ].join('\n')
   renderer.render(clearedDsl, { width: 2, height: 2 })
@@ -205,16 +216,19 @@ test('behavior-side override or none stays local without clobbering emitter surf
   const flockAfterNone = recorded.find((e) => e.op === 'flock')
   assert.equal(flowNone.diffuseActive, 0)
   assert.equal(flockAfterNone.diffuseActive, 1)
-  assert.deepEqual(flockAfterNone.diffuseRgb, [1, 0, 0])
+  assert.deepEqual(flockAfterNone.diffuseRgb, expectedDiffuseA)
 })
 
 test('a second pointsEmit in the same chain resets forwarded heightTex and diffuseTex cleanly', () => {
   const { renderer, recorded } = createParticleSurfaceFixture()
+  const expectedHeight = sampleSurfaceRgb(renderer, 'noise(seed: 11)')
+  const expectedDiffuse = sampleSurfaceRgb(renderer, 'noise(seed: 29)')
+  recorded.length = 0
   const dsl = [
     'search synth, render, points',
-    'solid(color: #ff0000).write(o1)',
-    'solid(color: #0000ff).write(o2)',
-    'solid(color: #00ff00).pointsEmit(heightTex: read(o1), diffuseTex: read(o2)).flow().pointsEmit().flow().write(o0)',
+    'noise(seed: 11).write(o1)',
+    'noise(seed: 29).write(o2)',
+    'noise(seed: 3).pointsEmit(heightTex: read(o1), diffuseTex: read(o2)).flow().pointsEmit().flow().write(o0)',
     'render(o0)',
   ].join('\n')
   renderer.render(dsl, { width: 2, height: 2 })
@@ -222,21 +236,24 @@ test('a second pointsEmit in the same chain resets forwarded heightTex and diffu
   assert.equal(flows.length, 2)
   assert.equal(flows[0].fieldActive, 1)
   assert.equal(flows[0].diffuseActive, 1)
-  assert.deepEqual(flows[0].heightRgb, [1, 0, 0])
-  assert.deepEqual(flows[0].diffuseRgb, [0, 0, 1])
+  assert.deepEqual(flows[0].heightRgb, expectedHeight)
+  assert.deepEqual(flows[0].diffuseRgb, expectedDiffuse)
   assert.equal(flows[1].fieldActive, 0)
   assert.equal(flows[1].diffuseActive, 0)
 })
 
 test('inline emitter surface subchains stay live through downstream consumers in sync and async renders', async () => {
   const { renderer, recorded } = createParticleSurfaceFixture()
-  const dsl = 'search synth, render, points\nsolid(color: #00ff00).pointsEmit(heightTex: solid(color: #ff0000), diffuseTex: solid(color: #0000ff)).flow().flock().write(o0)\nrender(o0)'
+  const expectedHeight = sampleSurfaceRgb(renderer, 'noise(seed: 11)')
+  const expectedDiffuse = sampleSurfaceRgb(renderer, 'noise(seed: 29)')
+  recorded.length = 0
+  const dsl = 'search synth, render, points\nnoise(seed: 3).pointsEmit(heightTex: noise(seed: 11), diffuseTex: noise(seed: 29)).flow().flock().write(o0)\nrender(o0)'
   renderer.render(dsl, { width: 2, height: 2 })
-  assert.deepEqual(recorded.find((e) => e.op === 'flow').heightRgb, [1, 0, 0])
-  assert.deepEqual(recorded.find((e) => e.op === 'flock').diffuseRgb, [0, 0, 1])
+  assert.deepEqual(recorded.find((e) => e.op === 'flow').heightRgb, expectedHeight)
+  assert.deepEqual(recorded.find((e) => e.op === 'flock').diffuseRgb, expectedDiffuse)
 
   recorded.length = 0
   await renderer.renderAsync(dsl, { width: 2, height: 2 })
-  assert.deepEqual(recorded.find((e) => e.op === 'flow').heightRgb, [1, 0, 0])
-  assert.deepEqual(recorded.find((e) => e.op === 'flock').diffuseRgb, [0, 0, 1])
+  assert.deepEqual(recorded.find((e) => e.op === 'flow').heightRgb, expectedHeight)
+  assert.deepEqual(recorded.find((e) => e.op === 'flock').diffuseRgb, expectedDiffuse)
 })

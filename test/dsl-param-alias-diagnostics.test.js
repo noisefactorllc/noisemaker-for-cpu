@@ -45,7 +45,7 @@ function customRegistry() {
 
 for (const [label, body, expectedInlines] of [
   ['dla fieldTex alias emits S007', 'solid().dla(fieldTex: noise()).write(o0)', [['synth/noise']]],
-  ['flow fieldTex alias emits S007', 'solid().flow(fieldTex: noise()).write(o0)', [['synth/noise']]],
+  ['flow fieldTex alias emits S007', 'noise().flow(fieldTex: noise()).write(o0)', [['synth/noise']]],
   ['physarum fieldTex alias emits S007', 'solid().physarum(fieldTex: noise()).write(o0)', [['synth/noise']]],
   ['dla canonical heightTex wins over later fieldTex and emits S007', 'solid().dla(heightTex: noise(), fieldTex: solid()).write(o0)', [['synth/noise']]],
   ['dla canonical heightTex wins over earlier fieldTex and emits S007', 'solid().dla(fieldTex: solid(), heightTex: noise()).write(o0)', [['synth/noise']]],
@@ -99,7 +99,7 @@ test('GAP-087 let-declaration checks still inspect distinct canonical and alias 
 test('GAP-087 controls: canonical heightTex and positional args emit no S007 warning', () => {
   for (const body of [
     'solid().dla(heightTex: noise()).write(o0)',
-    'solid().flow(heightTex: noise()).write(o0)',
+    'noise().flow(heightTex: noise()).write(o0)',
     'solid().physarum(heightTex: noise()).write(o0)',
     'solid().dla(noise()).write(o0)',
   ]) {

@@ -13,7 +13,7 @@ const registry = createDefaultRegistry()
 test('cooperatingGroups separate emitter-owned particle state from private behavior and renderer state', () => {
   const particleDsl = [
     'search synth, points, render',
-    'solid()',
+    'noise()',
     '  .pointsEmit(_id: "emit", stateSize: x128)',
     '  .flow(_id: "f1")',
     '  .flow(_id: "f2")',
@@ -55,7 +55,7 @@ test('cooperatingGroups separate emitter-owned particle state from private behav
   const editedDsl = [
     'search synth, filter, points, render',
     'noise().write(o1)',
-    'solid().invert()',
+    'noise().invert()',
     '  .pointsEmit(_id: "emit", stateSize: x128)',
     '  .flow(_id: "f1")',
     '  .pointsRender(_id: "r1")',
