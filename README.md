@@ -17,7 +17,7 @@ The renderer is designed to reproduce a frame anywhere JavaScript runs, with the
 ## Install
 
 Node.js 22 or newer is required for the CLI and the ESM entry (verified at
-source `1627e680` on Node.js 22.0.0 with `npm test` passing and no failures,
+source `37268262` on Node.js 22.0.0 with `npm test` passing and no failures,
 with environment-conditional skips only when `NM_REFERENCE_ROOT` or `ffmpeg` is
 absent).
 
