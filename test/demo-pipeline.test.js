@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { createDefaultRegistry, compileDsl } from '../src/index.js'
+import { CpuRenderer, createDefaultRegistry, compileDsl, kernelFactories } from '../src/index.js'
 import {
   namespaceOf,
   funcOf,
@@ -62,6 +62,29 @@ test('buildDsl: generator with non-default args, seed omitted', () => {
   assert.doesNotMatch(dsl, /seed/) // per-effect seed is never emitted
   assert.match(dsl, /\.write\(o0\)/)
   assert.match(dsl, /\nrender\(o0\)\s*$/)
+})
+
+test('the demo renders and the last migration origin wins without Array.prototype.findLast', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, 'findLast')
+  try {
+    delete Array.prototype.findLast
+    const dsl = buildDsl({ generator: { id: 'synth/noise', values: {} }, filters: [] }, registry)
+    const renderer = new CpuRenderer({ registry, kernelFactories })
+    const pixels = renderer.render(dsl, { width: 8, height: 8, seed: 11, time: 0 }).toRgba8()
+    assert.ok(pixels.some((value, i) => i % 4 !== 3 && value > 0))
+
+    const draws = []
+    const migrated = `search synth
+migration 9
+seed 4
+noise(scaleX: 8, _drawOp: "synth.perlin", _drawOp: "classicNoisedeck.noise").write(o0)
+render(o0)`
+    const plan = compileDsl(migrated, registry, { onDraw: draw => draws.push(draw.key) })
+    assert.equal(plan.chains[0].steps[0]._drawOp, 'classicNoisedeck.noise')
+    assert.deepEqual(draws, ['classicNoisedeck.noise@noise_1/seed/inherit'])
+  } finally {
+    if (descriptor) Object.defineProperty(Array.prototype, 'findLast', descriptor)
+  }
 })
 
 test('buildDsl: enum emits the choice key, defaults are omitted', () => {
