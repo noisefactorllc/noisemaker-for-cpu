@@ -8,9 +8,10 @@ import { readFileSync } from 'node:fs'
 import { parseDsl } from '../src/dsl/parser.js'
 import { compileDsl } from '../src/dsl/compiler.js'
 import { drawU32, pickIndex, randFrom, randIntFrom } from '../src/dsl/draws.js'
-import { createDefaultRegistry } from '../src/effects/catalog.js'
+import { createDefaultRegistry, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
+import { CpuRenderer } from '../src/runtime/renderer.js'
 
 const registry = await createDefaultRegistry()
 const compile = (source, options) => compileDsl(source, registry, options)
@@ -51,6 +52,33 @@ test('a program without a seed directive keeps every effect seed as written or i
   const compiled = compile('search synth\nnoise().write(o0)\nnoise(seed: 9).write(o1)')
   assert.equal(noiseParams(compiled, 0).seed, registry.resolve('noise', ['synth']).params.seed.default)
   assert.equal(noiseParams(compiled, 1).seed, 9)
+})
+
+// The render-level seed supplies omitted effect seeds, but an inherited seed
+// (from a seed directive or a `_seed:` scope) or an explicit argument is a DSL
+// value: GAP-109.
+test('an inherited or explicit effect seed survives the render-level seed override', () => {
+  const render = (source, seed = 1) => {
+    const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
+    return Buffer.from(renderer.render(source, { width: 32, height: 32, time: 0, seed }).toRgba8())
+  }
+  const directive = 'search synth\nseed 5\nnoise(speed: 1).write(o0)\nrender(o0)'
+  const scoped = 'search synth\nnoise(_seed: 5, speed: 1).write(o0)\nrender(o0)'
+  const explicit84 = 'search synth\nnoise(speed: 1, seed: 84).write(o0)\nrender(o0)'
+  const explicit61 = 'search synth\nnoise(speed: 1, seed: 61).write(o0)\nrender(o0)'
+  assert.equal(noiseParams(compile(directive)).seed, 84)
+  assert.equal(noiseParams(compile(scoped)).seed, 61)
+  assert.deepEqual(render(directive), render(explicit84))
+  assert.deepEqual(render(scoped), render(explicit61))
+  assert.notDeepEqual(render(directive), render(scoped))
+
+  // Without a directive or `_seed:`, an omitted effect seed still takes the render seed.
+  const plain = 'search synth\nnoise(speed: 1).write(o0)\nrender(o0)'
+  assert.deepEqual(render(plain, 11), render('search synth\nnoise(speed: 1, seed: 11).write(o0)\nrender(o0)', 11))
+
+  // A seed written as an effect argument still wins over both.
+  const explicit = 'search synth\nseed 5\nnoise(speed: 1, seed: 7).write(o0)\nrender(o0)'
+  assert.deepEqual(render(explicit, 11), render('search synth\nnoise(speed: 1, seed: 7).write(o0)\nrender(o0)', 11))
 })
 
 test('a program without random constructs draws nothing and compiles as before', () => {

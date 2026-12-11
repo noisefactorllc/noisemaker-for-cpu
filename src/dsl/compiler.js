@@ -1867,6 +1867,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     // With a seed directive, an effect seed the program does not set inherits:
     // a draw over the parameter's whole-number range.
     // Inside a `_seed:` scope too, with that scope's seed.
+    let inheritedSeeds = null
     if (!parent && (bindings.draws.directive || bindings.seedScopes.length) && elementKey) {
       let inherited = null
       const op = `${definition.namespace}.${definition.func}`
@@ -1876,7 +1877,10 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         const drawParam = drawKeyParamName(migration?.origin ?? op, name)
         inherited[name] = inheritedSeed(bindings.draws.draw(bindings.scopeSeed(), joinKey(elementKey, drawParam, 'inherit')), definition.params[name])
       }
-      if (inherited) params = Object.isFrozen(params) ? Object.freeze({ ...params, ...inherited }) : Object.assign(params, inherited)
+      if (inherited) {
+        params = Object.isFrozen(params) ? Object.freeze({ ...params, ...inherited }) : Object.assign(params, inherited)
+        inheritedSeeds = Object.freeze(Object.keys(inherited))
+      }
     }
     if (ownSeed) bindings.seedScopes.pop()
     const authoredInputs = isInlineStarter
@@ -1890,6 +1894,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       explicitParams,
       ...(isInlineStarter ? { inlineStarter: true } : {}),
       ...(authoredInputs?.length ? { authoredInputs: Object.freeze(authoredInputs) } : {}),
+      ...(inheritedSeeds ? { inheritedSeeds } : {}),
       loc: call.loc,
     }
     const scope = metadata._id !== undefined ? bindings.idScope() : ''

@@ -764,7 +764,10 @@ export class CpuRenderer {
   }
 
   effectParams(step, renderOptions) {
-    const base = (!Object.hasOwn(step.params, 'seed') || step.explicitParams.includes('seed'))
+    // An inherited seed (from a seed directive or a `_seed:` scope) is a DSL
+    // value like an explicit argument: the render-level seed does not replace it.
+    const inherited = step.inheritedSeeds?.includes('seed') ?? false
+    const base = (!Object.hasOwn(step.params, 'seed') || step.explicitParams.includes('seed') || inherited)
       ? step.params
       : { ...step.params, seed: renderOptions.seed }
     return resolveEffectParameters(step.definition, base, renderOptions)
@@ -1147,7 +1150,7 @@ export class CpuRenderer {
       ? ownerStateSize
       : (!declaresStateSize && declaresInheritedStateSizeTextures(definition) ? PARTICLE_STATE_FALLBACK_SIZE : undefined)
     const sourceStep = inheritsStateSize || inheritedStateSize !== undefined
-      ? { definition, params: { ...step.params, ...(inheritedStateSize !== undefined ? { stateSize: inheritedStateSize } : {}) }, explicitParams: step.explicitParams }
+      ? { definition, params: { ...step.params, ...(inheritedStateSize !== undefined ? { stateSize: inheritedStateSize } : {}) }, explicitParams: step.explicitParams, inheritedSeeds: step.inheritedSeeds }
       : step
     const params = inheritVolumeSize(definition, this.effectParams(sourceStep, renderOptions), inputBundle, step, Boolean(renderOptions?.legacy1x))
     const usesSelfTex = (definition.passes ?? []).some((pass) =>
