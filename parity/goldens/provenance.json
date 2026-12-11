@@ -1081,7 +1081,7 @@
     "defaults/filter__cellRefract.golden.png": {
       "sha256": "721e7e27f673fa82f15a9e6b51d099f122ee53a2faa3d5cbbb3c27653bc488e7",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "84e8c7e393225dd467aecaa8273431f63a44fa72",
       "captureRevision": "2026-12-11-m4-metal-webgl2-74aae7c5",
       "captureRecord": {
         "sourceRevision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
@@ -2975,7 +2975,7 @@
     "defaults/filter__kaleido.golden.png": {
       "sha256": "dbd090836617d9a92e8bbb73415829f8018de03a6438f15dc47331958053c412",
       "bytes": 143,
-      "introducedIn": null,
+      "introducedIn": "84e8c7e393225dd467aecaa8273431f63a44fa72",
       "captureRevision": "2026-12-11-m4-metal-webgl2-74aae7c5",
       "captureRecord": {
         "sourceRevision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
@@ -4744,7 +4744,7 @@
     "defaults/filter__refract.golden.png": {
       "sha256": "18edeb91d97536062ce049ff26bd365fecd11ef9b493b65282cb43b11c95ef0b",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "84e8c7e393225dd467aecaa8273431f63a44fa72",
       "captureRevision": "2026-12-11-m4-metal-webgl2-74aae7c5",
       "captureRecord": {
         "sourceRevision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
@@ -8022,7 +8022,7 @@
     "defaults/mixer__coalesce.golden.png": {
       "sha256": "88ae618b7cfccb183b6528034df8ca301c301d21448af9d0191ac6ef851dfa9a",
       "bytes": 332,
-      "introducedIn": null,
+      "introducedIn": "84e8c7e393225dd467aecaa8273431f63a44fa72",
       "captureRevision": "2026-12-11-m4-metal-webgl2-74aae7c5",
       "captureRecord": {
         "sourceRevision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
@@ -8056,7 +8056,7 @@
     "defaults/mixer__composite.golden.png": {
       "sha256": "628466f383e24013375a4afda3f668319d3950d02535eb2d4b8190ea8aaa48ef",
       "bytes": 332,
-      "introducedIn": null,
+      "introducedIn": "84e8c7e393225dd467aecaa8273431f63a44fa72",
       "captureRevision": "2026-12-11-m4-metal-webgl2-74aae7c5",
       "captureRecord": {
         "sourceRevision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
