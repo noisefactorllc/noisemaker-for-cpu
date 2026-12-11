@@ -4,6 +4,7 @@
 // by the call's path inside the value. The compiled program holds the drawn
 // values; the source keeps the calls.
 import { DslError } from './error.js'
+import { findLast } from './find-last.js'
 import {
   PIN_KEY, chanceFrom, drawU32, joinKey, pathSegment, pickIndex, randColorFrom, randFrom, randIntFrom,
 } from './draws.js'
@@ -87,7 +88,7 @@ function bindArguments(call, names) {
 // The draw of a random call: from its call-level seed under the constant key,
 // or from the scope's seed under the call's key.
 function drawFor(call, ctx, path, evaluate) {
-  const own = call.args.findLast((arg) => arg.name === 'seed')
+  const own = findLast(call.args, (arg) => arg.name === 'seed')
   if (own) {
     if (isRandomCall(own.value)) {
       throw new DslError(`${call.name}(seed:) must be a whole number from 0 to 4294967295`, call.loc, 'S013')

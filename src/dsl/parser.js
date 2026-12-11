@@ -1,4 +1,5 @@
 import { DslError } from './error.js'
+import { findLast } from './find-last.js'
 import { RANDOM_FUNCTIONS } from './random.js'
 import { tokenizeDsl } from './tokenize.js'
 
@@ -356,7 +357,7 @@ class Parser {
           // A read3d() in a let is a Read3D value node (upstream substitutes the
           // node where the let is used), so its `_id:` stays on the node as
           // metadata for the compiler to reject where the value is used.
-          const idArg = value.args.findLast((arg) => arg.name === '_id')
+          const idArg = findLast(value.args, (arg) => arg.name === '_id')
           const targets = value.args.filter((arg) => arg.name !== '_id' && arg.name !== '_skip')
           if ((targets.length === 1 || targets.length === 2) &&
               targets.every((target) => target.value?.kind === 'identifier')) {
@@ -864,7 +865,7 @@ class Parser {
         this.current -= 1
         const call = this.parseCall()
         if (this.isPunctuation('.') && !this.isPartLetTailDot()) return this.parseExpressionChain(call)
-        const idArg = call.args.findLast((arg) => arg.name === '_id')
+        const idArg = findLast(call.args, (arg) => arg.name === '_id')
         const targets = call.args.filter(arg => arg.name !== '_id' && arg.name !== '_skip')
         if (name === 'read3d') {
           const valueRead3d = (targets.length === 1 || targets.length === 2) &&

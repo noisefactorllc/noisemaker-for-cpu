@@ -1,6 +1,7 @@
 import { DslError } from './error.js'
 import { DISCRETE_INT_LIMIT, coerceDiscreteInt } from './discrete-int.js'
 import { chanceFrom, joinKey, pathSegment } from './draws.js'
+import { findLast } from './find-last.js'
 import { drawKeyEffectName, drawKeyParamName, drawKeySplitParamName, isMergeOrRenameOrigin, isValidSplitOrigin } from './migration-entries.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
@@ -426,7 +427,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         // is used as a surface, volume or geometry parameter, and not consumed
         // as this use's element id. A chain element keeps it (upstream S011).
         const readIdArg = binding.call?.name === 'read'
-        const idArg = readIdArg ? binding.call.args.findLast((arg) => arg.name === '_id' && arg[ID_ORIGIN]) : undefined
+        const idArg = readIdArg ? findLast(binding.call.args, (arg) => arg.name === '_id' && arg[ID_ORIGIN]) : undefined
         if (idArg) bindings.bind(call, { ...binding, call: { ...binding.call, args: binding.call.args.filter((arg) => !(arg.name === '_id' && arg[ID_ORIGIN])) } })
         const result = bindings.compileInlineChain(chain, at, { count: true })
         if (idArg) Object.defineProperty(result, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? binding.call.loc } })
@@ -603,7 +604,7 @@ function isNonScalarFallbackValue(resolved, valueMeta) {
 // Each argument draws under its element's key and its canonical parameter name,
 // whether it is written by position or by name.
 function drawOrigin(call, definition) {
-  const arg = call.args.findLast((item) => item.name === '_drawOp')
+  const arg = findLast(call.args, (item) => item.name === '_drawOp')
   if (!arg || !definition) return null
   const origin = arg.value
   const op = `${definition.namespace}.${definition.func}`
@@ -1225,12 +1226,12 @@ class CompileScope extends Map {
   // part's lets (drawn at `<use>/arg:<name>`), and the scope, seed and naming
   // body of the instance. `body(part, declare)` compiles the part's items.
   withUse(use, body) {
-    const idArg = use.args.findLast((arg) => arg.name === '_id')
+    const idArg = findLast(use.args, (arg) => arg.name === '_id')
     if (idArg && validId(idArg.value) === undefined) throw new DslError("_id: takes a string literal of letters, digits and '_' that starts with a letter", use.loc, 'S001')
     const useKey = `use@${this.keyNameFor(this.nextOccurrence('use'), idArg?.value)}`
     const part = this.resolvePart(use, useKey)
     let ownSeed = null
-    const seedArg = use.args.findLast((arg) => arg.name === '_seed')
+    const seedArg = findLast(use.args, (arg) => arg.name === '_seed')
     if (seedArg) {
       if (containsRandomDeep(seedArg.value)) throw new DslError('A random call cannot set _seed: it must be a literal', use.loc, 'S013')
       ownSeed = foldConstant(seedArg.value)
@@ -1622,7 +1623,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       // use, with `'` added while it is one of the let's own names (upstream).
       // An id an earlier element claimed falls back to the let's name, and one
       // written inside another let's value is the let's (upstream letKeyName).
-      const writtenSiteId = validId(call.args.findLast((arg) => arg.name === '_id')?.value)
+      const writtenSiteId = validId(findLast(call.args, (arg) => arg.name === '_id')?.value)
       const siteId = count ? writtenSiteId : undefined
       call = mergePartial(partial.call, call)
       // An element held by a let draws under the let's key and the name the let
@@ -1651,7 +1652,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     const parameters = call.args.filter(arg => {
       if (arg.name === '_id') {
         // The last `_id:` is the element's; it must be an identifier string (upstream S001).
-        if (arg !== call.args.findLast((other) => other.name === '_id')) return false
+        if (arg !== findLast(call.args, (other) => other.name === '_id')) return false
         if (validId(arg.value) === undefined) throw new DslError("_id: takes a string literal of letters, digits and '_' that starts with a letter", call.loc, 'S001')
         bindings.takeId(arg, call.loc)
         // An id inside a part names one element per instance only when every
@@ -1667,7 +1668,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       // Only the last `_seed:` is read, as upstream's keywords keep one, and
       // constant arithmetic folds first.
       if (arg.name === '_seed') {
-        if (arg !== call.args.findLast((other) => other.name === '_seed')) return false
+        if (arg !== findLast(call.args, (other) => other.name === '_seed')) return false
         if (containsRandomDeep(arg.value)) throw new DslError('A random call cannot set _seed: it must be a literal', call.loc, 'S013')
         const seed = foldConstant(arg.value)
         if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) {
@@ -1684,7 +1685,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         return false
       }
       if (!isRead && arg.name === '_skip') {
-        if (arg !== call.args.findLast((other) => other.name === '_skip')) return false
+        if (arg !== findLast(call.args, (other) => other.name === '_skip')) return false
         if (containsRandomDeep(arg.value)) throw new DslError('A random call cannot set _skip', call.loc, 'S013')
         if (arg.value === true) metadata._skip = true
         else delete metadata._skip
@@ -2147,7 +2148,7 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
         counts.set(func, number)
         occurrence = `${func}_${number}`
       }
-      const id = validId(call.args.findLast((arg) => arg.name === '_id')?.value)
+      const id = validId(findLast(call.args, (arg) => arg.name === '_id')?.value)
       const name = id !== undefined && !names.has(id) ? id : null
       if (name) names.add(name)
       elements.push({ call, definition, occurrence, name })
@@ -2427,7 +2428,7 @@ function declareBinding(binding, bindings) {
     const op = definition ? drawOperation(call, definition, bindings) : null
     const drawFunc = op ? (op.includes('.') ? op.split('.').at(-1) : op) : null
     let ownName = null
-    const writtenId = validId(own.args.findLast((arg) => arg.name === '_id')?.value)
+    const writtenId = validId(findLast(own.args, (arg) => arg.name === '_id')?.value)
     if (previous?.kind === 'partial') ownName = writtenId ?? previous.ownName
     else if (definition) {
       const occurrence = bindings.nextOccurrence(drawFunc)
