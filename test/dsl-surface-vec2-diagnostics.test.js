@@ -19,52 +19,52 @@ function stepParam(compiled, effectId, parameter) {
 // 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
 
 for (const [label, body, effectId, parameter, expected, search = 'synth, filter, mixer'] of [
-  ['unknown bare ident on blendMode.tex', 'noise().blendMode(tex: zzz).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['unary plus unknown bare ident on blendMode.tex', 'noise().blendMode(tex: +zzz).write(o0)', 'mixer/blendMode', 'tex', null],
+  ['unknown bare ident on blendMode.blendTex', 'noise().blendMode(blendTex: zzz).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['unary plus unknown bare ident on blendMode.blendTex', 'noise().blendMode(blendTex: +zzz).write(o0)', 'mixer/blendMode', 'blendTex', null],
   [
-    'part use override unknown bare ident on blendMode.tex',
-    'part p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: zzz).write(o0)',
+    'part use override unknown bare ident on blendMode.blendTex',
+    'part p {\n  let t = o0\n  blendMode(blendTex: t)\n}\nnoise().use(p, t: zzz).write(o0)',
     'mixer/blendMode',
-    'tex',
+    'blendTex',
     null,
   ],
-  ['number on blendMode.tex', 'noise().blendMode(tex: 123).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['unary plus number on blendMode.tex', 'noise().blendMode(tex: +123).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['rand(0, 1) on blendMode.tex', 'noise().blendMode(tex: rand(0, 1)).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['let-bound number on blendMode.tex', 'let t = 123\nnoise().blendMode(tex: t).write(o0)', 'mixer/blendMode', 'tex', null],
+  ['number on blendMode.blendTex', 'noise().blendMode(blendTex: 123).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['unary plus number on blendMode.blendTex', 'noise().blendMode(blendTex: +123).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['rand(0, 1) on blendMode.blendTex', 'noise().blendMode(blendTex: rand(0, 1)).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['let-bound number on blendMode.blendTex', 'let t = 123\nnoise().blendMode(blendTex: t).write(o0)', 'mixer/blendMode', 'blendTex', null],
   [
-    'part use override number on blendMode.tex',
-    'part p {\n  let t = o0\n  blendMode(tex: t)\n}\nnoise().use(p, t: 123).write(o0)',
+    'part use override number on blendMode.blendTex',
+    'part p {\n  let t = o0\n  blendMode(blendTex: t)\n}\nnoise().use(p, t: 123).write(o0)',
     'mixer/blendMode',
-    'tex',
+    'blendTex',
     null,
   ],
-  ['pick selects number on blendMode.tex', 'noise().blendMode(tex: pick(123, o0)).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['true on blendMode.tex', 'noise().blendMode(tex: true).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['false on blendMode.tex', 'noise().blendMode(tex: false).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['dotted foo.bar on blendMode.tex', 'noise().blendMode(tex: foo.bar).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['dotted oscKind.tri on blendMode.tex', 'noise().blendMode(tex: oscKind.tri).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['let-bound dotted foo.bar on blendMode.tex', 'let t = foo.bar\nnoise().blendMode(tex: t).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['6-digit hex on blendMode.tex', 'noise().blendMode(tex: #ff0000).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['8-digit hex on blendMode.tex', 'noise().blendMode(tex: #ff0000ff).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['randColor() on blendMode.tex', 'noise().blendMode(tex: randColor()).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['let-bound hex on blendMode.tex', 'let c = #ff0000\nnoise().blendMode(tex: c).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['let-bound randColor() on blendMode.tex', 'let c = randColor()\nnoise().blendMode(tex: c).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['vol0 on blendMode.tex', 'noise().blendMode(tex: vol0).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['geo0 on blendMode.tex', 'noise().blendMode(tex: geo0).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['let-bound vol0 on blendMode.tex', 'let v = vol0\nnoise().blendMode(tex: v).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['read3d(vol0) on blendMode.tex', 'noise().blendMode(tex: read3d(vol0)).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['read3d(zzz) on blendMode.tex', 'noise().blendMode(tex: read3d(zzz)).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['let-bound read3d(vol0) on blendMode.tex', 'let r = read3d(vol0)\nnoise().blendMode(tex: r).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['bare effect name noise on blendMode.tex', 'noise().blendMode(tex: noise).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['effect alias on blendMode.tex', 'let f = noise\nnoise().blendMode(tex: f).write(o0)', 'mixer/blendMode', 'tex', null],
-  ['unknown bare ident on lighting.heightMap', 'noise().lighting(heightMap: zzz).write(o0)', 'filter/lighting', 'heightMap', { kind: 'input' }, 'synth, filter'],
-  ['number on lighting.heightMap', 'noise().lighting(heightMap: 123).write(o0)', 'filter/lighting', 'heightMap', { kind: 'input' }, 'synth, filter'],
-  ['boolean on lighting.heightMap', 'noise().lighting(heightMap: true).write(o0)', 'filter/lighting', 'heightMap', { kind: 'input' }, 'synth, filter'],
-  ['hex color on lighting.heightMap', 'noise().lighting(heightMap: #ff0000).write(o0)', 'filter/lighting', 'heightMap', { kind: 'input' }, 'synth, filter'],
-  ['vol0 on lighting.heightMap', 'noise().lighting(heightMap: vol0).write(o0)', 'filter/lighting', 'heightMap', { kind: 'input' }, 'synth, filter'],
-  ['dotted foo.bar on parallax.heightMap', 'noise().parallax(heightMap: foo.bar).write(o0)', 'filter/parallax', 'heightMap', { kind: 'input' }, 'synth, filter'],
-  ['number on parallax.heightMap', 'noise().parallax(heightMap: 123).write(o0)', 'filter/parallax', 'heightMap', { kind: 'input' }, 'synth, filter'],
+  ['pick selects number on blendMode.blendTex', 'noise().blendMode(blendTex: pick(123, o0)).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['true on blendMode.blendTex', 'noise().blendMode(blendTex: true).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['false on blendMode.blendTex', 'noise().blendMode(blendTex: false).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['dotted foo.bar on blendMode.blendTex', 'noise().blendMode(blendTex: foo.bar).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['dotted oscKind.tri on blendMode.blendTex', 'noise().blendMode(blendTex: oscKind.tri).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['let-bound dotted foo.bar on blendMode.blendTex', 'let t = foo.bar\nnoise().blendMode(blendTex: t).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['6-digit hex on blendMode.blendTex', 'noise().blendMode(blendTex: #ff0000).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['8-digit hex on blendMode.blendTex', 'noise().blendMode(blendTex: #ff0000ff).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['randColor() on blendMode.blendTex', 'noise().blendMode(blendTex: randColor()).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['let-bound hex on blendMode.blendTex', 'let c = #ff0000\nnoise().blendMode(blendTex: c).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['let-bound randColor() on blendMode.blendTex', 'let c = randColor()\nnoise().blendMode(blendTex: c).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['vol0 on blendMode.blendTex', 'noise().blendMode(blendTex: vol0).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['geo0 on blendMode.blendTex', 'noise().blendMode(blendTex: geo0).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['let-bound vol0 on blendMode.blendTex', 'let v = vol0\nnoise().blendMode(blendTex: v).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['read3d(vol0) on blendMode.blendTex', 'noise().blendMode(blendTex: read3d(vol0)).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['read3d(zzz) on blendMode.blendTex', 'noise().blendMode(blendTex: read3d(zzz)).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['let-bound read3d(vol0) on blendMode.blendTex', 'let r = read3d(vol0)\nnoise().blendMode(blendTex: r).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['bare effect name noise on blendMode.blendTex', 'noise().blendMode(blendTex: noise).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['effect alias on blendMode.blendTex', 'let f = noise\nnoise().blendMode(blendTex: f).write(o0)', 'mixer/blendMode', 'blendTex', null],
+  ['unknown bare ident on lighting.heightTex', 'noise().lighting(heightTex: zzz).write(o0)', 'filter/lighting', 'heightTex', { kind: 'input' }, 'synth, filter'],
+  ['number on lighting.heightTex', 'noise().lighting(heightTex: 123).write(o0)', 'filter/lighting', 'heightTex', { kind: 'input' }, 'synth, filter'],
+  ['boolean on lighting.heightTex', 'noise().lighting(heightTex: true).write(o0)', 'filter/lighting', 'heightTex', { kind: 'input' }, 'synth, filter'],
+  ['hex color on lighting.heightTex', 'noise().lighting(heightTex: #ff0000).write(o0)', 'filter/lighting', 'heightTex', { kind: 'input' }, 'synth, filter'],
+  ['vol0 on lighting.heightTex', 'noise().lighting(heightTex: vol0).write(o0)', 'filter/lighting', 'heightTex', { kind: 'input' }, 'synth, filter'],
+  ['dotted foo.bar on parallax.heightTex', 'noise().parallax(heightTex: foo.bar).write(o0)', 'filter/parallax', 'heightTex', { kind: 'input' }, 'synth, filter'],
+  ['number on parallax.heightTex', 'noise().parallax(heightTex: 123).write(o0)', 'filter/parallax', 'heightTex', { kind: 'input' }, 'synth, filter'],
 ]) {
   test(`GAP-079 surface default fallback (${label}) resolves to default with no diagnostics`, () => {
     const compiled = compileProgram(body, search)
@@ -147,32 +147,32 @@ for (const [label, body] of [
 }
 
 test('GAP-079 controls: valid surface/vec2 args, S001/S003 rejections, non-fallback forms, and strict JS API remain intact', () => {
-  assert.equal(stepParam(compileProgram('noise().blendMode(tex: o0).write(o0)'), 'mixer/blendMode', 'tex').name, 'o0')
-  assert.equal(stepParam(compileProgram('noise().blendMode(tex: read(o1)).write(o0)'), 'mixer/blendMode', 'tex').name, 'o1')
-  assert.equal(stepParam(compileProgram('noise().blendMode(tex: none).write(o0)'), 'mixer/blendMode', 'tex'), null)
-  assert.deepEqual(stepParam(compileProgram('noise().lighting(heightMap: inputTex).write(o0)', 'synth, filter'), 'filter/lighting', 'heightMap'), { kind: 'input' })
+  assert.equal(stepParam(compileProgram('noise().blendMode(blendTex: o0).write(o0)'), 'mixer/blendMode', 'blendTex').name, 'o0')
+  assert.equal(stepParam(compileProgram('noise().blendMode(blendTex: read(o1)).write(o0)'), 'mixer/blendMode', 'blendTex').name, 'o1')
+  assert.equal(stepParam(compileProgram('noise().blendMode(blendTex: none).write(o0)'), 'mixer/blendMode', 'blendTex'), null)
+  assert.deepEqual(stepParam(compileProgram('noise().lighting(heightTex: inputTex).write(o0)', 'synth, filter'), 'filter/lighting', 'heightTex'), { kind: 'input' })
   assert.deepEqual(stepParam(compileProgram('media(imageSize: vec2(64, 32)).write(o0)', 'synth'), 'synth/media', 'imageSize'), [64, 32])
   assert.deepEqual(stepParam(compileProgram('media(imageSize: [64, 32]).write(o0)', 'synth'), 'synth/media', 'imageSize'), [64, 32])
   assert.deepEqual(stepParam(compileProgram('media(imageSize: pick(#ff0000, vec2(1, 2))).write(o0)', 'synth'), 'synth/media', 'imageSize'), [1, 2])
   assert.deepEqual(stepParam(compileProgram('media(imageSize: pick(zzz, vec2(1, 2))).write(o0)', 'synth'), 'synth/media', 'imageSize'), [1, 2])
 
   assert.throws(
-    () => compileProgram('noise().blendMode(tex: "o0").write(o0)'),
-    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for surface parameter 'tex'"),
+    () => compileProgram('noise().blendMode(blendTex: "o0").write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for surface parameter 'blendTex'"),
   )
   assert.throws(
-    () => compileProgram('noise().blendMode(tex: zzz).write(o0)\nlet zzz = o0'),
+    () => compileProgram('noise().blendMode(blendTex: zzz).write(o0)\nlet zzz = o0'),
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
   )
   assert.throws(
-    () => compileProgram('let layer = read(o1).invert()\nnoise().blendMode(tex: layer).write(o0)'),
-    (error) => error.code === 'S001' && error.message.endsWith(": Chain for argument 'tex' in blendMode() may contain only effect calls"),
+    () => compileProgram('let layer = read(o1).invert()\nnoise().blendMode(blendTex: layer).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": Chain for argument 'blendTex' in blendMode() may contain only effect calls"),
   )
-  assert.throws(() => compileProgram('noise().blendMode(tex: vec2(1, 2)).write(o0)'), /must be a surface reference/)
-  assert.throws(() => compileProgram('noise().blendMode(tex: vec3(1, 2, 3)).write(o0)'), /must be a surface reference/)
-  assert.throws(() => compileProgram('noise().blendMode(tex: osc(sine)).write(o0)'), /must be a surface reference/)
-  assert.throws(() => compileProgram('noise().blendMode(tex: s0).write(o0)'), /must be a surface reference/)
-  assert.throws(() => compileProgram('noise().blendMode(tex: xyz0).write(o0)'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(blendTex: vec2(1, 2)).write(o0)'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(blendTex: vec3(1, 2, 3)).write(o0)'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(blendTex: osc(sine)).write(o0)'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(blendTex: s0).write(o0)'), /must be a surface reference/)
+  assert.throws(() => compileProgram('noise().blendMode(blendTex: xyz0).write(o0)'), /must be a surface reference/)
 
   assert.throws(
     () => compileProgram('media(imageSize: "1024").write(o0)', 'synth'),
@@ -189,9 +189,9 @@ test('GAP-079 controls: valid surface/vec2 args, S001/S003 rejections, non-fallb
   assert.throws(() => compileProgram('media(imageSize: true).write(o0)', 'synth'), /must be a vec2/)
 
   const blendMode = registry.resolve('blendMode', ['mixer'])
-  assert.throws(() => blendMode.normalizeArguments([{ name: 'tex', value: 123 }]), /must be a surface reference/)
+  assert.throws(() => blendMode.normalizeArguments([{ name: 'blendTex', value: 123 }]), /must be a surface reference/)
   const lighting = registry.resolve('lighting', ['filter'])
-  assert.throws(() => lighting.normalizeArguments([{ name: 'heightMap', value: 'zzz' }]), /must be a surface reference/)
+  assert.throws(() => lighting.normalizeArguments([{ name: 'heightTex', value: 'zzz' }]), /must be a surface reference/)
   const media = registry.resolve('media', ['synth'])
   assert.throws(() => media.normalizeArguments([{ name: 'imageSize', value: [1, 2, 3] }]), /must be a vec2/)
 })

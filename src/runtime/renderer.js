@@ -19,9 +19,9 @@ import { emptyMeshData } from './external-input.js'
 import { isBoundValue, resolveAutomationUniform } from './automation.js'
 import { CAMERA_FIELDS, ProgramCamera, validateProgramCamera } from './camera-contract.js'
 import { ViewContext } from './view-context.js'
-import { isStateParameter } from './state-parameter.js'
+import { isStateParameter, resolveStateParameter } from './state-parameter.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
-import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
+import { computeIterationGroups, isParticleStateName, isSurfaceIo, iterationTime, ITERATION_DELTA_TIME } from './iteration.js'
 import { isCooperatingGroupShared, isSharedParticleResource } from './state-scope.js'
 
 const RADIAN_ROTATION_RENDERERS = new Set([
@@ -73,11 +73,11 @@ function particleStateFallbackFormat(name) {
 // this must be unconditional (matches upstream marking a joining effect's `stateSize` control
 // hidden/non-user-facing) and why it has to reach both the texture-sizing and uniform-binding
 // paths, not just one.
-function groupOwnerStateSize(group) {
+function groupOwnerStateSize(group, renderOptions) {
   if (group.steps.length <= 1) return undefined
   // A particle group's owner is its pointsEmit step, which an animated input generator may precede.
   const owner = group.steps.find((step) => Object.hasOwn(step.definition?.textures ?? {}, 'global_xyz')) ?? group.steps[0]
-  return Object.hasOwn(owner.params, 'stateSize') ? owner.params.stateSize : undefined
+  return resolveGroupParameter(owner, 'stateSize', renderOptions)
 }
 
 // A texture dimension spec reading the group's shared `stateSize` through the `inherit: true`
@@ -269,9 +269,19 @@ function automationParamSpec(param, legacy1x = false) {
   return undefined
 }
 
-// Resolve dynamic parameters for this render before texture sizing and uniform
-// binding. Direct state values keep the authority evaluator's raw numeric value
-// or boolean conversion; oscillator range mapping applies only to oscillators.
+// The fixed allocation is shared with downstream consumers. An authored
+// function must never resize a texture or change just its size uniform.
+function allocationDefault(definition, name) {
+  for (const texture of Object.values(definition.textures ?? {})) {
+    for (const dimension of [texture.width, texture.height]) {
+      if (dimension?.param === name || dimension?.screenDivide === name) {
+        return dimension.paramDefault ?? dimension.default ?? definition.params[name].default
+      }
+    }
+  }
+  return undefined
+}
+
 function resolveEffectParameters(definition, params, renderOptions) {
   let hasDynamic = false
   for (const value of Object.values(params)) {
@@ -284,8 +294,9 @@ function resolveEffectParameters(definition, params, renderOptions) {
   const resolved = {}
   for (const [name, value] of Object.entries(params)) {
     if (isStateParameter(value)) {
-      const current = renderOptions[value.name]
-      resolved[name] = ['bool', 'boolean'].includes(definition.params[name].type) ? Boolean(current) : current
+      const param = definition.params[name]
+      const allocation = !renderOptions.legacy1x && param.type === 'int' ? allocationDefault(definition, name) : undefined
+      resolved[name] = allocation ?? resolveStateParameter(value, renderOptions, param)
     } else {
       resolved[name] = isBoundValue(value)
         ? resolveAutomationUniform(value, renderOptions.time, automationParamSpec(definition.params[name], Boolean(renderOptions.legacy1x)))
@@ -293,6 +304,19 @@ function resolveEffectParameters(definition, params, renderOptions) {
     }
   }
   return Object.freeze(resolved)
+}
+
+function resolveGroupParameter(step, name, renderOptions) {
+  const value = step.params[name]
+  if (!isStateParameter(value) && !isBoundValue(value)) return value
+  return resolveEffectParameters(step.definition, { [name]: value }, renderOptions)[name]
+}
+
+function iterationGroups(chain, renderOptions) {
+  return computeIterationGroups(chain.steps, {
+    legacy1x: renderOptions.legacy1x,
+    iterationCount: (step) => resolveGroupParameter(step, 'iterationCount', renderOptions),
+  })
 }
 
 function evaluateProgramViewGlobals(programCamera, renderOptions) {
@@ -1016,11 +1040,11 @@ export class CpuRenderer {
   // the zero-overhead fast path required for the 167 pre-existing effects.
   //
   // An iterated group (`group.iterated === true`) runs its ENTIRE pass graph — every step, in
-  // order — `N` times in place, where `N` is the group's first step's normalized
+  // order — `N` times in place, where `N` is the owning step's normalized
   // `params.iterationCount` (defaulting to 60 only as a defensive fallback; every real iterated
   // record's `iterationCount` param always carries an explicit default). Per Global Constraints:
   // iteration `i` of `N` binds `frame = i`, `deltaTime = 1/600`,
-  // `time = wrap01(T - (N-1-i)/600)` where `T` is the render-level `time` option.
+  // `time = wrap01(T - (N-1-i)/600)` where `T` is the last due grid time in 2.x.
   // ---------------------------------------------------------------------------------------
 
   runIterationGroupSync(group, groupInput, surfaces, owned, renderOptions, stats, chainResources) {
@@ -1408,7 +1432,7 @@ export class CpuRenderer {
     // (zero passes run) is still honored. All other iterated effects keep the established
     // `iterationCount` group loop (filter/temporalAberration requires N=60).
     const owner = group.steps.find((step) => step.definition?.iterated) ?? group.steps[0]
-    const requested = owner.params.iterationCount
+    const requested = resolveGroupParameter(owner, 'iterationCount', renderOptions)
     const iterationCount = owner.definition.passes.some((pass) => pass.repeat)
       ? Math.min(requested ?? 1, 1)
       : requested
@@ -1439,7 +1463,7 @@ export class CpuRenderer {
         groupResources.set('global_accum', accum)
       }
     }
-    const ownerStateSize = groupOwnerStateSize(group)
+    const ownerStateSize = groupOwnerStateSize(group, renderOptions)
     const inputBundle = chainBundle(groupInput)
     const stepStates = group.steps.map((step, index) =>
       this.initializeGroupStepState(step, index === 0 ? undefined : ownerStateSize, inputBundle, renderOptions, owned))
@@ -1452,7 +1476,7 @@ export class CpuRenderer {
         ...(particleSurfaces ? { particleSurfaces } : {}),
         frame: i,
         deltaTime: ITERATION_DELTA_TIME,
-        time: wrap01(renderOptions.time - (N - 1 - i) * ITERATION_DELTA_TIME),
+        time: iterationTime(renderOptions.time, N - 1 - i, renderOptions.legacy1x),
       }
       let stepInput = groupInput
       for (const state of stepStates) {
@@ -1470,7 +1494,7 @@ export class CpuRenderer {
   async runIteratedGroupAsync(group, groupInput, surfaces, owned, renderOptions, stats, scheduler, chainResources) {
     // Mirror of runIteratedGroupSync's pass-repeat rule (see its comment).
     const owner = group.steps.find((step) => step.definition?.iterated) ?? group.steps[0]
-    const requested = owner.params.iterationCount
+    const requested = resolveGroupParameter(owner, 'iterationCount', renderOptions)
     const iterationCount = owner.definition.passes.some((pass) => pass.repeat)
       ? Math.min(requested ?? 1, 1)
       : requested
@@ -1497,7 +1521,7 @@ export class CpuRenderer {
         groupResources.set('global_accum', accum)
       }
     }
-    const ownerStateSize = groupOwnerStateSize(group)
+    const ownerStateSize = groupOwnerStateSize(group, renderOptions)
     const inputBundle = chainBundle(groupInput)
     const stepStates = group.steps.map((step, index) =>
       this.initializeGroupStepState(step, index === 0 ? undefined : ownerStateSize, inputBundle, renderOptions, owned))
@@ -1510,7 +1534,7 @@ export class CpuRenderer {
         ...(particleSurfaces ? { particleSurfaces } : {}),
         frame: i,
         deltaTime: ITERATION_DELTA_TIME,
-        time: wrap01(renderOptions.time - (N - 1 - i) * ITERATION_DELTA_TIME),
+        time: iterationTime(renderOptions.time, N - 1 - i, renderOptions.legacy1x),
       }
       let stepInput = groupInput
       for (const state of stepStates) {
@@ -2297,7 +2321,7 @@ export class CpuRenderer {
     const chainResources = new Map()
     renderOptions = this.beginChainStorage(chain, surfaces, renderOptions)
     let current = null
-    for (const group of computeIterationGroups(chain.steps)) {
+    for (const group of iterationGroups(chain, renderOptions)) {
       const only = group.steps.length === 1 ? group.steps[0] : null
       if (only && isSurfaceIo(only)) {
         current = this.runSurfaceIoStep(only, current, surfaces, owned, renderOptions)
@@ -2322,7 +2346,7 @@ export class CpuRenderer {
     const chainResources = new Map()
     renderOptions = this.beginChainStorage(chain, surfaces, renderOptions)
     let current = null
-    for (const group of computeIterationGroups(chain.steps)) {
+    for (const group of iterationGroups(chain, renderOptions)) {
       const only = group.steps.length === 1 ? group.steps[0] : null
       if (only && isSurfaceIo(only)) {
         current = this.runSurfaceIoStep(only, current, surfaces, owned, renderOptions)

@@ -280,7 +280,8 @@ test('AOT canonical factories execute transpiled GLSL without runtime evaluation
 
 test('AOT canonical PCG kernels dispatch to exact uint32 multiplication', () => {
   const factory = canonicalKernelFactories['synth/noise:noise']
-  assert.match(factory.toString(), /stdlib\.pcg3d/)
+  assert.match(factory.toString(), /stdlib\.nm_pcg3d/)
+  assert.match(canonicalKernelFactories['classicNoisedeck/bitEffects:bitEffects'].toString(), /stdlib\.pcg3d/)
   assert.doesNotMatch(factory.toString(), /v\[0\] \* 1664525/)
   assert.match(factory.toString(), /PooledFloat32Array/)
   assert.match(canonicalKernelFactories['classicNoisedeck/bitEffects:bitEffects'].toString(), /cpu_float\(prngState\[0\]\)/)

@@ -5,7 +5,7 @@ import { DslError } from './error.js'
 // Upstream's lexer also reserves the control-flow words.
 const KEYWORDS = new Set(['search', 'let', 'render', 'write', 'write3d', 'true', 'false', 'subchain', 'if', 'elif', 'else', 'break', 'continue', 'return'])
 const PUNCTUATION = new Set(['(', ')', '[', ']', '{', '}', ',', '.', ':', '=', ';'])
-const OPERATORS = new Set(['+', '-', '*', '/'])
+const OPERATORS = new Set(['+', '-', '*', '/', '%', '<', '>'])
 
 export function tokenizeDsl(source, options = {}) {
   if (typeof source !== 'string') throw new TypeError('DSL source must be a string')
@@ -112,6 +112,10 @@ export function tokenizeDsl(source, options = {}) {
       while (/[A-Za-z0-9_]/.test(source[index] ?? '')) lexeme += advance()
       const type = /^o\d+$/.test(lexeme) ? 'surface' : KEYWORDS.has(lexeme) ? 'keyword' : 'identifier'
       push(type, lexeme, location)
+      continue
+    }
+    if (char === '=' && source[index + 1] === '>') {
+      push('punctuation', advance() + advance(), location)
       continue
     }
     if (PUNCTUATION.has(char)) {

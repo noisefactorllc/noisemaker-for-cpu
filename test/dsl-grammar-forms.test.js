@@ -63,10 +63,10 @@ const PAIRS = {
     ['search synth3d, render\nnoise3d(seed: 1, volumeSize: 8).write3d(vol0, geo0)\nread3d(tex3d: vol0, geo: geo0).render3d().write(o0)\nrender(o0)\n', 'search synth3d, render\nnoise3d(seed: 1, volumeSize: 8).render3d().write(o0)\nrender(o0)\n'],
   ],
   from: [
-    ['search synth, filter\nfrom(classicNoisedeck, noise(seed: 3)).write(o0)\nrender(o0)\n', 'search classicNoisedeck\nnoise(seed: 3).write(o0)\nrender(o0)\n'],
+    ['search synth, filter\nfrom(classicNoisedeck, bitEffects(seed: 3)).write(o0)\nrender(o0)\n', 'search classicNoisedeck\nbitEffects(seed: 3).write(o0)\nrender(o0)\n'],
     ['search synth\nnoise(seed: 1).from(filter, invert()).write(o0)\nrender(o0)\n', 'search synth, filter\nnoise(seed: 1).invert().write(o0)\nrender(o0)\n'],
     ['search synth, mixer\nnoise(seed: 1).blendMode(tex: from(synth, solid(color: #ff0000)), mode: screen).write(o0)\nrender(o0)\n', 'search synth, mixer\nsolid(color: #ff0000).write(o1)\nnoise(seed: 1).blendMode(tex: read(o1), mode: screen).write(o0)\nrender(o0)\n'],
-    ['search synth, filter\nlet n = from(classicNoisedeck, noise(seed: 3))\nn().write(o0)\nrender(o0)\n', 'search classicNoisedeck\nnoise(seed: 3).write(o0)\nrender(o0)\n'],
+    ['search synth, filter\nlet n = from(classicNoisedeck, bitEffects(seed: 3))\nn().write(o0)\nrender(o0)\n', 'search classicNoisedeck\nbitEffects(seed: 3).write(o0)\nrender(o0)\n'],
   ],
 }
 
@@ -122,7 +122,7 @@ test('write3d and read3d store and restore the volume and geometry surfaces, and
   const named = (source) => stepParams(source, 'synth3d/cellularAutomata3d')
   const valueForm = named(READ3D_VALUE_FORM[0])
   const plain = named(READ3D_VALUE_FORM[1])
-  assert.deepEqual([valueForm.source, valueForm.geoSource], ['vol1', 'geo1'])
+  assert.deepEqual([valueForm.seedVol, valueForm.seedGeo], ['vol1', 'geo1'])
   assert.deepEqual(valueForm, plain)
 })
 

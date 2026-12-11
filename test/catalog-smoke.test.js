@@ -84,10 +84,10 @@ function defaultMeshFixture() {
   return { ...packed, texWidth: 256, texHeight: 256 }
 }
 
-test('default catalog contains the exact canonical 210-effect coverage set', () => {
+test('default catalog contains the exact canonical coverage set', () => {
   assert.deepEqual(effectCatalog.map((effect) => effect.id), eligibleEffectIds)
-  assert.equal(createDefaultRegistry().list().length, 210)
-  assert.equal(kernelFactories.size, 302)
+  assert.equal(createDefaultRegistry().list().length, 203)
+  assert.equal(kernelFactories.size, 296)
   assert.ok(kernels.size >= 33)
   for (const effect of effectCatalog) {
     for (const pass of effect.passes) {

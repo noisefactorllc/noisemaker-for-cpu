@@ -188,7 +188,7 @@ for (const [label, body, message] of [
   ],
 ]) {
   test(`GAP-072 palette parameter (${label}) reports S001`, () => {
-    assertAuthorityS001(body, message, 'classicNoisedeck')
+    assertAuthorityS001(body, message, 'classicNoisedeck\nshaders 1')
   })
 }
 
@@ -206,8 +206,8 @@ test('GAP-072 controls: quoted strings, valid bare choices, enum paths, choices(
   assert.equal(compileProgram('osc2d(oscType: sine).write(o0)').chains[0].steps[0].params.oscType, 0)
   assert.equal(compileProgram('osc2d(oscType: oscType.sine).write(o0)').chains[0].steps[0].params.oscType, 0)
   assert.equal(compileProgram('osc2d(oscType: pick(sine, "sine")).write(o0)').chains[0].steps[0].params.oscType, 0)
-  assert.equal(compileProgram('noise(palette: none).write(o0)', 'classicNoisedeck').chains[0].steps[0].params.palette, 0)
-  assert.equal(compileProgram('noise(palette: palette.brushedMetal).write(o0)', 'classicNoisedeck').chains[0].steps[0].params.palette, 7)
+  assert.equal(compileProgram('noise(palette: none).write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].params.palette, 0)
+  assert.equal(compileProgram('noise(palette: palette.brushedMetal).write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].params.palette, 7)
   assert.doesNotThrow(() => compileProgram('noise().text(font: pick(choices(text, font))).write(o0)'))
   assert.doesNotThrow(() => compileProgram('noise().text(justify: pick(choices(text, justify))).write(o0)'))
 })

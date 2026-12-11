@@ -64,6 +64,35 @@ export const MIGRATION_ENTRIES = Object.freeze([
   Object.freeze({ revision: 4, kind: 'renameParam', op: 'synth3d.reactionDiffusion3d', from: 'source', to: 'seedVol' }),
   Object.freeze({ revision: 4, kind: 'renameParam', op: 'synth3d.reactionDiffusion3d', from: 'geoSource', to: 'seedGeo' }),
   Object.freeze({ revision: 5, kind: 'rule', name: 'meshAndLitCamera' }),
+  Object.freeze({ revision: 6, kind: 'rule', name: 'mergeClassicNoise' }),
+  Object.freeze({ revision: 6, kind: 'mergeEffect', from: 'classicNoisedeck.noise', to: 'synth.noise' }),
+  Object.freeze({ revision: 6, kind: 'mergeEffect', from: 'synth.noise', to: 'synth.noise' }),
+  Object.freeze({ revision: 6, kind: 'renameParam', op: 'classicNoisedeck.noise', from: 'xScale', to: 'scaleX' }),
+  Object.freeze({ revision: 6, kind: 'renameParam', op: 'classicNoisedeck.noise', from: 'yScale', to: 'scaleY' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'refractAmt', toOp: 'filter.refract', toParam: 'amount' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'kaleido', toOp: 'filter.kaleido', toParam: 'sides' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'metric', toOp: 'filter.kaleido', toParam: 'metric' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'palette', toOp: 'filter.palette', toParam: 'index' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'cyclePalette', toOp: 'filter.palette', toParam: 'rotation' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'rotatePalette', toOp: 'filter.palette', toParam: 'offset' }),
+  Object.freeze({ revision: 6, kind: 'splitParam', fromOp: 'classicNoisedeck.noise', fromParam: 'repeatPalette', toOp: 'filter.palette', toParam: 'repeat' }),
+  Object.freeze({ revision: 7, kind: 'rule', name: 'retireClassicEffects', pragmaFirst: true }),
+  Object.freeze({ revision: 8, kind: 'rule', name: 'mergeClassicShapes' }),
+  Object.freeze({ revision: 8, kind: 'mergeEffect', from: 'classicNoisedeck.shapes', to: 'synth.shape' }),
+  Object.freeze({ revision: 8, kind: 'mergeEffect', from: 'synth.shape', to: 'synth.shape' }),
+  Object.freeze({ revision: 8, kind: 'splitParam', fromOp: 'classicNoisedeck.shapes', fromParam: 'palette', toOp: 'filter.palette', toParam: 'index' }),
+  Object.freeze({ revision: 8, kind: 'splitParam', fromOp: 'classicNoisedeck.shapes', fromParam: 'cyclePalette', toOp: 'filter.palette', toParam: 'rotation' }),
+  Object.freeze({ revision: 8, kind: 'splitParam', fromOp: 'classicNoisedeck.shapes', fromParam: 'rotatePalette', toOp: 'filter.palette', toParam: 'offset' }),
+  Object.freeze({ revision: 8, kind: 'splitParam', fromOp: 'classicNoisedeck.shapes', fromParam: 'repeatPalette', toOp: 'filter.palette', toParam: 'repeat' }),
+  Object.freeze({ revision: 9, kind: 'rule', name: 'mergeClassicCellNoise' }),
+  Object.freeze({ revision: 9, kind: 'mergeEffect', from: 'classicNoisedeck.cellNoise', to: 'synth.cell' }),
+  Object.freeze({ revision: 9, kind: 'mergeEffect', from: 'synth.cell', to: 'synth.cell' }),
+  Object.freeze({ revision: 9, kind: 'renameParam', op: 'classicNoisedeck.cellNoise', from: 'smooth', to: 'cellSmooth' }),
+  Object.freeze({ revision: 9, kind: 'splitEffect', fromOp: 'classicNoisedeck.cellNoise', toOp: 'filter.invert' }),
+  Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'palette', toOp: 'filter.palette', toParam: 'index' }),
+  Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'cyclePalette', toOp: 'filter.palette', toParam: 'rotation' }),
+  Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'rotatePalette', toOp: 'filter.palette', toParam: 'offset' }),
+  Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'repeatPalette', toOp: 'filter.palette', toParam: 'repeat' }),
 ])
 
 export function revisionOf(entries) {
@@ -103,4 +132,31 @@ export function drawKeyParamName(op, param, entries = MIGRATION_ENTRIES) {
     name = entry.from
     seen.add(name)
   }
+}
+
+export function isMergeOrRenameOrigin(origin, op, entries = MIGRATION_ENTRIES) {
+  const reachable = new Set([origin])
+  for (const current of reachable) {
+    for (const entry of entries) {
+      if (!renamesEffect(entry) || entry.from !== current) continue
+      if (entry.to === op) return true
+      reachable.add(entry.to)
+    }
+  }
+  return false
+}
+
+function matchesSplit(entry, origin, op, entries) {
+  return (entry.kind === 'splitParam' || entry.kind === 'splitEffect') &&
+    (entry.fromOp === origin || isMergeOrRenameOrigin(origin, entry.fromOp, entries)) &&
+    (entry.toOp === op || isMergeOrRenameOrigin(entry.toOp, op, entries))
+}
+
+export function isValidSplitOrigin(origin, op, entries = MIGRATION_ENTRIES) {
+  return entries.some((entry) => matchesSplit(entry, origin, op, entries))
+}
+
+export function drawKeySplitParamName(origin, op, name, entries = MIGRATION_ENTRIES) {
+  const entry = entries.find((item) => item.kind === 'splitParam' && item.toParam === name && matchesSplit(item, origin, op, entries))
+  return drawKeyParamName(origin, entry?.fromParam ?? name, entries)
 }

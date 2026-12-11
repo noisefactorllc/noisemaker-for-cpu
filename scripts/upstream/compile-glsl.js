@@ -485,6 +485,15 @@ function lowerSharedHashLibrary(transpiled, originalSource) {
     const params = arity === 1 ? 'a' : 'a, b'
     const pattern = new RegExp(`function ${name} \\([^)]*\\) \\{[\\s\\S]*?\\};`)
     if (!pattern.test(out)) continue
+    // The procedural film shaders define a local hash with the same name
+    // as the shared PCG helper. Match its body before routing shared calls.
+    if (name === 'nm_hash_u32' && /uint h = \(x \^ \(x >> 15u\)\) \* 0x85ebca6bu;\s*return h \^ \(h >> 13u\);/.test(originalSource)) {
+      out = out.replace(pattern, 'function nm_hash_u32 (x) { const h = Math.imul(x ^ (x >>> 15), 0x85ebca6b); return (h ^ (h >>> 13)) >>> 0; };')
+        .replace('cell[0]|0 & 65535', '(cell[0]|0) & 65535')
+        .replace(/cpu_float\((h0|hC) >> (\d+)\)/g, 'cpu_float($1 >>> $2)')
+        .replace(/nm_seed_u32\(seed\) \* (\d+)/g, 'Math.imul(nm_seed_u32(seed), $1)')
+      continue
+    }
     out = out.replace(pattern, `function ${name} (${params}) { return $runtime.stdlib.${name}(${params}); };`)
   }
   return out
@@ -1238,6 +1247,13 @@ function lowerSeededLatticeHashes(effectId, source) {
 function adaptCanonicalSource(effectId, source) {
   source = lowerVectorEquality(source)
   source = lowerSeededLatticeHashes(effectId, source)
+  if (effectId === 'points/physical' && source.includes('float noise2D(')) {
+    // The wandering lattice crosses zero as time advances. Metal saturates
+    // negative float-to-uint conversions there, while JS bitwise casts wrap.
+    const lattice = 'int n = int(i.x) + int(i.y) * 57;'
+    if (!source.includes(lattice)) throw new Error('points/physical noise lattice changed')
+    source = source.replace(lattice, `i = max(i, vec2(0.0));\n    ${lattice}`)
+  }
   // Metal's fast math reassociates the mirror-wrap idiom
   // `mod(x + 1.0, 2.0) - 1.0` into `x - 2.0 * floor((x + 1.0) * 0.5)`, so
   // the `+ 1.0` never rounds the coordinate before the `- 1.0` cancels it
@@ -1476,6 +1492,20 @@ function adaptCanonicalSource(effectId, source) {
         '}',
       ].join('\n')
       source = source.replace(simplexRawBody, `${simplexRawWithUvX}\n${simplexRawWrapper}`)
+      // The raw simplex path also shares the rounded base coordinate across
+      // the RGB octave. Adding the channel offset to the seed first changes it.
+      const layer = `        vec3 layer = vec3(
+            simplexRaw(st, baseFreq, octSeed),
+            simplexRaw(st, baseFreq, octSeed + 10.0),
+            simplexRaw(st, baseFreq, octSeed + 20.0)
+        );`
+      if (source.includes('vec3 multires(') && !source.includes(layer)) throw new Error('synth/noise raw octave source changed')
+      source = source.replace(layer, `        float baseX = float(float(st.x * baseFreq.x) + octSeed);
+        vec3 layer = vec3(
+            simplexRawWithUvX(st, baseFreq, baseX),
+            simplexRawWithUvX(st, baseFreq, float(baseX + 10.0)),
+            simplexRawWithUvX(st, baseFreq, float(baseX + 20.0))
+        );`)
     }
     source = source
       .replace(periodicSrc, periodicDst)
@@ -1591,6 +1621,13 @@ function adaptCanonicalSource(effectId, source) {
 
 function factorySource(index, effectId, transpiled, normalized, originalSource) {
   if (effectId === 'filter/median') transpiled = preserveMedianUnsignedSemantics(transpiled)
+  if (effectId === 'filter/halftone') {
+    // A rounded dot product can move a diagonal fragment into the next
+    // screen cell. Use the same Metal multiply-add order as filter/rotate.
+    const rotation = 'return new Float32Array([co * v[0] + si * v[1], -si * v[0] + co * v[1]]);'
+    if (!transpiled.includes(rotation)) throw new Error('filter/halftone rotate2D lowering target changed')
+    transpiled = transpiled.replace(rotation, 'return $runtime.metalRotateMat2Vec2([co, -si, si, co], v);')
+  }
   if (effectId === 'filter/rotate') {
     const rotCos = 'var c = cos(angle);'
     const rotSin = 'var s = sin(angle);'

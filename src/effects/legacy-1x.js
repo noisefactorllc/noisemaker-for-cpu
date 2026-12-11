@@ -12,7 +12,7 @@
 import { EffectDefinition } from './definition.js'
 import { EffectRegistry } from './registry.js'
 import { createBitEffectsFactory } from './adapters/bit-effects-core.js'
-import { crtFactory } from './adapters/crt.js'
+import { legacyCrtFactory } from './adapters/crt.js'
 import { fractalFactory } from './adapters/fractal.js'
 import { juliaFactory } from './adapters/julia.js'
 import { createHistoricPaletteFactory, createPaletteFactory } from './adapters/palette-core.js'
@@ -40,7 +40,7 @@ function buildEditionAdapters(editionSpec, editionFactories) {
   return {
     'classicNoisedeck/bitEffects:bitEffects': createBitEffectsFactory(bitEffectsBase),
     'classicNoisedeck/fractal:fractal': fractalFactory,
-    'filter/crt:crt': crtFactory,
+    'filter/crt:crt': legacyCrtFactory,
     'filter/historicPalette:historicPalette': createHistoricPaletteFactory(historicPaletteTable),
     'filter/median:median': medianFactory,
     'filter/palette:palette': createPaletteFactory(paletteTable),

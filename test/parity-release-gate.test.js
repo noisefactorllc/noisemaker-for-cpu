@@ -15,7 +15,7 @@ const POLICY = { declaredSkips: DECLARED_SKIPS, acceptedFailures: ACCEPTED_FAILU
 // A summary output shaped like the real weekly run: every authority case
 // graded, no skip, and no accepted failure.
 function summaryOutput({ verdicts = {}, counts = {}, drop = [], extra = [] } = {}) {
-  const lines = ['Reference provenance: 0 recorded, 210 unknown']
+  const lines = ['Reference provenance: 0 recorded, 203 unknown']
   const tally = { expected: 0, executed: 0, exact: 0, strict: 0, near: 0, defer: 0, skip: 0, fail: 0, missing: 0 }
   for (const id of sourceEffectIds) {
     if (drop.includes(id)) continue
@@ -41,7 +41,7 @@ test('the real-shaped summary (no skip, no failure, 0 missing) passes', () => {
   const result = evaluateReleaseGate(summaryOutput(), POLICY)
   assert.deepEqual(result.errors, [])
   assert.equal(result.ok, true)
-  assert.deepEqual(result.counts, { reported: 210, missing: 0, skip: 0, fail: 0 })
+  assert.deepEqual(result.counts, { reported: 203, missing: 0, skip: 0, fail: 0 })
 })
 
 test('a MISSING case fails the gate even when its counts are consistent', () => {
@@ -107,10 +107,10 @@ test('a missing or repeated PARITY-SUMMARY line fails the gate', () => {
 })
 
 test('summary counts that disagree with the case lines fail the gate', () => {
-  const result = evaluateReleaseGate(summaryOutput({ counts: { skip: 3, expected: 209 } }), POLICY)
+  const result = evaluateReleaseGate(summaryOutput({ counts: { skip: 3, expected: 202 } }), POLICY)
   assert.equal(result.ok, false)
   assert.ok(result.errors.includes('PARITY-SUMMARY skip=3, expected 0'))
-  assert.ok(result.errors.includes('PARITY-SUMMARY expected=209, expected 210'))
+  assert.ok(result.errors.includes('PARITY-SUMMARY expected=202, expected 203'))
 })
 
 test('the CLI requires explicit declarations', () => {

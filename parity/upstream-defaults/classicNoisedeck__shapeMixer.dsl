@@ -1,9 +1,10 @@
 search classicNoisedeck
+migration 9
 
-noise(seed: 1, ridges: true)
+from(synth, noise(seed: 1, ridges: true, colorMode: hsv))
   .write(o0)
 
-noise(seed: 2, ridges: true)
+from(synth, noise(seed: 2, ridges: true, colorMode: hsv))
   .shapeMixer(seed: 1, tex: read(o0))
   .write(o1)
 

@@ -1,5 +1,5 @@
 // Whole-port parity summary. Counts every case of the current authority's
-// manifest (the pinned upstream source's 210 effect IDs in
+// manifest (the pinned upstream source's effect IDs in
 // src/effects/generated/upstream-snapshot.js `sourceEffectIds`; an effect in the
 // snapshot's `excludedEffects`, empty at the current pin, still counts as an expected
 // case) against this port and the retained authority goldens. Classification is

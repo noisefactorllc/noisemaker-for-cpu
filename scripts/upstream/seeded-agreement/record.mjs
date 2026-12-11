@@ -7,7 +7,7 @@
 // every draw (seed, key and uint32) and, for each element, the values of the
 // parameters that a random call or an inherited seed set. The port's test
 // compiles the same programs and must match all of it.
-import { execFileSync } from 'node:child_process'
+import { assertPinnedSource } from '../source-lock.js'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { register } from 'node:module'
 import { join } from 'node:path'
@@ -18,7 +18,7 @@ register(new URL('./hooks.mjs', import.meta.url))
 const here = fileURLToPath(new URL('.', import.meta.url))
 const root = process.argv[2]
 if (!root) throw new Error('usage: record.mjs <noisemaker checkout>')
-const commit = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+const commit = assertPinnedSource(root)
 const { CanvasRenderer, compile, registerStarterOps } = await import(pathToFileURL(join(root, 'shaders/src/index.js')))
 const { mergeIntoEnums } = await import(pathToFileURL(join(root, 'shaders/src/lang/enums.js')))
 const programs = JSON.parse(readFileSync(join(here, 'programs.json'), 'utf8'))

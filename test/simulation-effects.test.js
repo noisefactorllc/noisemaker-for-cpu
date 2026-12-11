@@ -212,13 +212,13 @@ test('every iterated effect default program renders finite bytes and evolves wit
       // temporalAberration reads pre-shift history with default delays (0, 4, 8) and falls
       // back to the live rgba16f frame for unwritten slots (`slots[k] = (s.a < 0.5) ? cur : s`).
       // On iterationCount:4 (last read at frame 3), _h4 and _h8 are still empty, so N=4 matches
-      // N=0; verify the N=0 bypass via executed passes (4 * 9 = 36) and verify N=8 differs once
+      // N=0. Each additional tick also regenerates the animated input. Verify N=8 differs once
       // the rgba8unorm _h4 history stage has filled.
       assert.deepEqual(zero, four, `${id} ramp-in at iterationCount:4 must fall back to the live frame`)
       assert.equal(
         passCount(renderer, id, { iterationCount: 4 }) - passCount(renderer, id, { iterationCount: 0 }),
-        36,
-        `${id} iterationCount:4 must execute 4 * 9 passes beyond the N=0 bypass`,
+        4 * 9 + 3,
+        `${id} must execute every history pass and refresh the input after the first tick`,
       )
       assert.notDeepEqual(zero, eight, `${id} iterationCount:0 must differ from iterationCount:8 once _h4 fills`)
     } else {

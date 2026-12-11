@@ -7,27 +7,28 @@ import { fileURLToPath } from 'node:url'
 import { tokenizeDsl } from '../../src/dsl/tokenize.js'
 import { parseDsl } from '../../src/dsl/parser.js'
 import { effectCatalog } from '../../src/effects/catalog.js'
+import { createLegacy1xRegistry } from '../../src/effects/legacy-1x.js'
 
 const scriptPath = fileURLToPath(import.meta.url)
 const projectRoot = resolve(dirname(scriptPath), '..', '..')
 
-const seededCalls = new Map()
-for (const effect of effectCatalog) {
-  if (!effect.params.seed) continue
-  const explicitNames = new Set(['seed'])
-  seededCalls.set(effect.id, { defaultValue: effect.params.seed.default, explicitNames })
+function seedDefaults(effects) {
+  return new Map(effects.filter((effect) => effect.params.seed).map((effect) => [effect.id, effect.params.seed.default]))
 }
+
+const currentSeeds = seedDefaults(effectCatalog)
 
 export function pinDefaultSeeds(source, sourceName = '<dsl>') {
   const tokens = tokenizeDsl(source, { sourceName })
-  const search = parseDsl(source, { sourceName }).search
+  const { search, shaders } = parseDsl(source, { sourceName })
+  const seededCalls = shaders ? seedDefaults(createLegacy1xRegistry(shaders.value).list()) : currentSeeds
   const insertions = []
   for (let index = 0; index < tokens.length - 1; index += 1) {
     const call = tokens[index]
     const seed = call.type === 'identifier'
-      ? search.map((namespace) => seededCalls.get(`${namespace}/${call.lexeme}`)).find(Boolean)
+      ? search.map((namespace) => seededCalls.get(`${namespace}/${call.lexeme}`)).find((value) => value !== undefined)
       : null
-    if (!seed || tokens[index + 1].lexeme !== '(') continue
+    if (seed == null || tokens[index + 1].lexeme !== '(') continue
     const open = tokens[index + 1]
     let depth = 0
     let closeIndex = -1
@@ -49,14 +50,14 @@ export function pinDefaultSeeds(source, sourceName = '<dsl>') {
       else if ([')', ']'].includes(token.lexeme)) argumentDepth -= 1
       else if (argumentDepth === 0 && token.type === 'identifier' && argumentTokens[cursor + 1]?.lexeme === ':') {
         hasNamedArguments = true
-        if (seed.explicitNames.has(token.lexeme)) hasExplicitSeed = true
+        if (token.lexeme === 'seed') hasExplicitSeed = true
       }
     }
     if (hasExplicitSeed) continue
     if (argumentTokens.length > 0 && !hasNamedArguments) {
       throw new Error(`${sourceName}: cannot pin omitted seed in positional ${call.lexeme}() call`)
     }
-    insertions.push({ index: open.index + 1, text: argumentTokens.length > 0 ? `seed: ${seed.defaultValue}, ` : `seed: ${seed.defaultValue}` })
+    insertions.push({ index: open.index + 1, text: argumentTokens.length > 0 ? `seed: ${seed}, ` : `seed: ${seed}` })
     index = closeIndex
   }
   let output = source

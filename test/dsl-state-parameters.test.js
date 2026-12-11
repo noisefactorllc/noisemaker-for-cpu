@@ -55,7 +55,9 @@ for (const [label, body, effectId, name, state] of cases) {
         renderer.cleanup(owned)
       }
     }
-    assert.deepEqual(observed, name === 'wrap' ? [false, true, true, false] : [0, 0.5, 2, 0])
+    assert.deepEqual(observed, name === 'wrap' ? [false, true, true, false]
+      : name === 'octaves' ? [1, 1, 2, 1]
+        : name === 'colorMode' ? [0, 1, 2, 0] : [0, 0.5, 2, 0])
   })
 }
 
@@ -71,6 +73,15 @@ for (const method of ['render', 'renderAsync']) {
       assert.notEqual(observed[0].value, observed.at(-1).value)
     })
   }
+
+  test(`${method} uses the fixed grid and a function-valued iteration count across a wrap`, async () => {
+    const observed = []
+    const renderer = observedRenderer('synth/noise', 'scaleX', observed, true)
+    const source = 'search synth, filter\nnoise(scaleX: time).feedback(iterationCount: () => 2.5).write(o0)\nrender(o0)'
+    await renderer[method](source, { width: 4, height: 4, time: 0.001, scheduler: async () => {} })
+    assert.deepEqual(observed.map((entry) => entry.frame), [0, 1, 2])
+    assert.deepEqual(observed.map((entry) => entry.time), [598 / 600, 599 / 600, 0].map(Math.fround))
+  })
 
   test(`${method} evaluates a joining particle step's state parameter`, async () => {
     const observed = []
@@ -128,7 +139,9 @@ test('state parameters match the live pinned authority evaluators at distinct re
     const expected = []
     for (const value of [0, 0.5, 2]) {
       const options = { width: 2, height: 2, time: 0, frame: 0, [state]: value }
-      expected.push(parameter.fn(options))
+      const raw = parameter.fn(options)
+      const spec = registry.list().find((item) => item.id === effectId).params[name]
+      expected.push(spec.type === 'int' ? Math.max(spec.min ?? -Infinity, Math.min(spec.max ?? Infinity, Math.round(raw))) : raw)
       renderer.render(source, options)
     }
     assert.deepEqual(observed, expected, label)

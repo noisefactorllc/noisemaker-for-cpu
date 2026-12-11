@@ -13,30 +13,19 @@ const {
 
 const EXPECTED_IDS = [
   'classicNoisedeck/bitEffects',
-  'classicNoisedeck/caustic',
-  'classicNoisedeck/cellNoise',
-  'classicNoisedeck/cellRefract',
-  'classicNoisedeck/coalesce',
   'classicNoisedeck/colorLab',
-  'classicNoisedeck/composite',
   'classicNoisedeck/effects',
   'classicNoisedeck/fractal',
   'classicNoisedeck/glitch',
-  'classicNoisedeck/kaleido',
   'classicNoisedeck/lensDistortion',
-  'classicNoisedeck/moodscape',
-  'classicNoisedeck/noise',
-  'classicNoisedeck/noise3d',
-  'classicNoisedeck/refract',
   'classicNoisedeck/shapeMixer',
-  'classicNoisedeck/shapes',
   'classicNoisedeck/shapes3d',
-  'classicNoisedeck/splat',
   'filter/adjust',
   'filter/bloom',
   'filter/blur',
   'filter/bulge',
   'filter/celShading',
+  'filter/cellRefract',
   'filter/channel',
   'filter/chroma',
   'filter/chromaticAberration',
@@ -68,6 +57,7 @@ const EXPECTED_IDS = [
   'filter/highPass',
   'filter/historicPalette',
   'filter/invert',
+  'filter/kaleido',
   'filter/lens',
   'filter/lensFlare',
   'filter/lensWarp',
@@ -96,6 +86,7 @@ const EXPECTED_IDS = [
   'filter/pondRipples',
   'filter/posterize',
   'filter/prismaticAberration',
+  'filter/refract',
   'filter/reindex',
   'filter/relief',
   'filter/repeat',
@@ -153,6 +144,8 @@ const EXPECTED_IDS = [
   'mixer/cellSplit',
   'mixer/centerMask',
   'mixer/channelCombine',
+  'mixer/coalesce',
+  'mixer/composite',
   'mixer/distortion',
   'mixer/focusBlur',
   'mixer/mashup',
@@ -252,20 +245,18 @@ const EXPECTED_ITERATED = [
   'synth3d/reactionDiffusion3d',
 ]
 
-test('upstream snapshot imports the exact 210-effect source tree with no exclusions', () => {
-  assert.equal(UPSTREAM_REVISION, '15e79dca902a194f26ce4fd2f2fc78da602f5c1b')
+test('upstream snapshot imports the exact wave F source tree with no exclusions', () => {
+  assert.equal(UPSTREAM_REVISION, '74aae7c5dd3a641a74131651a82104897d57e2dc')
   assert.deepEqual(eligibleEffectIds, EXPECTED_IDS)
   assert.deepEqual(
     Object.fromEntries(['classicNoisedeck', 'filter', 'filter3d', 'mixer', 'points', 'render', 'synth', 'synth3d'].map((namespace) => [
       namespace,
       eligibleEffectIds.filter((id) => id.startsWith(`${namespace}/`)).length,
     ])),
-    { classicNoisedeck: 20, filter: 113, filter3d: 2, mixer: 15, points: 11, render: 12, synth: 29, synth3d: 8 },
+    { classicNoisedeck: 8, filter: 116, filter3d: 2, mixer: 17, points: 11, render: 12, synth: 29, synth3d: 8 },
   )
   assert.deepEqual(excludedEffects, {})
-  assert.equal(sourceEffectIds.length, 210)
-  assert.equal(eligibleEffectIds.length, 210)
-  assert.deepEqual([...eligibleEffectIds].sort(), [...sourceEffectIds].sort())
+  assert.deepEqual(sourceEffectIds, EXPECTED_IDS)
 })
 
 test('upstream snapshot preserves parity-critical definition metadata', () => {
@@ -282,7 +273,7 @@ test('upstream snapshot preserves parity-critical definition metadata', () => {
   assert.equal(noise.params.colorMode.default, 1)
 
   const blend = byId.get('mixer/blendMode')
-  assert.deepEqual(blend.passes[0].inputs, { inputTex: 'inputTex', tex: 'tex' })
+  assert.deepEqual(blend.passes[0].inputs, { inputTex: 'inputTex', tex: 'blendTex' })
   assert.equal(blend.params.mode.choices.screen, 13)
 
   const media = byId.get('synth/media')
@@ -338,7 +329,9 @@ test('stateful and particle records carry CPU iteration metadata', () => {
   assert.equal(byId.get('synth/reactionDiffusion').passes[0].repeat, 'iterations')
   assert.equal(byId.get('synth/navierStokes').passes[3].repeat, 'iterations')
   assert.equal(byId.get('render/pointsEmit').passes[0].drawBuffers, 3)
-  assert.equal(byId.get('points/life').passes[1].drawBuffers, 4)
+  const lifeAgent = byId.get('points/life').passes.find((pass) => pass.name === 'agent')
+  assert.equal(lifeAgent.drawBuffers, 4)
+  assert.equal(lifeAgent.inputs.baseColorTex, 'global_life_base_color')
   // Reference 0ed489ec split `deposit` into per-viewMode clones (deposit_0/1/2) alongside the
   // new depthKeys/depthMerge/spriteMean(Tiles)/clearDefocus/depositDefocus passes that precede
   // it in the list, so the additive-blend deposit pass is found by name, not position.
@@ -373,8 +366,8 @@ test('stateful and particle records carry CPU iteration metadata', () => {
     'filter/strokes', 'filter/unsharpMask', 'filter/watercolor']) {
     assert.equal(byId.get(id).kind, 'filter', id)
   }
-  for (const id of ['classicNoisedeck/cellNoise', 'classicNoisedeck/coalesce',
-    'classicNoisedeck/composite', 'classicNoisedeck/shapeMixer', 'filter/lighting', 'filter/parallax']) {
+  for (const id of ['mixer/coalesce', 'mixer/composite',
+    'classicNoisedeck/shapeMixer', 'filter/lighting', 'filter/parallax']) {
     assert.equal(byId.get(id).kind, 'mixer', id)
   }
   assert.equal('stateful' in excludedEffects, false)

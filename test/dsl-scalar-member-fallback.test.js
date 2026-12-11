@@ -67,12 +67,12 @@ for (const [label, body, effectId, callName, parameter, expected, search = 'synt
   ['hex on choice-bearing int noise.colorMode', 'noise(colorMode: #ff0000).write(o0)', 'synth/noise', 'noise', 'colorMode', 1],
   ['vol0 on choice-bearing int blendMode.mode', 'noise().blendMode(mode: vol0).write(o0)', 'mixer/blendMode', 'blendMode', 'mode', 0],
   // palette
-  ['hex on palette cellNoise.palette', 'cellNoise(palette: #ff0000).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck'],
-  ['randColor() on palette cellNoise.palette', 'cellNoise(palette: randColor()).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck'],
-  ['vec2 on palette cellNoise.palette', 'cellNoise(palette: vec2(1, 2)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck'],
-  ['o0 on palette cellNoise.palette', 'cellNoise(palette: o0).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck'],
-  ['vol0 on palette cellNoise.palette', 'cellNoise(palette: vol0).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck'],
-  ['read3d(vol0) on palette cellNoise.palette', 'cellNoise(palette: read3d(vol0)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck'],
+  ['hex on palette cellNoise.palette', 'cellNoise(palette: #ff0000).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck\nshaders 1'],
+  ['randColor() on palette cellNoise.palette', 'cellNoise(palette: randColor()).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck\nshaders 1'],
+  ['vec2 on palette cellNoise.palette', 'cellNoise(palette: vec2(1, 2)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck\nshaders 1'],
+  ['o0 on palette cellNoise.palette', 'cellNoise(palette: o0).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck\nshaders 1'],
+  ['vol0 on palette cellNoise.palette', 'cellNoise(palette: vol0).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck\nshaders 1'],
+  ['read3d(vol0) on palette cellNoise.palette', 'cellNoise(palette: read3d(vol0)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', 32, 'classicNoisedeck\nshaders 1'],
 ]) {
   test(`GAP-080 non-scalar fallback (${label}) resolves to default with S002 warning`, () => {
     const compiled = compileProgram(body, search)

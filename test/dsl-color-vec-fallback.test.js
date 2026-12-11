@@ -19,17 +19,17 @@ function stepParam(compiled, effectId, parameter) {
 // 9a33fc9c3166a80b11c34afa7aa770c02480948e (shaders/src/lang/validator.js).
 
 for (const [label, body, effectId, parameter, expected, search = 'synth, filter'] of [
-  ['8-digit hex on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: #ff0000ff).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [1, 0, 0], 'classicNoisedeck'],
+  ['8-digit hex on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: #ff0000ff).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [1, 0, 0], 'classicNoisedeck\nshaders 1'],
   [
     'randColor() on vec3 cellNoise.paletteOffset',
     'cellNoise(paletteOffset: randColor()).write(o0)',
     'classicNoisedeck/cellNoise',
     'paletteOffset',
     [0.043137254901960784, 0.023529411764705882, 0.01568627450980392],
-    'classicNoisedeck',
+    'classicNoisedeck\nshaders 1',
   ],
   ['6-digit hex on vec4 remap.zone0_bounds', 'remap(zone0_bounds: #ff0000).write(o0)', 'synth/remap', 'zone0_bounds', [1, 0, 0, 1]],
-  ['let-bound 8-digit hex on vec3 cellNoise.paletteOffset', 'let c = #ff0000ff\ncellNoise(paletteOffset: c).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [1, 0, 0], 'classicNoisedeck'],
+  ['let-bound 8-digit hex on vec3 cellNoise.paletteOffset', 'let c = #ff0000ff\ncellNoise(paletteOffset: c).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [1, 0, 0], 'classicNoisedeck\nshaders 1'],
   ['let-bound 6-digit hex on vec4 remap.zone0_bounds', 'let c = #ff0000\nremap(zone0_bounds: c).write(o0)', 'synth/remap', 'zone0_bounds', [1, 0, 0, 1]],
   [
     'part use override 6-digit hex on vec4 remap.zone0_bounds',
@@ -50,7 +50,7 @@ for (const [label, body, effectId, parameter, expected, search = 'synth, filter'
 
 for (const [label, body, effectId, parameter, expected, search = 'synth, filter'] of [
   ['unknown bare ident on solid.color', 'solid(color: zzz).write(o0)', 'synth/solid', 'color', [0.5, 0.5, 0.5]],
-  ['unknown bare ident on cellNoise.paletteOffset', 'cellNoise(paletteOffset: zzz).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['unknown bare ident on cellNoise.paletteOffset', 'cellNoise(paletteOffset: zzz).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
   ['unknown bare ident on remap.zone0_bounds', 'remap(zone0_bounds: zzz).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1]],
 ]) {
   test(`GAP-078 bare identifier fallback (${label}) resolves to default with no diagnostics`, () => {
@@ -80,12 +80,12 @@ for (const [label, body, effectId, callName, parameter, expected, search = 'synt
   ['unary plus number on solid.color', 'solid(color: +123).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5]],
   ['number on text.color', 'noise().text(color: 123).write(o0)', 'filter/text', 'text', 'color', [1, 1, 1]],
   ['number on fractal.bgColor', 'fractal(bgColor: 123).write(o0)', 'classicNoisedeck/fractal', 'fractal', 'bgColor', [0, 0, 0], 'classicNoisedeck'],
-  ['number on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: 123).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
-  ['bool on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: true).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
-  ['dotted foo.bar on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: foo.bar).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
-  ['vec2 on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec2(1, 2)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
-  ['vec4 on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec4(1, 0, 0, 1)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
-  ['let-bound number on vec3 cellNoise.paletteOffset', 'let v = 123\ncellNoise(paletteOffset: v).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck'],
+  ['number on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: 123).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
+  ['bool on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: true).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
+  ['dotted foo.bar on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: foo.bar).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
+  ['vec2 on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec2(1, 2)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
+  ['vec4 on vec3 cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec4(1, 0, 0, 1)).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
+  ['let-bound number on vec3 cellNoise.paletteOffset', 'let v = 123\ncellNoise(paletteOffset: v).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
   [
     'part use override number on vec3 cellNoise.paletteOffset',
     'part p {\n  let k = vec3(1, 0, 0)\n  cellNoise(paletteOffset: k)\n}\nuse(p, k: 123).write(o0)',
@@ -93,7 +93,7 @@ for (const [label, body, effectId, callName, parameter, expected, search = 'synt
     'cellNoise',
     'paletteOffset',
     [0.5, 0.5, 0.5],
-    'classicNoisedeck',
+    'classicNoisedeck\nshaders 1',
   ],
   ['number on vec3 lighting.lightDirection', 'noise().lighting(lightDirection: 123).write(o0)', 'filter/lighting', 'lighting', 'lightDirection', [0.5, 0.5, 1]],
   ['number on vec3 grade.shadowTint', 'noise().grade(shadowTint: 123).write(o0)', 'filter/grade', 'grade', 'shadowTint', [0.5, 0.5, 0.5]],
@@ -141,7 +141,7 @@ test('GAP-078 controls: valid hex/vector/randColor, S001 string literals, S003 p
   assert.deepEqual(oscCall.diagnostics, [{ code: 'S002', severity: 'warning', message: "Argument out of range for 'color' in solid()" }])
   const solid = registry.resolve('solid', ['synth'])
   assert.throws(() => solid.normalizeArguments([{ name: 'color', value: 123 }]), /must be an RGB or RGBA color/)
-  const cellNoise = registry.resolve('cellNoise', ['classicNoisedeck'])
+  const cellNoise = compileProgram('cellNoise().write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].definition
   assert.throws(() => cellNoise.normalizeArguments([{ name: 'paletteOffset', value: 123 }]), /must be a vec3/)
   const remap = registry.resolve('remap', ['synth'])
   assert.throws(() => remap.normalizeArguments([{ name: 'zone0_bounds', value: 123 }]), /must be a vec4/)

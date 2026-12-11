@@ -67,7 +67,7 @@ const CASES = [
   ['channel.channel let 0 / 0', 'let x = 0 / 0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
   ['channel.channel let -0', 'let x = -0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', 0, [], 'synth, filter'],
   ['channel.channel partial-let 1 / 0', 'let ch = channel(channel: 1 / 0)\nnoise().ch().write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
-  ['channel.channel chain-let 1 / 0', 'let c = noise().channel(channel: 1 / 0)\nnoise().blendMode(tex: c).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter, mixer'],
+  ['channel.channel chain-let 1 / 0', 'let c = noise().channel(channel: 1 / 0)\nnoise().blendMode(blendTex: c).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter, mixer'],
   ['channel.channel part override 0 / 0', 'part p {\n  let x = 1\n  noise().channel(channel: x)\n}\nuse(p, x: 0 / 0).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
 
   ['osc2d.oscType direct 1 / 0', 'osc2d(oscType: 1 / 0).write(o0)', 'synth/osc2d', 'oscType', Infinity, [], 'synth'],
@@ -94,23 +94,23 @@ const CASES = [
   ['palette3d.index let -0', 'let x = -0\nnoise3d(volumeSize: 8).palette3d(index: x).render3d().write(o0)', 'filter3d/palette3d', 'index', 0, [], 'synth3d, filter3d, render'],
 
   // Palette-typed parameters: classicNoisedeck/fractal.palette and classicNoisedeck/cellNoise.palette
-  ['fractal.palette direct 1 / 0', 'fractal(palette: 1 / 0).write(o0)', 'classicNoisedeck/fractal', 'palette', Infinity, [], 'classicNoisedeck'],
-  ['fractal.palette direct -1 / 0', 'fractal(palette: -1 / 0).write(o0)', 'classicNoisedeck/fractal', 'palette', -Infinity, [], 'classicNoisedeck'],
+  ['fractal.palette direct 1 / 0', 'fractal(palette: 1 / 0).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got Infinity, requires a finite number)"], 'classicNoisedeck'],
+  ['fractal.palette direct -1 / 0', 'fractal(palette: -1 / 0).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got -Infinity, requires a finite number)"], 'classicNoisedeck'],
   [
     'fractal.palette direct 0 / 0',
     'fractal(palette: 0 / 0).write(o0)',
     'classicNoisedeck/fractal',
     'palette',
-    NaN,
-    ["Argument out of range for 'palette' in fractal() (got NaN, clamped to NaN)"],
+    12,
+    ["Argument out of range for 'palette' in fractal() (got NaN, requires a finite number)"],
     'classicNoisedeck',
   ],
   ['fractal.palette direct -0', 'fractal(palette: -0).write(o0)', 'classicNoisedeck/fractal', 'palette', -0, [], 'classicNoisedeck'],
-  ['fractal.palette let 1 / 0', 'let x = 1 / 0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', null, [], 'classicNoisedeck'],
-  ['fractal.palette let 0 / 0', 'let x = 0 / 0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', null, [], 'classicNoisedeck'],
+  ['fractal.palette let 1 / 0', 'let x = 1 / 0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got null, requires a finite number)"], 'classicNoisedeck'],
+  ['fractal.palette let 0 / 0', 'let x = 0 / 0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got null, requires a finite number)"], 'classicNoisedeck'],
   ['fractal.palette let -0', 'let x = -0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', 0, [], 'classicNoisedeck'],
-  ['cellNoise.palette direct -1 / 0', 'cellNoise(palette: -1 / 0).write(o0)', 'classicNoisedeck/cellNoise', 'palette', -Infinity, [], 'classicNoisedeck'],
-  ['cellNoise.palette let 0 / 0', 'let x = 0 / 0\ncellNoise(palette: x).write(o0)', 'classicNoisedeck/cellNoise', 'palette', null, [], 'classicNoisedeck'],
+  ['cellNoise.palette direct -1 / 0', 'cellNoise(palette: -1 / 0).write(o0)', 'classicNoisedeck/cellNoise', 'palette', -Infinity, [], 'classicNoisedeck\nshaders 1'],
+  ['cellNoise.palette let 0 / 0', 'let x = 0 / 0\ncellNoise(palette: x).write(o0)', 'classicNoisedeck/cellNoise', 'palette', null, [], 'classicNoisedeck\nshaders 1'],
 ]
 
 for (const [label, body, effectId, parameter, expected, expectedDiags, search] of CASES) {
@@ -165,8 +165,8 @@ test('CpuRenderer renders non-finite and null bool, member, and palette programs
     ['classicNoisedeck', 'fractal(palette: 1 / 0).write(o0)'],
     ['classicNoisedeck', 'fractal(palette: 0 / 0).write(o0)'],
     ['classicNoisedeck', 'let x = 1 / 0\nfractal(palette: x).write(o0)'],
-    ['classicNoisedeck', 'cellNoise(palette: -1 / 0).write(o0)'],
-    ['classicNoisedeck', 'let x = 0 / 0\ncellNoise(palette: x).write(o0)'],
+    ['classicNoisedeck\nshaders 1', 'cellNoise(palette: -1 / 0).write(o0)'],
+    ['classicNoisedeck\nshaders 1', 'let x = 0 / 0\ncellNoise(palette: x).write(o0)'],
   ]
 
   for (const [search, body] of renderCases) {
@@ -184,6 +184,16 @@ test('pinned authority compiler matches all bool, member, and palette non-finite
   for (const [label, body, effectId, parameter, expected, expectedDiags, search] of CASES) {
     if (body.includes('part ') || body.includes('let c = ')) continue
     const source = `search ${search}\n${body}\nrender(o0)`
+    // The reference compiler loads the current catalog only. Keep the
+    // legacy assertions above and verify the current edition rejects the name.
+    if (effectId === 'classicNoisedeck/cellNoise') {
+      const current = source.replace('shaders 1\n', '')
+      const rejected = reference.compile(current)
+      assert.equal(rejected.accepted, false)
+      assert.equal(rejected.errors[0], "Unknown effect: 'cellNoise'")
+      assert.throws(() => compileDsl(current, registry), /Unknown effect.*cellNoise/)
+      continue
+    }
     const refRes = reference.compile(source)
     assert.equal(refRes.accepted, true, `reference should accept ${label}`)
     const steps = (refRes.result?.plans ?? []).flatMap((plan) => plan.chain)

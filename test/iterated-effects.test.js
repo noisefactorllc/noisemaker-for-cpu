@@ -105,6 +105,23 @@ test('pointsEmit re-runs an animated image generator input per iteration, and le
   assert.deepEqual(shape([generator({ speed: 10 }, true), emit]), [[true, 1], [true, 1]])
 })
 
+test('animated images feed every fixed step of image feedback and loop regions', () => {
+  const generator = step('synth/noise', {}, [], false, { speed: 1 })
+  Object.assign(generator.definition, { kind: 'generator', domain: 'image' })
+  const feedback = step('filter/feedback', {}, [], true, { iterationCount: 3 })
+  feedback.definition.domain = 'image'
+  const begin = step('render/loopBegin', {}, [], true, { iterationCount: 3 })
+  begin.definition.loopRole = 'begin'
+  const end = step('render/loopEnd')
+  end.definition.loopRole = 'end'
+  for (const tail of [[feedback], [begin, step('filter/warp'), end]]) {
+    const steps = [generator, ...tail]
+    assert.deepEqual(computeIterationGroups(steps)[0].steps, steps)
+    assert.equal(computeIterationGroups(steps, { legacy1x: true }).length, 2)
+    assert.equal(computeIterationGroups(steps, { iterationCount: () => 0 }).length, 2)
+  }
+})
+
 test('computeIterationGroups makes a balanced loop region one iteration-owned group', () => {
   // Break caught: leaving loopBegin/loopEnd as independent groups runs the enclosed blur once
   // instead of once per accumulator iteration.

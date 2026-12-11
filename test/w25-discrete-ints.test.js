@@ -215,6 +215,26 @@ test('automation resolution rounds int uniforms (with and without choices) and c
   assert.equal(Object.is(seenUniforms[0], 0), true)
 })
 
+test('authored functions resolve call seeds and frame state before integer coercion', () => {
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const options = { width: 8, height: 8, frame: 3, time: 0.25 }
+  const dynamic = `search synth
+seed 5
+let octaves = () => Math.sin(time) + 2.5
+noise(octaves: octaves, ridges: () => frame % 2 > 0, seed: () => seed + 1).write(o0)
+render(o0)`
+  const literal = 'search synth\nnoise(octaves: 3, ridges: true, seed: 6).write(o0)\nrender(o0)'
+  assert.deepEqual(renderer.render(dynamic, options).toRgba8(), renderer.render(literal, options).toRgba8())
+
+  const large = 'search synth\nnoise(octaves: () => 16777216, seed: 6).write(o0)\nrender(o0)'
+  const clamped = `search synth\nnoise(octaves: ${registry.get('synth', 'noise').params.octaves.max}, seed: 6).write(o0)\nrender(o0)`
+  assert.deepEqual(renderer.render(large, options).toRgba8(), renderer.render(clamped, options).toRgba8())
+
+  const seeded = 'search synth\nseed 5\nnoise(octaves: seed, seed: 6).write(o0)\nrender(o0)'
+  const seededLiteral = 'search synth\nnoise(octaves: 5, seed: 6).write(o0)\nrender(o0)'
+  assert.deepEqual(renderer.render(seeded, options).toRgba8(), renderer.render(seededLiteral, options).toRgba8())
+})
+
 test('direct EffectDefinition.normalizeArguments enforces |value| < 2^24 and canonicalizes -0 for int params', () => {
   const def = new EffectDefinition({
     namespace: 'user',
@@ -230,4 +250,36 @@ test('direct EffectDefinition.normalizeArguments enforces |value| < 2^24 and can
   assert.equal(def.normalizeArguments([{ name: 'count', value: DISCRETE_INT_LIMIT - 1 }]).count, DISCRETE_INT_LIMIT - 1)
   assert.throws(() => def.normalizeArguments([{ name: 'count', value: DISCRETE_INT_LIMIT }]), RangeError)
   assert.throws(() => def.normalizeArguments([{ name: 'count', value: -DISCRETE_INT_LIMIT }]), RangeError)
+})
+
+test('authored integer functions cannot resize allocated particle or volume textures', () => {
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  for (const [body, id, name] of [
+    ['solid().pointsEmit(stateSize: () => 128).pointsRender()', 'render/pointsEmit', 'stateSize'],
+    ['noise3d(volumeSize: () => 8).render3d()', 'synth3d/noise3d', 'volumeSize'],
+  ]) {
+    const plan = compileDsl(`search synth, synth3d, render\n${body}.write(o0)\nrender(o0)`, registry)
+    const step = plan.chains[0].steps.find((step) => step.definition?.id === id)
+    const descriptor = step.params[name]
+    for (const frame of [0, 7]) {
+      const values = renderer.effectParams(step, { frame, time: 0, seed: 1 })
+      assert.equal(values[name], step.definition.params[name].default)
+      assert.equal(step.params[name], descriptor)
+    }
+  }
+})
+
+test('seamless repeat uses the authored call seed and the current frame on every evaluation', () => {
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  for (const [expression, first, next] of [
+    ['frame', 3, 10], ['() => frame + 0.5', 4, 10], ['seed', 5, 5], ['() => seed + 1', 6, 6],
+  ]) {
+    const source = `search synth, filter\nseed 5\nsolid().seamless(repeat: ${expression}).write(o0)\nrender(o0)`
+    const plan = compileDsl(source, registry)
+    const step = plan.chains[0].steps[1]
+    const authored = step.params.repeat
+    assert.equal(renderer.effectParams(step, { frame: 3, seed: 1 }).repeat, first)
+    assert.equal(renderer.effectParams(step, { frame: DISCRETE_INT_LIMIT, seed: 1 }).repeat, next)
+    assert.equal(step.params.repeat, authored)
+  }
 })

@@ -1,6 +1,7 @@
 search classicNoisedeck
+migration 9
 
-noise(seed: 1, ridges: true)
+from(synth, noise(seed: 1, ridges: true, colorMode: hsv))
   .write(o0)
 
 shapes3d(tex: read(o0))

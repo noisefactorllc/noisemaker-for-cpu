@@ -17,15 +17,26 @@ export function isValidDiscreteIntBound(value) {
     Math.abs(value) < DISCRETE_INT_LIMIT
 }
 
-export function coerceDiscreteInt(raw, { min, max } = {}) {
+export function coerceDiscreteInt(raw, bounds) {
+  return coerceInteger(raw, bounds, false)
+}
+
+export function coerceEvaluatedDiscreteInt(raw, { min, max } = {}) {
+  return coerceInteger(raw, {
+    min: isValidDiscreteIntBound(min) ? min : undefined,
+    max: isValidDiscreteIntBound(max) ? max : undefined,
+  }, true)
+}
+
+function coerceInteger(raw, { min, max } = {}, validateClampedResult) {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) {
     return { ok: false, reason: 'non-finite' }
   }
-  if (Math.abs(raw) >= DISCRETE_INT_LIMIT) {
+  if (!validateClampedResult && Math.abs(raw) >= DISCRETE_INT_LIMIT) {
     return { ok: false, reason: 'out-of-precision' }
   }
   let rounded = Math.round(raw)
-  if (Math.abs(rounded) >= DISCRETE_INT_LIMIT) {
+  if (!validateClampedResult && Math.abs(rounded) >= DISCRETE_INT_LIMIT) {
     return { ok: false, reason: 'out-of-precision' }
   }
   if (rounded === 0) rounded = 0
@@ -33,6 +44,9 @@ export function coerceDiscreteInt(raw, { min, max } = {}) {
   let clamped = rounded
   if (typeof min === 'number' && Number.isFinite(min) && clamped < min) clamped = min
   if (typeof max === 'number' && Number.isFinite(max) && clamped > max) clamped = max
+  if (validateClampedResult && Math.abs(clamped) >= DISCRETE_INT_LIMIT) {
+    return { ok: false, reason: 'out-of-precision' }
+  }
   if (clamped === 0) clamped = 0
 
   return {

@@ -35,7 +35,7 @@ test('trailing commas do not admit missing argument or array elements', () => {
 test('trailing commas in vector calls preserve every component', () => {
   for (const [namespace, call, parameter, want] of [
     ['synth', 'media(imageSize: vec2(32, 24,))', 'imageSize', [32, 24]],
-    ['classicNoisedeck', 'noise(paletteOffset: vec3(0.1, 0.2, 0.3,))', 'paletteOffset', [0.1, 0.2, 0.3]],
+    ['classicNoisedeck', 'fractal(paletteOffset: vec3(0.1, 0.2, 0.3,))', 'paletteOffset', [0.1, 0.2, 0.3]],
     ['synth', 'remap(zone0_bounds: vec4(0, 0.2, 0.5, 1,))', 'zone0_bounds', [0, 0.2, 0.5, 1]],
   ]) {
     const plan = compileDsl(`search ${namespace}\n${call}.write(o0)\nrender(o0)`, registry)
@@ -69,7 +69,7 @@ test('mixed calls bind positionals to unclaimed slots while object literals rema
 
 for (const [call, name, count] of [
   ['solid(#ff0000, 0.5, 0.7)', 'solid', 2],
-  ['noise(1, 2, 75, 75, 1, true, false, 300, 75, 25, 1, 99)', 'noise', 11],
+  ['noise(1, 2, 75, 75, 1, true, false, 300, 75, 25, 1, 179, 25, 99)', 'noise', 13],
   ['solid().blendMode(noise(), 0, 0.5, 9)', 'blendMode', 3],
   ['solid(#ff0000, 1, 99)', 'solid', 2],
   ['let red = solid(#ff0000)\nred(1, 99)', 'solid', 2],

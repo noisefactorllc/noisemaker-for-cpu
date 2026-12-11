@@ -72,7 +72,7 @@ for (const [label, body, effectId, parameter, expected, search = 'synth, filter'
     1.5,
     'synth3d, filter3d, render',
   ],
-  ['direct 1.5 on classicNoisedeck/noise.palette', 'noise(palette: 1.5).write(o0)', 'classicNoisedeck/noise', 'palette', 1.5, 'classicNoisedeck'],
+  ['direct 1.5 on classicNoisedeck/noise.palette', 'noise(palette: 1.5).write(o0)', 'classicNoisedeck/noise', 'palette', 1.5, 'classicNoisedeck\nshaders 1'],
 ]) {
   test(`GAP-077 member/palette fractional number (${label}) resolves with no diagnostics`, () => {
     const compiled = compileProgram(body, search)
@@ -149,7 +149,7 @@ test('GAP-077 controls: valid member forms, S001 string literals, S003 pending l
     (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for member/enum parameter 'oscType'"),
   )
   assert.throws(
-    () => compileProgram('noise(palette: "none").write(o0)', 'classicNoisedeck'),
+    () => compileProgram('noise(palette: "none").write(o0)', 'classicNoisedeck\nshaders 1'),
     (error) => error.code === 'S001' && error.message.endsWith(': String literal not allowed for numeric parameter \'palette\' - strings are only valid for type: "string" parameters'),
   )
   assert.throws(
@@ -160,6 +160,6 @@ test('GAP-077 controls: valid member forms, S001 string literals, S003 pending l
   assert.throws(() => osc2d.normalizeArguments([{ name: 'oscType', value: 1.5 }]), /must be an enum value/)
   assert.throws(() => osc2d.normalizeArguments([{ name: 'oscType', value: true }]), /must be an enum value/)
   assert.throws(() => osc2d.normalizeArguments([{ name: 'oscType', value: 'foo.bar' }]), /must be one of/)
-  const classicNoise = registry.resolve('noise', ['classicNoisedeck'])
+  const classicNoise = compileProgram('noise().write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].definition
   assert.throws(() => classicNoise.normalizeArguments([{ name: 'palette', value: 1.5 }]), /must be an enum value/)
 })

@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { canonicalAdapterFactories, createDefaultRegistry, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { crtFactory, fma32 } from '../src/effects/adapters/crt.js'
+import { defaultLegacyShadersProvider } from '../src/effects/legacy-1x.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 import { readPng } from '../src/node/png.js'
 import { compareRgba8 } from '../scripts/parity/lib.js'
@@ -28,10 +29,10 @@ test('snow uses its float32 semantic adapter for GPU operation boundaries', () =
   )
   // The first four pixels of the Apple M4 gate capture
   // (parity/goldens/defaults/filter__snow.golden.png, capture revision
-  // 2026-10-17-m4-metal-webgl2-gap002-snow).
+  // 2026-12-11-m4-metal-webgl2-74aae7c5).
   assert.deepEqual(
     [...result.toRgba8().slice(0, 16)],
-    [159, 146, 79, 255, 105, 77, 90, 255, 109, 82, 150, 255, 119, 67, 16, 255],
+    [107, 176, 109, 255, 30, 118, 98, 255, 52, 24, 157, 255, 114, 95, 20, 255],
   )
 })
 
@@ -97,7 +98,7 @@ test('the CRT fused multiply-add rounds once like the GPU', () => {
   }
 })
 
-test('CRT reproduces the Apple Metal capture bytes and stays within the golden tolerance', async () => {
+test('shaders 1 retains the Apple M2 Metal CRT reference', async () => {
   // Readbacks of global_o0_write from the pinned upstream CanvasRenderer (WebGL2,
   // ANGLE Metal Renderer: Apple M2, macOS 14.8.3, HeadlessChrome 143 through 156,
   // identical bytes on every build), upstream 6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d.
@@ -111,7 +112,7 @@ test('CRT reproduces the Apple Metal capture bytes and stays within the golden t
     ['noise(seed: 2).crt(seed: 9, alpha: 1)', 0.25, 'ba012872440d1480d7a54b9cc6bfc116cd919897574e688c37ca702500970983'],
   ]
   for (const [program, time, sha256] of cases) {
-    const source = `search filter, synth\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
+    const source = `search filter, synth\nshaders 1\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
     const rgba = renderer().render(source, { width: 8, height: 8, time, seed: 1, oneShot: 'initial' }).toRgba8()
     assert.equal(createHash('sha256').update(rgba).digest('hex'), sha256, program)
   }
@@ -121,7 +122,7 @@ test('CRT reproduces the Apple Metal capture bytes and stays within the golden t
   // matches the M2 Metal capture hash.
   {
     const program = 'noise(seed: 1, ridges: true).crt(seed: 5, speed: 2.5)'
-    const source = `search filter, synth\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
+    const source = `search filter, synth\nshaders 1\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
     const rgba = renderer().render(source, { width: 8, height: 8, time: 0.4, seed: 1, oneShot: 'initial' }).toRgba8()
     assert.equal(
       createHash('sha256').update(rgba).digest('hex'),
@@ -138,12 +139,28 @@ test('CRT reproduces the Apple Metal capture bytes and stays within the golden t
       `${program} (M2 capture bytes outside the single noise-input ulp delta)`,
     )
   }
+})
+
+test('CRT matches the pinned M4 WebGL2 readbacks across seeds and times', async () => {
+  const { createHash } = await import('node:crypto')
+  const cases = [
+    ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.25, '4d26aff5c24e6e75bcf1302c13e5d6535a76967d6027f7bd3a64af45cc1c8d0e'],
+    ['noise(seed: 1, ridges: true).crt(seed: 2)', 0.25, 'c637a8143cab4f4f9c11d3df3d1e27bdf373c2a2cc8dbcd1a8caa431963c3e97'],
+    ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.6, 'cd467c2c1f8a293643feb110306c77fc161449240bc0273fce36127ac5a5bf68'],
+    ['noise(seed: 2).crt(seed: 9, alpha: 1)', 0.25, '82df223247afe258bafd9394152deb10fd45e191db3a55ff5071b9a16ad24b6d'],
+    ['noise(seed: 1, ridges: true).crt(seed: 5, speed: 2.5)', 0.4, '234b8c4e4109764659203a358bcf99f0aeee66b0f4a9b8696465a9bb441ad088'],
+  ]
+  for (const [program, time, sha256] of cases) {
+    const source = `search filter, synth\n\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
+    const rgba = renderer().render(source, { width: 8, height: 8, time, seed: 1, oneShot: 'initial' }).toRgba8()
+    assert.equal(createHash('sha256').update(rgba).digest('hex'), sha256, program)
+  }
   const fixture = 'search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .crt(seed: 1)\n  .write(o0)\n\nrender(o0)\n'
   const rgba = renderer().render(fixture, { width: 8, height: 8, time: 0.25, seed: 1, oneShot: 'initial' }).toRgba8()
   const metrics = compareRgba8(rgba, await readGoldenCrt(), 2)
   assert.equal(metrics.pass, true)
-  assert.equal(metrics.maxError, 1)
-  assert.equal(metrics.differingChannels, 18)
+  assert.equal(metrics.maxError, 0)
+  assert.equal(metrics.differingChannels, 0)
 })
 
 test('bitEffects uses its scalar bit-mask adapter and matches the canonical first pixel', () => {
@@ -172,7 +189,7 @@ for (const [effect, base, predicate] of [
   ['scratches', '#000', (value) => value > 0],
   ['strayHair', '#fff', (value) => value < 1],
 ]) {
-  test(`${effect} builds its canonical deterministic CPU overlay before blending`, () => {
+  test(`${effect} renders its procedural film pattern`, () => {
     const result = renderer().render(
       `search synth, filter\nsolid(color: ${base}).${effect}(density: 1, seed: 7, alpha: 1).write(o0)\nrender(o0)`,
       { width: 16, height: 16 },
@@ -181,18 +198,30 @@ for (const [effect, base, predicate] of [
   })
 }
 
-test('one-shot CPU overlays can reproduce the upstream pre-init first frame', () => {
+test('2.x film shaders render immediately and allocate no CPU overlay', () => {
+  const instance = renderer()
+  for (const [name, color] of [['fibers', '#000'], ['scratches', '#000'], ['strayHair', '#fff']]) {
+    const source = `search synth, filter\nsolid(color: ${color}).${name}(seed: 7, density: 1, alpha: 1).write(o0)\nrender(o0)`
+    const render = (oneShot) => instance.render(source, { width: 16, height: 16, oneShot }).toRgba8()
+    const initial = render('initial')
+    assert.deepEqual(initial, render('ready'), name)
+    assert.ok(initial.some((v, i) => i % 4 !== 3 && v !== (color === '#000' ? 0 : 255)), name)
+  }
+  assert.equal(instance.cpuTextureCacheStats().entries, 0)
+})
+
+test('shaders 1 overlays reproduce the upstream pre-init first frame', () => {
   const result = renderer().render(
-    'search synth, filter\nsolid(color: #2b2b2b).scratches(alpha: 1).write(o0)\nrender(o0)',
+    'search synth, filter\nshaders 1\nsolid(color: #2b2b2b).scratches(alpha: 1).write(o0)\nrender(o0)',
     { width: 8, height: 8, oneShot: 'initial' },
   )
   assert.ok(result.surface.data.every((value, index) => index % 4 === 3 ? value === 1 : value === result.surface.data[index % 4]))
   assert.deepEqual([...result.toRgba8().slice(0, 4)], [43, 43, 43, 255])
 })
 
-test('one-shot CPU overlay cache is byte-bounded, LRU-evicted, and disposable', () => {
+test('shaders 1 CPU overlay cache is byte-bounded, LRU-evicted, and disposable', () => {
   const instance = new CpuRenderer({
-    registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 8, cpuTextureCacheByteLimit: 1024,
+    ...defaultLegacyShadersProvider('1'), tileRows: 8, cpuTextureCacheByteLimit: 1024,
   })
   for (const seed of [1, 2, 3]) {
     instance.render(

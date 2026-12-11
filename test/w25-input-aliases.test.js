@@ -52,8 +52,8 @@ function createRenamedSurfaceRegistry() {
 
 test('MIGRATION_ENTRIES and drawKey helpers match upstream F7 rename chains and ALIAS_EOL_DATE', () => {
   assert.equal(ALIAS_EOL_DATE, '2028-06-01')
-  assert.equal(MIGRATION_REVISION, 5)
-  assert.equal(MIGRATION_ENTRIES.filter((e) => e.kind === 'renameParam').length, 45)
+  assert.equal(MIGRATION_REVISION, 9)
+  assert.equal(MIGRATION_ENTRIES.filter((e) => e.kind === 'renameParam').length, 48)
   assert.equal(drawKeyEffectName('mixer.coalesce'), 'classicNoisedeck.coalesce')
   assert.equal(drawKeyParamName('mixer.coalesce', 'blendTex'), 'tex')
   assert.equal(drawKeyParamName('mixer.blendMode', 'blendTex'), 'tex')
@@ -101,4 +101,23 @@ test('renamed input aliases and canonical migrated names produce identical draw 
   assert.equal(both.diagnostics.some((d) => d.code === 'S007'), true)
   const lightingStep = both.chains[2].steps[1]
   assert.equal(lightingStep.params.heightTex.name, 'o2')
+})
+
+test('a migrated split step uses the original element and parameter draw keys', () => {
+  const draws = []
+  const source = `search classicNoisedeck
+migration 9
+seed 4
+from(synth, noise(scaleX: rand(3,76), colorMode: hsv, _drawOp: "classicNoisedeck.noise"))
+  .from(filter, refract(amount: rand(2,5), _drawOp: "classicNoisedeck.noise"))
+  .write(o0)
+render(o0)`
+  compileDsl(source, registry, { onDraw: (draw) => draws.push(draw.key) })
+  assert.deepEqual(draws, [
+    'classicNoisedeck.noise@noise_1/xScale',
+    'classicNoisedeck.noise@noise_1/seed/inherit',
+    'classicNoisedeck.noise@noise_1/refractAmt',
+  ])
+  assert.throws(() => compileDsl(source.replace('classicNoisedeck.noise', 'synth.perlin'), registry), /not a recorded migration origin/)
+  assert.throws(() => compileDsl(source.replace('"classicNoisedeck.noise"', 'rand(1,2)'), registry), { code: 'S013' })
 })

@@ -37,7 +37,7 @@ for (const [label, body, expected] of [
   ['duplicate _id across effect and read', 'noise(_id: "a").write(o1)\nread(o1, _id: "a").write(o0)', [s010('a')]],
   ['duplicate _id on write3d steps', 'noise3d().write3d(vol0, geo0, _id: "w").write3d(vol1, geo1, _id: "w").render3d().write(o0)', [s010('w')]],
   ['duplicate _id across effect and read3d', 'noise3d(_id: "a").write3d(vol0, geo0)\nread3d(vol0, geo0, _id: "a").render3d().write(o0)', [s010('a')]],
-  ['duplicate _id across outer and inline chain', 'noise(_id: "a").blendMode(tex: noise(_id: "a")).write(o0)', [s010('a')]],
+  ['duplicate _id across outer and inline chain', 'noise(_id: "a").blendMode(blendTex: noise(_id: "a")).write(o0)', [s010('a')]],
   ['duplicate _id inside subchain', 'noise(_id: "a").subchain(id: "s") { .invert(_id: "a") }.write(o0)', [s010('a')]],
   ['duplicate _id on three elements emits two warnings', 'noise(_id: "a").write(o0)\nnoise(_id: "a").write(o1)\nnoise(_id: "a").write(o2)', [s010('a'), s010('a')]],
   ['duplicate _id on partial call sites', 'let n = noise()\nn(_id: "a").write(o0)\nn(_id: "a").write(o1)', [s010('a')]],
@@ -64,8 +64,8 @@ for (const [label, body, expected] of [
   ['occurrence collides with _id inside untaken maybe(0)', 'maybe(0) {\n  noise(_id: "noise_2").write(o0)\n}\nnoise().write(o1)', [s014("'noise_2' is another element's _id:, so this element draws as 'noise_2''")]],
   ['let call-site _id collides with let own name', 'let n = noise()\nn(_id: "noise_1").write(o0)', [s014("'noise_1' is the let's own name for an element, so this element draws as 'noise_1''")]],
   ['let call-site S014 deduplicates across repeated part uses', 'part p {\n  let n = noise()\n  n(_id: "noise_1").write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")', [s014("'noise_1' is the let's own name for an element, so this element draws as 'noise_1''")]],
-  ['part use override chain internal _id collision emits S014', 'part p {\n  let x = 1\n  solid().blendMode(tex: x).write(o0)\n}\nuse(p, _id: "u1", x: noise().invert(_id: "noise_1"))', [s014("'noise_1' is another element's _id: in this let, so this element draws as 'noise_1''")]],
-  ['nested part use override chain S014 deduplicates across repeated outer uses', 'part p {\n  let x = 1\n  .blendMode(tex: x)\n}\npart q {\n  .use(p, _id: "u1", x: noise().invert(_id: "noise_1"))\n}\nsolid().use(q, _id: "q1").write(o0)\nsolid().use(q, _id: "q2").write(o1)', [s014("'noise_1' is another element's _id: in this let, so this element draws as 'noise_1''")]],
+  ['part use override chain internal _id collision emits S014', 'part p {\n  let x = 1\n  solid().blendMode(blendTex: x).write(o0)\n}\nuse(p, _id: "u1", x: noise().invert(_id: "noise_1"))', [s014("'noise_1' is another element's _id: in this let, so this element draws as 'noise_1''")]],
+  ['nested part use override chain S014 deduplicates across repeated outer uses', 'part p {\n  let x = 1\n  .blendMode(blendTex: x)\n}\npart q {\n  .use(p, _id: "u1", x: noise().invert(_id: "noise_1"))\n}\nsolid().use(q, _id: "q1").write(o0)\nsolid().use(q, _id: "q2").write(o1)', [s014("'noise_1' is another element's _id: in this let, so this element draws as 'noise_1''")]],
 ]) {
   test(`GAP-085 S014 (${label})`, () => {
     const compiled = compileProgram(body)
@@ -75,9 +75,9 @@ for (const [label, body, expected] of [
 
 for (const [label, body, expectedId] of [
   ['direct let partial _id reused', 'let n = noise(_id: "a")\nn().write(o0)\nn().write(o1)', 'a'],
-  ['nested inline chain _id in let partial reused', 'let n = blendMode(tex: noise(_id: "x"))\nsolid().n(_id: "p").write(o0)\nsolid().n(_id: "q").write(o1)', 'x'],
+  ['nested inline chain _id in let partial reused', 'let n = blendMode(blendTex: noise(_id: "x"))\nsolid().n(_id: "p").write(o0)\nsolid().n(_id: "q").write(o1)', 'x'],
   ['chained let partial _id reused', 'let a = noise(_id: "x")\nlet b = a()\nb().write(o0)\na().write(o1)', 'x'],
-  ['pick let value _id reused', 'let v = pick(noise(_id: "x"), noise(_id: "y"))\nsolid().blendMode(tex: v).write(o0)\nsolid().blendMode(tex: v).write(o1)', 'x'],
+  ['pick let value _id reused', 'let v = pick(noise(_id: "x"), noise(_id: "y"))\nsolid().blendMode(blendTex: v).write(o0)\nsolid().blendMode(blendTex: v).write(o1)', 'x'],
   ['outer let _id reused across two part uses', 'let n = noise(_id: "a")\npart p {\n  n().write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")', 'a'],
 ]) {
   test(`GAP-085 S011 (${label})`, () => {
@@ -123,25 +123,25 @@ function assertValueIdRejected(body, search = 'synth, synth3d, filter, mixer, re
 }
 
 for (const [label, body] of [
-  ['direct read', 'noise().blendMode(tex: read(o0, _id: "bad")).write(o0)'],
-  ['direct read with skip metadata', 'noise().blendMode(tex: read(o0, _skip: true, _id: "bad")).write(o0)'],
-  ['invalid direct read _id', 'noise().blendMode(tex: read(o0, _id: "1bad")).write(o0)'],
-  ['direct one-argument read3d volume', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, _id: "bad")).render3d().write(o0)'],
-  ['invalid direct one-argument read3d _id', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, _id: "1bad")).render3d().write(o0)'],
-  ['direct one-argument read3d geometry', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(geoSource: read3d(geo0, _id: "bad")).render3d().write(o0)'],
-  ['direct two-argument read3d', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, geo0, _id: "bad")).render3d().write(o0)'],
-  ['invalid direct two-argument read3d _id', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, geo0, _id: "1bad")).render3d().write(o0)'],
-  ['let-bound two-argument read3d used once', 'let r = read3d(vol0, geo0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: r).render3d().write(o0)'],
-  ['let-bound two-argument read3d used twice', 'let r = read3d(vol0, geo0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: r).render3d().write(o0)\ncellularAutomata3d(source: r).render3d().write(o1)'],
-  ['part-scoped two-argument read3d', 'part p {\n  let r = read3d(vol0, geo0, _id: "bad");\n  .cellularAutomata3d(source: r).render3d()\n}\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p).render3d().write(o0)'],
-  ['part override two-argument read3d value', 'part p {\n  let v = vol0\n  cellularAutomata3d(source: v).render3d()\n}\nlet r = read3d(vol0, geo0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: r).render3d().write(o0)'],
-  ['let-bound read used once', 'let r = read(o0, _id: "bad")\nnoise().blendMode(tex: r).write(o0)'],
-  ['let-bound read used twice', 'let r = read(o0, _id: "bad")\nnoise().blendMode(tex: r).write(o0)\nnoise().blendMode(tex: r).write(o1)'],
-  ['let-bound read3d used once', 'let v = read3d(vol0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: v).render3d().write(o0)'],
-  ['part-scoped read', 'part p {\n  .blendMode(tex: read(o0, _id: "bad"))\n}\nnoise().use(p).write(o0)'],
-  ['part-scoped let-bound read', 'part p {\n  let r = read(o0, _id: "bad");\n  .blendMode(tex: r)\n}\nnoise().use(p).write(o0)'],
-  ['part override read value', 'part p {\n  let t = o0\n  .blendMode(tex: t)\n}\nlet r = read(o0, _id: "bad")\nnoise().use(p, t: r).write(o0)'],
-  ['part override read3d value', 'part p {\n  let v = vol0\n  cellularAutomata3d(source: v).render3d()\n}\nlet r = read3d(vol0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: r).render3d().write(o0)'],
+  ['direct read', 'noise().blendMode(blendTex: read(o0, _id: "bad")).write(o0)'],
+  ['direct read with skip metadata', 'noise().blendMode(blendTex: read(o0, _skip: true, _id: "bad")).write(o0)'],
+  ['invalid direct read _id', 'noise().blendMode(blendTex: read(o0, _id: "1bad")).write(o0)'],
+  ['direct one-argument read3d volume', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: read3d(vol0, _id: "bad")).render3d().write(o0)'],
+  ['invalid direct one-argument read3d _id', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: read3d(vol0, _id: "1bad")).render3d().write(o0)'],
+  ['direct one-argument read3d geometry', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedGeo: read3d(geo0, _id: "bad")).render3d().write(o0)'],
+  ['direct two-argument read3d', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: read3d(vol0, geo0, _id: "bad")).render3d().write(o0)'],
+  ['invalid direct two-argument read3d _id', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: read3d(vol0, geo0, _id: "1bad")).render3d().write(o0)'],
+  ['let-bound two-argument read3d used once', 'let r = read3d(vol0, geo0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: r).render3d().write(o0)'],
+  ['let-bound two-argument read3d used twice', 'let r = read3d(vol0, geo0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: r).render3d().write(o0)\ncellularAutomata3d(seedVol: r).render3d().write(o1)'],
+  ['part-scoped two-argument read3d', 'part p {\n  let r = read3d(vol0, geo0, _id: "bad");\n  .cellularAutomata3d(seedVol: r).render3d()\n}\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p).render3d().write(o0)'],
+  ['part override two-argument read3d value', 'part p {\n  let v = vol0\n  cellularAutomata3d(seedVol: v).render3d()\n}\nlet r = read3d(vol0, geo0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: r).render3d().write(o0)'],
+  ['let-bound read used once', 'let r = read(o0, _id: "bad")\nnoise().blendMode(blendTex: r).write(o0)'],
+  ['let-bound read used twice', 'let r = read(o0, _id: "bad")\nnoise().blendMode(blendTex: r).write(o0)\nnoise().blendMode(blendTex: r).write(o1)'],
+  ['let-bound read3d used once', 'let v = read3d(vol0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: v).render3d().write(o0)'],
+  ['part-scoped read', 'part p {\n  .blendMode(blendTex: read(o0, _id: "bad"))\n}\nnoise().use(p).write(o0)'],
+  ['part-scoped let-bound read', 'part p {\n  let r = read(o0, _id: "bad");\n  .blendMode(blendTex: r)\n}\nnoise().use(p).write(o0)'],
+  ['part override read value', 'part p {\n  let t = o0\n  .blendMode(blendTex: t)\n}\nlet r = read(o0, _id: "bad")\nnoise().use(p, t: r).write(o0)'],
+  ['part override read3d value', 'part p {\n  let v = vol0\n  cellularAutomata3d(seedVol: v).render3d()\n}\nlet r = read3d(vol0, _id: "bad")\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: r).render3d().write(o0)'],
 ]) {
   test(`GAP-094 value-position _id rejected with S001 (${label})`, () => {
     assertValueIdRejected(body)
@@ -163,7 +163,7 @@ test('GAP-094 _id stays valid on chain-starter read and read3d elements', () => 
 })
 
 test('GAP-094 value-position reads without _id and an unused let read stay accepted', () => {
-  assert.deepEqual(compileProgram('noise().blendMode(tex: read(o0, _skip: true)).write(o0)').diagnostics, [])
+  assert.deepEqual(compileProgram('noise().blendMode(blendTex: read(o0, _skip: true)).write(o0)').diagnostics, [])
   assert.deepEqual(compileProgram('let r = read(o0, _id: "bad")\nnoise().write(o0)').diagnostics, [])
 })
 
@@ -172,10 +172,10 @@ test('GAP-094 value-position reads without _id and an unused let read stay accep
 // it leaves a volume or geometry parameter null, and a surface parameter at its
 // default, instead of failing as a non-effect chain.
 for (const [label, body, param, expected] of [
-  ['direct volume parameter', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(source: read3d(vol0, geo0)).render3d().write(o0)', 'source', null],
-  ['let-bound volume parameter', 'noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d(source: r).render3d().write(o0)', 'source', null],
-  ['direct geometry parameter', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(geoSource: read3d(vol0, geo0)).render3d().write(o0)', 'geoSource', null],
-  ['let-bound geometry parameter', 'noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d(geoSource: r).render3d().write(o0)', 'geoSource', null],
+  ['direct volume parameter', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedVol: read3d(vol0, geo0)).render3d().write(o0)', 'seedVol', null],
+  ['let-bound volume parameter', 'noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d(seedVol: r).render3d().write(o0)', 'seedVol', null],
+  ['direct geometry parameter', 'noise3d().write3d(vol0, geo0)\ncellularAutomata3d(seedGeo: read3d(vol0, geo0)).render3d().write(o0)', 'seedGeo', null],
+  ['let-bound geometry parameter', 'noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d(seedGeo: r).render3d().write(o0)', 'seedGeo', null],
 ]) {
   test(`GAP-094 two-argument read3d value without _id nulls the ${param} (${label})`, () => {
     const { diagnostics, chains } = compileProgram(body)
@@ -185,16 +185,16 @@ for (const [label, body, param, expected] of [
 }
 
 test('GAP-094 a two-argument read3d value without _id keeps the surface default and unused lets accepted', () => {
-  const { diagnostics, chains } = compileProgram('noise3d().write3d(vol0, geo0)\nnoise().blendMode(tex: read3d(vol0, geo0)).write(o0)')
+  const { diagnostics, chains } = compileProgram('noise3d().write3d(vol0, geo0)\nnoise().blendMode(blendTex: read3d(vol0, geo0)).write(o0)')
   assert.deepEqual(diagnostics, [])
-  assert.equal(chains.at(-1).steps.find((step) => step.kind === 'effect' && step.definition?.func === 'blendMode').params.tex, null)
+  assert.equal(chains.at(-1).steps.find((step) => step.kind === 'effect' && step.definition?.func === 'blendMode').params.blendTex, null)
   assert.deepEqual(compileProgram('noise3d().write3d(vol0, geo0)\nlet r = read3d(vol0, geo0)\ncellularAutomata3d().render3d().write(o0)').diagnostics, [])
 })
 
 test('GAP-094 a part override with a two-argument read3d value without _id nulls the parameter', () => {
-  const { diagnostics, chains } = compileProgram('part p {\n  let v = vol0\n  cellularAutomata3d(source: v).render3d()\n}\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: read3d(vol0, geo0)).render3d().write(o0)')
+  const { diagnostics, chains } = compileProgram('part p {\n  let v = vol0\n  cellularAutomata3d(seedVol: v).render3d()\n}\nnoise3d().write3d(vol0, geo0)\ncellularAutomata3d().use(p, v: read3d(vol0, geo0)).render3d().write(o0)')
   assert.deepEqual(diagnostics, [])
-  assert.equal(chains.at(-1).steps.filter((step) => step.kind === 'effect' && step.definition?.func === 'cellularAutomata3d').at(-1).params.source, null)
+  assert.equal(chains.at(-1).steps.filter((step) => step.kind === 'effect' && step.definition?.func === 'cellularAutomata3d').at(-1).params.seedVol, null)
 })
 
 test('GAP-094 a value read with _id on a scalar parameter keeps the S002 fallback', () => {

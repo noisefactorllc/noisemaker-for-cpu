@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 
 import { canonicalAdapterFactories, canonicalKernelFactories, createDefaultRegistry, effectCatalog, kernelFactories, kernels } from '../src/effects/catalog.js'
+import { compileDsl } from '../src/dsl/compiler.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 import { bindCanonicalKernel, createCanonicalBindings } from '../src/csl/glsl-kernel.js'
 import { runPass } from '../src/runtime/pass-runner.js'
@@ -98,7 +99,7 @@ test('billboard alpha blend converts premultiplied trail RGB to straight RGB', (
 test('classic palette parameters expand to canonical shader uniforms', () => {
   const registry = createDefaultRegistry()
   const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
-  const definition = registry.resolve('noise', ['classicNoisedeck'])
+  const definition = compileDsl('search classicNoisedeck\nshaders 1\nnoise().write(o0)', registry).chains[0].steps[0].definition
   const params = definition.normalizeArguments([])
   const { uniforms } = renderer.buildBindings(
     definition,
@@ -168,7 +169,7 @@ test('canonical bindings contain no reactive-only inputs', () => {
 test('classic simplex ternary assigns both lattice branches', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
   const result = renderer.render(
-    'search classicNoisedeck\nnoise(type: simplex, xScale: 8, yScale: 8, seed: 3, octaves: 1, speed: 0, refractAmt: 0, kaleido: 1, colorMode: mono).write(o0)\nrender(o0)',
+    'search classicNoisedeck\nshaders 1\nnoise(type: simplex, xScale: 8, yScale: 8, seed: 3, octaves: 1, speed: 0, refractAmt: 0, kaleido: 1, colorMode: mono).write(o0)\nrender(o0)',
     { width: 16, height: 16, time: 0.25, seed: 1 },
   )
   const bytes = result.toRgba8()
@@ -207,7 +208,7 @@ test('cell split compares vector cell IDs component-by-component', () => {
     { width: 8, height: 8, time: 0.25 },
   )
   const bytes = result.toRgba8()
-  assert.deepEqual([...bytes.slice(0, 8)], [103, 162, 41, 255, 0, 0, 0, 255])
+  assert.deepEqual([...bytes.slice(0, 8)], [36, 166, 37, 255, 0, 0, 0, 255])
 })
 
 test('integer casts retain GLSL precedence inside normal-map coordinates', () => {
@@ -216,7 +217,7 @@ test('integer casts retain GLSL precedence inside normal-map coordinates', () =>
     'search synth, filter\nnoise(seed: 1, ridges: true).normalMap().write(o0)\nrender(o0)',
     { width: 8, height: 8, time: 0.25 },
   )
-  assert.deepEqual([...result.toRgba8().slice(0, 4)], [108, 122, 230, 255])
+  assert.deepEqual([...result.toRgba8().slice(0, 4)], [242, 210, 59, 255])
 })
 
 test('Newton POI low-coordinate swizzle preserves all four center components', () => {
@@ -231,7 +232,7 @@ test('scalar swizzles on texture calls retain their selected component', () => {
     'search synth, filter\nnoise(seed: 1, ridges: true).pixelSort().write(o0)\nrender(o0)',
     { width: 8, height: 8, time: 0.25 },
   )
-  assert.deepEqual([...result.toRgba8().slice(0, 8)], [206, 186, 81, 255, 234, 137, 161, 255])
+  assert.deepEqual([...result.toRgba8().slice(0, 8)], [225, 232, 127, 255, 42, 218, 177, 255])
 })
 
 test('dynamic Bayer matrix indexing preserves the canonical dither threshold', () => {
@@ -240,7 +241,7 @@ test('dynamic Bayer matrix indexing preserves the canonical dither threshold', (
     'search synth, filter\nnoise(seed: 1, ridges: true).dither().write(o0)\nrender(o0)',
     { width: 8, height: 8, time: 0.25 },
   )
-  assert.deepEqual([...result.toRgba8().slice(0, 8)], [255, 255, 85, 255, 255, 170, 170, 255])
+  assert.deepEqual([...result.toRgba8().slice(0, 8)], [170, 255, 170, 255, 85, 255, 255, 255])
 })
 
 test('error-diffusion dither matches the pinned WebGL2 frame', () => {
@@ -250,7 +251,7 @@ test('error-diffusion dither matches the pinned WebGL2 frame', () => {
     { width: 8, height: 8, time: 0.25, oneShot: 'initial' },
   )
   const hash = createHash('sha256').update(result.toRgba8()).digest('hex')
-  assert.equal(hash, '0665d7edb18d3e61a4e6731369c881b045145ca6d0a709ccf070319b0a6f8dc7')
+  assert.equal(hash, '800dd44f9f0fff87585ff05e1b54d9bbf4fd2855ebdb08b571b46a8e15f9fe02')
 })
 
 test('generated canonical median kernel binds scalar conversion callbacks', () => {
@@ -416,7 +417,7 @@ test('generated kernels for the 21 new stateful/points/render effects bind and e
     'render/pointsEmit', 'render/pointsRender', 'render/pointsBillboardRender',
   ])
   const newKeys = Object.keys(canonicalKernelFactories).filter((key) => newEffectIds.has(key.split(':')[0])).sort()
-  assert.equal(newKeys.length, 62)
+  assert.equal(newKeys.length, 63)
 
   for (const key of newKeys) {
     const [effectId, program] = key.split(':')
@@ -479,10 +480,10 @@ test('generated kernels for the 21 new stateful/points/render effects bind and e
   }
 })
 
-test('generated kernels for the 17 volume and explicit-loop effects bind and emit finite pixels over a 2x2 context', () => {
+test('generated kernels for the volume and explicit-loop effects bind and emit finite pixels over a 2x2 context', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
   const volumeAndLoopEffectIds = new Set([
-    'classicNoisedeck/noise3d', 'classicNoisedeck/shapes3d',
+    'classicNoisedeck/shapes3d',
     'filter3d/flow3d', 'filter3d/palette3d',
     'render/loopBegin', 'render/loopEnd', 'render/render3d', 'render/renderCubemap3d',
     'render/renderCubemapSurface', 'render/renderLandscape3d', 'render/renderLit3d',
@@ -492,7 +493,7 @@ test('generated kernels for the 17 volume and explicit-loop effects bind and emi
   const generatedKeys = Object.keys(canonicalKernelFactories)
     .filter((key) => volumeAndLoopEffectIds.has(key.split(':')[0]))
     .sort()
-  assert.equal(generatedKeys.length, 21)
+  assert.equal(generatedKeys.length, 20)
 
   for (const key of generatedKeys) {
     const [effectId, program] = key.split(':')

@@ -49,12 +49,12 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['bool let [1 / 0] on noise.ridges', 'let a = [1 / 0]\nnoise(ridges: a).write(o0)', 'synth/noise', 'noise', 'ridges', [null], 0, 'synth'],
   ['member [1, true] on channel.channel', 'noise().channel(channel: [1, true]).write(o0)', 'filter/channel', 'channel', 'channel', [1, 0], 1, 'synth, filter'],
   ['member let [1 / 0] on channel.channel', 'let a = [1 / 0]\nnoise().channel(channel: a).write(o0)', 'filter/channel', 'channel', 'channel', [null], 0, 'synth, filter'],
-  ['palette [1, true] on cellNoise.palette', 'cellNoise(palette: [1, true]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', [1, 0], 1, 'classicNoisedeck'],
+  ['palette [1, true] on cellNoise.palette', 'cellNoise(palette: [1, true]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'palette', [1, 0], 1, 'classicNoisedeck\nshaders 1'],
   ['string [1, true] on text.text', 'noise().text(text: [1, true]).write(o0)', 'filter/text', 'text', 'text', [1, 0], 1, 'synth, filter'],
   ['string with choices [1] on text.justify', 'noise().text(justify: [1]).write(o0)', 'filter/text', 'text', 'justify', [1], 0, 'synth, filter'],
-  ['volume [1] on cellularAutomata3d.source', 'cellularAutomata3d(source: [1]).render3d().write(o0)', 'synth3d/cellularAutomata3d', 'cellularAutomata3d', 'source', [1], 0, 'synth3d, render'],
-  ['volume let [1 / 0] on cellularAutomata3d.source', 'let a = [1 / 0]\ncellularAutomata3d(source: a).render3d().write(o0)', 'synth3d/cellularAutomata3d', 'cellularAutomata3d', 'source', [null], 0, 'synth3d, render'],
-  ['geometry [true, "x"] on cellularAutomata3d.geoSource', 'cellularAutomata3d(geoSource: [true, "x"]).render3d().write(o0)', 'synth3d/cellularAutomata3d', 'cellularAutomata3d', 'geoSource', [0, 0], 2, 'synth3d, render'],
+  ['volume [1] on cellularAutomata3d.seedVol', 'cellularAutomata3d(seedVol: [1]).render3d().write(o0)', 'synth3d/cellularAutomata3d', 'cellularAutomata3d', 'seedVol', [1], 0, 'synth3d, render'],
+  ['volume let [1 / 0] on cellularAutomata3d.seedVol', 'let a = [1 / 0]\ncellularAutomata3d(seedVol: a).render3d().write(o0)', 'synth3d/cellularAutomata3d', 'cellularAutomata3d', 'seedVol', [null], 0, 'synth3d, render'],
+  ['geometry [true, "x"] on cellularAutomata3d.seedGeo', 'cellularAutomata3d(seedGeo: [true, "x"]).render3d().write(o0)', 'synth3d/cellularAutomata3d', 'cellularAutomata3d', 'seedGeo', [0, 0], 2, 'synth3d, render'],
 
   // Mismatched-length vec2, vec3, vec4, color, mat3
   ['vec2 [] on media.imageSize', 'media(imageSize: []).write(o0)', 'synth/media', 'media', 'imageSize', [], 0, 'synth'],
@@ -62,11 +62,11 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['vec2 [1, 2, 3] on media.imageSize', 'media(imageSize: [1, 2, 3]).write(o0)', 'synth/media', 'media', 'imageSize', [1, 2, 3], 0, 'synth'],
   ['vec2 mixed [true, item, "raw", 5, 6] on media.imageSize', 'let item = 2\nmedia(imageSize: [true, item, "raw", 5, 6]).write(o0)', 'synth/media', 'media', 'imageSize', [0, 0, 0, 5, 6], 3, 'synth'],
   ['vec2 let [1 / 0] on media.imageSize', 'let a = [1 / 0]\nmedia(imageSize: a).write(o0)', 'synth/media', 'media', 'imageSize', [null], 0, 'synth'],
-  ['vec3 [] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: []).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [], 0, 'classicNoisedeck'],
-  ['vec3 [1, 2] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, 2]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 2], 0, 'classicNoisedeck'],
-  ['vec3 [1, 2, 3, 4] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, 2, 3, 4]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 2, 3, 4], 0, 'classicNoisedeck'],
-  ['vec3 mixed [true, item, "raw", 5, 6] on cellNoise.paletteOffset', 'let item = 2\ncellNoise(paletteOffset: [true, item, "raw", 5, 6]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0, 0, 0, 5, 6], 3, 'classicNoisedeck'],
-  ['vec3 let [1 / 0] on cellNoise.paletteOffset', 'let a = [1 / 0]\ncellNoise(paletteOffset: a).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [null], 0, 'classicNoisedeck'],
+  ['vec3 [] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: []).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [], 0, 'classicNoisedeck\nshaders 1'],
+  ['vec3 [1, 2] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, 2]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 2], 0, 'classicNoisedeck\nshaders 1'],
+  ['vec3 [1, 2, 3, 4] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, 2, 3, 4]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 2, 3, 4], 0, 'classicNoisedeck\nshaders 1'],
+  ['vec3 mixed [true, item, "raw", 5, 6] on cellNoise.paletteOffset', 'let item = 2\ncellNoise(paletteOffset: [true, item, "raw", 5, 6]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [0, 0, 0, 5, 6], 3, 'classicNoisedeck\nshaders 1'],
+  ['vec3 let [1 / 0] on cellNoise.paletteOffset', 'let a = [1 / 0]\ncellNoise(paletteOffset: a).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [null], 0, 'classicNoisedeck\nshaders 1'],
   ['vec4 [] on remap.zone0_bounds', 'remap(zone0_bounds: []).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [], 0, 'synth'],
   ['vec4 [1, 2] on remap.zone0_bounds', 'remap(zone0_bounds: [1, 2]).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 2], 0, 'synth'],
   ['vec4 [1, 2, 3, 4, 5] on remap.zone0_bounds', 'remap(zone0_bounds: [1, 2, 3, 4, 5]).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 2, 3, 4, 5], 0, 'synth'],
@@ -101,7 +101,7 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
 
 test('GAP-092 inline chain clone history, repeated let uses, and controls remain intact', () => {
   const letChainFloat = compileProgram(
-    'let c = noise(scaleX: [1 / 0])\nnoise().blendMode(tex: c).write(o0)',
+    'let c = noise(scaleX: [1 / 0])\nnoise().blendMode(blendTex: c).write(o0)',
     'synth, mixer',
   )
   assert.deepEqual(
@@ -113,7 +113,7 @@ test('GAP-092 inline chain clone history, repeated let uses, and controls remain
   assert.deepEqual(letChainFloat.diagnostics, [])
 
   const directChainFloat = compileProgram(
-    'noise().blendMode(tex: noise(scaleX: [1 / 0])).write(o0)',
+    'noise().blendMode(blendTex: noise(scaleX: [1 / 0])).write(o0)',
     'synth, mixer',
   )
   assert.deepEqual(
@@ -196,7 +196,7 @@ test('GAP-092 inline chain clone history, repeated let uses, and controls remain
   }
   const channel = registry.resolve('channel', ['filter'])
   assert.throws(() => channel.normalizeArguments([{ name: 'channel', value: [1] }]), /must be an enum value/)
-  const cellNoise = registry.resolve('cellNoise', ['classicNoisedeck'])
+  const cellNoise = compileProgram('cellNoise().write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].definition
   assert.throws(() => cellNoise.normalizeArguments([{ name: 'palette', value: [1] }]), /must be an enum value/)
   assert.throws(() => cellNoise.normalizeArguments([{ name: 'paletteOffset', value: [1, 2] }]), /must be a vec3/)
   assert.throws(() => cellNoise.normalizeArguments([{ name: 'paletteOffset', value: [1, 2, 3, 4] }]), /must be a vec3/)
@@ -204,14 +204,14 @@ test('GAP-092 inline chain clone history, repeated let uses, and controls remain
   assert.throws(() => text.normalizeArguments([{ name: 'text', value: [1] }]), /must be a string/)
   assert.throws(() => text.normalizeArguments([{ name: 'justify', value: [1] }]), /must be a string/)
   const ca3d = registry.resolve('cellularAutomata3d', ['synth3d'])
-  assert.throws(() => ca3d.normalizeArguments([{ name: 'source', value: [1] }]), /must be a volume reference/)
-  assert.throws(() => ca3d.normalizeArguments([{ name: 'geoSource', value: [1] }]), /must be a geometry reference/)
+  assert.throws(() => ca3d.normalizeArguments([{ name: 'seedVol', value: [1] }]), /must be a volume reference/)
+  assert.throws(() => ca3d.normalizeArguments([{ name: 'seedGeo', value: [1] }]), /must be a geometry reference/)
   // Null volume and geometry references stay a direct-API rejection; only DSL
   // compilation (dslNullUnset) may pass the upstream explicit-unset null.
-  assert.throws(() => ca3d.normalizeArguments([{ name: 'source', value: null }]), /must be a volume reference/)
-  assert.throws(() => ca3d.normalizeArguments([{ name: 'geoSource', value: null }]), /must be a geometry reference/)
-  assert.equal(ca3d.normalizeArguments([{ name: 'source', value: null }], { dslNullUnset: true }).source, null)
-  assert.equal(ca3d.normalizeArguments([{ name: 'geoSource', value: null }], { dslNullUnset: true }).geoSource, null)
+  assert.throws(() => ca3d.normalizeArguments([{ name: 'seedVol', value: null }]), /must be a volume reference/)
+  assert.throws(() => ca3d.normalizeArguments([{ name: 'seedGeo', value: null }]), /must be a geometry reference/)
+  assert.equal(ca3d.normalizeArguments([{ name: 'seedVol', value: null }], { dslNullUnset: true }).seedVol, null)
+  assert.equal(ca3d.normalizeArguments([{ name: 'seedGeo', value: null }], { dslNullUnset: true }).seedGeo, null)
   const media = registry.resolve('media', ['synth'])
   for (const invalid of [[], [1], [1, 2, 3]]) {
     assert.throws(() => media.normalizeArguments([{ name: 'imageSize', value: invalid }]), /must be a vec2/)

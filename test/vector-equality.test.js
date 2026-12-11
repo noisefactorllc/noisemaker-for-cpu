@@ -31,7 +31,8 @@ test('non-default vector-comparison and round paths match the M4 authority', asy
   const fixture = JSON.parse(await readFile(new URL('./fixtures/authority/nondefault-m4.json', import.meta.url), 'utf8'))
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
   for (const [name, { program, rgba8 }] of Object.entries(fixture.cases)) {
-    const actual = renderer.render(program, { width: 8, height: 8, time: 0.25, seed: 1 }).toRgba8()
+    const source = name.startsWith('coalesce-') ? program.replace('\n', '\nshaders 1\n') : program
+    const actual = renderer.render(source, { width: 8, height: 8, time: 0.25, seed: 1 }).toRgba8()
     let maxError = 0
     for (let index = 0; index < rgba8.length; index += 1) maxError = Math.max(maxError, Math.abs(actual[index] - rgba8[index]))
     assert.ok(maxError <= 2, `${name}: max error ${maxError} exceeds the ±2 contract`)

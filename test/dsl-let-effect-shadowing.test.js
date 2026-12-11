@@ -48,7 +48,7 @@ for (const [label, rhs] of [
 }
 
 test('GAP-096 inline chain call and let-bound chain stay callable when shadowed by value let', () => {
-  const inline = compileProgram('let noise = 5\nnoise().blendMode(tex: noise(scaleX: noise)).write(o0)', 'synth, mixer')
+  const inline = compileProgram('let noise = 5\nnoise().blendMode(blendTex: noise(scaleX: noise)).write(o0)', 'synth, mixer')
   assert.deepEqual(stepIds(inline), ['synth/noise', 'mixer/blendMode', 'write'])
   const blendStep = inline.chains[0].steps[1]
   assert.equal(blendStep.inlineChains.length, 1)
@@ -57,7 +57,7 @@ test('GAP-096 inline chain call and let-bound chain stay callable when shadowed 
   assert.deepEqual(inline.diagnostics, [])
 
   const fromLetChain = compileProgram(
-    'let noise = 5\nlet c = noise(scaleX: noise).invert()\nnoise().blendMode(tex: c).write(o0)',
+    'let noise = 5\nlet c = noise(scaleX: noise).invert()\nnoise().blendMode(blendTex: c).write(o0)',
     'synth, filter, mixer',
   )
   const blendFromLet = fromLetChain.chains[0].steps[1]
@@ -202,7 +202,7 @@ test('GAP-096 pinned authority matches acceptance and rejection across shadowed 
     ['search synth\nlet noise = #ff0000\nnoise().write(o0)\nrender(o0)', true],
     ['search synth\nlet noise = "hello"\nnoise().write(o0)\nrender(o0)', true],
     ['search synth\nlet noise = true\nnoise().write(o0)\nrender(o0)', true],
-    ['search synth, mixer\nlet noise = 5\nnoise().blendMode(tex: noise(scaleX: noise)).write(o0)\nrender(o0)', true],
+    ['search synth, mixer\nlet noise = 5\nnoise().blendMode(blendTex: noise(scaleX: noise)).write(o0)\nrender(o0)', true],
     ['search synth\nlet read = 5\nnoise(scaleX: read).write(o0)\nread(o0).write(o1)\nrender(o1)', true],
     ['search synth, synth3d, render\nlet read3d = 5\nnoise3d(seed: read3d).write3d(vol0, geo0)\nread3d(vol0, geo0).render3d().write(o0)\nrender(o0)', true],
     ['search synth\nlet noise = noise(scaleX: 20)\nlet noise = 5\nnoise(scaleX: noise).write(o0)\nrender(o0)', true],

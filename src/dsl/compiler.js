@@ -1,7 +1,7 @@
 import { DslError } from './error.js'
 import { DISCRETE_INT_LIMIT, coerceDiscreteInt } from './discrete-int.js'
 import { chanceFrom, joinKey, pathSegment } from './draws.js'
-import { drawKeyEffectName, drawKeyParamName } from './migration-entries.js'
+import { drawKeyEffectName, drawKeyParamName, drawKeySplitParamName, isMergeOrRenameOrigin, isValidSplitOrigin } from './migration-entries.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
@@ -345,7 +345,7 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     }
     return value
   }
-  if (value.kind === 'surface') return value
+  if (value.kind === 'surface' || value.kind === 'function') return value
   if (value.kind === 'read3d') {
     if (meta) {
       meta.fromString = false
@@ -602,7 +602,24 @@ function isNonScalarFallbackValue(resolved, valueMeta) {
 
 // Each argument draws under its element's key and its canonical parameter name,
 // whether it is written by position or by name.
-function resolveArgs(args, bindings, call, definition, elementKey) {
+function drawOrigin(call, definition) {
+  const arg = call.args.findLast((item) => item.name === '_drawOp')
+  if (!arg || !definition) return null
+  const origin = arg.value
+  const op = `${definition.namespace}.${definition.func}`
+  if (containsRandomDeep(origin)) throw new DslError('A random call cannot set _drawOp: it must be a literal string', call.loc, 'S013')
+  if (typeof origin !== 'string') throw new DslError('_drawOp must be a literal string naming a migrated effect op', arg.loc, 'S001')
+  if (isMergeOrRenameOrigin(origin, op)) return { origin, split: false }
+  if (isValidSplitOrigin(origin, op)) return { origin, split: true }
+  throw new DslError(`_drawOp '${origin}' is not a recorded migration origin for '${op}'`, arg.loc, 'S001')
+}
+
+function drawOperation(call, definition, bindings) {
+  const migration = bindings.isLegacy1x ? null : drawOrigin(call, definition)
+  return drawKeyEffectName(migration?.origin ?? `${definition.namespace}.${definition.func}`)
+}
+
+function resolveArgs(args, bindings, call, definition, elementKey, migration) {
   let positional = 0
   const diagnosticGroups = []
   const resolvedArgs = args.map((arg) => {
@@ -615,7 +632,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
     }
     const op = definition ? `${definition.namespace}.${definition.func}` : null
-    const drawParam = op && name ? drawKeyParamName(op, name) : name
+    const drawParam = migration?.split
+      ? drawKeySplitParamName(migration.origin, op, name)
+      : op && name ? drawKeyParamName(migration?.origin ?? op, name) : name
     const at = elementKey && drawParam ? { key: joinKey(elementKey, drawParam), path: [] } : null
     if (call.name === 'read' && containsRandomDeep(arg.value)) {
       throw new DslError('A random call cannot choose a surface', call.loc, 'S013')
@@ -645,10 +664,16 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         resolved = param.default
       }
     }
-    if (valueMeta.fromBareIdent && isParameterStateName(resolved) &&
-        ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param?.type) &&
+    const acceptsStateParameter = ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette'].includes(param?.type)
+    if (acceptsStateParameter && resolved?.kind === 'function') {
+      resolved = Object.freeze({ type: 'StateParameter', expression: resolved.expression, callSeed: bindings.scopeSeed() })
+    } else if (acceptsStateParameter && valueMeta.fromBareIdent && isParameterStateName(resolved) &&
+        (resolved !== 'seed' || param.type === 'int') &&
         !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
-      resolved = Object.freeze({ type: 'StateParameter', name: resolved })
+      resolved = Object.freeze({
+        type: 'StateParameter', name: resolved,
+        ...(resolved === 'seed' ? { callSeed: bindings.scopeSeed() } : {}),
+      })
     }
     // A read() or read3d() passed as a value is a surface, not a chain element,
     // so its `_id:` is rejected where a surface, volume or geometry parameter
@@ -763,6 +788,14 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
             if (!Number.isFinite(resolved)) resolved = null
             else if (Object.is(resolved, -0)) resolved = 0
           }
+          if (!bindings.isLegacy1x && !Number.isFinite(resolved)) {
+            bindings.diagnostics.push(Object.freeze({
+              code: 'S002',
+              severity: 'warning',
+              message: `Argument out of range for '${name}' in ${call.name}() (got ${resolved}, requires a finite number)`,
+            }))
+            resolved = param.default
+          }
           const clamped = typeof param.min === 'number' && resolved < param.min ? param.min
             : typeof param.max === 'number' && resolved > param.max ? param.max : resolved
           if (clamped !== resolved) {
@@ -776,6 +809,9 @@ function resolveArgs(args, bindings, call, definition, elementKey) {
         }
       }
     } else if (param?.type === 'member' || param?.type === 'enum') {
+      if (!bindings.isLegacy1x && param.type === 'member' && param.enum && (resolved === OSC_EFFECT_CALL || isAutomationValue(resolved))) {
+        throw new DslError(`Invalid enum value for '${name}' in ${call.name}()`, arg.value?.loc ?? arg.loc ?? call.loc, 'S001')
+      }
       if (typeof resolved === 'string' && valueMeta.fromString) {
         throw new DslError(
           `String literal not allowed for member/enum parameter '${name}'`,
@@ -1392,7 +1428,7 @@ function mergeArgs(stored, call) {
   const merged = { ...call, name: stored.name, args: [...positional, ...named.values()], argMode: positional.length ? (writtenMixed ? 'mixed' : 'merged') : 'named' }
   // A parameter bound before a positional colour limits it to its indexed
   // slot. Metadata binds no slot, and later keywords override only their slot.
-  if (!writtenMixed && positional.length && stored.args.some(arg => arg.name !== null && arg.name !== '_id' && arg.name !== '_skip')) {
+  if (!writtenMixed && positional.length && stored.args.some(arg => arg.name !== null && !['_id', '_skip', '_seed', '_drawOp'].includes(arg.name))) {
     merged.colorSplatLimit = stored.colorSplatLimit ?? stored.args.filter(arg => arg.name === null).length
   }
   return merged
@@ -1527,6 +1563,7 @@ function singleEffect(chain) {
 // argument's surface.
 function compileChain(chain, bindings, { inline = false, keyBase = null, count = true } = {}) {
   const { registry, search } = bindings
+  const splitOrigins = new Map()
   const steps = []
   let hasInput = false
   let hasImage = false
@@ -1655,9 +1692,14 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       }
       return true
     })
-    if (parameters.length !== call.args.length) call = { ...call, args: parameters }
     const namespaces = call.namespace ? [call.namespace] : search
     const definition = registry.resolve(call.name, namespaces)
+    const migration = bindings.isLegacy1x ? null : drawOrigin(call, definition)
+    const parent = migration?.split ? splitOrigins.get(migration.origin) : null
+    if (migration) metadata._drawOp = migration.origin
+    if (migration || parameters.length !== call.args.length) {
+      call = { ...call, args: migration ? parameters.filter((arg) => arg.name !== '_drawOp') : parameters }
+    }
     if (definition?.paramAliases) {
       const suppliedNames = new Set(call.args.filter((arg) => arg.name !== null).map((arg) => arg.name))
       for (const [oldName, newName] of Object.entries(definition.paramAliases)) {
@@ -1675,9 +1717,9 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     // at the top level, under its let, or under the value it is passed as. The
     // occurrence is counted before the element's arguments, so an element
     // passed as a value counts after the element that takes it.
-    let elementKey = null
-    if (definition && !['read', 'write', 'write3d'].includes(call.name) && !(start && call.name === 'read3d' && read3dReferences(call))) {
-      const op = drawKeyEffectName(`${definition.namespace}.${definition.func}`)
+    let elementKey = parent?.elementKey ?? null
+    if (!parent && definition && !['read', 'write', 'write3d'].includes(call.name) && !(start && call.name === 'read3d' && read3dReferences(call))) {
+      const op = drawKeyEffectName(migration?.origin ?? `${definition.namespace}.${definition.func}`)
       const drawFunc = op.includes('.') ? op.split('.').at(-1) : op
       // Calling a let's chosen effect does not take a numbered occurrence.
       let keyName = chosen ? call.name : null
@@ -1687,15 +1729,17 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       else if (heldKey) elementKey = heldKey
       else elementKey = inline && keyBase !== null ? joinKey(keyBase, `e:${op}`) : bindings.scoped(`${op}@${keyName}`)
     }
-    const ownSeed = elementKey !== null && metadata._seed !== undefined
-    if (ownSeed) bindings.seedScopes.push(metadata._seed)
+    const localSeed = parent ? parent.seed : metadata._seed
+    const ownSeed = elementKey !== null && localSeed !== undefined
+    if (ownSeed) bindings.seedScopes.push(localSeed)
+    if (migration && !migration.split) splitOrigins.set(migration.origin, { elementKey, seed: bindings.scopeSeed() })
     // Chain arguments compile while the arguments resolve; they belong to this call.
     const outerPending = bindings.pending
     bindings.pending = []
     let args
     let inlineChains
     try {
-      args = resolveArgs(resolveCallParamAliases(lastOfEachName(rawArgs), definition), bindings, call, definition, elementKey)
+      args = resolveArgs(resolveCallParamAliases(lastOfEachName(rawArgs), definition), bindings, call, definition, elementKey, migration)
     } catch (error) {
       if (ownSeed) bindings.seedScopes.pop()
       throw error
@@ -1823,13 +1867,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     // With a seed directive, an effect seed the program does not set inherits:
     // a draw over the parameter's whole-number range.
     // Inside a `_seed:` scope too, with that scope's seed.
-    if ((bindings.draws.directive || bindings.seedScopes.length) && elementKey) {
+    if (!parent && (bindings.draws.directive || bindings.seedScopes.length) && elementKey) {
       let inherited = null
       const op = `${definition.namespace}.${definition.func}`
       for (const name of definition.paramNames) {
         if (!isSeedParam(definition, name, { legacy1x: bindings.isLegacy1x }) || explicitParams.includes(name) || !canInheritSeed(definition.params[name])) continue
         inherited ??= {}
-        const drawParam = drawKeyParamName(op, name)
+        const drawParam = drawKeyParamName(migration?.origin ?? op, name)
         inherited[name] = inheritedSeed(bindings.draws.draw(bindings.scopeSeed(), joinKey(elementKey, drawParam, 'inherit')), definition.params[name])
       }
       if (inherited) params = Object.isFrozen(params) ? Object.freeze({ ...params, ...inherited }) : Object.assign(params, inherited)
@@ -2011,7 +2055,7 @@ function countLetValues(args, bindings) {
       const definition = elementDefinition(entry, bindings)
       // An element that calls another let's partial is that let's element, counted where it was written.
       const held = (bindings.boundOf(entry) ?? bindings.get(entry.name))?.kind === 'partial'
-      if (definition && !held) bindings.nextOccurrence(definition.func)
+      if (definition && !held) bindings.nextOccurrence(drawOperation(entry, definition, bindings).split('.').at(-1))
       countLetValues(lastOfEachName(entry.args, definition), bindings)
     }
   }
@@ -2086,7 +2130,7 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
     if (!countBody && partial) continue
     const definition = elementDefinition(call, bindings)
     if (definition) {
-      const drawOp = drawKeyEffectName(`${definition.namespace}.${definition.func}`)
+      const drawOp = drawOperation(call, definition, bindings)
       const func = drawOp.includes('.') ? drawOp.split('.').at(-1) : drawOp
       let occurrence
       if (partial?.ownName) occurrence = partial.ownName
@@ -2114,7 +2158,7 @@ function prepareEffectChain(value, bindings, letKey, { countBody = true } = {}) 
       }
       names.add(name)
     }
-    const op = drawKeyEffectName(`${definition.namespace}.${definition.func}`)
+    const op = drawOperation(call, definition, bindings)
     const key = joinKey(letKey, `${op}@${name}`)
     bindings.letElements.set(call, { key, letKey, op, ownName: name, ownNames: names, body: bindings.partScope() })
   }
@@ -2375,7 +2419,7 @@ function declareBinding(binding, bindings) {
     }
     // A let names its element as a body does: an `_id:` written in the let,
     // else its occurrence name.
-    const op = definition ? drawKeyEffectName(`${definition.namespace}.${definition.func}`) : null
+    const op = definition ? drawOperation(call, definition, bindings) : null
     const drawFunc = op ? (op.includes('.') ? op.split('.').at(-1) : op) : null
     let ownName = null
     const writtenId = validId(own.args.findLast((arg) => arg.name === '_id')?.value)

@@ -1,37 +1,17 @@
 {
-  "revision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+  "revision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
   "cases": [
     {
       "path": "shaders/effects/classicNoisedeck/bitEffects/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/bitEffects\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\nbitEffects(seed: 3).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
     },
     {
-      "path": "shaders/effects/classicNoisedeck/caustic/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"classicNoisedeck/caustic\"\n  ],\n  \"dsl\": \"search classicNoisedeck\\ncaustic().write(o0)\\nrender(o0)\"\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/cellNoise/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/cellNoise\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\ncellNoise(colorMode: palette).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        256,\n        128\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            128,\n            128\n        ],\n        \"renderScale\": 3\n    }\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/cellRefract/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/cellRefract\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).cellRefract().write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/coalesce/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/coalesce\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, speed: 0).write(o1)\\nnoise(seed: 7, speed: 0).write(o2)\\nread(o1).coalesce(tex: read(o2), blendMode: cloak, mix: 60, refractAAmt: 40, refractBAmt: 40).coalesce(tex: read(o2), mix: 0, refractAAmt: 40, refractADir: 30, refractBAmt: 20, refractBDir: -45).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
-    },
-    {
       "path": "shaders/effects/classicNoisedeck/colorLab/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/colorLab\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).colorLab(colorMode: linearRgb, hueRotation: 40, hueRange: 150).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
     },
     {
-      "path": "shaders/effects/classicNoisedeck/composite/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/gradient\",\n        \"classicNoisedeck/composite\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).composite(tex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
-    },
-    {
       "path": "shaders/effects/classicNoisedeck/effects/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/noise\",\n        \"classicNoisedeck/effects\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\nnoise(seed: 1).effects(effect: shadow, scaleAmt: 150, rotation: 30, offsetX: 20, offsetY: -15, flip: upToDown).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 3\n    },\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/effects\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\nfrom(synth, noise(seed: 1)).effects(effect: shadow, scaleAmt: 150, rotation: 30, offsetX: 20, offsetY: -15, flip: upToDown).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 3\n    },\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/classicNoisedeck/fractal/parity-case.json",
@@ -39,51 +19,23 @@
     },
     {
       "path": "shaders/effects/classicNoisedeck/glitch/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [160, 144],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"classicNoisedeck/noise\",\n    \"classicNoisedeck/glitch\"\n  ],\n  \"dsl\": \"search classicNoisedeck\\nnoise(seed: 1).glitch(glitchiness: 40, scanlinesAmt: 50, snowAmt: 30, vignetteAmt: 75).write(o0)\\nrender(o0)\"\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/kaleido/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/kaleido\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).kaleido(loopOffset: noiseConstant, seed: 2).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    160,\n    144\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"classicNoisedeck/glitch\"\n  ],\n  \"dsl\": \"search classicNoisedeck\\nfrom(synth, noise(seed: 1)).glitch(glitchiness: 40, scanlinesAmt: 50, snowAmt: 30, vignetteAmt: 75).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/classicNoisedeck/lensDistortion/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/lensDistortion\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).lensDistortion(vignetteAmt: 100).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
-      "path": "shaders/effects/classicNoisedeck/moodscape/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"classicNoisedeck/moodscape\"\n  ],\n  \"dsl\": \"search classicNoisedeck\\nmoodscape().write(o0)\\nrender(o0)\"\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/noise/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [160, 144],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"classicNoisedeck/noise\"\n  ],\n  \"dsl\": \"search classicNoisedeck\\nnoise(seed: 1, refractAmt: 35, type: catmullRom3x3).write(o0)\\nrender(o0)\"\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/noise3d/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/noise3d\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\nnoise3d(scale: 60).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/refract/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"classicNoisedeck/refract\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).refract().write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
-    },
-    {
       "path": "shaders/effects/classicNoisedeck/shapeMixer/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/gradient\",\n        \"classicNoisedeck/shapeMixer\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).shapeMixer(tex: o0, palette: ghostly, blendMode: refract, loopOffset: 300, seed: 3).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
-    },
-    {
-      "path": "shaders/effects/classicNoisedeck/shapes/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/shapes\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\nshapes(loopAOffset: noiseBSpline3x3, loopBOffset: noiseSine).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/classicNoisedeck/shapes3d/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/shapes3d\"\n    ],\n    \"dsl\": \"search classicNoisedeck\\n\\nshapes3d(colorMode: depth, spin: 30, flip: 20).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
     },
     {
-      "path": "shaders/effects/classicNoisedeck/splat/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"classicNoisedeck/noise\",\n        \"classicNoisedeck/splat\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search synth, classicNoisedeck\\nnoise(seed: 1, scaleX: 50, scaleY: 50).splat().write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
-    },
-    {
       "path": "shaders/effects/filter/adjust/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/adjust\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(tex: solid(color: #808080), maskMode: true).adjust(brightness: 1.2, contrast: 0.35, saturation: 0.8).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/adjust\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(blendTex: solid(color: #808080), maskMode: true).adjust(brightness: 1.2, contrast: 0.35, saturation: 0.8).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/filter/bloom/parity-case.json",
@@ -96,6 +48,10 @@
     {
       "path": "shaders/effects/filter/bulge/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/testPattern\",\n        \"filter/bulge\"\n    ],\n    \"dsl\": \"search synth, filter\\n\\ntestPattern(pattern: colorBars).bulge(rotation: 30).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+    },
+    {
+      "path": "shaders/effects/filter/cellRefract/parity-case.json",
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"filter/cellRefract\"\n    ],\n    \"dsl\": \"search synth, filter\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).cellRefract().write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/filter/celShading/parity-case.json",
@@ -195,7 +151,7 @@
     },
     {
       "path": "shaders/effects/filter/grade/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/grade\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(tex: solid(color: #808080), maskMode: true).grade(exposure: 0.2, contrast: 0.15, fadedFilm: 0.15, preset: warmFilm, alpha: 0.6, vignetteAmount: 0.4).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/grade\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(blendTex: solid(color: #808080), maskMode: true).grade(exposure: 0.2, contrast: 0.15, fadedFilm: 0.15, preset: warmFilm, alpha: 0.6, vignetteAmount: 0.4).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/filter/grain/parity-case.json",
@@ -223,7 +179,11 @@
     },
     {
       "path": "shaders/effects/filter/invert/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/invert\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(tex: solid(color: #808080), maskMode: true).invert(mode: full).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/invert\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(blendTex: solid(color: #808080), maskMode: true).invert(mode: full).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/filter/kaleido/parity-case.json",
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"filter/kaleido\"\n    ],\n    \"dsl\": \"search synth, filter\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).kaleido(loopOffset: noiseConstant, seed: 2).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/filter/lens/parity-case.json",
@@ -336,6 +296,10 @@
     {
       "path": "shaders/effects/filter/prismaticAberration/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"filter/prismaticAberration\"\n    ],\n    \"dsl\": \"search filter, synth\\n\\nnoise(ridges: true).prismaticAberration(modulate: true).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
+    },
+    {
+      "path": "shaders/effects/filter/refract/parity-case.json",
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"filter/refract\"\n    ],\n    \"dsl\": \"search synth, filter\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).refract().write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/filter/reindex/parity-case.json",
@@ -483,7 +447,7 @@
     },
     {
       "path": "shaders/effects/filter/tint/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/tint\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(tex: solid(color: #808080), maskMode: true).tint(color: #804020, alpha: 0.5, mode: overlay).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\",\n    \"filter/tint\"\n  ],\n  \"dsl\": \"search synth, mixer, filter\\n\\ntestPattern(pattern: colorBars).alphaMask(blendTex: solid(color: #808080), maskMode: true).tint(color: #804020, alpha: 0.5, mode: overlay).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/filter/translate/parity-case.json",
@@ -543,63 +507,71 @@
     },
     {
       "path": "shaders/effects/mixer/alphaMask/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: colorBars).alphaMask(tex: solid(color: #808080), maskMode: true).write(o1)\\nread(o1).alphaMask(tex: solid(color: #808080), baseTex: solid(color: #0000ff, alpha: 0.25), maskMode: true).write(o2)\\nsolid(color: #804020, alpha: 0.5).alphaMask(tex: read(o2), mix: 0).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/alphaMask\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: colorBars).alphaMask(blendTex: solid(color: #808080), maskMode: true).write(o1)\\nread(o1).alphaMask(blendTex: solid(color: #808080), baseTex: solid(color: #0000ff, alpha: 0.25), maskMode: true).write(o2)\\nsolid(color: #804020, alpha: 0.5).alphaMask(blendTex: read(o2), mix: 0).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/mixer/applyMode/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/applyMode\"\n  ],\n  \"dsl\": \"search synth, mixer\\ntestPattern(pattern: colorBars).applyMode(tex: solid(color: #804020)).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/applyMode\"\n  ],\n  \"dsl\": \"search synth, mixer\\ntestPattern(pattern: colorBars).applyMode(blendTex: solid(color: #804020)).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/mixer/blendMode/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/blendMode\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: colorBars).write(o1)\\nsolid(color: #804020, alpha: 0.5).write(o2)\\nread(o1).blendMode(tex: read(o2), mode: multiply, mix: 0).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/blendMode\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: colorBars).write(o1)\\nsolid(color: #804020, alpha: 0.5).write(o2)\\nread(o1).blendMode(blendTex: read(o2), mode: multiply, mix: 0).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/mixer/cellSplit/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/gradient\",\n    \"synth/noise\",\n    \"mixer/cellSplit\"\n  ],\n  \"dsl\": \"search synth, mixer\\ngradient(seed: 2).write(o1)\\nnoise(seed: 1).cellSplit(tex: read(o1), seed: 4).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/gradient\",\n    \"synth/noise\",\n    \"mixer/cellSplit\"\n  ],\n  \"dsl\": \"search synth, mixer\\ngradient(seed: 2).write(o1)\\nnoise(seed: 1).cellSplit(blendTex: read(o1), seed: 4).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/mixer/centerMask/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"mixer/centerMask\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search mixer, synth\\n\\nnoise(ridges: true, colorMode: mono)\\n.write(o0)\\n\\nnoise(ridges: true)\\n.centerMask(tex: read(o0), mix: -75)\\n.write(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"mixer/centerMask\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search mixer, synth\\n\\nnoise(ridges: true, colorMode: mono)\\n.write(o0)\\n\\nnoise(ridges: true)\\n.centerMask(blendTex: read(o0), mix: -75)\\n.write(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/mixer/channelCombine/parity-case.json",
       "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/channelCombine\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid(color: #4080c0).write(o3)\\nchannelCombine(rTex: read(o1), gTex: read(o2), bTex: read(o3), gLevel: 75, bLevel: 50).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
     },
     {
+      "path": "shaders/effects/mixer/coalesce/parity-case.json",
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"mixer/coalesce\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, speed: 0).write(o1)\\nnoise(seed: 7, speed: 0).write(o2)\\nread(o1).coalesce(blendTex: read(o2), blendMode: cloak, mix: 60, refractAAmt: 40, refractBAmt: 40).coalesce(blendTex: read(o2), mix: 0, refractAAmt: 40, refractADir: 30, refractBAmt: 20, refractBDir: -45).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
+    },
+    {
+      "path": "shaders/effects/mixer/composite/parity-case.json",
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/gradient\",\n        \"mixer/composite\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).composite(blendTex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
+    },
+    {
       "path": "shaders/effects/mixer/distortion/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"mixer/distortion\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).distortion(tex: read(o1), mode: displace, mapSource: sourceB, intensity: 65, wrap: repeat).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"mixer/distortion\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).distortion(displacementTex: read(o1), mode: displace, mapSource: sourceB, intensity: 65, wrap: repeat).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/mixer/focusBlur/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"mixer/focusBlur\",\n        \"synth/gradient\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search synth, mixer\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).focusBlur(tex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"mixer/focusBlur\",\n        \"synth/gradient\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search synth, mixer\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).focusBlur(depthTex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/mixer/mashup/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/mashup\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: gradient).write(o1)\\nsolid(color: #c04020).write(o2)\\nsolid(color: #2050e0).write(o3)\\nmashup(source: read(o1), layers: 2, layer0_tex: read(o2), layer1_tex: read(o3), smoothness: 0.125).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/mashup\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: gradient).write(o1)\\nsolid(color: #c04020).write(o2)\\nsolid(color: #2050e0).write(o3)\\nmashup(baseTex: read(o1), layers: 2, layer0Tex: read(o2), layer1Tex: read(o3), smoothness: 0.125).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/mixer/patternMix/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"mixer/patternMix\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, ridges: true, colorMode: mono).write(o0)\\nnoise(seed: 2, ridges: true).patternMix(tex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"mixer/patternMix\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, ridges: true, colorMode: mono).write(o0)\\nnoise(seed: 2, ridges: true).patternMix(blendTex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/mixer/shadow/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"mixer/shadow\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, scaleX: 100, scaleY: 100).write(o0)\\nnoise(seed: 2, ridges: true, colorMode: mono).shadow(tex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"mixer/shadow\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, scaleX: 100, scaleY: 100).write(o0)\\nnoise(seed: 2, ridges: true, colorMode: mono).shadow(blendTex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/mixer/shapeMask/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/testPattern\",\n        \"mixer/shapeMask\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: colorBars).write(o1)\\ntestPattern(pattern: gradient).write(o2)\\nread(o1).shapeMask(tex: read(o2), shape: triangle, rotation: 30).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/testPattern\",\n        \"mixer/shapeMask\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\ntestPattern(pattern: colorBars).write(o1)\\ntestPattern(pattern: gradient).write(o2)\\nread(o1).shapeMask(blendTex: read(o2), shape: triangle, rotation: 30).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/mixer/split/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/solid\",\n    \"mixer/split\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\nsolid(color: #c04020).write(o1)\\nsolid(color: #2050e0).split(tex: read(o1), position: 0.25, rotation: 30, softness: 0.125).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/solid\",\n    \"mixer/split\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\nsolid(color: #c04020).write(o1)\\nsolid(color: #2050e0).split(blendTex: read(o1), position: 0.25, rotation: 30, softness: 0.125).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/mixer/thresholdMix/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/thresholdMix\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\nsolid(color: #3050d0).write(o1)\\ntestPattern(pattern: gradient).thresholdMix(tex: read(o1), mapSource: sourceA, threshold: 0.375, range: 0.125).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"mixer/thresholdMix\"\n  ],\n  \"dsl\": \"search synth, mixer\\n\\nsolid(color: #3050d0).write(o1)\\ntestPattern(pattern: gradient).thresholdMix(blendTex: read(o1), mapSource: sourceA, threshold: 0.375, range: 0.125).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/mixer/uvRemap/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/gradient\",\n        \"mixer/uvRemap\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).uvRemap(tex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/gradient\",\n        \"mixer/uvRemap\"\n    ],\n    \"dsl\": \"search synth, mixer\\n\\nnoise(seed: 1, scaleX: 50, scaleY: 50).write(o0)\\ngradient(seed: 1).uvRemap(uvTex: o0).write(o1)\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/points/attractor/parity-case.json",
@@ -623,7 +595,7 @@
     },
     {
       "path": "shaders/effects/points/heightGrid/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 1\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/points/hydraulic/parity-case.json",
@@ -659,11 +631,11 @@
     },
     {
       "path": "shaders/effects/render/meshRender/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"render/meshLoader\",\n        \"render/meshRender\"\n    ],\n    \"dsl\": \"search render\\n\\nmeshLoader().meshRender(offsetX: 0.4, offsetY: -0.3, offsetZ: 0.5, rotateX: 40, rotateY: 30).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"settleMs\": 2000,\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"meshInputs\": [\n        {\n            \"mesh\": \"mesh0\",\n            \"path\": \"share/meshes/cube.obj\"\n        }\n    ]\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"render/meshLoader\",\n    \"render/meshRender\"\n  ],\n  \"dsl\": \"search render\\nmigration 9\\ncamera(pos: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\n\\nmeshLoader().meshRender(offset: vec3(0.4, -0.3, 0.5), rotation: vec3(-40, -30, 0), translation: vec3(0, 0, 0), zoom: 1).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"settleMs\": 2000,\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"meshInputs\": [\n    {\n      \"mesh\": \"mesh0\",\n      \"path\": \"share/meshes/cube.obj\"\n    }\n  ]\n}\n"
     },
     {
       "path": "shaders/effects/render/pointsBillboardRender/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 1\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(blendMode: alpha, depositOpacity: 100, viewMode: ortho, shapeMode: star, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(blendMode: alpha, depositOpacity: 100, viewMode: ortho, shapeMode: star, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/render/pointsEmit/parity-case.json",
@@ -671,7 +643,7 @@
     },
     {
       "path": "shaders/effects/render/pointsRender/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    160,\n    144\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 1\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 75, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 64, heightScale: 18).pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.25, 0.3), zoom: 0.8, density: 100, intensity: 0, inputIntensity: 0, matteOpacity: 0).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    160,\n    144\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 75, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 64, heightScale: 18).pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.25, 0.3), zoom: 0.8, density: 100, intensity: 0, inputIntensity: 0, matteOpacity: 0).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/render/render3d/parity-case.json",
@@ -687,7 +659,7 @@
     },
     {
       "path": "shaders/effects/render/renderLandscape3d/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 1\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), tex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(filtering: isosurface, viewMode: perspective, rotation: vec3(35.523383, 28.64789, 0), translation: vec3(0, 0.3, 0), zoom: 0.8, lightDirection: vec3(-0.4, 0.85, 0.6)).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), colorTex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(filtering: isosurface, viewMode: perspective, rotation: vec3(35.523383, 28.64789, 0), translation: vec3(0, 0.3, 0), zoom: 0.8, lightDirection: vec3(-0.4, 0.85, 0.6)).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/render/renderLit3d/parity-case.json",
@@ -743,7 +715,7 @@
     },
     {
       "path": "shaders/effects/synth/navierStokes/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/navierStokes\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search synth\\n\\nnoise(\\n  type: hermite,\\n  ridges: true,\\n  speed: 30,\\n  colorMode: mono\\n)\\n  .write(o0)\\n\\nnavierStokes(\\n  tex: read(o0),\\n  dyeDecay: 98,\\n  inputForce: 0.5,\\n  inputIntensity: 10\\n)\\n  .write(o1)\\n\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/navierStokes\",\n        \"synth/noise\"\n    ],\n    \"dsl\": \"search synth\\n\\nnoise(\\n  type: hermite,\\n  ridges: true,\\n  speed: 30,\\n  colorMode: mono\\n)\\n  .write(o0)\\n\\nnavierStokes(\\n  forceTex: read(o0),\\n  dyeDecay: 98,\\n  inputForce: 0.5,\\n  inputIntensity: 10\\n)\\n  .write(o1)\\n\\nrender(o1)\",\n    \"surface\": \"o1\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/synth/newton/parity-case.json",
@@ -771,11 +743,11 @@
     },
     {
       "path": "shaders/effects/synth/reactionDiffusion/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/reactionDiffusion\"\n    ],\n    \"dsl\": \"search synth\\nnoise(seed: 3, scaleX: 30, scaleY: 30).write(o1)\\nreactionDiffusion(tex: read(o1)).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/reactionDiffusion\"\n    ],\n    \"dsl\": \"search synth\\nnoise(seed: 3, scaleX: 30, scaleY: 30).write(o1)\\nreactionDiffusion(seedTex: read(o1)).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/synth/remap/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/solid\",\n    \"synth/remap\"\n  ],\n  \"dsl\": \"search synth\\n\\nsolid(color: #ff8040, alpha: 0.6).write(o1)\\nsolid(color: #4080ff).write(o2)\\n\\nremap(\\n  bgColor: #101820, bgAlpha: 0.25, zoneCount: 8, smoothEdge: 0.3,\\n  zone0_tex: read(o1), zone0_alpha: 0.5, zone0_count: 6,\\n  zone0_v0: [0.100000000001, 0.125000000003, 0.55, 0.125],\\n  zone0_v1: [0.55, 0.375, 0.4, 0.375],\\n  zone0_v2: [0.4, 0.85, 0.1, 0.85],\\n  zone1_tex: read(o2), zone1_alpha: 0.75, zone1_count: 4,\\n  zone1_v0: [0.3, 0.45, 0.7, 0.5],\\n  zone1_v1: [0.65, 0.95, 0.25, 0.9],\\n  zone2_tex: read(o2), zone2_count: 4, zone2_bounds: [0.45, 0.15, 0.95, 0.6],\\n  zone2_v0: [0.45, 0.15, 0.95, 0.15], zone2_v1: [0.95, 0.6, 0.45, 0.6],\\n  zone7_tex: read(o1), zone7_alpha: 0.5, zone7_count: 64,\\n  zone7_bounds: [0.62, 0.13000000000000003, 0.9400000000000001, 0.43000000000000005],\\n  zone7_v0: [0.9400000000000001, 0.28, 0.9392295562675516, 0.2947025710494341],\\n  zone7_v1: [0.9369256448645169, 0.30926354830241926, 0.9331104537171535, 0.3235427015881694],\\n  zone7_v2: [0.9278207252018059, 0.33740251485476347, 0.9211074022957368, 0.35070951052389965],\\n  zone7_v3: [0.9130351379684073, 0.36333553495294035, 0.903681672538038, 0.3751589926245468],\\n  zone7_v4: [0.8931370849898477, 0.38606601717798217, 0.8815029254661833, 0.39595156800441056],\\n  zone7_v5: [0.8688912372831364, 0.4047204418453818, 0.8554234778921597, 0.4122881896522532],\\n  zone7_v6: [0.8412293491784144, 0.41858192987669307, 0.826445548360714, 0.42354105035983136],\\n  zone7_v7: [0.8112144515225805, 0.4271177920604846, 0.7956827424527297, 0.4292777090008295],\\n  zone7_v8: [0.78, 0.43000000000000005, 0.7643172575472703, 0.42927770900082957],\\n  zone7_v9: [0.7487855484774195, 0.4271177920604846, 0.7335544516392861, 0.42354105035983136],\\n  zone7_v10: [0.7187706508215856, 0.41858192987669307, 0.7045765221078404, 0.4122881896522533],\\n  zone7_v11: [0.6911087627168637, 0.4047204418453818, 0.6784970745338168, 0.39595156800441056],\\n  zone7_v12: [0.6668629150101524, 0.38606601717798217, 0.6563183274619621, 0.3751589926245468],\\n  zone7_v13: [0.6469648620315928, 0.36333553495294035, 0.6388925977042632, 0.3507095105238997],\\n  zone7_v14: [0.6321792747981941, 0.3374025148547635, 0.6268895462828465, 0.3235427015881694],\\n  zone7_v15: [0.6230743551354831, 0.3092635483024193, 0.6207704437324485, 0.29470257104943415],\\n  zone7_v16: [0.62, 0.28, 0.6207704437324485, 0.26529742895056596],\\n  zone7_v17: [0.6230743551354831, 0.2507364516975808, 0.6268895462828465, 0.23645729841183072],\\n  zone7_v18: [0.6321792747981941, 0.22259748514523658, 0.6388925977042632, 0.20929048947610038],\\n  zone7_v19: [0.6469648620315928, 0.19666446504705976, 0.6563183274619621, 0.18484100737545323],\\n  zone7_v20: [0.6668629150101524, 0.1739339828220179, 0.6784970745338167, 0.16404843199558955],\\n  zone7_v21: [0.6911087627168637, 0.15527955815461825, 0.7045765221078404, 0.1477118103477468],\\n  zone7_v22: [0.7187706508215855, 0.14141807012330707, 0.733554451639286, 0.13645894964016872],\\n  zone7_v23: [0.7487855484774194, 0.1328822079395155, 0.7643172575472703, 0.1307222909991705],\\n  zone7_v24: [0.78, 0.13000000000000003, 0.7956827424527296, 0.1307222909991705],\\n  zone7_v25: [0.8112144515225805, 0.13288220793951547, 0.8264455483607139, 0.1364589496401687],\\n  zone7_v26: [0.8412293491784144, 0.14141807012330704, 0.8554234778921597, 0.14771181034774677],\\n  zone7_v27: [0.8688912372831363, 0.15527955815461822, 0.8815029254661834, 0.1640484319955895],\\n  zone7_v28: [0.8931370849898476, 0.17393398282201789, 0.9036816725380379, 0.18484100737545314],\\n  zone7_v29: [0.9130351379684073, 0.1966644650470597, 0.9211074022957368, 0.20929048947610035],\\n  zone7_v30: [0.9278207252018058, 0.22259748514523647, 0.9331104537171535, 0.23645729841183066],\\n  zone7_v31: [0.9369256448645169, 0.25073645169758074, 0.9392295562675516, 0.26529742895056596]\\n).write(o0)\\n\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    192,\n    128\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"synth/solid\",\n    \"synth/remap\"\n  ],\n  \"dsl\": \"search synth\\n\\nsolid(color: #ff8040, alpha: 0.6).write(o1)\\nsolid(color: #4080ff).write(o2)\\n\\nremap(\\n  bgColor: #101820, bgAlpha: 0.25, zoneCount: 8, smoothEdge: 0.3,\\n  zone0Tex: read(o1), zone0_alpha: 0.5, zone0_count: 6,\\n  zone0_v0: [0.100000000001, 0.125000000003, 0.55, 0.125],\\n  zone0_v1: [0.55, 0.375, 0.4, 0.375],\\n  zone0_v2: [0.4, 0.85, 0.1, 0.85],\\n  zone1Tex: read(o2), zone1_alpha: 0.75, zone1_count: 4,\\n  zone1_v0: [0.3, 0.45, 0.7, 0.5],\\n  zone1_v1: [0.65, 0.95, 0.25, 0.9],\\n  zone2Tex: read(o2), zone2_count: 4, zone2_bounds: [0.45, 0.15, 0.95, 0.6],\\n  zone2_v0: [0.45, 0.15, 0.95, 0.15], zone2_v1: [0.95, 0.6, 0.45, 0.6],\\n  zone7Tex: read(o1), zone7_alpha: 0.5, zone7_count: 64,\\n  zone7_bounds: [0.62, 0.13000000000000003, 0.9400000000000001, 0.43000000000000005],\\n  zone7_v0: [0.9400000000000001, 0.28, 0.9392295562675516, 0.2947025710494341],\\n  zone7_v1: [0.9369256448645169, 0.30926354830241926, 0.9331104537171535, 0.3235427015881694],\\n  zone7_v2: [0.9278207252018059, 0.33740251485476347, 0.9211074022957368, 0.35070951052389965],\\n  zone7_v3: [0.9130351379684073, 0.36333553495294035, 0.903681672538038, 0.3751589926245468],\\n  zone7_v4: [0.8931370849898477, 0.38606601717798217, 0.8815029254661833, 0.39595156800441056],\\n  zone7_v5: [0.8688912372831364, 0.4047204418453818, 0.8554234778921597, 0.4122881896522532],\\n  zone7_v6: [0.8412293491784144, 0.41858192987669307, 0.826445548360714, 0.42354105035983136],\\n  zone7_v7: [0.8112144515225805, 0.4271177920604846, 0.7956827424527297, 0.4292777090008295],\\n  zone7_v8: [0.78, 0.43000000000000005, 0.7643172575472703, 0.42927770900082957],\\n  zone7_v9: [0.7487855484774195, 0.4271177920604846, 0.7335544516392861, 0.42354105035983136],\\n  zone7_v10: [0.7187706508215856, 0.41858192987669307, 0.7045765221078404, 0.4122881896522533],\\n  zone7_v11: [0.6911087627168637, 0.4047204418453818, 0.6784970745338168, 0.39595156800441056],\\n  zone7_v12: [0.6668629150101524, 0.38606601717798217, 0.6563183274619621, 0.3751589926245468],\\n  zone7_v13: [0.6469648620315928, 0.36333553495294035, 0.6388925977042632, 0.3507095105238997],\\n  zone7_v14: [0.6321792747981941, 0.3374025148547635, 0.6268895462828465, 0.3235427015881694],\\n  zone7_v15: [0.6230743551354831, 0.3092635483024193, 0.6207704437324485, 0.29470257104943415],\\n  zone7_v16: [0.62, 0.28, 0.6207704437324485, 0.26529742895056596],\\n  zone7_v17: [0.6230743551354831, 0.2507364516975808, 0.6268895462828465, 0.23645729841183072],\\n  zone7_v18: [0.6321792747981941, 0.22259748514523658, 0.6388925977042632, 0.20929048947610038],\\n  zone7_v19: [0.6469648620315928, 0.19666446504705976, 0.6563183274619621, 0.18484100737545323],\\n  zone7_v20: [0.6668629150101524, 0.1739339828220179, 0.6784970745338167, 0.16404843199558955],\\n  zone7_v21: [0.6911087627168637, 0.15527955815461825, 0.7045765221078404, 0.1477118103477468],\\n  zone7_v22: [0.7187706508215855, 0.14141807012330707, 0.733554451639286, 0.13645894964016872],\\n  zone7_v23: [0.7487855484774194, 0.1328822079395155, 0.7643172575472703, 0.1307222909991705],\\n  zone7_v24: [0.78, 0.13000000000000003, 0.7956827424527296, 0.1307222909991705],\\n  zone7_v25: [0.8112144515225805, 0.13288220793951547, 0.8264455483607139, 0.1364589496401687],\\n  zone7_v26: [0.8412293491784144, 0.14141807012330704, 0.8554234778921597, 0.14771181034774677],\\n  zone7_v27: [0.8688912372831363, 0.15527955815461822, 0.8815029254661834, 0.1640484319955895],\\n  zone7_v28: [0.8931370849898476, 0.17393398282201789, 0.9036816725380379, 0.18484100737545314],\\n  zone7_v29: [0.9130351379684073, 0.1966644650470597, 0.9211074022957368, 0.20929048947610035],\\n  zone7_v30: [0.9278207252018058, 0.22259748514523647, 0.9331104537171535, 0.23645729841183066],\\n  zone7_v31: [0.9369256448645169, 0.25073645169758074, 0.9392295562675516, 0.26529742895056596]\\n).write(o0)\\n\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    192,\n    128\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true\n}\n"
     },
     {
       "path": "shaders/effects/synth/roll/parity-case.json",
@@ -827,7 +799,7 @@
     },
     {
       "path": "shaders/effects/synth3d/heightmap3d/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 1\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), tex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(panY: -0.1, rotation: vec3(45, 324.73561, 330), translation: vec3(0, 0, 0), zoom: 0.623713, lightDirection: vec3(-0.634361, 0.549373, 0.543852)).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), colorTex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(panY: -0.1, rotation: vec3(45, 324.73561, 330), translation: vec3(0, 0, 0), zoom: 0.623713, lightDirection: vec3(-0.634361, 0.549373, 0.543852)).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/synth3d/noise3d/parity-case.json",

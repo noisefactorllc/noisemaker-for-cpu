@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Whole-port parity summary entrypoint. Renders every case of the current
-// authority's manifest (210 pinned effect IDs; an effect in the snapshot's
+// authority's manifest (an effect in the snapshot's
 // excludedEffects, empty at the current pin, still counts as an expected case) with
 // this port and compares each against the retained authority golden; positional
 // case-id arguments (either spelling, `filter/crt` or `filter__crt`) restrict the run

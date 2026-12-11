@@ -63,7 +63,7 @@ test('overridden arguments and later compilations produce no stale range warning
 })
 
 test('inline-chain range warnings retain their parameter position', () => {
-  const compiled = compileDsl('search synth, mixer\nsolid().blendMode(mix: 1000, tex: noise(scaleX: 0)).write(o0)', registry)
+  const compiled = compileDsl('search synth, mixer\nsolid().blendMode(mix: 1000, blendTex: noise(scaleX: 0)).write(o0)', registry)
   assert.deepEqual(compiled.diagnostics, [
     { code: 'S002', severity: 'warning', message: "Argument out of range for 'scaleX' in noise() (got 0, clamped to 1)" },
     { code: 'S002', severity: 'warning', message: "Argument out of range for 'mix' in blendMode() (got 1000, clamped to 100)" },

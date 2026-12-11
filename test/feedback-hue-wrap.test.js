@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { canonicalKernelFactories } from '../src/effects/generated/canonical-kernels.js'
@@ -14,16 +13,6 @@ import { canonicalKernelFactories } from '../src/effects/generated/canonical-ker
 // evaluates the generated kernel's own hsv2rgb (a plain string inside the
 // module) twice: once with the port's fract, once with an identity fract that
 // reproduces the folded-compiler case the fix defends against.
-
-const kernelsSource = await readFile(new URL('../src/effects/generated/canonical-kernels.js', import.meta.url), 'utf8')
-
-function extractFactory(name) {
-  const start = kernelsSource.indexOf(`function ${name}(`)
-  assert.ok(start >= 0, `${name} is missing`)
-  const end = kernelsSource.indexOf('\nfunction canonicalFactory', start + 1)
-  assert.ok(end > start, `${name} is not followed by another factory`)
-  return kernelsSource.slice(start, end)
-}
 
 function extractHsv2rgb(factorySource) {
   const marker = 'function hsv2rgb (hsv) {'
@@ -60,15 +49,15 @@ function fract(value) {
   return value - Math.floor(value)
 }
 
-const source = extractHsv2rgb(extractFactory('canonicalFactory51'))
+const feedback = canonicalKernelFactories['filter/feedback:feedback']
+const source = extractHsv2rgb(feedback.toString())
 const hsv2rgb = evaluateHsv2rgb(source, fract)
 // The folded case: hsv2rgb's own fract() is compiled away, as Mesa did before
 // the fix, so the raw h reaches the sector chain unchanged.
 const hsv2rgbFolded = evaluateHsv2rgb(source, (value) => value)
 
 test('the generated feedback hsv2rgb has no black fallback sector', () => {
-  assert.equal(canonicalKernelFactories['filter/feedback:feedback']?.name, 'canonicalFactory51',
-    'the extracted hsv2rgb must come from the generated filter/feedback factory')
+  assert.ok(feedback.toString().includes(source), 'hsv2rgb must come from the generated feedback factory')
   assert.ok(!/rgb\[0\] = 0, rgb\[1\] = 0, rgb\[2\] = 0/.test(source),
     'the old black vec3(0) fallback sector is gone')
 })

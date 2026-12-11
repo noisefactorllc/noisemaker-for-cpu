@@ -43,7 +43,14 @@ for (const [id, oneStep] of CASES) {
     assert.equal(golden.height, 8)
     assert.ok(distinctRgba(golden.data) >= 2, `${key} holds one RGBA value`)
     const record = records[key]?.captureRecord
-    assert.equal(record?.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d', key)
+    const fixedStep = ['points/physical', 'render/pointsEmit', 'render/pointsRender', 'render/pointsBillboardRender'].includes(id)
+    if (fixedStep) {
+      assert.equal(record.sourceRevision, '74aae7c5dd3a641a74131651a82104897d57e2dc', key)
+      assert.equal(record.frames, 60)
+      assert.equal(record.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
+    }
+    const previous = fixedStep ? record.replaces.captureRecord : record
+    assert.equal(previous.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d', key)
     assert.equal(record.fixtureSha256, createHash('sha256').update(fixture.replace(/\r\n/g, '\n')).digest('hex'), key)
 
     const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })

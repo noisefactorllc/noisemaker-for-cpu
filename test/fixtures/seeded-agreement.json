@@ -1,7 +1,7 @@
 {
  "source": "noisemaker",
  "branch": "2.x",
- "commit": "e7ab5be6847274c7d34ca10d4c577105d876270e",
+ "commit": "74aae7c5dd3a641a74131651a82104897d57e2dc",
  "programs": [
   {
    "name": "seed-directive-inherits",
@@ -269,7 +269,7 @@
     {
      "op": "synth.noise",
      "values": {
-      "colorMode": 0,
+      "colorMode": 1,
       "seed": 84,
       "type": 5
      }
@@ -908,7 +908,7 @@
   },
   {
    "name": "inherits-seed-field",
-   "dsl": "search synth, classicNoisedeck\nseed 6\nnoise().splat().write(o0)\nnoise().splat(speckSeed: 5).write(o1)\nrender(o0)",
+   "dsl": "search synth, points, render\nseed 6\nnoise().pointsEmit().life().pointsRender().write(o0)\nnoise().pointsEmit().life(matrixSeed: 5).pointsRender().write(o1)\nrender(o0)",
    "draws": [
     {
      "seed": 6,
@@ -917,13 +917,13 @@
     },
     {
      "seed": 6,
-     "key": "classicNoisedeck.splat@splat_1/seed/inherit",
-     "u": 1101450173
+     "key": "render.pointsEmit@pointsEmit_1/seed/inherit",
+     "u": 1155640918
     },
     {
      "seed": 6,
-     "key": "classicNoisedeck.splat@splat_1/speckSeed/inherit",
-     "u": 1019594330
+     "key": "points.life@life_1/matrixSeed/inherit",
+     "u": 2852187514
     },
     {
      "seed": 6,
@@ -932,8 +932,8 @@
     },
     {
      "seed": 6,
-     "key": "classicNoisedeck.splat@splat_2/seed/inherit",
-     "u": 1082616850
+     "key": "render.pointsEmit@pointsEmit_2/seed/inherit",
+     "u": 2865131039
     }
    ],
    "elements": [
@@ -944,11 +944,20 @@
      }
     },
     {
-     "op": "classicNoisedeck.splat",
+     "op": "render.pointsEmit",
      "values": {
-      "seed": 74,
-      "speckSeed": 31
+      "seed": 29
      }
+    },
+    {
+     "op": "points.life",
+     "values": {
+      "matrixSeed": 176
+     }
+    },
+    {
+     "op": "render.pointsRender",
+     "values": {}
     },
     {
      "op": "synth.noise",
@@ -957,10 +966,18 @@
      }
     },
     {
-     "op": "classicNoisedeck.splat",
+     "op": "render.pointsEmit",
      "values": {
-      "seed": 51
+      "seed": 5
      }
+    },
+    {
+     "op": "points.life",
+     "values": {}
+    },
+    {
+     "op": "render.pointsRender",
+     "values": {}
     }
    ]
   },
@@ -998,7 +1015,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 1
       }
@@ -1039,7 +1056,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 1
       }
@@ -1339,7 +1356,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 1
       }
@@ -1380,7 +1397,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 1
       }
@@ -1433,7 +1450,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 1
       }
@@ -4470,7 +4487,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 2
       }
@@ -5327,7 +5344,7 @@
     {
      "op": "mixer.blendMode",
      "values": {
-      "tex": {
+      "blendTex": {
        "kind": "temp",
        "index": 2
       }

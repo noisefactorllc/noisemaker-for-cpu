@@ -276,9 +276,13 @@ test('osc() follows the authority for excess positionals, calls that are not osc
     assert.deepEqual(program.diagnostics, [outOfRange(name, func)], body)
   }
 
-  // Member parameters fall back to their declared default without S002; string parameters reject with S001.
-  const paletteFallback = compile('noise().palette(index: osc(sine)).write(o0)')
-  assert.equal(param(paletteFallback, 'palette', 'index'), param(compile('noise().palette().write(o0)'), 'palette', 'index'))
+  // The current enum rejects an oscillator. Edition 1 kept the default.
+  assert.throws(
+    () => compile('noise().palette(index: osc(sine)).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": Invalid enum value for 'index' in palette()"),
+  )
+  const paletteFallback = compile('shaders 1\nnoise().palette(index: osc(sine)).write(o0)')
+  assert.equal(param(paletteFallback, 'palette', 'index'), param(compile('shaders 1\nnoise().palette().write(o0)'), 'palette', 'index'))
   assert.deepEqual(paletteFallback.diagnostics, [])
   assert.throws(
     () => compile('noise().text(text: osc(sine)).write(o0)'),

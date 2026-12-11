@@ -12,11 +12,12 @@ import { compareRgba8 } from '../scripts/parity/lib.js'
 // records the pinned sources, the capture host and protocol, and one entry per
 // case. A case expects exact bytes, the ±2 contract (strict), or a reviewed NEAR
 // residual whose CPU candidate and measured difference are pinned.
-const CAPTURE_DIRECTORIES = ['scatter-m4', 'snow-m4', 'spookyTicker-m4']
+const CAPTURE_DIRECTORIES = ['noise-m4', 'scatter-m4', 'snow-m4', 'spookyTicker-m4']
 // Per directory, the authority revision its validation ran at. The scatter
 // capture was re-minted on the Apple M4 authority with the 6f98d26a pin; the
 // other directories keep their earlier validation records.
 const EXPECTED_VALIDATION_REVISIONS = {
+  'noise-m4': '74aae7c5dd3a641a74131651a82104897d57e2dc',
   'scatter-m4': '6f98d26ab84f17ba7fb154bb74252d6362736f89',
   'snow-m4': 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8',
   'spookyTicker-m4': 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8',
@@ -49,6 +50,11 @@ for (const directory of CAPTURE_DIRECTORIES) {
       assert.equal(writeSha256, kase.reference.rgbaSha256, kase.name)
       assert.equal(repeatSha256, writeSha256, kase.name)
       assert.equal(independentSha256, writeSha256, kase.name)
+      if (directory === 'noise-m4') {
+        assert.equal(kase.independentCaptures.independentRepeatSha256, writeSha256, kase.name)
+        assert.equal(kase.independentCaptures.surface, 'global_o0_write')
+        assert.ok(Date.parse(kase.startedAt) <= Date.parse(kase.completedAt))
+      }
     }
   })
 
@@ -83,7 +89,10 @@ for (const directory of CAPTURE_DIRECTORIES) {
         oneShot: 'initial',
       })
       const renderer = () => new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
-      const actual = renderer().render(kase.program, options()).toRgba8()
+      // Historical noise readbacks use the bundled pre-normalization shader.
+      const historicalNoise = directory !== 'noise-m4' && kase.name.startsWith('noise-')
+      const source = historicalNoise ? kase.program.replace('\n', '\nshaders 1\n') : kase.program
+      const actual = renderer().render(source, options()).toRgba8()
       const comparison = compareRgba8(actual, reference.data, fixture.tolerance)
       if (kase.expect === 'exact') {
         assert.equal(sha256(actual), kase.reference.rgbaSha256)
@@ -99,7 +108,7 @@ for (const directory of CAPTURE_DIRECTORIES) {
           differingChannels: kase.near.differingChannels,
         })
       }
-      const asynchronous = await renderer().renderAsync(kase.program, options())
+      const asynchronous = await renderer().renderAsync(source, options())
       assert.deepEqual(asynchronous.toRgba8(), actual)
     })
   }

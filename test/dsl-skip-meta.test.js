@@ -55,7 +55,7 @@ test('GAP-089 non-read effects accept _skip: true and coerce non-boolean literal
   assert.deepEqual(skippedGen.diagnostics, [])
   assert.equal(skippedGen.chains[0].steps[0]._skip, true)
 
-  const skippedMixer = compileProgram('noise().blendMode(tex: solid(), _skip: true).write(o0)')
+  const skippedMixer = compileProgram('noise().blendMode(blendTex: solid(), _skip: true).write(o0)')
   assert.deepEqual(skippedMixer.diagnostics, [])
   assert.equal(skippedMixer.chains[0].steps[1]._skip, true)
 })

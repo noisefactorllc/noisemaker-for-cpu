@@ -4,8 +4,7 @@ import test from 'node:test'
 import { effectCatalog } from '../src/effects/catalog.js'
 import { eligibleEffectIds, effectRecords } from '../src/effects/generated/upstream-snapshot.js'
 
-test('runtime catalog is the exact 210-effect canonical inventory', () => {
-  assert.equal(effectCatalog.length, 210)
+test('runtime catalog is the exact wave F canonical inventory', () => {
   assert.deepEqual(effectCatalog.map((effect) => effect.id), eligibleEffectIds)
   // The reactive effects are imported with the catalog and graded through host-fed
   // external-input fixtures (the parity closure contract counts them as expected cases).
@@ -71,7 +70,7 @@ test('canonical aliases, member enums, strings, booleans, and hex colors normali
   assert.deepEqual(text.matteColor, [0.2, 0.4, 0.6])
 
   const lighting = catalog.get('filter/lighting').normalizeArguments([])
-  assert.deepEqual(lighting.heightMap, { kind: 'input' })
+  assert.deepEqual(lighting.heightTex, { kind: 'input' })
 
   const landscape = catalog.get('render/renderLandscape3d')
   assert.equal(landscape.params.filtering.type, 'int')
@@ -92,8 +91,8 @@ test('input-free classic programs are generators, including fractal', () => {
 test('volume, geometry, and mat3 defaults normalize through runtime definitions', () => {
   const catalog = new Map(effectCatalog.map((effect) => [effect.id, effect]))
   const cellular = catalog.get('synth3d/cellularAutomata3d').normalizeArguments([])
-  assert.equal(cellular.source, 'vol0')
-  assert.equal(cellular.geoSource, 'geo0')
+  assert.equal(cellular.seedVol, 'vol0')
+  assert.equal(cellular.seedGeo, 'geo0')
   const cubemap = catalog.get('render/renderCubemap3d').normalizeArguments([])
   assert.deepEqual(cubemap.cubeBasis, [1, 0, 0, 0, 1, 0, 0, 0, 1])
 })

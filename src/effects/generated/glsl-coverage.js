@@ -11,46 +11,6 @@ export const programCoverage = Object.freeze([
     "generatedBytes": 13437
   },
   {
-    "effectId": "classicNoisedeck/caustic",
-    "program": "caustic",
-    "file": "caustic.glsl",
-    "status": "generated",
-    "sourceSha256": "601d01e7ba6b3a9d97c760c14401541d6d37e03826a83bd3c492491a7abba5d0",
-    "sourceBytes": 15637,
-    "normalizedBytes": 16010,
-    "generatedBytes": 17804
-  },
-  {
-    "effectId": "classicNoisedeck/cellNoise",
-    "program": "cellNoise",
-    "file": "cellNoise.glsl",
-    "status": "generated",
-    "sourceSha256": "bd71605f96541f445e435ca5f65d5b80c5ee7b1e29b136cea4a63ec30431e651",
-    "sourceBytes": 9635,
-    "normalizedBytes": 9878,
-    "generatedBytes": 11995
-  },
-  {
-    "effectId": "classicNoisedeck/cellRefract",
-    "program": "cellRefract",
-    "file": "cellRefract.glsl",
-    "status": "generated",
-    "sourceSha256": "ada20a78762ccfa36b83995b7020f37e434e23da20650027ffa1784a8344430b",
-    "sourceBytes": 13642,
-    "normalizedBytes": 13975,
-    "generatedBytes": 16100
-  },
-  {
-    "effectId": "classicNoisedeck/coalesce",
-    "program": "coalesce",
-    "file": "coalesce.glsl",
-    "status": "generated",
-    "sourceSha256": "8141548c1de6aa0da2dccf4599c2a1bf29a26321c837fa4802103014587a919b",
-    "sourceBytes": 9885,
-    "normalizedBytes": 9947,
-    "generatedBytes": 14573
-  },
-  {
     "effectId": "classicNoisedeck/colorLab",
     "program": "colorLab",
     "file": "colorLab.glsl",
@@ -59,16 +19,6 @@ export const programCoverage = Object.freeze([
     "sourceBytes": 9199,
     "normalizedBytes": 9315,
     "generatedBytes": 13654
-  },
-  {
-    "effectId": "classicNoisedeck/composite",
-    "program": "composite",
-    "file": "composite.glsl",
-    "status": "generated",
-    "sourceSha256": "b6ff5bd8b3b0f98499f91b8a9ec679b88e08a123f9662157801543429bdd4a79",
-    "sourceBytes": 6043,
-    "normalizedBytes": 5985,
-    "generatedBytes": 7176
   },
   {
     "effectId": "classicNoisedeck/effects",
@@ -101,16 +51,6 @@ export const programCoverage = Object.freeze([
     "generatedBytes": 11477
   },
   {
-    "effectId": "classicNoisedeck/kaleido",
-    "program": "kaleido",
-    "file": "kaleido.glsl",
-    "status": "generated",
-    "sourceSha256": "2cf9e5528e3b19debec7e9761afbcf0f47452a124dd4bef74b907b2ee67f9642",
-    "sourceBytes": 27493,
-    "normalizedBytes": 28312,
-    "generatedBytes": 29116
-  },
-  {
     "effectId": "classicNoisedeck/lensDistortion",
     "program": "lensDistortion",
     "file": "lensDistortion.glsl",
@@ -119,46 +59,6 @@ export const programCoverage = Object.freeze([
     "sourceBytes": 8192,
     "normalizedBytes": 8426,
     "generatedBytes": 11048
-  },
-  {
-    "effectId": "classicNoisedeck/moodscape",
-    "program": "moodscape",
-    "file": "moodscape.glsl",
-    "status": "generated",
-    "sourceSha256": "c93cc8744c2368446fe6214a80cdc9e6fd8b36b1dee89f511812c7ba2f0145dc",
-    "sourceBytes": 19551,
-    "normalizedBytes": 19945,
-    "generatedBytes": 22044
-  },
-  {
-    "effectId": "classicNoisedeck/noise",
-    "program": "noise",
-    "file": "noise.glsl",
-    "status": "generated",
-    "sourceSha256": "276b5ca70973c57057adb389d8cb49946a0bdedb4486ffafbaa8e8e876d14a9a",
-    "sourceBytes": 32519,
-    "normalizedBytes": 33439,
-    "generatedBytes": 31687
-  },
-  {
-    "effectId": "classicNoisedeck/noise3d",
-    "program": "noise3d",
-    "file": "noise3d.glsl",
-    "status": "generated",
-    "sourceSha256": "ad1bbcfe511216aadec7d0bfbf53e1b1317a333bcc0d31cd29203c6a73b83cd3",
-    "sourceBytes": 19646,
-    "normalizedBytes": 20386,
-    "generatedBytes": 29700
-  },
-  {
-    "effectId": "classicNoisedeck/refract",
-    "program": "refract",
-    "file": "refract.glsl",
-    "status": "generated",
-    "sourceSha256": "d9675b5de9c329aa619f4ef68129611faac8cbe515b6e80aa8528c593a49cfa2",
-    "sourceBytes": 7973,
-    "normalizedBytes": 7988,
-    "generatedBytes": 11073
   },
   {
     "effectId": "classicNoisedeck/shapeMixer",
@@ -171,16 +71,6 @@ export const programCoverage = Object.freeze([
     "generatedBytes": 22866
   },
   {
-    "effectId": "classicNoisedeck/shapes",
-    "program": "shapes",
-    "file": "shapes.glsl",
-    "status": "generated",
-    "sourceSha256": "a9885b0ceeb5d73bf5c851775d28f9d948fb0521bbc6b42d2b4afc206f5ec7e5",
-    "sourceBytes": 21215,
-    "normalizedBytes": 21721,
-    "generatedBytes": 23225
-  },
-  {
     "effectId": "classicNoisedeck/shapes3d",
     "program": "shapes3d",
     "file": "shapes3d.glsl",
@@ -189,16 +79,6 @@ export const programCoverage = Object.freeze([
     "sourceBytes": 16075,
     "normalizedBytes": 16365,
     "generatedBytes": 18040
-  },
-  {
-    "effectId": "classicNoisedeck/splat",
-    "program": "splat",
-    "file": "splat.glsl",
-    "status": "generated",
-    "sourceSha256": "5e334703ddad3c16700adf20d2f1515303a5bef92a5b87bed92ff1a9928cfbf7",
-    "sourceBytes": 5138,
-    "normalizedBytes": 5258,
-    "generatedBytes": 7451
   },
   {
     "effectId": "filter/adjust",
@@ -299,6 +179,20 @@ export const programCoverage = Object.freeze([
     "sourceBytes": 2010,
     "normalizedBytes": 2153,
     "generatedBytes": 2100
+  },
+  {
+    "effectId": "filter/cellRefract",
+    "program": "cellRefract",
+    "file": "cellRefract.glsl",
+    "status": "generated",
+    "sourceSha256": "4e88b245fa7de60ebe5a2731d3c739ec21e127b0f67fb1b67e6f24c4a2e76b2f",
+    "sourceBytes": 13424,
+    "normalizedBytes": 16111,
+    "generatedBytes": 18434,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "853972eef3906976a8580cae834d843217e784b7c3820524d5de6fbec581555d"
   },
   {
     "effectId": "filter/channel",
@@ -532,13 +426,13 @@ export const programCoverage = Object.freeze([
   },
   {
     "effectId": "filter/fibers",
-    "program": "fibersBlend",
-    "file": "fibersBlend.glsl",
+    "program": "fibers",
+    "file": "fibers.glsl",
     "status": "generated",
-    "sourceSha256": "3c541fbfa45fa98cbfd67c2c7c8a91e4167867a3935681163260733c19cb7575",
-    "sourceBytes": 430,
-    "normalizedBytes": 572,
-    "generatedBytes": 883
+    "sourceSha256": "aede248de0ba0eed115e0f25f6146d40cf30ac7614a087f4083cd0f9e0ff407a",
+    "sourceBytes": 2730,
+    "normalizedBytes": 2911,
+    "generatedBytes": 3774
   },
   {
     "effectId": "filter/flipMirror",
@@ -575,10 +469,10 @@ export const programCoverage = Object.freeze([
     "program": "glyphMap",
     "file": "glyphMap.glsl",
     "status": "generated",
-    "sourceSha256": "dc0af9a6a6fb4d0cd62ea25c4508a714a36a1dc66923f5578d91ac190d9f4dd6",
-    "sourceBytes": 8145,
-    "normalizedBytes": 8411,
-    "generatedBytes": 6010
+    "sourceSha256": "50e99c4edb5f3668154ddb507e8421d91975fe3a51741e0411c14f0ab3c9ff6d",
+    "sourceBytes": 8360,
+    "normalizedBytes": 8642,
+    "generatedBytes": 6051
   },
   {
     "effectId": "filter/grade",
@@ -665,10 +559,10 @@ export const programCoverage = Object.freeze([
     "program": "halftone",
     "file": "halftone.glsl",
     "status": "generated",
-    "sourceSha256": "063ddb13f5fffc6f957d4be0a60b0408ff706d6111fd4e3ba52582f7507c7ad7",
-    "sourceBytes": 8440,
-    "normalizedBytes": 8523,
-    "generatedBytes": 6377
+    "sourceSha256": "e0fcfa999aac18cacf4053027dda0121e7cd6df7eb44a095f368ee4825efa369",
+    "sourceBytes": 9272,
+    "normalizedBytes": 9567,
+    "generatedBytes": 7332
   },
   {
     "effectId": "filter/hatch",
@@ -729,6 +623,20 @@ export const programCoverage = Object.freeze([
     "sourceBytes": 736,
     "normalizedBytes": 871,
     "generatedBytes": 1047
+  },
+  {
+    "effectId": "filter/kaleido",
+    "program": "kaleido",
+    "file": "kaleido.glsl",
+    "status": "generated",
+    "sourceSha256": "36479ec59c6869fcdfeb7284fde57988e4b1e111866b3108c410ee96af5bf547",
+    "sourceBytes": 26623,
+    "normalizedBytes": 29535,
+    "generatedBytes": 30590,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "6557d7321409f70b0ceab07189796a569332809f2b7217fb7ec63bd99ae65d4b"
   },
   {
     "effectId": "filter/lens",
@@ -995,10 +903,10 @@ export const programCoverage = Object.freeze([
     "program": "patchwork",
     "file": "patchwork.glsl",
     "status": "generated",
-    "sourceSha256": "39e866a841c98d5c716ab853b23bc9dea919585f135e5010d264d2bb3a04b53e",
-    "sourceBytes": 10534,
-    "normalizedBytes": 10502,
-    "generatedBytes": 3777
+    "sourceSha256": "63f751521f555c388edcdbaed74597ca00d3cd04b78b8982a8c68135109a2c1f",
+    "sourceBytes": 10762,
+    "normalizedBytes": 10911,
+    "generatedBytes": 4092
   },
   {
     "effectId": "filter/photocopy",
@@ -1181,6 +1089,16 @@ export const programCoverage = Object.freeze([
     "generatedBytes": 5783
   },
   {
+    "effectId": "filter/refract",
+    "program": "refract",
+    "file": "refract.glsl",
+    "status": "generated",
+    "sourceSha256": "d9675b5de9c329aa619f4ef68129611faac8cbe515b6e80aa8528c593a49cfa2",
+    "sourceBytes": 7973,
+    "normalizedBytes": 7988,
+    "generatedBytes": 11073
+  },
+  {
     "effectId": "filter/reindex",
     "program": "nmReindexApply",
     "file": "nmReindexApply.glsl",
@@ -1322,13 +1240,13 @@ export const programCoverage = Object.freeze([
   },
   {
     "effectId": "filter/scratches",
-    "program": "scratchesBlend",
-    "file": "scratchesBlend.glsl",
+    "program": "scratches",
+    "file": "scratches.glsl",
     "status": "generated",
-    "sourceSha256": "db76fc1b477acfa7e9a2d22ca532a9d29ed4034ec695d4f4b75ed8741ce63c63",
-    "sourceBytes": 504,
-    "normalizedBytes": 646,
-    "generatedBytes": 886
+    "sourceSha256": "bfafcbc849285c592f40773eaa9c3108b172c8c565e3fd0df63b130a9ddb629b",
+    "sourceBytes": 1831,
+    "normalizedBytes": 2010,
+    "generatedBytes": 2556
   },
   {
     "effectId": "filter/scroll",
@@ -1532,13 +1450,13 @@ export const programCoverage = Object.freeze([
   },
   {
     "effectId": "filter/strayHair",
-    "program": "strayHairBlend",
-    "file": "strayHairBlend.glsl",
+    "program": "strayHair",
+    "file": "strayHair.glsl",
     "status": "generated",
-    "sourceSha256": "bacff9ec121ac6e28d377702145eb14cdd8dfa2cbfc4ec9ba89765f658b1345c",
-    "sourceBytes": 682,
-    "normalizedBytes": 833,
-    "generatedBytes": 1264
+    "sourceSha256": "655deb2cc6000cd4156a22ea58e9156badaf87949ba2b8b2dd6bc58f961d942f",
+    "sourceBytes": 1980,
+    "normalizedBytes": 2163,
+    "generatedBytes": 2771
   },
   {
     "effectId": "filter/strokes",
@@ -1951,6 +1869,26 @@ export const programCoverage = Object.freeze([
     "generatedBytes": 1318
   },
   {
+    "effectId": "mixer/coalesce",
+    "program": "coalesce",
+    "file": "coalesce.glsl",
+    "status": "generated",
+    "sourceSha256": "8141548c1de6aa0da2dccf4599c2a1bf29a26321c837fa4802103014587a919b",
+    "sourceBytes": 9885,
+    "normalizedBytes": 9947,
+    "generatedBytes": 14573
+  },
+  {
+    "effectId": "mixer/composite",
+    "program": "composite",
+    "file": "composite.glsl",
+    "status": "generated",
+    "sourceSha256": "b6ff5bd8b3b0f98499f91b8a9ec679b88e08a123f9662157801543429bdd4a79",
+    "sourceBytes": 6043,
+    "normalizedBytes": 5985,
+    "generatedBytes": 7176
+  },
+  {
     "effectId": "mixer/distortion",
     "program": "distortion",
     "file": "distortion.glsl",
@@ -2095,10 +2033,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "cae55bc611428b4e6938a79814898c8bda2a3af19b303502ec5b77f5479b88f9",
-    "sourceBytes": 7791,
-    "normalizedBytes": 7955,
-    "generatedBytes": 8038
+    "sourceSha256": "6086b8558481afd20c20a262c525a81643e062dab622c80ef4695dfe2db84063",
+    "sourceBytes": 7487,
+    "normalizedBytes": 7647,
+    "generatedBytes": 7459
   },
   {
     "effectId": "points/dla",
@@ -2145,10 +2083,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "3be70196fe1ffee473c7352e5a13d600f507a1bb6f6005622d1c1d03f8b6c156",
-    "sourceBytes": 11303,
-    "normalizedBytes": 11467,
-    "generatedBytes": 11918
+    "sourceSha256": "6f76ac69b3d08dd44b649976fb9af4ca4dc8900f0afbe0d1009235ed740a33bc",
+    "sourceBytes": 10910,
+    "normalizedBytes": 11070,
+    "generatedBytes": 11301
   },
   {
     "effectId": "points/flock",
@@ -2165,10 +2103,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "f8149c037daa3172ccafdb0ffcadbebad3a5fd7d3b9fa1112861518cddfede06",
-    "sourceBytes": 7515,
-    "normalizedBytes": 7696,
-    "generatedBytes": 7318
+    "sourceSha256": "aad6cd922fcccc6db3411925fdeec014b91c631402fc3e66daf0f5a33bea1f24",
+    "sourceBytes": 7193,
+    "normalizedBytes": 7370,
+    "generatedBytes": 6739
   },
   {
     "effectId": "points/flow",
@@ -2205,10 +2143,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "02bff511e46a3e32cfd7d2aa0c8d49d24a9590441c8900379241ba210a06a0fc",
-    "sourceBytes": 7967,
-    "normalizedBytes": 8080,
-    "generatedBytes": 7185
+    "sourceSha256": "2385a6f6cd1a235a8db96f7b933394c9beaf089b300956943883dcc90a6a83c4",
+    "sourceBytes": 7643,
+    "normalizedBytes": 7752,
+    "generatedBytes": 6602
   },
   {
     "effectId": "points/hydraulic",
@@ -2225,10 +2163,10 @@ export const programCoverage = Object.freeze([
     "program": "agentField",
     "file": "agentField.glsl",
     "status": "generated",
-    "sourceSha256": "b5f996e1d84485c4726801aed539690cd242529a81d2101f98cb8ef2ccc56d87",
-    "sourceBytes": 5099,
-    "normalizedBytes": 5315,
-    "generatedBytes": 5464
+    "sourceSha256": "10216b6e848e062392edf02f2b7bafbfdbbce53f588eff37d1f7e29a35c0108b",
+    "sourceBytes": 4717,
+    "normalizedBytes": 4929,
+    "generatedBytes": 4847
   },
   {
     "effectId": "points/lenia",
@@ -2275,10 +2213,20 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "60421e21ac31334ab7fa23c20d8dedd97a8285580ea85a110b5a347a44adca1e",
-    "sourceBytes": 9685,
-    "normalizedBytes": 9826,
-    "generatedBytes": 8593
+    "sourceSha256": "15c2644701f71406c91391b8a8e39ff1cf562a656aadf169c80942c9a23f3dab",
+    "sourceBytes": 9702,
+    "normalizedBytes": 9843,
+    "generatedBytes": 8579
+  },
+  {
+    "effectId": "points/life",
+    "program": "baseColor",
+    "file": "baseColor.glsl",
+    "status": "generated",
+    "sourceSha256": "501445a4b01d1d905fd8e6a9c8b64a355957887792a13f044a02de6da4e22e60",
+    "sourceBytes": 1116,
+    "normalizedBytes": 1258,
+    "generatedBytes": 1097
   },
   {
     "effectId": "points/life",
@@ -2305,10 +2253,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "a9b21cee808cf70e7d29d05f27bdf9bd598ef1f5ac8dae492e6541cf21456e2f",
-    "sourceBytes": 6510,
-    "normalizedBytes": 6611,
-    "generatedBytes": 6859
+    "sourceSha256": "73538a96778bca8c82a82e21ba891d7d04cea737e7f8b1f3c91b8a725eeb8dec",
+    "sourceBytes": 6206,
+    "normalizedBytes": 6303,
+    "generatedBytes": 6280
   },
   {
     "effectId": "points/physarum",
@@ -2345,10 +2293,10 @@ export const programCoverage = Object.freeze([
     "program": "agent",
     "file": "agent.glsl",
     "status": "generated",
-    "sourceSha256": "06f3afef8efeaba67f1babf129ee107b06e860ec8458e270ce404fc770b46615",
-    "sourceBytes": 5690,
-    "normalizedBytes": 5849,
-    "generatedBytes": 5511
+    "sourceSha256": "ce1e165d97c42ea0d455214fadc6101a80c6c72a4e3aa9e8e0214ad68428b1f2",
+    "sourceBytes": 5427,
+    "normalizedBytes": 5609,
+    "generatedBytes": 5048
   },
   {
     "effectId": "points/physical",
@@ -2405,10 +2353,10 @@ export const programCoverage = Object.freeze([
     "program": "render",
     "file": "render.frag",
     "status": "generated",
-    "sourceSha256": "b39386c2cb0877e2381fd04c8fc9cb6e51f7126801f91faac11fb75e54d6c873",
-    "sourceBytes": 2047,
-    "normalizedBytes": 2019,
-    "generatedBytes": 2532
+    "sourceSha256": "38fbad500bdb2d7f78bb29185ab22a19f895b5bb28c8984db666a420efc3b39c",
+    "sourceBytes": 2305,
+    "normalizedBytes": 2274,
+    "generatedBytes": 2833
   },
   {
     "effectId": "render/pointsBillboardRender",
@@ -2505,10 +2453,10 @@ export const programCoverage = Object.freeze([
     "program": "init",
     "file": "init.glsl",
     "status": "generated",
-    "sourceSha256": "cd266c795b298b372f077e6aeb6f862c75a0970999fba2f87c4462b322592402",
-    "sourceBytes": 5236,
-    "normalizedBytes": 5390,
-    "generatedBytes": 4573
+    "sourceSha256": "0f30e7db083b84345f464934d858a6b99806c386da8f4219b54ab16ab41fb864",
+    "sourceBytes": 5770,
+    "normalizedBytes": 5932,
+    "generatedBytes": 5025
   },
   {
     "effectId": "render/pointsEmit",
@@ -2605,10 +2553,10 @@ export const programCoverage = Object.freeze([
     "program": "renderLit3d",
     "file": "renderLit3d.glsl",
     "status": "generated",
-    "sourceSha256": "8129bf08ffef71df58ac24dd5838795c173b9744765f807c36c3fd845e2f4f93",
-    "sourceBytes": 12414,
-    "normalizedBytes": 12857,
-    "generatedBytes": 12955
+    "sourceSha256": "d828f2e4d40ebbf9bcbc8acf3b1492e4748aeb125ddf37a7fb18d89d36be8110",
+    "sourceBytes": 14855,
+    "normalizedBytes": 15234,
+    "generatedBytes": 15659
   },
   {
     "effectId": "synth/bitwise",
@@ -2815,10 +2763,14 @@ export const programCoverage = Object.freeze([
     "program": "nsSplat",
     "file": "nsSplat.glsl",
     "status": "generated",
-    "sourceSha256": "c3e88bac9c8afa8ed31baec34756db36ad30dd0e73588b35ffc320cba36d3f37",
-    "sourceBytes": 3251,
-    "normalizedBytes": 3427,
-    "generatedBytes": 3238
+    "sourceSha256": "72bdddc9c37dcbeb89bff41c029fd7a282c922e8f8a18bc8070140d92198dc6a",
+    "sourceBytes": 3105,
+    "normalizedBytes": 5575,
+    "generatedBytes": 5675,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "db84f3c7b6f52695fa0ab9d97591532c4aa6de6601338e75fa413e14c89be3a4"
   },
   {
     "effectId": "synth/newton",
@@ -2835,10 +2787,14 @@ export const programCoverage = Object.freeze([
     "program": "noise",
     "file": "noise.glsl",
     "status": "generated",
-    "sourceSha256": "607378cb929b309b826bca05580769c18e93000faa7afdc69d9b7d57dff6fb7e",
-    "sourceBytes": 18200,
-    "normalizedBytes": 19438,
-    "generatedBytes": 21997
+    "sourceSha256": "2703bd48e6beac565f973b5bb2569c53bf5dacaa26febe19efed2198b500f12d",
+    "sourceBytes": 21871,
+    "normalizedBytes": 25396,
+    "generatedBytes": 28601,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "9009a87d2e695349b0c334a859dca722c6b68145622ebad6e243b79b7eabef2b"
   },
   {
     "effectId": "synth/osc2d",

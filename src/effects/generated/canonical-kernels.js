@@ -415,1501 +415,6 @@ function canonicalFactory0($bindings, $runtime) {
 }
 
 function canonicalFactory1($bindings, $runtime) {
-  const { float, vec2, vec3, ivec2, sin, abs, floor, fract, mod, min, max, clamp, mix, smoothstep, dot, greaterThanEqual, add, subtract, floatBitsToUint } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
-  
-  
-  var NOISE_TYPE = $bindings["NOISE_TYPE"];
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var wrap = $bindings["wrap"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var noiseScale = $bindings["noiseScale"];
-  var speed = $bindings["speed"];
-  var hueRotation = $bindings["hueRotation"];
-  var hueRange = $bindings["hueRange"];
-  var intensity = $bindings["intensity"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function brightnessContrast (color) {
-  	color = $runtime.copy(color);
-  	var bright = map(intensity, -100, 100, -0.4000000059604645, 0.4000000059604645);
-  	var cont = 1;
-  	if (intensity < 0) {
-  	cont = map(intensity, -100, 0, 0.5, 1);
-  	} else {
-  	cont = map(intensity, 0, 100, 1, 1.5);
-  	};
-  	(color[0] = (color[0] - 0.5) * cont + 0.5 + bright, color[1] = (color[1] - 0.5) * cont + 0.5 + bright, color[2] = (color[2] - 0.5) * cont + 0.5 + bright, color);
-  	return color;
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function periodicFunction (p) {
-  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
-  };
-  function mod289 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function mod289_vec2 (x) {
-  	x = $runtime.copy(x);
-  	return vec2.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function permute (x) {
-  	x = $runtime.copy(x);
-  	return mod289(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
-  };
-  function simplexValue (st, xFreq, yFreq, s, blend) {
-  	st = $runtime.copy(st);
-  	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	uv[0] += s;
-  	var i = floor(new $runtime.PooledFloat32Array([uv[0] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]])), uv[1] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]]))]));
-  	var x0 = new $runtime.PooledFloat32Array([uv[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), uv[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
-  	var i1 = new $runtime.PooledFloat32Array([0, 0]);
-  	if (x0[0] > x0[1]) {
-  	(i1[0] = 1, i1[1] = 0, i1);
-  	} else {
-  	(i1[0] = 0, i1[1] = 1, i1);
-  	};
-  	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
-  	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
-  	mod289_vec2(i).reduce((res,el,i)=>(res[i] = el, res), i);
-  	var p = permute(vec3.add([], permute(new $runtime.PooledFloat32Array([i[1], i[1] + i1[1], i[1] + 1])).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], 1])));
-  	var m = max(new $runtime.PooledFloat32Array([0.5 - dot(x0, x0), 0.5 - dot(new $runtime.PooledFloat32Array([x12[0], x12[1]]), new $runtime.PooledFloat32Array([x12[0], x12[1]])), 0.5 - dot(new $runtime.PooledFloat32Array([x12[2], x12[3]]), new $runtime.PooledFloat32Array([x12[2], x12[3]]))]), 0);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	var x = fract(new $runtime.PooledFloat32Array([p[0] * C[3], p[1] * C[3], p[2] * C[3]])).map(function (_) {return 2 * _;}).map(function (_) {return _ - 1;});
-  	var h = abs(x).map(function (_) {return _ - 0.5;});
-  	var ox = floor(new $runtime.PooledFloat32Array([x[0] + 0.5, x[1] + 0.5, x[2] + 0.5]));
-  	var a0 = new $runtime.PooledFloat32Array([x[0] - ox[0], x[1] - ox[1], x[2] - ox[2]]);
-  	(m[0] *= 1.7928428649902344 - 0.8537347316741943 * (a0[0] * a0[0] + h[0] * h[0]), m[1] *= 1.7928428649902344 - 0.8537347316741943 * (a0[1] * a0[1] + h[1] * h[1]), m[2] *= 1.7928428649902344 - 0.8537347316741943 * (a0[2] * a0[2] + h[2] * h[2]), m);
-  	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	g[0] = a0[0] * x0[0] + h[0] * x0[1];
-  	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
-  	var v = 130 * (dot(m, g));
-  	return periodicFunction(map(v, -1, 1, 0, 1) - blend);
-  };
-  function sineNoise (st, xFreq, yFreq, s, blend) {
-  	st = $runtime.copy(st);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	uv[0] += s;
-  	var a = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var b = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var c = 1 - blend;
-  	var r1 = prng(new $runtime.PooledFloat32Array([s, 0, 0])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([s + 10, 0, 0])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var x = sin(r1[0] * uv[1] + sin(r1[1] * uv[0] + a) + sin(r1[2] * uv[0] + b) + c);
-  	var y = sin(r2[0] * uv[0] + sin(r2[1] * uv[1] + b) + sin(r2[2] * uv[1] + c) + a);
-  	return (x + y) * 0.5 + 0.5;
-  };
-  function positiveModulo (value, modulus) {
-  	if (modulus == 0) {
-  	return 0;
-  	};
-  	var r = value % modulus;
-  	return (r < 0) ? r + modulus : r;
-  };
-  function randomFromLatticeWithOffset (st, xFreq, yFreq, s, offset) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var baseFloor = floor(lattice);
-  	var base = vec2.add([], cpu_ivec2_vec2(baseFloor), offset);
-  	var frac = new $runtime.PooledFloat32Array([lattice[0] - baseFloor[0], lattice[1] - baseFloor[1]]);
-  	var seedInt = floor(s)|0;
-  	var seedFrac = fract(s);
-  	var xCombined = frac[0] + seedFrac;
-  	var xi = base[0] + seedInt + floor(xCombined)|0;
-  	var yi = base[1];
-  	if (wrap) {
-  	var freqXInt = xFreq + 0.5|0;
-  	var freqYInt = yFreq + 0.5|0;
-  	if (freqXInt > 0) {
-  	xi = positiveModulo(xi, freqXInt);
-  	};
-  	if (freqYInt > 0) {
-  	yi = positiveModulo(yi, freqYInt);
-  	};
-  	};
-  	var xBits = xi|0;
-  	var yBits = yi|0;
-  	var seedBits = seed|0;
-  	var fracBits = floatBitsToUint(seedFrac);
-  	var jitter = cpu_uvec3((cpu_umul(fracBits, 374761393)) ^ 2654435769, (cpu_umul(fracBits, 668265263)) ^ 2135587861, (cpu_umul(fracBits, 2246822519)) ^ 2496678324);
-  	var state = vec3.xor([], cpu_uvec3(xBits, yBits, seedBits), jitter);
-  	var prngState = pcg(state);
-  	var denom = cpu_float(4294967296);
-  	return new $runtime.PooledFloat32Array([cpu_float(cpu_float(prngState[0]) / denom), cpu_float(cpu_float(prngState[1]) / denom), cpu_float(cpu_float(prngState[2]) / denom)]);
-  };
-  function constant (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var rand = randomFromLatticeWithOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 0));
-  	var scaledTime = (periodicFunction(rand[0] - time)) * (map(abs(speed), 0, 100, 0, 0.25));
-  	return periodicFunction(rand[1] - scaledTime);
-  };
-  function constantOffset (st, xFreq, yFreq, s, offset) {
-  	st = $runtime.copy(st);
-  	var rand = randomFromLatticeWithOffset(st, xFreq, yFreq, s, offset);
-  	var scaledTime = (periodicFunction(rand[0] - time)) * (map(abs(speed), 0, 100, 0, 0.25));
-  	return periodicFunction(rand[1] - scaledTime);
-  };
-  function quadratic3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	return (p0 * 0.5) * (1 - t) * (1 - t) + (p1 * 0.5) * (-2 * t2 + 2 * t + 1) + (p2 * 0.5) * t2;
-  };
-  function catmullRom3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	return p1 + (0.5 * t) * (p2 - p0) + (0.5 * t2) * (2 * p0 - 5 * p1 + 4 * p2 - p0) + (0.5 * t3) * (-p0 + 3 * p1 - 3 * p2 + p0);
-  };
-  function quadratic3x3Value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(lattice);
-  	var v00 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var v10 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var v20 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var v01 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var v11 = constant(st, xFreq, yFreq, s);
-  	var v21 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var v02 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var v12 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var v22 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var y0 = quadratic3(v00, v10, v20, f[0]);
-  	var y1 = quadratic3(v01, v11, v21, f[0]);
-  	var y2 = quadratic3(v02, v12, v22, f[0]);
-  	return quadratic3(y0, y1, y2, f[1]);
-  };
-  function catmullRom3x3Value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(lattice);
-  	var v00 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var v10 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var v20 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var v01 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var v11 = constant(st, xFreq, yFreq, s);
-  	var v21 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var v02 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var v12 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var v22 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var y0 = catmullRom3(v00, v10, v20, f[0]);
-  	var y1 = catmullRom3(v01, v11, v21, f[0]);
-  	var y2 = catmullRom3(v02, v12, v22, f[0]);
-  	return catmullRom3(y0, y1, y2, f[1]);
-  };
-  function blendBicubic (p0, p1, p2, p3, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	var b0 = (1 - t) * (1 - t) * (1 - t) / 6;
-  	var b1 = (3 * t3 - 6 * t2 + 4) / 6;
-  	var b2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
-  	var b3 = t3 / 6;
-  	return p0 * b0 + p1 * b1 + p2 * b2 + p3 * b3;
-  };
-  function catmullRom4 (p0, p1, p2, p3, t) {
-  	return p1 + (0.5 * t) * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  };
-  function blendLinearOrCosine (a, b, amount, nType) {
-  	if (nType == 1) {
-  	return mix(a, b, amount);
-  	};
-  	return mix(a, b, smoothstep(0, 1, amount));
-  };
-  function bicubicValue (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(uv);
-  	var x0y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var x0y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var x0y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var x0y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 2));
-  	var x1y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var x1y1 = constant(st, xFreq, yFreq, s);
-  	var x1y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var x1y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 2));
-  	var x2y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var x2y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var x2y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var x2y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 2));
-  	var x3y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, -1));
-  	var x3y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 0));
-  	var x3y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 1));
-  	var x3y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 2));
-  	var y0 = blendBicubic(x0y0, x1y0, x2y0, x3y0, f[0]);
-  	var y1 = blendBicubic(x0y1, x1y1, x2y1, x3y1, f[0]);
-  	var y2 = blendBicubic(x0y2, x1y2, x2y2, x3y2, f[0]);
-  	var y3 = blendBicubic(x0y3, x1y3, x2y3, x3y3, f[0]);
-  	return clamp(blendBicubic(y0, y1, y2, y3, f[1]), 0, 1);
-  };
-  function catmullRom4x4Value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(uv);
-  	var x0y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var x0y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var x0y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var x0y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 2));
-  	var x1y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var x1y1 = constant(st, xFreq, yFreq, s);
-  	var x1y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var x1y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 2));
-  	var x2y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var x2y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var x2y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var x2y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 2));
-  	var x3y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, -1));
-  	var x3y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 0));
-  	var x3y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 1));
-  	var x3y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 2));
-  	var y0 = catmullRom4(x0y0, x1y0, x2y0, x3y0, f[0]);
-  	var y1 = catmullRom4(x0y1, x1y1, x2y1, x3y1, f[0]);
-  	var y2 = catmullRom4(x0y2, x1y2, x2y2, x3y2, f[0]);
-  	var y3 = catmullRom4(x0y3, x1y3, x2y3, x3y3, f[0]);
-  	return clamp(catmullRom4(y0, y1, y2, y3, f[1]), 0, 1);
-  };
-  function value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	if (NOISE_TYPE == 0) {
-  	return constant(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 3) {
-  	return catmullRom3x3Value(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 4) {
-  	return catmullRom4x4Value(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 5) {
-  	return quadratic3x3Value(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 6) {
-  	return bicubicValue(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 10) {
-  	var scaledTime10 = ((simplexValue(st, xFreq, yFreq, s + 50, time)) * speed) * 0.0024999999441206455;
-  	return simplexValue(st, xFreq, yFreq, s, scaledTime10);
-  	} else {
-  	if (NOISE_TYPE == 11) {
-  	var scaledTime11 = ((sineNoise(st, xFreq, yFreq, s + 50, time)) * speed) * 0.0024999999441206455;
-  	return sineNoise(st, xFreq, yFreq, s, scaledTime11);
-  	} else {
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(uv);
-  	var x0y0 = constant(st, xFreq, yFreq, s);
-  	var x1y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var x0y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var x1y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var a = blendLinearOrCosine(x0y0, x1y0, f[0], NOISE_TYPE);
-  	var b = blendLinearOrCosine(x0y1, x1y1, f[0], NOISE_TYPE);
-  	return clamp(blendLinearOrCosine(a, b, f[1], NOISE_TYPE), 0, 1);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function noise (st, s) {
-  	st = $runtime.copy(st);
-  	var freq = 1;
-  	if (NOISE_TYPE == 10) {
-  	freq = map(noiseScale, 1, 100, 1, 0.5);
-  	} else {
-  	if (wrap) {
-  	freq = floor(map(noiseScale, 1, 100, 6, 2));
-  	} else {
-  	freq = map(noiseScale, 1, 100, 6, 1);
-  	};
-  	};
-  	var color = new $runtime.PooledFloat32Array([value(st, freq, freq, s), value(st, freq, freq, 10 + s), value(st, freq, freq, 20 + s)]);
-  	color[0] = (color[0] * hueRange) * 0.009999999776482582;
-  	color[0] += 1 - (hueRotation / 360);
-  	color[1] *= 0.3330000042915344;
-  	color[2] = 1 - abs(color[2] * 2 - 1);
-  	hsv2rgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	return color;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	(st[0] -= ($runtime.fdiv(fullResolution[0], fullResolution[1])) * 0.5, st[1] -= 0.5, st);
-  	var leftColor = noise(st, (seed));
-  	var rightColor = noise(st, (seed) + 10);
-  	var left = min(new $runtime.PooledFloat32Array([$runtime.fdiv(leftColor[0] * rightColor[0], (1 - rightColor[0] * leftColor[0])), $runtime.fdiv(leftColor[1] * rightColor[1], (1 - rightColor[1] * leftColor[1])), $runtime.fdiv(leftColor[2] * rightColor[2], (1 - rightColor[2] * leftColor[2]))]), new $runtime.PooledFloat32Array([1, 1, 1]));
-  	var right = min(new $runtime.PooledFloat32Array([$runtime.fdiv(rightColor[0] * leftColor[0], (1 - leftColor[0] * rightColor[0])), $runtime.fdiv(rightColor[1] * leftColor[1], (1 - leftColor[1] * rightColor[1])), $runtime.fdiv(rightColor[2] * leftColor[2], (1 - leftColor[2] * rightColor[2]))]), new $runtime.PooledFloat32Array([1, 1, 1]));
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, brightnessContrast(mix(left, right, 0.5)));
-  	color[3] = 1;
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory2($bindings, $runtime) {
-  const { float, vec2, vec3, sin, cos, atan, pow, abs, sign, floor, fract, mod, min, max, mix, length, greaterThanEqual, add, multiply, texture, textureSize } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  
-  
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var renderScale = $bindings["renderScale"];
-  var shape = $bindings["shape"];
-  var scale = $bindings["scale"];
-  var cellScale = $bindings["cellScale"];
-  var cellSmooth = $bindings["cellSmooth"];
-  var variation = $bindings["variation"];
-  var speed = $bindings["speed"];
-  var paletteMode = $bindings["paletteMode"];
-  var paletteOffset = $bindings["paletteOffset"];
-  var paletteAmp = $bindings["paletteAmp"];
-  var paletteFreq = $bindings["paletteFreq"];
-  var palettePhase = $bindings["palettePhase"];
-  var colorMode = $bindings["colorMode"];
-  var cyclePalette = $bindings["cyclePalette"];
-  var rotatePalette = $bindings["rotatePalette"];
-  var repeatPalette = $bindings["repeatPalette"];
-  var texInfluence = $bindings["texInfluence"];
-  var texIntensity = $bindings["texIntensity"];
-  var tex = $bindings["tex"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function linearToSrgb (linear) {
-  	linear = $runtime.copy(linear);
-  	var srgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 3; ++i) {
-  	if (linear[i] <= 0.0031308000907301903) {
-  	srgb[i] = linear[i] * 12.920000076293945;
-  	} else {
-  	srgb[i] = 1.0549999475479126 * (pow(linear[i], 0.4166666567325592)) - 0.054999999701976776;
-  	};
-  	};
-  	return srgb;
-  };
-  var fwdA = new Float32Array([1, 1, 1, 0.3963377773761749, -0.10556134581565857, -0.08948417752981186, 0.21580375730991364, -0.0638541728258133, -1.2914855480194092]);
-  var fwdB = new Float32Array([4.076724529266357, -1.2681437730789185, -0.004111988469958305, -3.3072168827056885, 2.609332323074341, -0.7034763097763062, 0.23075905442237854, -0.3411344289779663, 1.7068625688552856]);
-  var invB = new Float32Array([0.4121656119823456, 0.2118591070175171, 0.08830979466438293, 0.5362752079963684, 0.6807189583778381, 0.28184741735458374, 0.051457565277814865, 0.10740657895803452, 0.6302613615989685]);
-  var invA = new Float32Array([0.21045425534248352, 1.9779984951019287, 0.025904037058353424, 0.7936177849769592, -2.4285922050476074, 0.7827717661857605, -0.004072046838700771, 0.4505937099456787, -0.8086757659912109]);
-  function oklab_from_linear_srgb (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([invB[0] * c[0] + invB[3] * c[1] + invB[6] * c[2], invB[1] * c[0] + invB[4] * c[1] + invB[7] * c[2], invB[2] * c[0] + invB[5] * c[1] + invB[8] * c[2]]);
-  	return (vec3.multiply([], sign(lms), pow(abs(lms), new $runtime.PooledFloat32Array([0.3333333432674408, 0.3333333432674408, 0.3333333432674408])))).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, invA);
-  };
-  function linear_srgb_from_oklab (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([fwdA[0] * c[0] + fwdA[3] * c[1] + fwdA[6] * c[2], fwdA[1] * c[0] + fwdA[4] * c[1] + fwdA[7] * c[2], fwdA[2] * c[0] + fwdA[5] * c[1] + fwdA[8] * c[2]]);
-  	return (new $runtime.PooledFloat32Array([(lms[0] * lms[0]) * lms[0], (lms[1] * lms[1]) * lms[1], (lms[2] * lms[2]) * lms[2]])).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, fwdB);
-  };
-  function pal (t) {
-  	var a = paletteOffset instanceof Float32Array ? $runtime.copy(paletteOffset) : paletteOffset;
-  	var b = paletteAmp instanceof Float32Array ? $runtime.copy(paletteAmp) : paletteAmp;
-  	var c = paletteFreq instanceof Float32Array ? $runtime.copy(paletteFreq) : paletteFreq;
-  	var d = palettePhase instanceof Float32Array ? $runtime.copy(palettePhase) : palettePhase;
-  	t = t * repeatPalette + rotatePalette * 0.009999999776482582;
-  	var color = vec3.add([], a, vec3.multiply([], b, cos(new $runtime.PooledFloat32Array([6.283180236816406 * (c[0] * t + d[0]), 6.283180236816406 * (c[1] * t + d[1]), 6.283180236816406 * (c[2] * t + d[2])]))));
-  	if (paletteMode == 1) {
-  	hsv2rgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (paletteMode == 2) {
-  	color[1] = color[1] * -0.5090000033378601 + 0.2759999930858612;
-  	color[2] = color[2] * -0.5090000033378601 + 0.1979999989271164;
-  	linear_srgb_from_oklab(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	linearToSrgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	return color;
-  };
-  function luminance (color) {
-  	color = $runtime.copy(color);
-  	return 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
-  };
-  function rotate2D (st, rot) {
-  	st = $runtime.copy(st);
-  	rot = map(rot, 0, 360, 0, 2);
-  	var angle = rot * 3.1415927410125732;
-  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	var cpu_matrix_assignment_0 = new $runtime.PooledFloat32Array([cos(angle) * st[0] + sin(angle) * st[1], -sin(angle) * st[0] + cos(angle) * st[1]]);
-  	(st[0] = cpu_matrix_assignment_0[0], st[1] = cpu_matrix_assignment_0[1], st);
-  	(st[0] += $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] += 0.5, st);
-  	return st;
-  };
-  function polarShape (st, sides) {
-  	st = $runtime.copy(st);
-  	var a = atan(st[0], st[1]) + 3.1415927410125732;
-  	var r = 6.2831854820251465 / (sides);
-  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st);
-  };
-  function shapeDistance (st, offset, type, scale) {
-  	st = $runtime.copy(st);
-  	offset = $runtime.copy(offset);
-  	(st[0] += offset[0], st[1] += offset[1], st);
-  	var d = 1;
-  	if (type == 0) {
-  	d = length(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]));
-  	} else {
-  	if (type == 2) {
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]), 6);
-  	} else {
-  	if (type == 3) {
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]), 8);
-  	} else {
-  	if (type == 4) {
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.5, st[1] * 1.5]), 4);
-  	} else {
-  	if (type == 6) {
-  	st[1] += 0.05000000074505806;
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.5, st[1] * 1.5]), 3);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return d * scale;
-  };
-  function wrapEdges (st, freq) {
-  	st = $runtime.copy(st);
-  	if (st[0] < 0) {
-  	st[0] = freq - 1;
-  	};
-  	if (st[0] > ($runtime.fdiv(freq * fullResolution[0], fullResolution[1]))) {
-  	st[0] = 0;
-  	};
-  	if (st[1] < 0) {
-  	st[1] = freq - 1;
-  	};
-  	if (st[1] > freq) {
-  	st[1] = 0;
-  	};
-  	return st;
-  };
-  function smin (a, b, k) {
-  	if (k == 0) {
-  	return min(a, b);
-  	};
-  	var h = (max(k - abs(a - b), 0)) / k;
-  	return min(a, b) - ((h * h) * k) * (0.25);
-  };
-  function cells (st, freq, cellSize, sides) {
-  	st = $runtime.copy(st);
-  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	(st[0] += $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] += 0.5, st);
-  	new $runtime.PooledFloat32Array([0, 1].map(function (x, i) { return this[x]}, prng(new $runtime.PooledFloat32Array([(seed), (seed), (seed)])))).reduce((res,el,i)=>(res[i] += el, res), st);
-  	var i = floor(st);
-  	var f = fract(st);
-  	var d = 1;
-  	for (var y = -2; y <= 2; y++) {
-  	for (var x = -2; x <= 2; x++) {
-  	var n = new $runtime.PooledFloat32Array([(x), (y)]);
-  	var wrap = new $runtime.PooledFloat32Array([i[0] + n[0], i[1] + n[1]]);
-  	var point = new $runtime.PooledFloat32Array([0, 1].map(function (x, i) { return this[x]}, prng(new $runtime.PooledFloat32Array([wrap[0], wrap[1], seed]))));
-  	var r1 = prng(new $runtime.PooledFloat32Array([(seed), wrap[0], wrap[1]])).map(function (_) {return _ * 0.5;}).map(function (_) {return _ - 0.25;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([wrap[0], wrap[1], seed])).map(function (_) {return _ * 2;}).map(function (_) {return _ - 1;});
-  	var spd = floor(speed);
-  	(point[0] += (sin((time * 6.2831854820251465) * spd + r2[0])) * r1[0], point[1] += (cos((time * 6.2831854820251465) * spd + r2[1])) * r1[1], point);
-  	var diff = new $runtime.PooledFloat32Array([n[0] + point[0] - f[0], n[1] + point[1] - f[1]]);
-  	var dist = shapeDistance(new $runtime.PooledFloat32Array([diff[0], -diff[1]]), new $runtime.PooledFloat32Array([0, 0]), sides, cellSize);
-  	if (shape == 1) {
-  	dist = abs(n[0] + point[0] - f[0]) + abs(n[1] + point[1] - f[1]);
-  	dist *= cellSize;
-  	};
-  	dist += r1[2] * (variation * 0.009999999776482582);
-  	d = smin(d, dist, cellSmooth * 0.009999999776482582);
-  	};
-  	};
-  	return d;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var freq = map(scale, 1, 100, 20, 1);
-  	var cellSize = map(cellScale, 1, 100, 3, 0.75);
-  	var texLuminosity = 0;
-  	var texFactor = texIntensity * 0.009999999776482582;
-  	var texCoord = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	if (texInfluence > 0) {
-  	var texRGB = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)))));
-  	texLuminosity = luminance(texRGB);
-  	if (texInfluence == 1) {
-  	cellSize -= texLuminosity * texFactor;
-  	} else {
-  	if (texInfluence == 2) {
-  	freq -= texLuminosity * (texFactor * 5);
-  	};
-  	};
-  	};
-  	var d = cells(st, freq, cellSize, shape);
-  	if (texInfluence >= 10) {
-  	if (texInfluence == 10) {
-  	d += texLuminosity * texFactor;
-  	} else {
-  	if (texInfluence == 11) {
-  	d = mix(d, d / (max(0.10000000149011612, texLuminosity)), texFactor);
-  	} else {
-  	if (texInfluence == 12) {
-  	d = mix(d, min(d, texLuminosity), texFactor);
-  	} else {
-  	if (texInfluence == 13) {
-  	d = mix(d, max(d, texLuminosity), texFactor);
-  	} else {
-  	if (texInfluence == 14) {
-  	d = mix(d, mod(d, max(0.10000000149011612, texLuminosity)), texFactor);
-  	} else {
-  	if (texInfluence == 15) {
-  	d = mix(d, d * texLuminosity, texFactor);
-  	} else {
-  	if (texInfluence == 16) {
-  	d -= texLuminosity * texFactor;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	if (colorMode == 0) {
-  	color = new $runtime.PooledFloat32Array([d, d, d, color[3]]);
-  	} else {
-  	if (colorMode == 1) {
-  	color = new $runtime.PooledFloat32Array([1 - d, 1 - d, 1 - d, color[3]]);
-  	} else {
-  	if (colorMode == 2) {
-  	if (cyclePalette == -1) {
-  	d += time;
-  	} else {
-  	if (cyclePalette == 1) {
-  	d -= time;
-  	};
-  	};
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, pal(d));
-  	};
-  	};
-  	};
-  	(st[0] = $runtime.fdiv(globalCoord[0], fullResolution[0]), st[1] = $runtime.fdiv(globalCoord[1], fullResolution[1]), st);
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory3($bindings, $runtime) {
-  const { float, vec2, vec3, sin, cos, atan, abs, floor, fract, mod, min, max, clamp, mix, length, distance, subtract, multiply, texture, textureSize } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  
-  
-  var SHAPE = $bindings["SHAPE"];
-  var KERNEL = $bindings["KERNEL"];
-  var inputTex = $bindings["inputTex"];
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var scale = $bindings["scale"];
-  var cellScale = $bindings["cellScale"];
-  var cellSmooth = $bindings["cellSmooth"];
-  var variation = $bindings["variation"];
-  var speed = $bindings["speed"];
-  var refractAmt = $bindings["refractAmt"];
-  var direction = $bindings["direction"];
-  var wrap = $bindings["wrap"];
-  var effectWidth = $bindings["effectWidth"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  var emboss = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var sharpen = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var blur = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var edge = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var edge2 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  function loadKernels () {
-  	emboss[0] = -2;
-  	emboss[1] = -1;
-  	emboss[2] = 0;
-  	emboss[3] = -1;
-  	emboss[4] = 1;
-  	emboss[5] = 1;
-  	emboss[6] = 0;
-  	emboss[7] = 1;
-  	emboss[8] = 2;
-  	sharpen[0] = -1;
-  	sharpen[1] = 0;
-  	sharpen[2] = -1;
-  	sharpen[3] = 0;
-  	sharpen[4] = 5;
-  	sharpen[5] = 0;
-  	sharpen[6] = -1;
-  	sharpen[7] = 0;
-  	sharpen[8] = -1;
-  	blur[0] = 1;
-  	blur[1] = 2;
-  	blur[2] = 1;
-  	blur[3] = 2;
-  	blur[4] = 4;
-  	blur[5] = 2;
-  	blur[6] = 1;
-  	blur[7] = 2;
-  	blur[8] = 1;
-  	edge[0] = -1;
-  	edge[1] = -1;
-  	edge[2] = -1;
-  	edge[3] = -1;
-  	edge[4] = 8;
-  	edge[5] = -1;
-  	edge[6] = -1;
-  	edge[7] = -1;
-  	edge[8] = -1;
-  	edge2[0] = -1;
-  	edge2[1] = 0;
-  	edge2[2] = -1;
-  	edge2[3] = 0;
-  	edge2[4] = 4;
-  	edge2[5] = 0;
-  	edge2[6] = -1;
-  	edge2[7] = 0;
-  	edge2[8] = -1;
-  };
-  function convolve (localUV, kernel, divide) {
-  	localUV = $runtime.copy(localUV);
-  	var texelSize = textureSize(inputTex, 0).map(function (_) {return $runtime.fdiv(1, _);});
-  	var offset = [new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0])];
-  	(offset[0][0] = -texelSize[0], offset[0][1] = -texelSize[1], offset[0]);
-  	(offset[1][0] = 0, offset[1][1] = -texelSize[1], offset[1]);
-  	(offset[2][0] = texelSize[0], offset[2][1] = -texelSize[1], offset[2]);
-  	(offset[3][0] = -texelSize[0], offset[3][1] = 0, offset[3]);
-  	(offset[4][0] = 0, offset[4][1] = 0, offset[4]);
-  	(offset[5][0] = texelSize[0], offset[5][1] = 0, offset[5]);
-  	(offset[6][0] = -texelSize[0], offset[6][1] = texelSize[1], offset[6]);
-  	(offset[7][0] = 0, offset[7][1] = texelSize[1], offset[7]);
-  	(offset[8][0] = texelSize[0], offset[8][1] = texelSize[1], offset[8]);
-  	var kernelWeight = 0;
-  	var conv = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 9; i++) {
-  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, new $runtime.PooledFloat32Array([localUV[0] + offset[i][0] * effectWidth, localUV[1] + offset[i][1] * effectWidth]))));
-  	(conv[0] += color[0] * kernel[i], conv[1] += color[1] * kernel[i], conv[2] += color[2] * kernel[i], conv);
-  	kernelWeight += kernel[i];
-  	};
-  	if (divide) {
-  	conv = new $runtime.PooledFloat32Array([conv[0] / kernelWeight, conv[1] / kernelWeight, conv[2] / kernelWeight]);
-  	};
-  	return clamp(conv, 0, 1);
-  };
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function desaturate (color) {
-  	color = $runtime.copy(color);
-  	var avg = 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
-  	return new $runtime.PooledFloat32Array([avg, avg, avg]);
-  };
-  function derivatives (color, localUV, divide) {
-  	color = $runtime.copy(color);
-  	localUV = $runtime.copy(localUV);
-  	var dcolor = desaturate(color);
-  	var deriv_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	deriv_x[0] = 0;
-  	deriv_x[1] = 0;
-  	deriv_x[2] = 0;
-  	deriv_x[3] = 0;
-  	deriv_x[4] = 1;
-  	deriv_x[5] = -1;
-  	deriv_x[6] = 0;
-  	deriv_x[7] = 0;
-  	deriv_x[8] = 0;
-  	var deriv_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	deriv_y[0] = 0;
-  	deriv_y[1] = 0;
-  	deriv_y[2] = 0;
-  	deriv_y[3] = 0;
-  	deriv_y[4] = 1;
-  	deriv_y[5] = 0;
-  	deriv_y[6] = 0;
-  	deriv_y[7] = -1;
-  	deriv_y[8] = 0;
-  	var s1 = convolve(localUV, deriv_x, divide);
-  	var s2 = convolve(localUV, deriv_y, divide);
-  	var dist = distance(s1, s2);
-  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
-  };
-  function sobel (color, localUV) {
-  	color = $runtime.copy(color);
-  	localUV = $runtime.copy(localUV);
-  	var dcolor = desaturate(color);
-  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_x[0] = 1;
-  	sobel_x[1] = 0;
-  	sobel_x[2] = -1;
-  	sobel_x[3] = 2;
-  	sobel_x[4] = 0;
-  	sobel_x[5] = -2;
-  	sobel_x[6] = 1;
-  	sobel_x[7] = 0;
-  	sobel_x[8] = -1;
-  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_y[0] = 1;
-  	sobel_y[1] = 2;
-  	sobel_y[2] = 1;
-  	sobel_y[3] = 0;
-  	sobel_y[4] = 0;
-  	sobel_y[5] = 0;
-  	sobel_y[6] = -1;
-  	sobel_y[7] = -2;
-  	sobel_y[8] = -1;
-  	var s1 = convolve(localUV, sobel_x, false);
-  	var s2 = convolve(localUV, sobel_y, false);
-  	var dist = distance(s1, s2);
-  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
-  };
-  function shadow (color, localUV) {
-  	color = $runtime.copy(color);
-  	localUV = $runtime.copy(localUV);
-  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_x[0] = 1;
-  	sobel_x[1] = 0;
-  	sobel_x[2] = -1;
-  	sobel_x[3] = 2;
-  	sobel_x[4] = 0;
-  	sobel_x[5] = -2;
-  	sobel_x[6] = 1;
-  	sobel_x[7] = 0;
-  	sobel_x[8] = -1;
-  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_y[0] = 1;
-  	sobel_y[1] = 2;
-  	sobel_y[2] = 1;
-  	sobel_y[3] = 0;
-  	sobel_y[4] = 0;
-  	sobel_y[5] = 0;
-  	sobel_y[6] = -1;
-  	sobel_y[7] = -2;
-  	sobel_y[8] = -1;
-  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	var x = convolve(localUV, sobel_x, false);
-  	var y = convolve(localUV, sobel_y, false);
-  	var shade = distance(x, y);
-  	var highlight = shade * shade;
-  	shade = (1 - ((1 - color[2]) * (1 - highlight))) * shade;
-  	var alpha = 0.75;
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([color[0], color[1], mix(color[2], shade, alpha)]);
-  	(color[0] = cpu_vector_assignment_0[0], color[1] = cpu_vector_assignment_0[1], color[2] = cpu_vector_assignment_0[2], color);
-  	return hsv2rgb(color);
-  };
-  function outline (color, localUV) {
-  	color = $runtime.copy(color);
-  	localUV = $runtime.copy(localUV);
-  	var dcolor = desaturate(color);
-  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_x[0] = 1;
-  	sobel_x[1] = 0;
-  	sobel_x[2] = -1;
-  	sobel_x[3] = 2;
-  	sobel_x[4] = 0;
-  	sobel_x[5] = -2;
-  	sobel_x[6] = 1;
-  	sobel_x[7] = 0;
-  	sobel_x[8] = -1;
-  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_y[0] = 1;
-  	sobel_y[1] = 2;
-  	sobel_y[2] = 1;
-  	sobel_y[3] = 0;
-  	sobel_y[4] = 0;
-  	sobel_y[5] = 0;
-  	sobel_y[6] = -1;
-  	sobel_y[7] = -2;
-  	sobel_y[8] = -1;
-  	var s1 = convolve(localUV, sobel_x, false);
-  	var s2 = convolve(localUV, sobel_y, false);
-  	var dist = distance(s1, s2);
-  	var outcolor = new $runtime.PooledFloat32Array([color[0] - dist, color[1] - dist, color[2] - dist]);
-  	return max(outcolor, 0);
-  };
-  function convolutionKernel (color, localUV) {
-  	color = $runtime.copy(color);
-  	localUV = $runtime.copy(localUV);
-  	if (KERNEL == 1) {
-  	return convolve(localUV, blur, true);
-  	} else {
-  	if (KERNEL == 2) {
-  	return derivatives(color, localUV, true);
-  	} else {
-  	if (KERNEL == 120) {
-  	return clamp(derivatives(color, localUV, false).map(function (_) {return _ * 2.5;}), 0, 1);
-  	} else {
-  	if (KERNEL == 3) {
-  	return vec3.multiply([], color, convolve(localUV, edge2, true));
-  	} else {
-  	if (KERNEL == 4) {
-  	return convolve(localUV, emboss, false);
-  	} else {
-  	if (KERNEL == 5) {
-  	return outline(color, localUV);
-  	} else {
-  	if (KERNEL == 6) {
-  	return shadow(color, localUV);
-  	} else {
-  	if (KERNEL == 7) {
-  	return convolve(localUV, sharpen, false);
-  	} else {
-  	if (KERNEL == 8) {
-  	return sobel(color, localUV);
-  	} else {
-  	if (KERNEL == 9) {
-  	return max(color, convolve(localUV, edge2, true));
-  	} else {
-  	return color;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function periodicFunction (p) {
-  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
-  };
-  function polarShape (st, sides) {
-  	st = $runtime.copy(st);
-  	var a = atan(st[0], st[1]) + 3.1415927410125732;
-  	var r = 6.2831854820251465 / (sides);
-  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st);
-  };
-  function shapeDistance (st, offset, scale) {
-  	st = $runtime.copy(st);
-  	offset = $runtime.copy(offset);
-  	(st[0] += offset[0], st[1] += offset[1], st);
-  	var d = 1;
-  	if (SHAPE == 0) {
-  	d = length(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]));
-  	} else {
-  	if (SHAPE == 2) {
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]), 6);
-  	} else {
-  	if (SHAPE == 3) {
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]), 8);
-  	} else {
-  	if (SHAPE == 4) {
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.5, st[1] * 1.5]), 4);
-  	} else {
-  	if (SHAPE == 6) {
-  	st[1] += 0.05000000074505806;
-  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.5, st[1] * 1.5]), 3);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return d * scale;
-  };
-  function wrapEdges (st, freq) {
-  	st = $runtime.copy(st);
-  	if (st[0] < 0) {
-  	st[0] = freq - 1;
-  	};
-  	if (st[0] > ($runtime.fdiv(freq * fullResolution[0], fullResolution[1]))) {
-  	st[0] = 0;
-  	};
-  	if (st[1] < 0) {
-  	st[1] = freq - 1;
-  	};
-  	if (st[1] > freq) {
-  	st[1] = 0;
-  	};
-  	return st;
-  };
-  function smin (a, b, k) {
-  	if (k == 0) {
-  	return min(a, b);
-  	};
-  	var h = (max(k - abs(a - b), 0)) / k;
-  	return min(a, b) - ((h * h) * k) * (0.25);
-  };
-  function cells (st, freq, cellSize) {
-  	st = $runtime.copy(st);
-  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	new $runtime.PooledFloat32Array([0, 1].map(function (x, i) { return this[x]}, prng(new $runtime.PooledFloat32Array([(seed), (seed), (seed)])))).reduce((res,el,i)=>(res[i] += el, res), st);
-  	var i = floor(st);
-  	var f = fract(st);
-  	var d = 1;
-  	for (var y = -2; y <= 2; y++) {
-  	for (var x = -2; x <= 2; x++) {
-  	var n = new $runtime.PooledFloat32Array([(x), (y)]);
-  	var _local_wrap_1 = new $runtime.PooledFloat32Array([i[0] + n[0], i[1] + n[1]]);
-  	var point = new $runtime.PooledFloat32Array([0, 1].map(function (x, i) { return this[x]}, prng(new $runtime.PooledFloat32Array([_local_wrap_1[0], _local_wrap_1[1], seed]))));
-  	var r1 = prng(new $runtime.PooledFloat32Array([(seed), _local_wrap_1[0], _local_wrap_1[1]])).map(function (_) {return _ * 0.5;}).map(function (_) {return _ - 0.25;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([_local_wrap_1[0], _local_wrap_1[1], seed])).map(function (_) {return _ * 2;}).map(function (_) {return _ - 1;});
-  	var spd = floor(speed);
-  	(point[0] += (sin((time * 6.2831854820251465) * spd + r2[0])) * r1[0], point[1] += (cos((time * 6.2831854820251465) * spd + r2[1])) * r1[1], point);
-  	var diff = new $runtime.PooledFloat32Array([n[0] + point[0] - f[0], n[1] + point[1] - f[1]]);
-  	if (SHAPE == 1) {
-  	var dist = (abs(n[0] + point[0] - f[0]) + abs(n[1] + point[1] - f[1])) * cellSize;
-  	} else {
-  	var dist = shapeDistance(new $runtime.PooledFloat32Array([diff[0], -diff[1]]), new $runtime.PooledFloat32Array([0, 0]), cellSize);
-  	};
-  	dist += r1[2] * (variation * 0.009999999776482582);
-  	d = smin(d, dist, cellSmooth * 0.009999999776482582);
-  	};
-  	};
-  	return d;
-  };
-  function posterize (color, lev) {
-  	color = $runtime.copy(color);
-  	if (lev == 0) {
-  	return color;
-  	} else {
-  	if (lev == 1) {
-  	lev = 2;
-  	};
-  	};
-  	clamp(color, 0, 0.9900000095367432).reduce((res,el,i)=>(res[i] = el, res), color);
-  	(color[0] = color[0] * lev, color[1] = color[1] * lev, color[2] = color[2] * lev, color);
-  	floor(color).map(function (_) {return _ + 0.5;}).reduce((res,el,i)=>(res[i] = el, res), color);
-  	(color[0] = color[0] / lev, color[1] = color[1] / lev, color[2] = color[2] / lev, color);
-  	return color;
-  };
-  function pixellate (localUV, size) {
-  	localUV = $runtime.copy(localUV);
-  	if (size <= 1) {
-  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, localUV)));
-  	};
-  	var texelSize = textureSize(inputTex, 0).map(function (_) {return $runtime.fdiv(1, _);});
-  	var dx = size * texelSize[0];
-  	var dy = size * texelSize[1];
-  	var coord = new $runtime.PooledFloat32Array([dx * (floor(localUV[0] / dx)), dy * (floor(localUV[1] / dy))]);
-  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, coord)));
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	loadKernels();
-  	var blend = 1;
-  	var freq = map(scale, 1, 100, 20, 1);
-  	var cellSize = map(cellScale, 1, 100, 3, 0.75);
-  	var d = cells(new $runtime.PooledFloat32Array([st[0] * ($runtime.fdiv(fullResolution[0], fullResolution[1])), st[1]]), freq, cellSize);
-  	var ref = map(refractAmt, 0, 100, 0, 0.125);
-  	var refLen = d + direction / 360;
-  	st[0] += (cos(refLen * 6.2831854820251465)) * ref;
-  	st[1] += (sin(refLen * 6.2831854820251465)) * ref;
-  	if (wrap == 0) {
-  	abs((vec2.subtract([], st, floor(new $runtime.PooledFloat32Array([(st[0] + 1) * 0.5, (st[1] + 1) * 0.5])).map(function (_) {return 2 * _;})))).reduce((res,el,i)=>(res[i] = el, res), st);
-  	} else {
-  	if (wrap == 1) {
-  	fract(st).reduce((res,el,i)=>(res[i] = el, res), st);
-  	};
-  	};
-  	var localUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([st[0] * fullResolution[0] - tileOffset[0], st[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
-  	texture(inputTex, localUV).reduce((res,el,i)=>(res[i] = el, res), color);
-  	if (KERNEL != 0) {
-  	if (effectWidth != 0) {
-  	if (KERNEL == 100) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, pixellate(localUV, effectWidth * 4));
-  	} else {
-  	if (KERNEL == 110) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, posterize(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), floor(map(effectWidth, 0, 10, 0, 20))));
-  	} else {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, convolutionKernel(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), localUV));
-  	};
-  	};
-  	};
-  	};
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory4($bindings, $runtime) {
-  const { vec2, vec4, sin, cos, sqrt, abs, fract, mod, min, max, mix, length, equal, all, add, subtract, texture, textureSize } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  
-  var inputTex = $bindings["inputTex"];
-  var tex = $bindings["tex"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var time = $bindings["time"];
-  var blendMode = $bindings["blendMode"];
-  var mixAmt = $bindings["mixAmt"];
-  var refractAAmt = $bindings["refractAAmt"];
-  var refractBAmt = $bindings["refractBAmt"];
-  var refractADir = $bindings["refractADir"];
-  var refractBDir = $bindings["refractBDir"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function blendOverlay (a, b) {
-  	return a < 0.5 ? ((2 * a) * b) : (1 - (2 * (1 - a)) * (1 - b));
-  };
-  function blendSoftLight (base, blend) {
-  	return (blend < 0.5) ? ((2 * base) * blend + (base * base) * (1 - 2 * blend)) : (sqrt(base) * (2 * blend - 1) + (2 * base) * (1 - blend));
-  };
-  function cloak (st) {
-  	st = $runtime.copy(st);
-  	var m = map(mixAmt, -100, 100, 0, 1);
-  	var ra = map(refractAAmt, 0, 100, 0, 0.125);
-  	var rb = map(refractBAmt, 0, 100, 0, 0.125);
-  	var leftColor = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
-  	var rightColor = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	var leftUV = st instanceof Float32Array ? $runtime.copy(st) : st;
-  	var rightLen = length(new $runtime.PooledFloat32Array([rightColor[0], rightColor[1], rightColor[2]]));
-  	leftUV[0] += (cos(rightLen * 6.2831854820251465)) * ra;
-  	leftUV[1] += (sin(rightLen * 6.2831854820251465)) * ra;
-  	var leftLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([leftUV[0] * fullResolution[0] - tileOffset[0], leftUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
-  	var leftRefracted = texture(inputTex, fract(leftLocalUV));
-  	var rightUV = st instanceof Float32Array ? $runtime.copy(st) : st;
-  	var leftLen = length(new $runtime.PooledFloat32Array([leftColor[0], leftColor[1], leftColor[2]]));
-  	rightUV[0] += (cos(leftLen * 6.2831854820251465)) * rb;
-  	rightUV[1] += (sin(leftLen * 6.2831854820251465)) * rb;
-  	var rightLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([rightUV[0] * fullResolution[0] - tileOffset[0], rightUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(tex, 0));
-  	var rightRefracted = texture(tex, fract(rightLocalUV));
-  	var leftReflected = min(new $runtime.PooledFloat32Array([(rightRefracted[0] * rightColor[0]) / (1 - leftRefracted[0] * leftColor[0]), (rightRefracted[1] * rightColor[1]) / (1 - leftRefracted[1] * leftColor[1]), (rightRefracted[2] * rightColor[2]) / (1 - leftRefracted[2] * leftColor[2]), (rightRefracted[3] * rightColor[3]) / (1 - leftRefracted[3] * leftColor[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]));
-  	var rightReflected = min(new $runtime.PooledFloat32Array([(leftRefracted[0] * leftColor[0]) / (1 - rightRefracted[0] * rightColor[0]), (leftRefracted[1] * leftColor[1]) / (1 - rightRefracted[1] * rightColor[1]), (leftRefracted[2] * leftColor[2]) / (1 - rightRefracted[2] * rightColor[2]), (leftRefracted[3] * leftColor[3]) / (1 - rightRefracted[3] * rightColor[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]));
-  	var left = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  	var right = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  	if (mixAmt < 0) {
-  	mix(leftRefracted, leftReflected, map(mixAmt, -100, 0, 0, 1)).reduce((res,el,i)=>(res[i] = el, res), left);
-  	(right[0] = rightReflected[0], right[1] = rightReflected[1], right[2] = rightReflected[2], right[3] = rightReflected[3], right);
-  	} else {
-  	(left[0] = leftReflected[0], left[1] = leftReflected[1], left[2] = leftReflected[2], left[3] = leftReflected[3], left);
-  	mix(rightRefracted, rightRefracted, map(mixAmt, 0, 100, 0, 1)).reduce((res,el,i)=>(res[i] = el, res), right);
-  	};
-  	return mix(left, right, m);
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function blend (color1, color2, mode, factor) {
-  	color1 = $runtime.copy(color1);
-  	color2 = $runtime.copy(color2);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
-  	var middle = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
-  	var amt = map(mixAmt, -100, 100, 0, 1);
-  	var a = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  	var b = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  	if (mode >= 1000) {
-  	a = [0, 1, 2, null].map(function (idx, i) { return idx == null ? a[i] : this[idx]; }, rgb2hsv(new $runtime.PooledFloat32Array([color1[0], color1[1], color1[2]])));
-  	b = [0, 1, 2, null].map(function (idx, i) { return idx == null ? b[i] : this[idx]; }, rgb2hsv(new $runtime.PooledFloat32Array([color2[0], color2[1], color2[2]])));
-  	};
-  	if (mode == 0) {
-  	min(new $runtime.PooledFloat32Array([color1[0] + color2[0], color1[1] + color2[1], color1[2] + color2[2], color1[3] + color2[3]]), 1).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 1) {
-  	if (mixAmt < 0) {
-  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, mix(color1, new $runtime.PooledFloat32Array([color2[0] * (1 - color1[3]) + color1[0] * color1[3], color2[1] * (1 - color1[3]) + color1[1] * color1[3], color2[2] * (1 - color1[3]) + color1[2] * color1[3], color2[3] * (1 - color1[3]) + color1[3] * color1[3]]), map(mixAmt, -100, 0, 0, 1))));
-  	} else {
-  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, mix(new $runtime.PooledFloat32Array([color1[0] * (1 - color2[3]) + color2[0] * color2[3], color1[1] * (1 - color2[3]) + color2[1] * color2[3], color1[2] * (1 - color2[3]) + color2[2] * color2[3], color1[3] * (1 - color2[3]) + color2[3] * color2[3]]), color2, map(mixAmt, 0, 100, 0, 1))));
-  	};
-  	} else {
-  	if (mode == 2) {
-  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 3) {
-  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 4) {
-  	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 5) {
-  	abs(new $runtime.PooledFloat32Array([color1[0] - color2[0], color1[1] - color2[1], color1[2] - color2[2], color1[3] - color2[3]])).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 6) {
-  	(middle[0] = color1[0] + color2[0] - (2 * color1[0]) * color2[0], middle[1] = color1[1] + color2[1] - (2 * color1[1]) * color2[1], middle[2] = color1[2] + color2[2] - (2 * color1[2]) * color2[2], middle[3] = color1[3] + color2[3] - (2 * color1[3]) * color2[3], middle);
-  	} else {
-  	if (mode == 7) {
-  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 8) {
-  	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 9) {
-  	max(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 10) {
-  	mix(color1, color2, 0.5).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 11) {
-  	(middle[0] = color1[0] * color2[0], middle[1] = color1[1] * color2[1], middle[2] = color1[2] * color2[2], middle[3] = color1[3] * color2[3], middle);
-  	} else {
-  	if (mode == 12) {
-  	vec4.subtract([], new $runtime.PooledFloat32Array([1, 1, 1, 1]), abs(new $runtime.PooledFloat32Array([1 - color1[0] - color2[0], 1 - color1[1] - color2[1], 1 - color1[2] - color2[2], 1 - color1[3] - color2[3]]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 13) {
-  	new $runtime.PooledFloat32Array([blendOverlay(color1[0], color2[0]), blendOverlay(color1[1], color2[1]), blendOverlay(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 14) {
-  	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 15) {
-  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 16) {
-  	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
-  	} else {
-  	if (mode == 17) {
-  	new $runtime.PooledFloat32Array([blendSoftLight(color1[0], color2[0]), blendSoftLight(color1[1], color2[1]), blendSoftLight(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 18) {
-  	max(new $runtime.PooledFloat32Array([color1[0] + color2[0] - 1, color1[1] + color2[1] - 1, color1[2] + color2[2] - 1, color1[3] + color2[3] - 1]), 0).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (mode == 1000) {
-  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([b[0], a[1], a[2]])));
-  	} else {
-  	if (mode == 1001) {
-  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([a[0], b[1], b[2]])));
-  	} else {
-  	if (mode == 1002) {
-  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([a[0], b[1], a[2]])));
-  	} else {
-  	if (mode == 1003) {
-  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([b[0], a[1], b[2]])));
-  	} else {
-  	if (mode == 1004) {
-  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([a[0], a[1], b[2]])));
-  	} else {
-  	if (mode == 1005) {
-  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([b[0], b[1], a[2]])));
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	if (mode >= 1000) {
-  	middle[3] = mix(color1[3], color2[3], 0.5);
-  	};
-  	if (factor == 0.5) {
-  	(color[0] = middle[0], color[1] = middle[1], color[2] = middle[2], color[3] = middle[3], color);
-  	} else {
-  	if (factor < 0.5) {
-  	factor = map(amt, 0, 0.5, 0, 1);
-  	mix(color1, middle, factor).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (factor > 0.5) {
-  	factor = map(amt, 0.5, 1, 0, 1);
-  	mix(middle, color2, factor).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([color[0], color[1], color[2]]);
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	if (blendMode == 100) {
-  	cloak(st).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	var ra = map(refractAAmt, 0, 100, 0, 0.125);
-  	var rb = map(refractBAmt, 0, 100, 0, 0.125);
-  	var leftColor = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
-  	var rightColor = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	var leftUV = st instanceof Float32Array ? $runtime.copy(st) : st;
-  	var rightLen = length(new $runtime.PooledFloat32Array([rightColor[0], rightColor[1], rightColor[2]])) + refractADir / 360;
-  	leftUV[0] += (cos(rightLen * 6.2831854820251465)) * ra;
-  	leftUV[1] += (sin(rightLen * 6.2831854820251465)) * ra;
-  	var leftLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([leftUV[0] * fullResolution[0] - tileOffset[0], leftUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
-  	var color1 = texture(inputTex, fract(leftLocalUV));
-  	var rightUV = st instanceof Float32Array ? $runtime.copy(st) : st;
-  	var leftLen = length(new $runtime.PooledFloat32Array([leftColor[0], leftColor[1], leftColor[2]])) + refractBDir / 360;
-  	rightUV[0] += (cos(leftLen * 6.2831854820251465)) * rb;
-  	rightUV[1] += (sin(leftLen * 6.2831854820251465)) * rb;
-  	var rightLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([rightUV[0] * fullResolution[0] - tileOffset[0], rightUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(tex, 0));
-  	var color2 = texture(tex, fract(rightLocalUV));
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, blend(color1, color2, blendMode, mixAmt));
-  	color[3] = max(color1[3], color2[3]);
-  	};
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory5($bindings, $runtime) {
   const { float, vec2, vec3, sin, cos, pow, abs, sign, floor, fract, mod, min, max, step, distance, equal, all, add, multiply, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -2208,212 +713,7 @@ function canonicalFactory5($bindings, $runtime) {
   }
 }
 
-function canonicalFactory6($bindings, $runtime) {
-  const { vec2, abs, fract, mod, min, max, mix, step, smoothstep, distance, texture, textureSize } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  
-  var inputTex = $bindings["inputTex"];
-  var tex = $bindings["tex"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var time = $bindings["time"];
-  var inputColor = $bindings["inputColor"];
-  var blendMode = $bindings["blendMode"];
-  var range = $bindings["range"];
-  var mixAmt = $bindings["mixAmt"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function desaturate (color) {
-  	color = $runtime.copy(color);
-  	var c = rgb2hsv(color);
-  	c[1] = 0;
-  	return hsv2rgb(c);
-  };
-  function blend (color1, color2) {
-  	color1 = $runtime.copy(color1);
-  	color2 = $runtime.copy(color2);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	var cut = range * 0.009999999776482582;
-  	if (blendMode == 0) {
-  	if ((distance(inputColor, color1)) > (range * 0.009999999776482582)) {
-  	desaturate(color1).reduce((res,el,i)=>(res[i] = el, res), color1);
-  	};
-  	if ((distance(inputColor, color2)) > (range * 0.009999999776482582)) {
-  	desaturate(color2).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	};
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 1) {
-  	if ((distance(inputColor, color1)) <= (range * 0.009999999776482582)) {
-  	(color[0] = color2[0], color[1] = color2[1], color[2] = color2[2], color);
-  	} else {
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	} else {
-  	if (blendMode == 2) {
-  	if ((distance(inputColor, color2)) <= (range * 0.009999999776482582)) {
-  	(color[0] = color1[0], color[1] = color1[1], color[2] = color1[2], color);
-  	} else {
-  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	} else {
-  	if (blendMode == 3) {
-  	var c = 1 - step(cut, desaturate(color2)[0]);
-  	mix(color1, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 4) {
-  	var c = step(cut, color2).map(function (_) {return 1 - _;});
-  	mix(color1, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 5) {
-  	var c = rgb2hsv(color2)[0];
-  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 6) {
-  	var c = rgb2hsv(color2)[1];
-  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 7) {
-  	var c = rgb2hsv(color2)[2];
-  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 8) {
-  	var c = 1 - step(cut, desaturate(color1)[0]);
-  	mix(color2, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color1);
-  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 9) {
-  	var c = step(cut, color1).map(function (_) {return 1 - _;});
-  	mix(color2, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color1);
-  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 10) {
-  	var c = rgb2hsv(color1)[0];
-  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color1);
-  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 11) {
-  	var c = rgb2hsv(color1)[1];
-  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color1);
-  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 12) {
-  	var c = rgb2hsv(color1)[2];
-  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color1);
-  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 13) {
-  	mix(color1, color2, cut).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 14) {
-  	var c = step(cut, mix(color1, color2, 0.5));
-  	mix(color1, color2, c).reduce((res,el,i)=>(res[i] = el, res), color2);
-  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (blendMode == 15) {
-  	var c1 = smoothstep(color1, new $runtime.PooledFloat32Array([cut, cut, cut]), color2);
-  	var c2 = smoothstep(color2, new $runtime.PooledFloat32Array([cut, cut, cut]), color1);
-  	mix(new $runtime.PooledFloat32Array([c1[2], c1[0], c1[1]]), new $runtime.PooledFloat32Array([c2[1], c2[2], c2[0]]), mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return color;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var color1 = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
-  	var color2 = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, blend(new $runtime.PooledFloat32Array([color1[0], color1[1], color1[2]]), new $runtime.PooledFloat32Array([color2[0], color2[1], color2[2]])));
-  	color[3] = mix(color1[3], color2[3], mixAmt * 0.009999999776482582);
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory7($bindings, $runtime) {
+function canonicalFactory2($bindings, $runtime) {
   const { float, vec2, vec3, sin, cos, pow, abs, floor, ceil, fract, mod, min, max, clamp, mix, step, distance, dot, multiply, matrixMult, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -3194,7 +1494,7 @@ function canonicalFactory7($bindings, $runtime) {
   }
 }
 
-function canonicalFactory8($bindings, $runtime) {
+function canonicalFactory3($bindings, $runtime) {
   const { float, vec2, sin, pow, floor, fract, mod, max, clamp, mix, length, dot, matrixMult, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -3374,860 +1674,7 @@ function canonicalFactory8($bindings, $runtime) {
   }
 }
 
-function canonicalFactory9($bindings, $runtime) {
-  const { float, vec2, vec3, ivec2, radians, sin, cos, atan, sqrt, abs, floor, fract, mod, min, max, clamp, mix, smoothstep, length, distance, dot, add, subtract, multiply, texture, floatBitsToUint } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
-  
-  
-  var METRIC = $bindings["METRIC"];
-  var LOOP_OFFSET = $bindings["LOOP_OFFSET"];
-  var DIRECTION = $bindings["DIRECTION"];
-  var KERNEL = $bindings["KERNEL"];
-  var inputTex = $bindings["inputTex"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var time = $bindings["time"];
-  var wrap = $bindings["wrap"];
-  var seed = $bindings["seed"];
-  var speed = $bindings["speed"];
-  var loopScale = $bindings["loopScale"];
-  var kaleido = $bindings["kaleido"];
-  var effectWidth = $bindings["effectWidth"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  var emboss = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var sharpen = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var blur = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var edge = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  var edge2 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  function loadKernels () {
-  	emboss[0] = -2;
-  	emboss[1] = -1;
-  	emboss[2] = 0;
-  	emboss[3] = -1;
-  	emboss[4] = 1;
-  	emboss[5] = 1;
-  	emboss[6] = 0;
-  	emboss[7] = 1;
-  	emboss[8] = 2;
-  	sharpen[0] = -1;
-  	sharpen[1] = 0;
-  	sharpen[2] = -1;
-  	sharpen[3] = 0;
-  	sharpen[4] = 5;
-  	sharpen[5] = 0;
-  	sharpen[6] = -1;
-  	sharpen[7] = 0;
-  	sharpen[8] = -1;
-  	blur[0] = 1;
-  	blur[1] = 2;
-  	blur[2] = 1;
-  	blur[3] = 2;
-  	blur[4] = 4;
-  	blur[5] = 2;
-  	blur[6] = 1;
-  	blur[7] = 2;
-  	blur[8] = 1;
-  	edge[0] = -1;
-  	edge[1] = -1;
-  	edge[2] = -1;
-  	edge[3] = -1;
-  	edge[4] = 8;
-  	edge[5] = -1;
-  	edge[6] = -1;
-  	edge[7] = -1;
-  	edge[8] = -1;
-  	edge2[0] = -1;
-  	edge2[1] = 0;
-  	edge2[2] = -1;
-  	edge2[3] = 0;
-  	edge2[4] = 4;
-  	edge2[5] = 0;
-  	edge2[6] = -1;
-  	edge2[7] = 0;
-  	edge2[8] = -1;
-  };
-  function circles (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return dist * freq;
-  };
-  function rings (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return cos((dist * 3.1415927410125732) * freq);
-  };
-  function diamonds (st, freq) {
-  	st = $runtime.copy(st);
-  	st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]);
-  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	return (sin(st[0] * 3.1415927410125732) + sin(st[1] * 3.1415927410125732));
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function prng2 (p) {
-  	p = $runtime.copy(p);
-  	var p2 = new $runtime.PooledFloat32Array([p[0], p[1], 0]);
-  	return cpu_float(pcg(cpu_uvec3_vec3(p2))[0]) / 4294967296;
-  };
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function periodicFunction (p) {
-  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
-  };
-  function positiveModulo (value, modulus) {
-  	if (modulus == 0) {
-  	return 0;
-  	};
-  	var r = value % modulus;
-  	return (r < 0) ? r + modulus : r;
-  };
-  function randomFromLatticeWithOffset (st, freq, offset) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var baseFloor = floor(lattice);
-  	var base = vec2.add([], cpu_ivec2_vec2(baseFloor), offset);
-  	var frac = new $runtime.PooledFloat32Array([lattice[0] - baseFloor[0], lattice[1] - baseFloor[1]]);
-  	var seedInt = seed instanceof Float32Array ? $runtime.copy(seed) : seed;
-  	var seedFrac = 0;
-  	var xCombined = frac[0] + seedFrac;
-  	var xi = base[0] + seedInt + floor(xCombined)|0;
-  	var yi = base[1];
-  	if (wrap) {
-  	var freqInt = freq + 0.5|0;
-  	if (freqInt > 0) {
-  	xi = positiveModulo(xi, freqInt);
-  	yi = positiveModulo(yi, freqInt);
-  	};
-  	};
-  	var xBits = xi|0;
-  	var yBits = yi|0;
-  	var seedBits = seed|0;
-  	var fracBits = floatBitsToUint(seedFrac);
-  	var jitter = cpu_uvec3((cpu_umul(fracBits, 374761393)) ^ 2654435769, (cpu_umul(fracBits, 668265263)) ^ 2135587861, (cpu_umul(fracBits, 2246822519)) ^ 2496678324);
-  	var state = vec3.xor([], cpu_uvec3(xBits, yBits, seedBits), jitter);
-  	var prngState = pcg(state);
-  	var denom = cpu_float(4294967296);
-  	return new $runtime.PooledFloat32Array([cpu_float(cpu_float(prngState[0]) / denom), cpu_float(cpu_float(prngState[1]) / denom), cpu_float(cpu_float(prngState[2]) / denom)]);
-  };
-  function constant (st, freq) {
-  	st = $runtime.copy(st);
-  	var randTime = randomFromLatticeWithOffset(st, freq, cpu_ivec2(40, 0));
-  	var scaledTime = (periodicFunction(randTime[0] - time)) * (map(abs(speed), 0, 100, 0, 0.3330000042915344));
-  	var rand = randomFromLatticeWithOffset(st, freq, cpu_ivec2(0, 0));
-  	return periodicFunction(rand[1] - scaledTime);
-  };
-  function quadratic3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	var B0 = (0.5 * (1 - t)) * (1 - t);
-  	var B1 = 0.5 * (-2 * t2 + 2 * t + 1);
-  	var B2 = 0.5 * t2;
-  	return p0 * B0 + p1 * B1 + p2 * B2;
-  };
-  function catmullRom3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	return p1 + (0.5 * t) * (p2 - p0) + (0.5 * t2) * (2 * p0 - 5 * p1 + 4 * p2 - p0) + (0.5 * t3) * (-p0 + 3 * p1 - 3 * p2 + p0);
-  };
-  function quadratic3x3Value (st, freq) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var f = fract(lattice);
-  	var nd = 1 / freq;
-  	var v00 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + -nd]), freq);
-  	var v10 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + -nd]), freq);
-  	var v20 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + -nd]), freq);
-  	var v01 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1]]), freq);
-  	var v11 = constant(st, freq);
-  	var v21 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1]]), freq);
-  	var v02 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + nd]), freq);
-  	var v12 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + nd]), freq);
-  	var v22 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + nd]), freq);
-  	var y0 = quadratic3(v00, v10, v20, f[0]);
-  	var y1 = quadratic3(v01, v11, v21, f[0]);
-  	var y2 = quadratic3(v02, v12, v22, f[0]);
-  	return quadratic3(y0, y1, y2, f[1]);
-  };
-  function catmullRom3x3Value (st, freq) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var f = fract(lattice);
-  	var nd = 1 / freq;
-  	var v00 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + -nd]), freq);
-  	var v10 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + -nd]), freq);
-  	var v20 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + -nd]), freq);
-  	var v01 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1]]), freq);
-  	var v11 = constant(st, freq);
-  	var v21 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1]]), freq);
-  	var v02 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + nd]), freq);
-  	var v12 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + nd]), freq);
-  	var v22 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + nd]), freq);
-  	var y0 = catmullRom3(v00, v10, v20, f[0]);
-  	var y1 = catmullRom3(v01, v11, v21, f[0]);
-  	var y2 = catmullRom3(v02, v12, v22, f[0]);
-  	return catmullRom3(y0, y1, y2, f[1]);
-  };
-  function blendBicubic (p0, p1, p2, p3, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	var B0 = (1 - t) * (1 - t) * (1 - t) / 6;
-  	var B1 = (3 * t3 - 6 * t2 + 4) / 6;
-  	var B2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
-  	var B3 = t3 / 6;
-  	return p0 * B0 + p1 * B1 + p2 * B2 + p3 * B3;
-  };
-  function catmullRom4 (p0, p1, p2, p3, t) {
-  	return p1 + (0.5 * t) * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  };
-  function blendLinearOrCosine (a, b, amount, interp) {
-  	if (interp == 1) {
-  	return mix(a, b, amount);
-  	};
-  	return mix(a, b, smoothstep(0, 1, amount));
-  };
-  function mod289_3 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function mod289_2 (x) {
-  	x = $runtime.copy(x);
-  	return vec2.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function permute3 (x) {
-  	x = $runtime.copy(x);
-  	return mod289_3(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
-  };
-  function simplexValue (v) {
-  	v = $runtime.copy(v);
-  	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
-  	var i = floor(new $runtime.PooledFloat32Array([v[0] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1]])), v[1] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1]]))]));
-  	var x0 = new $runtime.PooledFloat32Array([v[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), v[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
-  	var i1 = (x0[0] > x0[1]) ? new $runtime.PooledFloat32Array([1, 0]) : new $runtime.PooledFloat32Array([0, 1]);
-  	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
-  	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
-  	mod289_2(i).reduce((res,el,i)=>(res[i] = el, res), i);
-  	var p = permute3(vec3.add([], permute3(new $runtime.PooledFloat32Array([i[1], i[1] + i1[1], i[1] + 1])).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], 1])));
-  	var m = max(new $runtime.PooledFloat32Array([0.5 - dot(x0, x0), 0.5 - dot(new $runtime.PooledFloat32Array([x12[0], x12[1]]), new $runtime.PooledFloat32Array([x12[0], x12[1]])), 0.5 - dot(new $runtime.PooledFloat32Array([x12[2], x12[3]]), new $runtime.PooledFloat32Array([x12[2], x12[3]]))]), 0);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	var x = fract(new $runtime.PooledFloat32Array([p[0] * C[3], p[1] * C[3], p[2] * C[3]])).map(function (_) {return 2 * _;}).map(function (_) {return _ - 1;});
-  	var h = abs(x).map(function (_) {return _ - 0.5;});
-  	var ox = floor(new $runtime.PooledFloat32Array([x[0] + 0.5, x[1] + 0.5, x[2] + 0.5]));
-  	var a0 = new $runtime.PooledFloat32Array([x[0] - ox[0], x[1] - ox[1], x[2] - ox[2]]);
-  	(m[0] *= 1.7928428649902344 - 0.8537347316741943 * (a0[0] * a0[0] + h[0] * h[0]), m[1] *= 1.7928428649902344 - 0.8537347316741943 * (a0[1] * a0[1] + h[1] * h[1]), m[2] *= 1.7928428649902344 - 0.8537347316741943 * (a0[2] * a0[2] + h[2] * h[2]), m);
-  	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	g[0] = a0[0] * x0[0] + h[0] * x0[1];
-  	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
-  	return 130 * (dot(m, g));
-  };
-  function sineNoise (st, freq) {
-  	st = $runtime.copy(st);
-  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	var rand = randomFromLatticeWithOffset(st, freq, cpu_ivec2(20, 0));
-  	var waveFreq = rand[0] * 50;
-  	var waveAmp = rand[1];
-  	var wavePhase = rand[2] * 6.2831854820251465;
-  	var randTime = randomFromLatticeWithOffset(st, freq, cpu_ivec2(40, 0));
-  	var phaseOffset = (periodicFunction(randTime[0] - time)) * (map(abs(speed), 0, 100, 0, 0.3330000042915344));
-  	var dist = length(st);
-  	var sineWave = (sin(dist * waveFreq + wavePhase - phaseOffset)) * waveAmp;
-  	return periodicFunction(sineWave);
-  };
-  function bicubicValue (st, freq) {
-  	st = $runtime.copy(st);
-  	var ndX = 1 / freq;
-  	var ndY = 1 / freq;
-  	var u0 = st[0] - ndX;
-  	var u1 = st[0];
-  	var u2 = st[0] + ndX;
-  	var u3 = st[0] + ndX + ndX;
-  	var v0 = st[1] - ndY;
-  	var v1 = st[1];
-  	var v2 = st[1] + ndY;
-  	var v3 = st[1] + ndY + ndY;
-  	var x0y0 = constant(new $runtime.PooledFloat32Array([u0, v0]), freq);
-  	var x0y1 = constant(new $runtime.PooledFloat32Array([u0, v1]), freq);
-  	var x0y2 = constant(new $runtime.PooledFloat32Array([u0, v2]), freq);
-  	var x0y3 = constant(new $runtime.PooledFloat32Array([u0, v3]), freq);
-  	var x1y0 = constant(new $runtime.PooledFloat32Array([u1, v0]), freq);
-  	var x1y1 = constant(st, freq);
-  	var x1y2 = constant(new $runtime.PooledFloat32Array([u1, v2]), freq);
-  	var x1y3 = constant(new $runtime.PooledFloat32Array([u1, v3]), freq);
-  	var x2y0 = constant(new $runtime.PooledFloat32Array([u2, v0]), freq);
-  	var x2y1 = constant(new $runtime.PooledFloat32Array([u2, v1]), freq);
-  	var x2y2 = constant(new $runtime.PooledFloat32Array([u2, v2]), freq);
-  	var x2y3 = constant(new $runtime.PooledFloat32Array([u2, v3]), freq);
-  	var x3y0 = constant(new $runtime.PooledFloat32Array([u3, v0]), freq);
-  	var x3y1 = constant(new $runtime.PooledFloat32Array([u3, v1]), freq);
-  	var x3y2 = constant(new $runtime.PooledFloat32Array([u3, v2]), freq);
-  	var x3y3 = constant(new $runtime.PooledFloat32Array([u3, v3]), freq);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var y0 = blendBicubic(x0y0, x1y0, x2y0, x3y0, fract(uv[0]));
-  	var y1 = blendBicubic(x0y1, x1y1, x2y1, x3y1, fract(uv[0]));
-  	var y2 = blendBicubic(x0y2, x1y2, x2y2, x3y2, fract(uv[0]));
-  	var y3 = blendBicubic(x0y3, x1y3, x2y3, x3y3, fract(uv[0]));
-  	return blendBicubic(y0, y1, y2, y3, fract(uv[1]));
-  };
-  function catmullRom4x4Value (st, freq) {
-  	st = $runtime.copy(st);
-  	var ndX = 1 / freq;
-  	var ndY = 1 / freq;
-  	var u0 = st[0] - ndX;
-  	var u1 = st[0];
-  	var u2 = st[0] + ndX;
-  	var u3 = st[0] + ndX + ndX;
-  	var v0 = st[1] - ndY;
-  	var v1 = st[1];
-  	var v2 = st[1] + ndY;
-  	var v3 = st[1] + ndY + ndY;
-  	var x0y0 = constant(new $runtime.PooledFloat32Array([u0, v0]), freq);
-  	var x0y1 = constant(new $runtime.PooledFloat32Array([u0, v1]), freq);
-  	var x0y2 = constant(new $runtime.PooledFloat32Array([u0, v2]), freq);
-  	var x0y3 = constant(new $runtime.PooledFloat32Array([u0, v3]), freq);
-  	var x1y0 = constant(new $runtime.PooledFloat32Array([u1, v0]), freq);
-  	var x1y1 = constant(st, freq);
-  	var x1y2 = constant(new $runtime.PooledFloat32Array([u1, v2]), freq);
-  	var x1y3 = constant(new $runtime.PooledFloat32Array([u1, v3]), freq);
-  	var x2y0 = constant(new $runtime.PooledFloat32Array([u2, v0]), freq);
-  	var x2y1 = constant(new $runtime.PooledFloat32Array([u2, v1]), freq);
-  	var x2y2 = constant(new $runtime.PooledFloat32Array([u2, v2]), freq);
-  	var x2y3 = constant(new $runtime.PooledFloat32Array([u2, v3]), freq);
-  	var x3y0 = constant(new $runtime.PooledFloat32Array([u3, v0]), freq);
-  	var x3y1 = constant(new $runtime.PooledFloat32Array([u3, v1]), freq);
-  	var x3y2 = constant(new $runtime.PooledFloat32Array([u3, v2]), freq);
-  	var x3y3 = constant(new $runtime.PooledFloat32Array([u3, v3]), freq);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var y0 = catmullRom4(x0y0, x1y0, x2y0, x3y0, fract(uv[0]));
-  	var y1 = catmullRom4(x0y1, x1y1, x2y1, x3y1, fract(uv[0]));
-  	var y2 = catmullRom4(x0y2, x1y2, x2y2, x3y2, fract(uv[0]));
-  	var y3 = catmullRom4(x0y3, x1y3, x2y3, x3y3, fract(uv[0]));
-  	return catmullRom4(y0, y1, y2, y3, fract(uv[1]));
-  };
-  function value (st, freq, interp) {
-  	st = $runtime.copy(st);
-  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	if (interp == 3) {
-  	return catmullRom3x3Value(st, freq);
-  	} else {
-  	if (interp == 4) {
-  	return catmullRom4x4Value(st, freq);
-  	} else {
-  	if (interp == 5) {
-  	return quadratic3x3Value(st, freq);
-  	} else {
-  	if (interp == 6) {
-  	return bicubicValue(st, freq);
-  	} else {
-  	if (interp == 10) {
-  	var simplexVal = simplexValue(new $runtime.PooledFloat32Array([st[0] * freq + (seed), st[1] * freq + (seed)]));
-  	return periodicFunction(simplexVal);
-  	} else {
-  	if (interp == 11) {
-  	return sineNoise(st, freq);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	var x1y1 = constant(st, freq);
-  	if (interp == 0) {
-  	return x1y1;
-  	};
-  	var ndX = 1 / freq;
-  	var ndY = 1 / freq;
-  	var x1y2 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + ndY]), freq);
-  	var x2y1 = constant(new $runtime.PooledFloat32Array([st[0] + ndX, st[1]]), freq);
-  	var x2y2 = constant(new $runtime.PooledFloat32Array([st[0] + ndX, st[1] + ndY]), freq);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var a = blendLinearOrCosine(x1y1, x2y1, fract(uv[0]), interp);
-  	var b = blendLinearOrCosine(x1y2, x2y2, fract(uv[0]), interp);
-  	return blendLinearOrCosine(a, b, fract(uv[1]), interp);
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function convolve (uv, kernel, divide) {
-  	uv = $runtime.copy(uv);
-  	var steps = new $runtime.PooledFloat32Array([$runtime.fdiv(1, resolution[0]), $runtime.fdiv(1, resolution[1])]);
-  	var offset = [new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0])];
-  	(offset[0][0] = -steps[0], offset[0][1] = -steps[1], offset[0]);
-  	(offset[1][0] = 0, offset[1][1] = -steps[1], offset[1]);
-  	(offset[2][0] = steps[0], offset[2][1] = -steps[1], offset[2]);
-  	(offset[3][0] = -steps[0], offset[3][1] = 0, offset[3]);
-  	(offset[4][0] = 0, offset[4][1] = 0, offset[4]);
-  	(offset[5][0] = steps[0], offset[5][1] = 0, offset[5]);
-  	(offset[6][0] = -steps[0], offset[6][1] = steps[1], offset[6]);
-  	(offset[7][0] = 0, offset[7][1] = steps[1], offset[7]);
-  	(offset[8][0] = steps[0], offset[8][1] = steps[1], offset[8]);
-  	var kernelWeight = 0;
-  	var conv = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 9; i++) {
-  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, new $runtime.PooledFloat32Array([uv[0] + offset[i][0] * effectWidth, uv[1] + offset[i][1] * effectWidth]))));
-  	(conv[0] += color[0] * kernel[i], conv[1] += color[1] * kernel[i], conv[2] += color[2] * kernel[i], conv);
-  	kernelWeight += kernel[i];
-  	};
-  	if (divide) {
-  	conv = new $runtime.PooledFloat32Array([conv[0] / kernelWeight, conv[1] / kernelWeight, conv[2] / kernelWeight]);
-  	};
-  	return clamp(conv, 0, 1);
-  };
-  function desaturate (color) {
-  	color = $runtime.copy(color);
-  	var avg = 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
-  	return new $runtime.PooledFloat32Array([avg, avg, avg]);
-  };
-  function derivatives (color, uv, divide) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	var dcolor = desaturate(color);
-  	var deriv_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	deriv_x[0] = 0;
-  	deriv_x[1] = 0;
-  	deriv_x[2] = 0;
-  	deriv_x[3] = 0;
-  	deriv_x[4] = 1;
-  	deriv_x[5] = -1;
-  	deriv_x[6] = 0;
-  	deriv_x[7] = 0;
-  	deriv_x[8] = 0;
-  	var deriv_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	deriv_y[0] = 0;
-  	deriv_y[1] = 0;
-  	deriv_y[2] = 0;
-  	deriv_y[3] = 0;
-  	deriv_y[4] = 1;
-  	deriv_y[5] = 0;
-  	deriv_y[6] = 0;
-  	deriv_y[7] = -1;
-  	deriv_y[8] = 0;
-  	var s1 = convolve(uv, deriv_x, divide);
-  	var s2 = convolve(uv, deriv_y, divide);
-  	var dist = distance(s1, s2);
-  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
-  };
-  function sobel (color, uv) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	var dcolor = desaturate(color);
-  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_x[0] = 1;
-  	sobel_x[1] = 0;
-  	sobel_x[2] = -1;
-  	sobel_x[3] = 2;
-  	sobel_x[4] = 0;
-  	sobel_x[5] = -2;
-  	sobel_x[6] = 1;
-  	sobel_x[7] = 0;
-  	sobel_x[8] = -1;
-  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_y[0] = 1;
-  	sobel_y[1] = 2;
-  	sobel_y[2] = 1;
-  	sobel_y[3] = 0;
-  	sobel_y[4] = 0;
-  	sobel_y[5] = 0;
-  	sobel_y[6] = -1;
-  	sobel_y[7] = -2;
-  	sobel_y[8] = -1;
-  	var s1 = convolve(uv, sobel_x, false);
-  	var s2 = convolve(uv, sobel_y, false);
-  	var dist = distance(s1, s2);
-  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
-  };
-  function outline (color, uv) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	var dcolor = desaturate(color);
-  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_x[0] = 1;
-  	sobel_x[1] = 0;
-  	sobel_x[2] = -1;
-  	sobel_x[3] = 2;
-  	sobel_x[4] = 0;
-  	sobel_x[5] = -2;
-  	sobel_x[6] = 1;
-  	sobel_x[7] = 0;
-  	sobel_x[8] = -1;
-  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_y[0] = 1;
-  	sobel_y[1] = 2;
-  	sobel_y[2] = 1;
-  	sobel_y[3] = 0;
-  	sobel_y[4] = 0;
-  	sobel_y[5] = 0;
-  	sobel_y[6] = -1;
-  	sobel_y[7] = -2;
-  	sobel_y[8] = -1;
-  	var s1 = convolve(uv, sobel_x, false);
-  	var s2 = convolve(uv, sobel_y, false);
-  	var dist = distance(s1, s2);
-  	var outcolor = new $runtime.PooledFloat32Array([color[0] - dist, color[1] - dist, color[2] - dist]);
-  	return max(outcolor, 0);
-  };
-  function shadow (color, uv) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_x[0] = 1;
-  	sobel_x[1] = 0;
-  	sobel_x[2] = -1;
-  	sobel_x[3] = 2;
-  	sobel_x[4] = 0;
-  	sobel_x[5] = -2;
-  	sobel_x[6] = 1;
-  	sobel_x[7] = 0;
-  	sobel_x[8] = -1;
-  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	sobel_y[0] = 1;
-  	sobel_y[1] = 2;
-  	sobel_y[2] = 1;
-  	sobel_y[3] = 0;
-  	sobel_y[4] = 0;
-  	sobel_y[5] = 0;
-  	sobel_y[6] = -1;
-  	sobel_y[7] = -2;
-  	sobel_y[8] = -1;
-  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	var x = convolve(uv, sobel_x, false);
-  	var y = convolve(uv, sobel_y, false);
-  	var shade = distance(x, y);
-  	var highlight = shade * shade;
-  	shade = (1 - ((1 - color[2]) * (1 - highlight))) * shade;
-  	var alpha = 0.75;
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([color[0], color[1], mix(color[2], shade, alpha)]);
-  	(color[0] = cpu_vector_assignment_0[0], color[1] = cpu_vector_assignment_0[1], color[2] = cpu_vector_assignment_0[2], color);
-  	return hsv2rgb(color);
-  };
-  function convolutionKernel (color, uv) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	if (KERNEL == 1) {
-  	return convolve(uv, blur, true);
-  	} else {
-  	if (KERNEL == 2) {
-  	return derivatives(color, uv, true);
-  	} else {
-  	if (KERNEL == 120) {
-  	return clamp(derivatives(color, uv, false).map(function (_) {return _ * 2.5;}), 0, 1);
-  	} else {
-  	if (KERNEL == 3) {
-  	return vec3.multiply([], color, convolve(uv, edge2, true));
-  	} else {
-  	if (KERNEL == 4) {
-  	return convolve(uv, emboss, false);
-  	} else {
-  	if (KERNEL == 5) {
-  	return outline(color, uv);
-  	} else {
-  	if (KERNEL == 6) {
-  	return shadow(color, uv);
-  	} else {
-  	if (KERNEL == 7) {
-  	return convolve(uv, sharpen, false);
-  	} else {
-  	if (KERNEL == 8) {
-  	return sobel(color, uv);
-  	} else {
-  	return color;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function shape (st, sides, blend) {
-  	st = $runtime.copy(st);
-  	if (sides < 2) {
-  	return distance(st, new $runtime.PooledFloat32Array([0.5, 0.5]));
-  	};
-  	var cpu_vector_assignment_1 = new $runtime.PooledFloat32Array([st[0] * 2 - $runtime.fdiv(fullResolution[0], fullResolution[1]), (1 - st[1]) * 2 - 1]);
-  	(st[0] = cpu_vector_assignment_1[0], st[1] = cpu_vector_assignment_1[1], st);
-  	var a = atan(st[0], st[1]) + 3.1415927410125732;
-  	var r = 6.2831854820251465 / (sides);
-  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st) * blend;
-  };
-  function posterize (color, lev) {
-  	color = $runtime.copy(color);
-  	if (lev == 0) {
-  	return color;
-  	} else {
-  	if (lev == 1) {
-  	lev = 2;
-  	};
-  	};
-  	clamp(color, 0, 0.9900000095367432).reduce((res,el,i)=>(res[i] = el, res), color);
-  	(color[0] = color[0] * lev, color[1] = color[1] * lev, color[2] = color[2] * lev, color);
-  	floor(color).map(function (_) {return _ + 0.5;}).reduce((res,el,i)=>(res[i] = el, res), color);
-  	(color[0] = color[0] / lev, color[1] = color[1] / lev, color[2] = color[2] / lev, color);
-  	return color;
-  };
-  function pixellate (uv, size) {
-  	uv = $runtime.copy(uv);
-  	var dx = size * ($runtime.fdiv(1, resolution[0]));
-  	var dy = size * ($runtime.fdiv(1, resolution[1]));
-  	var coord = new $runtime.PooledFloat32Array([dx * (floor(uv[0] / dx)), dy * (floor(uv[1] / dy))]);
-  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, coord)));
-  };
-  function getMetric (st) {
-  	st = $runtime.copy(st);
-  	var diff = new $runtime.PooledFloat32Array([$runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]) - st[0], 0.5 - st[1]]);
-  	if (METRIC == 0) {
-  	return length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	} else {
-  	if (METRIC == 1) {
-  	return abs(diff[0]) + abs(diff[1]);
-  	} else {
-  	if (METRIC == 2) {
-  	return max(max(abs(diff[0]) - diff[1] * -0.5, -1 * diff[1]), max(abs(diff[0]) - diff[1] * 0.5, diff[1]));
-  	} else {
-  	if (METRIC == 3) {
-  	return max((abs(diff[0]) + abs(diff[1])) / sqrt(2), max(abs(diff[0]), abs(diff[1])));
-  	} else {
-  	if (METRIC == 4) {
-  	return max(abs(diff[0]), abs(diff[1]));
-  	} else {
-  	if (METRIC == 5) {
-  	return max(abs(diff[0]) - (diff[1]) * -0.5, -1 * (diff[1]));
-  	} else {
-  	return 1;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function offset (st, freq) {
-  	st = $runtime.copy(st);
-  	if (LOOP_OFFSET == 10) {
-  	return circles(st, freq);
-  	} else {
-  	if (LOOP_OFFSET == 20) {
-  	return shape(st, 3, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 30) {
-  	return ((abs(st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1])) + abs(st[1] - 0.5)) * freq) * 0.5;
-  	} else {
-  	if (LOOP_OFFSET == 40) {
-  	return shape(st, 4, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 50) {
-  	return shape(st, 5, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 60) {
-  	return shape(st, 6, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 70) {
-  	return shape(st, 7, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 80) {
-  	return shape(st, 8, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 90) {
-  	return shape(st, 9, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 100) {
-  	return shape(st, 10, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 110) {
-  	return shape(st, 11, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 120) {
-  	return shape(st, 12, freq * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 200) {
-  	return (st[0] * freq) * 0.5;
-  	} else {
-  	if (LOOP_OFFSET == 210) {
-  	return (st[1] * freq) * 0.5;
-  	} else {
-  	if (LOOP_OFFSET == 300) {
-  	return 1 - value(st, freq, 0);
-  	} else {
-  	if (LOOP_OFFSET == 310) {
-  	return 1 - value(st, freq, 1);
-  	} else {
-  	if (LOOP_OFFSET == 320) {
-  	return 1 - value(st, freq, 2);
-  	} else {
-  	if (LOOP_OFFSET == 330) {
-  	return 1 - value(st, freq, 3);
-  	} else {
-  	if (LOOP_OFFSET == 340) {
-  	return 1 - value(st, freq, 4);
-  	} else {
-  	if (LOOP_OFFSET == 350) {
-  	return 1 - value(st, freq, 5);
-  	} else {
-  	if (LOOP_OFFSET == 360) {
-  	return 1 - value(st, freq, 6);
-  	} else {
-  	if (LOOP_OFFSET == 370) {
-  	return 1 - value(st, freq, 10);
-  	} else {
-  	if (LOOP_OFFSET == 380) {
-  	return 1 - value(st, freq, 11);
-  	} else {
-  	if (LOOP_OFFSET == 400) {
-  	return 1 - rings(st, freq);
-  	} else {
-  	if (LOOP_OFFSET == 410) {
-  	return 1 - diamonds(st, freq);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function kaleidoscope (st, sides, blendy) {
-  	st = $runtime.copy(st);
-  	var r = getMetric(st) + blendy;
-  	(st[0] = st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] = st[1] - 0.5, st);
-  	var a = atan(st[1], st[0]);
-  	if (DIRECTION == 1) {
-  	var dir = -time;
-  	} else {
-  	if (DIRECTION == 2) {
-  	var dir = 1;
-  	} else {
-  	var dir = time instanceof Float32Array ? $runtime.copy(time) : time;
-  	};
-  	};
-  	var ma = mod(a + radians(90) - radians((360 / sides) * dir), 6.2831854820251465 / sides);
-  	ma = abs(ma - 3.1415927410125732 / sides);
-  	(st[0] = r * cos(ma), st[1] = r * sin(ma), st);
-  	fract(st).reduce((res,el,i)=>(res[i] = el, res), st);
-  	return st;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
-  	loadKernels();
-  	var lf = map(loopScale, 1, 100, 6, 1);
-  	if (wrap) {
-  	lf = floor(lf);
-  	};
-  	var t = time + ((offset(uv, lf)) * speed) * 0.009999999776482582;
-  	var blendy = periodicFunction(t) * (map(abs(speed), 0, 100, 0, 2));
-  	kaleidoscope(uv, kaleido, blendy).reduce((res,el,i)=>(res[i] = el, res), uv);
-  	texture(inputTex, uv).reduce((res,el,i)=>(res[i] = el, res), color);
-  	if (KERNEL != 0) {
-  	if (effectWidth != 0) {
-  	if (KERNEL == 10) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, pixellate(uv, effectWidth * 4));
-  	} else {
-  	if (KERNEL == 110) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, posterize(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), floor(map(effectWidth, 0, 10, 0, 20))));
-  	} else {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, convolutionKernel(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), uv));
-  	};
-  	};
-  	};
-  	};
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory10($bindings, $runtime) {
+function canonicalFactory4($bindings, $runtime) {
   const { vec3, vec4, sin, cos, pow, sqrt, abs, fract, mod, min, max, clamp, mix, length, equal, all, add, multiply, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -4480,1979 +1927,7 @@ function canonicalFactory10($bindings, $runtime) {
   }
 }
 
-function canonicalFactory11($bindings, $runtime) {
-  const { float, vec2, vec3, ivec2, sin, pow, abs, sign, floor, fract, mod, min, max, clamp, mix, smoothstep, dot, greaterThanEqual, add, subtract, multiply, floatBitsToUint } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
-  
-  
-  var NOISE_TYPE = $bindings["NOISE_TYPE"];
-  var COLOR_MODE = $bindings["COLOR_MODE"];
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var wrap = $bindings["wrap"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var noiseScale = $bindings["noiseScale"];
-  var refractAmt = $bindings["refractAmt"];
-  var speed = $bindings["speed"];
-  var hueRotation = $bindings["hueRotation"];
-  var hueRange = $bindings["hueRange"];
-  var intensity = $bindings["intensity"];
-  var ridges = $bindings["ridges"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function brightnessContrast (color) {
-  	color = $runtime.copy(color);
-  	var bright = map(intensity, -100, 100, -0.4000000059604645, 0.4000000059604645);
-  	var cont = 1;
-  	if (intensity < 0) {
-  	cont = map(intensity, -100, 0, 0.5, 1);
-  	} else {
-  	cont = map(intensity, 0, 100, 1, 1.5);
-  	};
-  	(color[0] = (color[0] - 0.5) * cont + 0.5 + bright, color[1] = (color[1] - 0.5) * cont + 0.5 + bright, color[2] = (color[2] - 0.5) * cont + 0.5 + bright, color);
-  	return color;
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function linearToSrgb (linear) {
-  	linear = $runtime.copy(linear);
-  	var srgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 3; ++i) {
-  	if (linear[i] <= 0.0031308000907301903) {
-  	srgb[i] = linear[i] * 12.920000076293945;
-  	} else {
-  	srgb[i] = 1.0549999475479126 * (pow(linear[i], 0.4166666567325592)) - 0.054999999701976776;
-  	};
-  	};
-  	return srgb;
-  };
-  var fwdA = new Float32Array([1, 1, 1, 0.3963377773761749, -0.10556134581565857, -0.08948417752981186, 0.21580375730991364, -0.0638541728258133, -1.2914855480194092]);
-  var fwdB = new Float32Array([4.076724529266357, -1.2681437730789185, -0.004111988469958305, -3.3072168827056885, 2.609332323074341, -0.7034763097763062, 0.23075905442237854, -0.3411344289779663, 1.7068625688552856]);
-  var invB = new Float32Array([0.4121656119823456, 0.2118591070175171, 0.08830979466438293, 0.5362752079963684, 0.6807189583778381, 0.28184741735458374, 0.051457565277814865, 0.10740657895803452, 0.6302613615989685]);
-  var invA = new Float32Array([0.21045425534248352, 1.9779984951019287, 0.025904037058353424, 0.7936177849769592, -2.4285922050476074, 0.7827717661857605, -0.004072046838700771, 0.4505937099456787, -0.8086757659912109]);
-  function oklab_from_linear_srgb (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([invB[0] * c[0] + invB[3] * c[1] + invB[6] * c[2], invB[1] * c[0] + invB[4] * c[1] + invB[7] * c[2], invB[2] * c[0] + invB[5] * c[1] + invB[8] * c[2]]);
-  	return (vec3.multiply([], sign(lms), pow(abs(lms), new $runtime.PooledFloat32Array([0.3333333432674408, 0.3333333432674408, 0.3333333432674408])))).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, invA);
-  };
-  function linear_srgb_from_oklab (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([fwdA[0] * c[0] + fwdA[3] * c[1] + fwdA[6] * c[2], fwdA[1] * c[0] + fwdA[4] * c[1] + fwdA[7] * c[2], fwdA[2] * c[0] + fwdA[5] * c[1] + fwdA[8] * c[2]]);
-  	return (new $runtime.PooledFloat32Array([(lms[0] * lms[0]) * lms[0], (lms[1] * lms[1]) * lms[1], (lms[2] * lms[2]) * lms[2]])).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, fwdB);
-  };
-  function periodicFunction (p) {
-  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
-  };
-  function mod289 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function mod289_vec2 (x) {
-  	x = $runtime.copy(x);
-  	return vec2.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function permute (x) {
-  	x = $runtime.copy(x);
-  	return mod289(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
-  };
-  function simplexValue (st, xFreq, yFreq, s, blend) {
-  	st = $runtime.copy(st);
-  	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	uv[0] += s;
-  	var i = floor(new $runtime.PooledFloat32Array([uv[0] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]])), uv[1] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]]))]));
-  	var x0 = new $runtime.PooledFloat32Array([uv[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), uv[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
-  	var i1 = new $runtime.PooledFloat32Array([0, 0]);
-  	if (x0[0] > x0[1]) {
-  	(i1[0] = 1, i1[1] = 0, i1);
-  	} else {
-  	(i1[0] = 0, i1[1] = 1, i1);
-  	};
-  	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
-  	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
-  	mod289_vec2(i).reduce((res,el,i)=>(res[i] = el, res), i);
-  	var p = permute(vec3.add([], permute(new $runtime.PooledFloat32Array([i[1], i[1] + i1[1], i[1] + 1])).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], 1])));
-  	var m = max(new $runtime.PooledFloat32Array([0.5 - dot(x0, x0), 0.5 - dot(new $runtime.PooledFloat32Array([x12[0], x12[1]]), new $runtime.PooledFloat32Array([x12[0], x12[1]])), 0.5 - dot(new $runtime.PooledFloat32Array([x12[2], x12[3]]), new $runtime.PooledFloat32Array([x12[2], x12[3]]))]), 0);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	var x = fract(new $runtime.PooledFloat32Array([p[0] * C[3], p[1] * C[3], p[2] * C[3]])).map(function (_) {return 2 * _;}).map(function (_) {return _ - 1;});
-  	var h = abs(x).map(function (_) {return _ - 0.5;});
-  	var ox = floor(new $runtime.PooledFloat32Array([x[0] + 0.5, x[1] + 0.5, x[2] + 0.5]));
-  	var a0 = new $runtime.PooledFloat32Array([x[0] - ox[0], x[1] - ox[1], x[2] - ox[2]]);
-  	(m[0] *= 1.7928428649902344 - 0.8537347316741943 * (a0[0] * a0[0] + h[0] * h[0]), m[1] *= 1.7928428649902344 - 0.8537347316741943 * (a0[1] * a0[1] + h[1] * h[1]), m[2] *= 1.7928428649902344 - 0.8537347316741943 * (a0[2] * a0[2] + h[2] * h[2]), m);
-  	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	g[0] = a0[0] * x0[0] + h[0] * x0[1];
-  	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
-  	var v = 130 * (dot(m, g));
-  	return periodicFunction(map(v, -1, 1, 0, 1) - blend);
-  };
-  function sineNoise (st, xFreq, yFreq, s, blend) {
-  	st = $runtime.copy(st);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	uv[0] += s;
-  	var a = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var b = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var c = 1 - blend;
-  	var r1 = prng(new $runtime.PooledFloat32Array([s, 0, 0])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([s + 10, 0, 0])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var x = sin(r1[0] * uv[1] + sin(r1[1] * uv[0] + a) + sin(r1[2] * uv[0] + b) + c);
-  	var y = sin(r2[0] * uv[0] + sin(r2[1] * uv[1] + b) + sin(r2[2] * uv[1] + c) + a);
-  	return (x + y) * 0.5 + 0.5;
-  };
-  function positiveModulo (value, modulus) {
-  	if (modulus == 0) {
-  	return 0;
-  	};
-  	var r = value % modulus;
-  	return (r < 0) ? r + modulus : r;
-  };
-  function randomFromLatticeWithOffset (st, xFreq, yFreq, s, offset) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var baseFloor = floor(lattice);
-  	var base = vec2.add([], cpu_ivec2_vec2(baseFloor), offset);
-  	var frac = new $runtime.PooledFloat32Array([lattice[0] - baseFloor[0], lattice[1] - baseFloor[1]]);
-  	var seedInt = floor(s)|0;
-  	var seedFrac = fract(s);
-  	var xCombined = frac[0] + seedFrac;
-  	var xi = base[0] + seedInt + floor(xCombined)|0;
-  	var yi = base[1];
-  	if (wrap) {
-  	var freqXInt = xFreq + 0.5|0;
-  	var freqYInt = yFreq + 0.5|0;
-  	if (freqXInt > 0) {
-  	xi = positiveModulo(xi, freqXInt);
-  	};
-  	if (freqYInt > 0) {
-  	yi = positiveModulo(yi, freqYInt);
-  	};
-  	};
-  	var xBits = xi|0;
-  	var yBits = yi|0;
-  	var seedBits = seed|0;
-  	var fracBits = floatBitsToUint(seedFrac);
-  	var jitter = cpu_uvec3((cpu_umul(fracBits, 374761393)) ^ 2654435769, (cpu_umul(fracBits, 668265263)) ^ 2135587861, (cpu_umul(fracBits, 2246822519)) ^ 2496678324);
-  	var state = vec3.xor([], cpu_uvec3(xBits, yBits, seedBits), jitter);
-  	var prngState = pcg(state);
-  	var denom = cpu_float(4294967296);
-  	return new $runtime.PooledFloat32Array([cpu_float(cpu_float(prngState[0]) / denom), cpu_float(cpu_float(prngState[1]) / denom), cpu_float(cpu_float(prngState[2]) / denom)]);
-  };
-  function constant (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var rand = randomFromLatticeWithOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 0));
-  	var scaledTime = (periodicFunction(rand[0] - time)) * (map(abs(speed), 0, 100, 0, 0.25));
-  	return periodicFunction(rand[1] - scaledTime);
-  };
-  function constantOffset (st, xFreq, yFreq, s, offset) {
-  	st = $runtime.copy(st);
-  	var rand = randomFromLatticeWithOffset(st, xFreq, yFreq, s, offset);
-  	var scaledTime = (periodicFunction(rand[0] - time)) * (map(abs(speed), 0, 100, 0, 0.25));
-  	return periodicFunction(rand[1] - scaledTime);
-  };
-  function quadratic3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	return (p0 * 0.5) * (1 - t) * (1 - t) + (p1 * 0.5) * (-2 * t2 + 2 * t + 1) + (p2 * 0.5) * t2;
-  };
-  function catmullRom3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	return p1 + (0.5 * t) * (p2 - p0) + (0.5 * t2) * (2 * p0 - 5 * p1 + 4 * p2 - p0) + (0.5 * t3) * (-p0 + 3 * p1 - 3 * p2 + p0);
-  };
-  function quadratic3x3Value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(lattice);
-  	var v00 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var v10 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var v20 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var v01 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var v11 = constant(st, xFreq, yFreq, s);
-  	var v21 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var v02 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var v12 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var v22 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var y0 = quadratic3(v00, v10, v20, f[0]);
-  	var y1 = quadratic3(v01, v11, v21, f[0]);
-  	var y2 = quadratic3(v02, v12, v22, f[0]);
-  	return quadratic3(y0, y1, y2, f[1]);
-  };
-  function catmullRom3x3Value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(lattice);
-  	var v00 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var v10 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var v20 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var v01 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var v11 = constant(st, xFreq, yFreq, s);
-  	var v21 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var v02 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var v12 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var v22 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var y0 = catmullRom3(v00, v10, v20, f[0]);
-  	var y1 = catmullRom3(v01, v11, v21, f[0]);
-  	var y2 = catmullRom3(v02, v12, v22, f[0]);
-  	return catmullRom3(y0, y1, y2, f[1]);
-  };
-  function blendBicubic (p0, p1, p2, p3, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	var b0 = (1 - t) * (1 - t) * (1 - t) / 6;
-  	var b1 = (3 * t3 - 6 * t2 + 4) / 6;
-  	var b2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
-  	var b3 = t3 / 6;
-  	return p0 * b0 + p1 * b1 + p2 * b2 + p3 * b3;
-  };
-  function catmullRom4 (p0, p1, p2, p3, t) {
-  	return p1 + (0.5 * t) * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  };
-  function blendLinearOrCosine (a, b, amount, nType) {
-  	if (nType == 1) {
-  	return mix(a, b, amount);
-  	};
-  	return mix(a, b, smoothstep(0, 1, amount));
-  };
-  function bicubicValue (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(uv);
-  	var x0y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var x0y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var x0y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var x0y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 2));
-  	var x1y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var x1y1 = constant(st, xFreq, yFreq, s);
-  	var x1y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var x1y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 2));
-  	var x2y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var x2y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var x2y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var x2y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 2));
-  	var x3y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, -1));
-  	var x3y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 0));
-  	var x3y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 1));
-  	var x3y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 2));
-  	var y0 = blendBicubic(x0y0, x1y0, x2y0, x3y0, f[0]);
-  	var y1 = blendBicubic(x0y1, x1y1, x2y1, x3y1, f[0]);
-  	var y2 = blendBicubic(x0y2, x1y2, x2y2, x3y2, f[0]);
-  	var y3 = blendBicubic(x0y3, x1y3, x2y3, x3y3, f[0]);
-  	return clamp(blendBicubic(y0, y1, y2, y3, f[1]), 0, 1);
-  };
-  function catmullRom4x4Value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(uv);
-  	var x0y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, -1));
-  	var x0y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 0));
-  	var x0y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 1));
-  	var x0y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(-1, 2));
-  	var x1y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, -1));
-  	var x1y1 = constant(st, xFreq, yFreq, s);
-  	var x1y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var x1y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 2));
-  	var x2y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, -1));
-  	var x2y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var x2y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var x2y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 2));
-  	var x3y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, -1));
-  	var x3y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 0));
-  	var x3y2 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 1));
-  	var x3y3 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(2, 2));
-  	var y0 = catmullRom4(x0y0, x1y0, x2y0, x3y0, f[0]);
-  	var y1 = catmullRom4(x0y1, x1y1, x2y1, x3y1, f[0]);
-  	var y2 = catmullRom4(x0y2, x1y2, x2y2, x3y2, f[0]);
-  	var y3 = catmullRom4(x0y3, x1y3, x2y3, x3y3, f[0]);
-  	return clamp(catmullRom4(y0, y1, y2, y3, f[1]), 0, 1);
-  };
-  function value (st, xFreq, yFreq, s) {
-  	st = $runtime.copy(st);
-  	if (NOISE_TYPE == 0) {
-  	return constant(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 3) {
-  	return catmullRom3x3Value(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 4) {
-  	return catmullRom4x4Value(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 5) {
-  	return quadratic3x3Value(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 6) {
-  	return bicubicValue(st, xFreq, yFreq, s);
-  	} else {
-  	if (NOISE_TYPE == 10) {
-  	var scaledTime10 = ((simplexValue(st, xFreq, yFreq, s + 50, time)) * speed) * 0.0024999999441206455;
-  	return simplexValue(st, xFreq, yFreq, s, scaledTime10);
-  	} else {
-  	if (NOISE_TYPE == 11) {
-  	var scaledTime11 = ((sineNoise(st, xFreq, yFreq, s + 50, time)) * speed) * 0.0024999999441206455;
-  	return sineNoise(st, xFreq, yFreq, s, scaledTime11);
-  	} else {
-  	var uv = new $runtime.PooledFloat32Array([st[0] * xFreq, st[1] * yFreq]);
-  	var f = fract(uv);
-  	var x0y0 = constant(st, xFreq, yFreq, s);
-  	var x1y0 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 0));
-  	var x0y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(0, 1));
-  	var x1y1 = constantOffset(st, xFreq, yFreq, s, cpu_ivec2(1, 1));
-  	var a = blendLinearOrCosine(x0y0, x1y0, f[0], NOISE_TYPE);
-  	var b = blendLinearOrCosine(x0y1, x1y1, f[0], NOISE_TYPE);
-  	return clamp(blendLinearOrCosine(a, b, f[1], NOISE_TYPE), 0, 1);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	(st[0] -= ($runtime.fdiv(fullResolution[0], fullResolution[1])) * 0.5, st[1] -= 0.5, st);
-  	var xFreq = 1;
-  	var yFreq = 1;
-  	if (NOISE_TYPE == 10) {
-  	xFreq = map(noiseScale, 1, 100, 1, 0.25);
-  	yFreq = xFreq * 1.5;
-  	} else {
-  	if (NOISE_TYPE == 4) {
-  	xFreq = map(noiseScale, 1, 100, 1.5, 1);
-  	yFreq = xFreq * 1.5;
-  	} else {
-  	if (wrap) {
-  	xFreq = floor(map(noiseScale, 1, 100, 3, 2));
-  	yFreq = xFreq;
-  	} else {
-  	xFreq = map(noiseScale, 1, 100, 1.5, 1);
-  	yFreq = xFreq * 1.5;
-  	};
-  	};
-  	};
-  	var s = (seed);
-  	var xRef = value(st, xFreq, yFreq, +20 + s);
-  	var yRef = value(st, xFreq, yFreq, +10 + s);
-  	var ref = map(refractAmt, 0, 100, 0, 2.5);
-  	var uv = new $runtime.PooledFloat32Array([st[0] + xRef * ref, st[1] + yRef * ref]);
-  	if (COLOR_MODE == 0) {
-  	color = new $runtime.PooledFloat32Array([value(uv, xFreq, yFreq, s), value(uv, xFreq, yFreq, s), value(uv, xFreq, yFreq, s), color[3]]);
-  	} else {
-  	new $runtime.PooledFloat32Array([value(uv, xFreq, yFreq, s), value(uv, xFreq, yFreq, 10 + s), value(uv, xFreq, yFreq, 20 + s), 1]).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	if (COLOR_MODE == 0) {
-  	if (ridges) {
-  	abs(new $runtime.PooledFloat32Array([color[0] * 2 - 1, color[1] * 2 - 1, color[2] * 2 - 1, color[3] * 2 - 1])).map(function (_) {return 1 - _;}).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	} else {
-  	if (COLOR_MODE == 1) {
-  	if (ridges) {
-  	abs(new $runtime.PooledFloat32Array([color[0] * 2 - 1, color[1] * 2 - 1, color[2] * 2 - 1, color[3] * 2 - 1])).map(function (_) {return 1 - _;}).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, rgb2hsv(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	color[0] += 1 - (hueRotation / 360);
-  	color[0] = fract(color[0]);
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	} else {
-  	if (COLOR_MODE == 2) {
-  	color[0] = (color[0] * hueRange) * 0.009999999776482582;
-  	color[0] += 1 - (hueRotation / 360);
-  	if (ridges) {
-  	color[2] = 1 - abs(color[2] * 2 - 1);
-  	};
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	} else {
-  	color[1] = color[1] * -0.5090000033378601 + 0.2759999930858612;
-  	color[2] = color[2] * -0.5090000033378601 + 0.1979999989271164;
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, linear_srgb_from_oklab(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, linearToSrgb(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, rgb2hsv(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	color[0] += 1 - (hueRotation / 360);
-  	color[0] = fract(color[0]);
-  	if (ridges) {
-  	color[2] = 1 - abs(color[2] * 2 - 1);
-  	};
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	};
-  	};
-  	};
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, brightnessContrast(new $runtime.PooledFloat32Array([color[0], color[1], color[2]])));
-  	color[3] = 1;
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory12($bindings, $runtime) {
-  const { float, vec2, vec3, ivec2, radians, sin, cos, atan, pow, sqrt, abs, sign, floor, fract, mod, min, max, mix, smoothstep, length, dot, greaterThanEqual, add, subtract, multiply, floatBitsToUint } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
-  
-  
-  var NOISE_TYPE = $bindings["NOISE_TYPE"];
-  var REFRACT_MODE = $bindings["REFRACT_MODE"];
-  var LOOP_OFFSET = $bindings["LOOP_OFFSET"];
-  var METRIC = $bindings["METRIC"];
-  var COLOR_MODE = $bindings["COLOR_MODE"];
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var xScale = $bindings["xScale"];
-  var yScale = $bindings["yScale"];
-  var octaves = $bindings["octaves"];
-  var ridges = $bindings["ridges"];
-  var refractAmt = $bindings["refractAmt"];
-  var kaleido = $bindings["kaleido"];
-  var loopScale = $bindings["loopScale"];
-  var speed = $bindings["speed"];
-  var paletteMode = $bindings["paletteMode"];
-  var paletteOffset = $bindings["paletteOffset"];
-  var paletteAmp = $bindings["paletteAmp"];
-  var paletteFreq = $bindings["paletteFreq"];
-  var palettePhase = $bindings["palettePhase"];
-  var cyclePalette = $bindings["cyclePalette"];
-  var rotatePalette = $bindings["rotatePalette"];
-  var repeatPalette = $bindings["repeatPalette"];
-  var hueRange = $bindings["hueRange"];
-  var hueRotation = $bindings["hueRotation"];
-  var wrap = $bindings["wrap"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function random (st) {
-  	st = $runtime.copy(st);
-  	return prng(new $runtime.PooledFloat32Array([st[0], st[1], 0]))[0];
-  };
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function periodicFunction (p) {
-  	return map(cos(p * 6.2831854820251465), -1, 1, 0, 1);
-  };
-  function positiveModulo (value, modulus) {
-  	if (modulus == 0) {
-  	return 0;
-  	};
-  	var r = value % modulus;
-  	return (r < 0) ? r + modulus : r;
-  };
-  function constantFromLatticeWithOffset (lattice, freq, s, blend, offset) {
-  	lattice = $runtime.copy(lattice);
-  	freq = $runtime.copy(freq);
-  	var baseFloor = floor(lattice);
-  	var base = vec2.add([], cpu_ivec2_vec2(baseFloor), offset);
-  	var frac = new $runtime.PooledFloat32Array([lattice[0] - baseFloor[0], lattice[1] - baseFloor[1]]);
-  	var seedInt = floor(s)|0;
-  	var sFrac = fract(s);
-  	var xCombined = frac[0] + sFrac;
-  	var xi = base[0] + floor(xCombined)|0;
-  	var yi = base[1];
-  	if (wrap) {
-  	var freqX = freq[0] + 0.5|0;
-  	var freqY = freq[1] + 0.5|0;
-  	if (freqX > 0) {
-  	xi = positiveModulo(xi, freqX);
-  	};
-  	if (freqY > 0) {
-  	yi = positiveModulo(yi, freqY);
-  	};
-  	};
-  	var xBits = xi|0;
-  	var yBits = yi|0;
-  	var seedBits = seedInt|0;
-  	var fracBits = floatBitsToUint(sFrac);
-  	var jitter = cpu_uvec3((cpu_umul(fracBits, 374761393)) ^ 2654435769, (cpu_umul(fracBits, 668265263)) ^ 2135587861, (cpu_umul(fracBits, 2246822519)) ^ 2496678324);
-  	var state = vec3.xor([], cpu_uvec3(xBits, yBits, seedBits), jitter);
-  	var prngState = pcg(state);
-  	var noiseValue = cpu_float(cpu_float(prngState[0]) / cpu_float(4294967296));
-  	return periodicFunction(noiseValue - blend);
-  };
-  function constantFromLattice (lattice, freq, s, blend) {
-  	lattice = $runtime.copy(lattice);
-  	freq = $runtime.copy(freq);
-  	return constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(0, 0));
-  };
-  function constant (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	return constantFromLattice(lattice, freq, s, blend);
-  };
-  function cubic (t) {
-  	return (t * t) * (3 - 2 * t);
-  };
-  function quadratic3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	return (p0 * 0.5) * (1 - t) * (1 - t) + (p1 * 0.5) * (-2 * t2 + 2 * t + 1) + (p2 * 0.5) * t2;
-  };
-  function latticeValue (lattice, freq, s, blend) {
-  	lattice = $runtime.copy(lattice);
-  	freq = $runtime.copy(freq);
-  	return constantFromLattice(lattice, freq, s, blend);
-  };
-  function cubic3x3ValueNoise (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	var f = fract(lattice);
-  	var v00 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(-1, -1));
-  	var v10 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(0, -1));
-  	var v20 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(1, -1));
-  	var v01 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(-1, 0));
-  	var v11 = constantFromLattice(lattice, freq, s, blend);
-  	var v21 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(1, 0));
-  	var v02 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(-1, 1));
-  	var v12 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(0, 1));
-  	var v22 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(1, 1));
-  	var y0 = quadratic3(v00, v10, v20, f[0]);
-  	var y1 = quadratic3(v01, v11, v21, f[0]);
-  	var y2 = quadratic3(v02, v12, v22, f[0]);
-  	return quadratic3(y0, y1, y2, f[1]);
-  };
-  function blendBicubic (p0, p1, p2, p3, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	var b0 = (1 - t) * (1 - t) * (1 - t) / 6;
-  	var b1 = (3 * t3 - 6 * t2 + 4) / 6;
-  	var b2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
-  	var b3 = t3 / 6;
-  	return p0 * b0 + p1 * b1 + p2 * b2 + p3 * b3;
-  };
-  function catmullRom3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	return p1 + (0.5 * t) * (p2 - p0) + (0.5 * t2) * (2 * p0 - 5 * p1 + 4 * p2 - p0) + (0.5 * t3) * (-p0 + 3 * p1 - 3 * p2 + p0);
-  };
-  function catmullRom4 (p0, p1, p2, p3, t) {
-  	return p1 + (0.5 * t) * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  };
-  function blendLinearOrCosine (a, b, amount, nType) {
-  	if (nType == 1) {
-  	return mix(a, b, amount);
-  	};
-  	return mix(a, b, smoothstep(0, 1, amount));
-  };
-  function constantOffset (lattice, freq, s, blend, offset) {
-  	lattice = $runtime.copy(lattice);
-  	freq = $runtime.copy(freq);
-  	return constantFromLatticeWithOffset(lattice, freq, s, blend, offset);
-  };
-  function bicubicValue (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	var x0y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, -1));
-  	var x0y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, 0));
-  	var x0y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, 1));
-  	var x0y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, 2));
-  	var x1y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, -1));
-  	var x1y1 = constantFromLattice(lattice, freq, s, blend);
-  	var x1y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, 1));
-  	var x1y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, 2));
-  	var x2y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, -1));
-  	var x2y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 0));
-  	var x2y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 1));
-  	var x2y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 2));
-  	var x3y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, -1));
-  	var x3y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, 0));
-  	var x3y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, 1));
-  	var x3y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, 2));
-  	var frac = fract(lattice);
-  	var y0 = blendBicubic(x0y0, x1y0, x2y0, x3y0, frac[0]);
-  	var y1 = blendBicubic(x0y1, x1y1, x2y1, x3y1, frac[0]);
-  	var y2 = blendBicubic(x0y2, x1y2, x2y2, x3y2, frac[0]);
-  	var y3 = blendBicubic(x0y3, x1y3, x2y3, x3y3, frac[0]);
-  	return blendBicubic(y0, y1, y2, y3, frac[1]);
-  };
-  function catmullRom3x3ValueNoise (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	var f = fract(lattice);
-  	var v00 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(-1, -1));
-  	var v10 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(0, -1));
-  	var v20 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(1, -1));
-  	var v01 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(-1, 0));
-  	var v11 = constantFromLattice(lattice, freq, s, blend);
-  	var v21 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(1, 0));
-  	var v02 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(-1, 1));
-  	var v12 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(0, 1));
-  	var v22 = constantFromLatticeWithOffset(lattice, freq, s, blend, cpu_ivec2(1, 1));
-  	var y0 = catmullRom3(v00, v10, v20, f[0]);
-  	var y1 = catmullRom3(v01, v11, v21, f[0]);
-  	var y2 = catmullRom3(v02, v12, v22, f[0]);
-  	return catmullRom3(y0, y1, y2, f[1]);
-  };
-  function catmullRom4x4ValueNoise (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	var x0y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, -1));
-  	var x0y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, 0));
-  	var x0y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, 1));
-  	var x0y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(-1, 2));
-  	var x1y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, -1));
-  	var x1y1 = constantFromLattice(lattice, freq, s, blend);
-  	var x1y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, 1));
-  	var x1y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, 2));
-  	var x2y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, -1));
-  	var x2y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 0));
-  	var x2y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 1));
-  	var x2y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 2));
-  	var x3y0 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, -1));
-  	var x3y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, 0));
-  	var x3y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, 1));
-  	var x3y3 = constantOffset(lattice, freq, s, blend, cpu_ivec2(2, 2));
-  	var frac = fract(lattice);
-  	var y0 = catmullRom4(x0y0, x1y0, x2y0, x3y0, frac[0]);
-  	var y1 = catmullRom4(x0y1, x1y1, x2y1, x3y1, frac[0]);
-  	var y2 = catmullRom4(x0y2, x1y2, x2y2, x3y2, frac[0]);
-  	var y3 = catmullRom4(x0y3, x1y3, x2y3, x3y3, frac[0]);
-  	return catmullRom4(y0, y1, y2, y3, frac[1]);
-  };
-  function mod289 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function mod289_vec2 (x) {
-  	x = $runtime.copy(x);
-  	return vec2.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function permute (x) {
-  	x = $runtime.copy(x);
-  	return mod289(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
-  };
-  function simplexValue (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	uv[0] += s;
-  	var i = floor(new $runtime.PooledFloat32Array([uv[0] + min(max(dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]])), -9.999999680285692e+37), 9.999999680285692e+37), uv[1] + min(max(dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]])), -9.999999680285692e+37), 9.999999680285692e+37)]));
-  	var x0 = new $runtime.PooledFloat32Array([uv[0] - i[0] + min(max(dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), -9.999999680285692e+37), 9.999999680285692e+37), uv[1] - i[1] + min(max(dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), -9.999999680285692e+37), 9.999999680285692e+37)]);
-  	var i1 = new $runtime.PooledFloat32Array([0, 0]);
-  	if (x0[0] > x0[1]) {
-  	(i1[0] = 1, i1[1] = 0, i1);
-  	} else {
-  	(i1[0] = 0, i1[1] = 1, i1);
-  	};
-  	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
-  	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
-  	mod289_vec2(i).reduce((res,el,i)=>(res[i] = el, res), i);
-  	var p = permute(vec3.add([], permute(new $runtime.PooledFloat32Array([i[1], i[1] + i1[1], i[1] + 1])).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], 1])));
-  	var m = max(min(max(new $runtime.PooledFloat32Array([dot(x0, x0), dot(new $runtime.PooledFloat32Array([x12[0], x12[1]]), new $runtime.PooledFloat32Array([x12[0], x12[1]])), dot(new $runtime.PooledFloat32Array([x12[2], x12[3]]), new $runtime.PooledFloat32Array([x12[2], x12[3]]))]), new $runtime.PooledFloat32Array([-9.999999680285692e+37, -9.999999680285692e+37, -9.999999680285692e+37])), new $runtime.PooledFloat32Array([9.999999680285692e+37, 9.999999680285692e+37, 9.999999680285692e+37])).map(function (_) {return 0.5 - _;}), 0);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	var x = fract(new $runtime.PooledFloat32Array([p[0] * C[3], p[1] * C[3], p[2] * C[3]])).map(function (_) {return 2 * _;}).map(function (_) {return _ - 1;});
-  	var h = abs(x).map(function (_) {return _ - 0.5;});
-  	var ox = floor(new $runtime.PooledFloat32Array([x[0] + 0.5, x[1] + 0.5, x[2] + 0.5]));
-  	var a0 = new $runtime.PooledFloat32Array([x[0] - ox[0], x[1] - ox[1], x[2] - ox[2]]);
-  	min(max((vec3.add([], min(max(new $runtime.PooledFloat32Array([a0[0] * a0[0], a0[1] * a0[1], a0[2] * a0[2]]), -9.999999680285692e+37), 9.999999680285692e+37), min(max(new $runtime.PooledFloat32Array([h[0] * h[0], h[1] * h[1], h[2] * h[2]]), -9.999999680285692e+37), 9.999999680285692e+37))).map(function (_) {return 0.8537347316741943 * _;}), -9.999999680285692e+37), 9.999999680285692e+37).map(function (_) {return 1.7928428649902344 - _;}).reduce((res,el,i)=>(res[i] *= el, res), m);
-  	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	g[0] = min(max(a0[0] * x0[0], -9.999999680285692e+37), 9.999999680285692e+37) + min(max(h[0] * x0[1], -9.999999680285692e+37), 9.999999680285692e+37);
-  	g = [null, 0, 1].map(function (idx, i) { return idx == null ? g[i] : this[idx]; }, vec2.add([], min(max(new $runtime.PooledFloat32Array([a0[1] * x12[0], a0[2] * x12[2]]), -9.999999680285692e+37), 9.999999680285692e+37), min(max(new $runtime.PooledFloat32Array([h[1] * x12[1], h[2] * x12[3]]), -9.999999680285692e+37), 9.999999680285692e+37)));
-  	var v = 130 * (dot(m, g));
-  	return periodicFunction(map(v, -1, 1, 0, 1) - blend);
-  };
-  function sineNoise (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	(st[0] *= freq[0], st[1] *= freq[1], st);
-  	st[0] += s;
-  	var a = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var b = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var c = 1 - blend;
-  	var r1 = prng(new $runtime.PooledFloat32Array([s, s, s])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([s + 10, s + 10, s + 10])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var x = sin(r1[0] * st[1] + sin(r1[1] * st[0] + a) + sin(r1[2] * st[0] + b) + c);
-  	var y = sin(r2[0] * st[0] + sin(r2[1] * st[1] + b) + sin(r2[2] * st[1] + c) + a);
-  	return (x + y) * 0.5 + 0.5;
-  };
-  function value (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	if (NOISE_TYPE == 3) {
-  	return catmullRom3x3ValueNoise(st, freq, s, blend);
-  	} else {
-  	if (NOISE_TYPE == 4) {
-  	return catmullRom4x4ValueNoise(st, freq, s, blend);
-  	} else {
-  	if (NOISE_TYPE == 5) {
-  	return cubic3x3ValueNoise(st, freq, s, blend);
-  	} else {
-  	if (NOISE_TYPE == 6) {
-  	return bicubicValue(st, freq, s, blend);
-  	} else {
-  	if (NOISE_TYPE == 10) {
-  	return simplexValue(st, freq, s, blend);
-  	} else {
-  	if (NOISE_TYPE == 11) {
-  	return sineNoise(st, freq, s, blend);
-  	} else {
-  	if (NOISE_TYPE == 0) {
-  	return constantFromLattice(new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]), freq, s, blend);
-  	} else {
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq[0], st[1] * freq[1]]);
-  	var x1y1 = constantFromLattice(lattice, freq, s, blend);
-  	var x2y1 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 0));
-  	var x1y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(0, 1));
-  	var x2y2 = constantOffset(lattice, freq, s, blend, cpu_ivec2(1, 1));
-  	var frac = fract(lattice);
-  	var a = blendLinearOrCosine(x1y1, x2y1, frac[0], NOISE_TYPE);
-  	var b = blendLinearOrCosine(x1y2, x2y2, frac[0], NOISE_TYPE);
-  	return blendLinearOrCosine(a, b, frac[1], NOISE_TYPE);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function circles (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return dist * freq;
-  };
-  function rings (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return cos((dist * 3.1415927410125732) * freq);
-  };
-  function concentric (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return cos((dist * 3.1415927410125732) * freq);
-  };
-  function diamonds (st, freq) {
-  	st = $runtime.copy(st);
-  	(st[0] = $runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullResolution[1]), st[1] = $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullResolution[1]), st);
-  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	return (cos(st[0] * 3.1415927410125732) + cos(st[1] * 3.1415927410125732));
-  };
-  function shape (st, sides, blend) {
-  	st = $runtime.copy(st);
-  	(st[0] = st[0] * 2 - $runtime.fdiv(fullResolution[0], fullResolution[1]), st[1] = st[1] * 2 - 1, st);
-  	var a = atan(st[0], st[1]) + 3.1415927410125732;
-  	var r = 6.2831854820251465 / (sides);
-  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st) * blend;
-  };
-  function getMetric (st) {
-  	st = $runtime.copy(st);
-  	var diff = new $runtime.PooledFloat32Array([$runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]) - st[0], 0.5 - st[1]]);
-  	if (METRIC == 0) {
-  	return length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	} else {
-  	if (METRIC == 1) {
-  	return abs(diff[0]) + abs(diff[1]);
-  	} else {
-  	if (METRIC == 2) {
-  	return max(max(abs(diff[0]) - diff[1] * -0.5, -1 * diff[1]), max(abs(diff[0]) - diff[1] * 0.5, diff[1]));
-  	} else {
-  	if (METRIC == 3) {
-  	return max((abs(diff[0]) + abs(diff[1])) / sqrt(2), max(abs(diff[0]), abs(diff[1])));
-  	} else {
-  	if (METRIC == 4) {
-  	return max(abs(diff[0]), abs(diff[1]));
-  	} else {
-  	if (METRIC == 5) {
-  	return max(abs(diff[0]) - (diff[1]) * -0.5, -1 * (diff[1]));
-  	} else {
-  	return 1;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function rotate2D (st, rot) {
-  	st = $runtime.copy(st);
-  	var angle = rot * 3.1415927410125732;
-  	var cpu_matrix_assignment_0 = new $runtime.PooledFloat32Array([cos(angle) * st[0] + sin(angle) * st[1], -sin(angle) * st[0] + cos(angle) * st[1]]);
-  	(st[0] = cpu_matrix_assignment_0[0], st[1] = cpu_matrix_assignment_0[1], st);
-  	return st;
-  };
-  function kaleidoscope (st, sides, blendy) {
-  	st = $runtime.copy(st);
-  	if (sides == 1) {
-  	return st;
-  	};
-  	var r = getMetric(st) + blendy;
-  	(st[0] = st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] = st[1] - 0.5, st);
-  	rotate2D(st, 0.5).reduce((res,el,i)=>(res[i] = el, res), st);
-  	var a = atan(st[1], st[0]);
-  	var ma = mod(a - radians(360 / sides), 6.2831854820251465 / sides);
-  	ma = abs(ma - 3.1415927410125732 / sides);
-  	(st[0] = r * cos(ma), st[1] = r * sin(ma), st);
-  	return st;
-  };
-  function offset (st, freq) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	if (LOOP_OFFSET == 10) {
-  	return circles(st, freq[0]);
-  	} else {
-  	if (LOOP_OFFSET == 20) {
-  	return shape(st, 3, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 30) {
-  	return ((abs(st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1])) + abs(st[1] - 0.5)) * freq[0]) * 0.5;
-  	} else {
-  	if (LOOP_OFFSET == 40) {
-  	return shape(st, 4, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 50) {
-  	return shape(st, 5, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 60) {
-  	return shape(st, 6, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 70) {
-  	return shape(st, 7, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 80) {
-  	return shape(st, 8, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 90) {
-  	return shape(st, 9, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 100) {
-  	return shape(st, 10, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 110) {
-  	return shape(st, 11, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 120) {
-  	return shape(st, 12, freq[0] * 0.5);
-  	} else {
-  	if (LOOP_OFFSET == 200) {
-  	return (st[0] * freq[0]) * 0.5;
-  	} else {
-  	if (LOOP_OFFSET == 210) {
-  	return (st[1] * freq[0]) * 0.5;
-  	} else {
-  	if (LOOP_OFFSET == 300) {
-  	(st[0] -= ($runtime.fdiv(fullResolution[0], fullResolution[1])) * 0.5, st[1] -= 0.5, st);
-  	return value(st, freq, (seed) + 50, 0);
-  	} else {
-  	if (LOOP_OFFSET == 400) {
-  	return 1 - rings(st, freq[0]);
-  	} else {
-  	if (LOOP_OFFSET == 410) {
-  	return 1 - diamonds(st, freq[0]);
-  	} else {
-  	return 0;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function linearToSrgb (linear) {
-  	linear = $runtime.copy(linear);
-  	var srgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 3; ++i) {
-  	if (linear[i] <= 0.0031308000907301903) {
-  	srgb[i] = linear[i] * 12.920000076293945;
-  	} else {
-  	srgb[i] = 1.0549999475479126 * (pow(linear[i], 0.4166666567325592)) - 0.054999999701976776;
-  	};
-  	};
-  	return srgb;
-  };
-  function srgbToLinear (srgb) {
-  	srgb = $runtime.copy(srgb);
-  	var linear = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 3; ++i) {
-  	if (srgb[i] <= 0.040449999272823334) {
-  	linear[i] = srgb[i] / 12.920000076293945;
-  	} else {
-  	linear[i] = pow((srgb[i] + 0.054999999701976776) / 1.0549999475479126, 2.4000000953674316);
-  	};
-  	};
-  	return linear;
-  };
-  var fwdA = new Float32Array([1, 1, 1, 0.3963377773761749, -0.10556134581565857, -0.08948417752981186, 0.21580375730991364, -0.0638541728258133, -1.2914855480194092]);
-  var fwdB = new Float32Array([4.076724529266357, -1.2681437730789185, -0.004111988469958305, -3.3072168827056885, 2.609332323074341, -0.7034763097763062, 0.23075905442237854, -0.3411344289779663, 1.7068625688552856]);
-  var invB = new Float32Array([0.4121656119823456, 0.2118591070175171, 0.08830979466438293, 0.5362752079963684, 0.6807189583778381, 0.28184741735458374, 0.051457565277814865, 0.10740657895803452, 0.6302613615989685]);
-  var invA = new Float32Array([0.21045425534248352, 1.9779984951019287, 0.025904037058353424, 0.7936177849769592, -2.4285922050476074, 0.7827717661857605, -0.004072046838700771, 0.4505937099456787, -0.8086757659912109]);
-  function oklab_from_linear_srgb (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([invB[0] * c[0] + invB[3] * c[1] + invB[6] * c[2], invB[1] * c[0] + invB[4] * c[1] + invB[7] * c[2], invB[2] * c[0] + invB[5] * c[1] + invB[8] * c[2]]);
-  	return (vec3.multiply([], sign(lms), pow(abs(lms), new $runtime.PooledFloat32Array([0.3333333432674408, 0.3333333432674408, 0.3333333432674408])))).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, invA);
-  };
-  function linear_srgb_from_oklab (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([fwdA[0] * c[0] + fwdA[3] * c[1] + fwdA[6] * c[2], fwdA[1] * c[0] + fwdA[4] * c[1] + fwdA[7] * c[2], fwdA[2] * c[0] + fwdA[5] * c[1] + fwdA[8] * c[2]]);
-  	return (new $runtime.PooledFloat32Array([(lms[0] * lms[0]) * lms[0], (lms[1] * lms[1]) * lms[1], (lms[2] * lms[2]) * lms[2]])).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, fwdB);
-  };
-  function pal (t) {
-  	var a = paletteOffset instanceof Float32Array ? $runtime.copy(paletteOffset) : paletteOffset;
-  	var b = paletteAmp instanceof Float32Array ? $runtime.copy(paletteAmp) : paletteAmp;
-  	var c = paletteFreq instanceof Float32Array ? $runtime.copy(paletteFreq) : paletteFreq;
-  	var d = palettePhase instanceof Float32Array ? $runtime.copy(palettePhase) : palettePhase;
-  	t = t * repeatPalette + rotatePalette * 0.009999999776482582;
-  	var color = vec3.add([], a, vec3.multiply([], b, cos(new $runtime.PooledFloat32Array([6.283180236816406 * (c[0] * t + d[0]), 6.283180236816406 * (c[1] * t + d[1]), 6.283180236816406 * (c[2] * t + d[2])]))));
-  	if (paletteMode == 1) {
-  	hsv2rgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (paletteMode == 2) {
-  	color[1] = color[1] * -0.5090000033378601 + 0.2759999930858612;
-  	color[2] = color[2] * -0.5090000033378601 + 0.1979999989271164;
-  	linear_srgb_from_oklab(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	linearToSrgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	return color;
-  };
-  function generate_octave (st, freq, s, blend, octave) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var layer = new $runtime.PooledFloat32Array([value(st, freq, (seed) + 10 * octave, blend), value(st, freq, (seed) + 20 * octave, blend), value(st, freq, (seed) + 30 * octave, blend)]);
-  	if (COLOR_MODE == 6) {
-  	if (ridges) {
-  	layer[2] = 1 - abs(layer[2] * 2 - 1);
-  	};
-  	};
-  	return layer;
-  };
-  function multires (st, freq, octaves, s, blend) {
-  	st = $runtime.copy(st);
-  	freq = $runtime.copy(freq);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	var multiplicand = 0;
-  	if (NOISE_TYPE == 11) {
-  	var nominalBase11 = map(75, 1, 100, 40, 1);
-  	var nominalFreq = new $runtime.PooledFloat32Array([nominalBase11, nominalBase11]);
-  	} else {
-  	if (NOISE_TYPE == 10) {
-  	var nominalBase10 = map(75, 1, 100, 6, 0.5);
-  	var nominalFreq = new $runtime.PooledFloat32Array([nominalBase10, nominalBase10]);
-  	} else {
-  	var nominalBaseV = map(75, 1, 100, 20, 3);
-  	var nominalFreq = new $runtime.PooledFloat32Array([nominalBaseV, nominalBaseV]);
-  	};
-  	};
-  	for (var i = 1; i <= octaves; i++) {
-  	var multiplier = pow(2, (i));
-  	var baseFreq = new $runtime.PooledFloat32Array([(freq[0] * 0.5) * multiplier, (freq[1] * 0.5) * multiplier]);
-  	var nominalBase = (nominalFreq[0] * 0.5) * multiplier;
-  	multiplicand += 1 / multiplier;
-  	if ((REFRACT_MODE == 1) || (REFRACT_MODE == 2)) {
-  	if (refractAmt != 0) {
-  	var xRefractFreq = new $runtime.PooledFloat32Array([baseFreq[0], nominalBase]);
-  	var yRefractFreq = new $runtime.PooledFloat32Array([nominalBase, baseFreq[1]]);
-  	var xRef = value(st, xRefractFreq, s + 10 * (i), blend) - 0.5;
-  	var yRef = value(st, yRefractFreq, s + 20 * (i), blend) - 0.5;
-  	var ref = (map(refractAmt, 0, 100, 0, 1)) / multiplier;
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([st[0] + xRef * ref, st[1] + yRef * ref]);
-  	(st[0] = cpu_vector_assignment_0[0], st[1] = cpu_vector_assignment_0[1], st);
-  	};
-  	};
-  	var layer = generate_octave(st, baseFreq, s + 10 * (i), blend, (i));
-  	if ((REFRACT_MODE == 0) || (REFRACT_MODE == 2)) {
-  	if (refractAmt != 0) {
-  	var xOff = cos(layer[2]) * 0.5 + 0.5;
-  	var yOff = sin(layer[2]) * 0.5 + 0.5;
-  	var ref = generate_octave(new $runtime.PooledFloat32Array([st[0] + xOff, st[1] + yOff]), baseFreq, s + 15 * (i), blend, (i));
-  	mix(layer, ref, map(refractAmt, 0, 100, 0, 1)).reduce((res,el,i)=>(res[i] = el, res), layer);
-  	};
-  	};
-  	color = new $runtime.PooledFloat32Array([color[0] + layer[0] / multiplier, color[1] + layer[1] / multiplier, color[2] + layer[2] / multiplier]);
-  	};
-  	var rmul = 1 / multiplicand;
-  	var mc = min(max(multiplicand * rmul, -9.999999680285692e+37), 9.999999680285692e+37);
-  	color = new $runtime.PooledFloat32Array([color[0] * (rmul * (2 - mc)), color[1] * (rmul * (2 - mc)), color[2] * (rmul * (2 - mc))]);
-  	if (COLOR_MODE == 0) {
-  	if (ridges) {
-  	color[2] = 1 - abs(color[2] * 2 - 1);
-  	};
-  	return new $runtime.PooledFloat32Array([color[2], color[2], color[2]]);
-  	} else {
-  	if (COLOR_MODE == 1) {
-  	srgbToLinear(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (COLOR_MODE == 2) {
-  	
-  	} else {
-  	if (COLOR_MODE == 3) {
-  	color[1] = color[1] * -0.5090000033378601 + 0.2759999930858612;
-  	color[2] = color[2] * -0.5090000033378601 + 0.1979999989271164;
-  	linear_srgb_from_oklab(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	linearToSrgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (COLOR_MODE == 4) {
-  	if (ridges) {
-  	color[2] = 1 - abs(color[2] * 2 - 1);
-  	};
-  	var d = color[2];
-  	if (cyclePalette == -1) {
-  	d += time;
-  	} else {
-  	if (cyclePalette == 1) {
-  	d -= time;
-  	};
-  	};
-  	pal(d).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	color[0] = (color[0] * hueRange) * 0.009999999776482582;
-  	color[0] += 1 - (hueRotation / 360);
-  	hsv2rgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	if ((COLOR_MODE != 4) && (COLOR_MODE != 6) && (COLOR_MODE != 0)) {
-  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	color[0] += 1 - (hueRotation / 360);
-  	color[0] = fract(color[0]);
-  	if ((COLOR_MODE == 1) || (COLOR_MODE == 2) || (COLOR_MODE == 3)) {
-  	if (ridges) {
-  	color[2] = 1 - abs(color[2] * 2 - 1);
-  	};
-  	};
-  	hsv2rgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	return color;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	kaleidoscope(st, kaleido, 0.5).reduce((res,el,i)=>(res[i] = el, res), st);
-  	var centered = new $runtime.PooledFloat32Array([st[0] - ($runtime.fdiv(fullResolution[0], fullResolution[1])) * 0.5, st[1] - 0.5]);
-  	var freq = new $runtime.PooledFloat32Array([1, 1]);
-  	var lf = new $runtime.PooledFloat32Array([1, 1]);
-  	if (NOISE_TYPE == 11) {
-  	freq[0] = map(xScale, 1, 100, 40, 1);
-  	freq[1] = map(yScale, 1, 100, 40, 1);
-  	(lf[0] = map(loopScale, 1, 100, 10, 1), lf[1] = map(loopScale, 1, 100, 10, 1), lf);
-  	} else {
-  	if (NOISE_TYPE == 10) {
-  	freq[0] = map(xScale, 1, 100, 6, 0.5);
-  	freq[1] = map(yScale, 1, 100, 6, 0.5);
-  	(lf[0] = map(loopScale, 1, 100, 6, 0.5), lf[1] = map(loopScale, 1, 100, 6, 0.5), lf);
-  	} else {
-  	freq[0] = map(xScale, 1, 100, 20, 3);
-  	freq[1] = map(yScale, 1, 100, 20, 3);
-  	(lf[0] = map(loopScale, 1, 100, 12, 3), lf[1] = map(loopScale, 1, 100, 12, 3), lf);
-  	};
-  	};
-  	if (LOOP_OFFSET == 300) {
-  	if (NOISE_TYPE == 11) {
-  	var baseLoop = map(75, 1, 100, 40, 1);
-  	} else {
-  	if (NOISE_TYPE == 10) {
-  	var baseLoop = map(75, 1, 100, 6, 0.5);
-  	} else {
-  	var baseLoop = map(75, 1, 100, 20, 3);
-  	};
-  	};
-  	var nominalFreq = new $runtime.PooledFloat32Array([baseLoop, baseLoop]);
-  	(lf[0] *= freq[0] / nominalFreq[0], lf[1] *= freq[1] / nominalFreq[1], lf);
-  	};
-  	if ((NOISE_TYPE != 4) && (NOISE_TYPE != 10)) {
-  	if (wrap) {
-  	floor(freq).reduce((res,el,i)=>(res[i] = el, res), freq);
-  	if (LOOP_OFFSET == 300) {
-  	floor(lf).reduce((res,el,i)=>(res[i] = el, res), lf);
-  	};
-  	};
-  	};
-  	var t = 1;
-  	if (speed < 0) {
-  	t = time + offset(st, lf);
-  	} else {
-  	t = time - offset(st, lf);
-  	};
-  	var blend = (periodicFunction(t) * abs(speed)) * 0.009999999776482582;
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, multires(centered, freq, octaves, (seed), blend));
-  	(st[0] = $runtime.fdiv(globalCoord[0], fullResolution[0]), st[1] = $runtime.fdiv(globalCoord[1], fullResolution[1]), st);
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory13($bindings, $runtime) {
-  const { float, vec2, vec3, vec4, sin, cos, exp, log, sqrt, abs, sign, floor, round, fract, mod, min, max, clamp, mix, step, smoothstep, length, dot, normalize, greaterThanEqual, add, subtract, multiply } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  
-  
-  var NOISE_TYPE = $bindings["NOISE_TYPE"];
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var scale = $bindings["scale"];
-  var ridges = $bindings["ridges"];
-  var offsetX = $bindings["offsetX"];
-  var offsetY = $bindings["offsetY"];
-  var speed = $bindings["speed"];
-  var colorMode = $bindings["colorMode"];
-  var hueRotation = $bindings["hueRotation"];
-  var hueRange = $bindings["hueRange"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function random (st) {
-  	st = $runtime.copy(st);
-  	return prng(new $runtime.PooledFloat32Array([st[0], st[1], 0]))[0];
-  };
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function smootherstep (x) {
-  	return ((x * x) * x) * (x * (x * 6 - 15) + 10);
-  };
-  var myt = new Float32Array([0.12121211737394333, 0.13131313025951385, -0.13131313025951385, 0.12121211737394333]);
-  var mys = new Float32Array([10000, 1000000]);
-  function rhash (uv) {
-  	uv = $runtime.copy(uv);
-  	myt.reduce((res,el,i)=>(res[i] *= el, res), uv);
-  	(uv[0] *= mys[0], uv[1] *= mys[1], uv);
-  	return fract(vec2.multiply([], fract(new $runtime.PooledFloat32Array([uv[0] / mys[0], uv[1] / mys[1]])), uv));
-  };
-  function voronoi3d (x) {
-  	var p = floor(x);
-  	var f = fract(x);
-  	var id = 0;
-  	var res = new $runtime.PooledFloat32Array([100, 100]);
-  	for (var k = -1; k <= 1; k++) {
-  	for (var j = -1; j <= 1; j++) {
-  	for (var i = -1; i <= 1; i++) {
-  	var b = new $runtime.PooledFloat32Array([(i), (j), (k)]);
-  	var r = vec3.add([], new $runtime.PooledFloat32Array([b[0] - f[0], b[1] - f[1], b[2] - f[2]]), prng(new $runtime.PooledFloat32Array([p[0] + b[0], p[1] + b[1], p[2] + b[2]])));
-  	var d = dot(r, r);
-  	var cond = max(sign(res[0] - d), 0);
-  	var nCond = 1 - cond;
-  	var cond2 = nCond * (max(sign(res[1] - d), 0));
-  	var nCond2 = 1 - cond2;
-  	id = ((dot(new $runtime.PooledFloat32Array([p[0] + b[0], p[1] + b[1], p[2] + b[2]]), new $runtime.PooledFloat32Array([1, 57, 113]))) * cond) + (id * nCond);
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([d * cond + res[0] * nCond, res[0] * cond + res[1] * nCond]);
-  	(res[0] = cpu_vector_assignment_0[0], res[1] = cpu_vector_assignment_0[1], res);
-  	res[1] = cond2 * d + nCond2 * res[1];
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([...sqrt(res), abs(id)]);
-  };
-  function mod289 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function mod7 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.1428571492433548), x[1] * (0.1428571492433548), x[2] * (0.1428571492433548)])).map(function (_) {return _ * 7;}));
-  };
-  function permute (x) {
-  	x = $runtime.copy(x);
-  	return mod289(new $runtime.PooledFloat32Array([(34 * x[0] + 10) * x[0], (34 * x[1] + 10) * x[1], (34 * x[2] + 10) * x[2]]));
-  };
-  function cellular (P) {
-  	P = $runtime.copy(P);
-  	var Pi = mod289(floor(P));
-  	var Pf = fract(P).map(function (_) {return _ - 0.5;});
-  	var Pfx = new $runtime.PooledFloat32Array([Pf[0] + 1, Pf[0], Pf[0] + -1]);
-  	var Pfy = new $runtime.PooledFloat32Array([Pf[1] + 1, Pf[1], Pf[1] + -1]);
-  	var Pfz = new $runtime.PooledFloat32Array([Pf[2] + 1, Pf[2], Pf[2] + -1]);
-  	var p = permute(new $runtime.PooledFloat32Array([Pi[0] + -1, Pi[0], Pi[0] + 1]));
-  	var p1 = permute(new $runtime.PooledFloat32Array([p[0] + Pi[1] - 1, p[1] + Pi[1] - 1, p[2] + Pi[1] - 1]));
-  	var p2 = permute(new $runtime.PooledFloat32Array([p[0] + Pi[1], p[1] + Pi[1], p[2] + Pi[1]]));
-  	var p3 = permute(new $runtime.PooledFloat32Array([p[0] + Pi[1] + 1, p[1] + Pi[1] + 1, p[2] + Pi[1] + 1]));
-  	var p11 = permute(new $runtime.PooledFloat32Array([p1[0] + Pi[2] - 1, p1[1] + Pi[2] - 1, p1[2] + Pi[2] - 1]));
-  	var p12 = permute(new $runtime.PooledFloat32Array([p1[0] + Pi[2], p1[1] + Pi[2], p1[2] + Pi[2]]));
-  	var p13 = permute(new $runtime.PooledFloat32Array([p1[0] + Pi[2] + 1, p1[1] + Pi[2] + 1, p1[2] + Pi[2] + 1]));
-  	var p21 = permute(new $runtime.PooledFloat32Array([p2[0] + Pi[2] - 1, p2[1] + Pi[2] - 1, p2[2] + Pi[2] - 1]));
-  	var p22 = permute(new $runtime.PooledFloat32Array([p2[0] + Pi[2], p2[1] + Pi[2], p2[2] + Pi[2]]));
-  	var p23 = permute(new $runtime.PooledFloat32Array([p2[0] + Pi[2] + 1, p2[1] + Pi[2] + 1, p2[2] + Pi[2] + 1]));
-  	var p31 = permute(new $runtime.PooledFloat32Array([p3[0] + Pi[2] - 1, p3[1] + Pi[2] - 1, p3[2] + Pi[2] - 1]));
-  	var p32 = permute(new $runtime.PooledFloat32Array([p3[0] + Pi[2], p3[1] + Pi[2], p3[2] + Pi[2]]));
-  	var p33 = permute(new $runtime.PooledFloat32Array([p3[0] + Pi[2] + 1, p3[1] + Pi[2] + 1, p3[2] + Pi[2] + 1]));
-  	var ox11 = fract(new $runtime.PooledFloat32Array([p11[0] * 0.1428571492433548, p11[1] * 0.1428571492433548, p11[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy11 = mod7(floor(new $runtime.PooledFloat32Array([p11[0] * 0.1428571492433548, p11[1] * 0.1428571492433548, p11[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz11 = floor(new $runtime.PooledFloat32Array([p11[0] * 0.020408162847161293, p11[1] * 0.020408162847161293, p11[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox12 = fract(new $runtime.PooledFloat32Array([p12[0] * 0.1428571492433548, p12[1] * 0.1428571492433548, p12[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy12 = mod7(floor(new $runtime.PooledFloat32Array([p12[0] * 0.1428571492433548, p12[1] * 0.1428571492433548, p12[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz12 = floor(new $runtime.PooledFloat32Array([p12[0] * 0.020408162847161293, p12[1] * 0.020408162847161293, p12[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox13 = fract(new $runtime.PooledFloat32Array([p13[0] * 0.1428571492433548, p13[1] * 0.1428571492433548, p13[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy13 = mod7(floor(new $runtime.PooledFloat32Array([p13[0] * 0.1428571492433548, p13[1] * 0.1428571492433548, p13[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz13 = floor(new $runtime.PooledFloat32Array([p13[0] * 0.020408162847161293, p13[1] * 0.020408162847161293, p13[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox21 = fract(new $runtime.PooledFloat32Array([p21[0] * 0.1428571492433548, p21[1] * 0.1428571492433548, p21[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy21 = mod7(floor(new $runtime.PooledFloat32Array([p21[0] * 0.1428571492433548, p21[1] * 0.1428571492433548, p21[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz21 = floor(new $runtime.PooledFloat32Array([p21[0] * 0.020408162847161293, p21[1] * 0.020408162847161293, p21[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox22 = fract(new $runtime.PooledFloat32Array([p22[0] * 0.1428571492433548, p22[1] * 0.1428571492433548, p22[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy22 = mod7(floor(new $runtime.PooledFloat32Array([p22[0] * 0.1428571492433548, p22[1] * 0.1428571492433548, p22[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz22 = floor(new $runtime.PooledFloat32Array([p22[0] * 0.020408162847161293, p22[1] * 0.020408162847161293, p22[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox23 = fract(new $runtime.PooledFloat32Array([p23[0] * 0.1428571492433548, p23[1] * 0.1428571492433548, p23[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy23 = mod7(floor(new $runtime.PooledFloat32Array([p23[0] * 0.1428571492433548, p23[1] * 0.1428571492433548, p23[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz23 = floor(new $runtime.PooledFloat32Array([p23[0] * 0.020408162847161293, p23[1] * 0.020408162847161293, p23[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox31 = fract(new $runtime.PooledFloat32Array([p31[0] * 0.1428571492433548, p31[1] * 0.1428571492433548, p31[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy31 = mod7(floor(new $runtime.PooledFloat32Array([p31[0] * 0.1428571492433548, p31[1] * 0.1428571492433548, p31[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz31 = floor(new $runtime.PooledFloat32Array([p31[0] * 0.020408162847161293, p31[1] * 0.020408162847161293, p31[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox32 = fract(new $runtime.PooledFloat32Array([p32[0] * 0.1428571492433548, p32[1] * 0.1428571492433548, p32[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy32 = mod7(floor(new $runtime.PooledFloat32Array([p32[0] * 0.1428571492433548, p32[1] * 0.1428571492433548, p32[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz32 = floor(new $runtime.PooledFloat32Array([p32[0] * 0.020408162847161293, p32[1] * 0.020408162847161293, p32[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var ox33 = fract(new $runtime.PooledFloat32Array([p33[0] * 0.1428571492433548, p33[1] * 0.1428571492433548, p33[2] * 0.1428571492433548])).map(function (_) {return _ - 0.4285714328289032;});
-  	var oy33 = mod7(floor(new $runtime.PooledFloat32Array([p33[0] * 0.1428571492433548, p33[1] * 0.1428571492433548, p33[2] * 0.1428571492433548]))).map(function (_) {return _ * 0.1428571492433548;}).map(function (_) {return _ - 0.4285714328289032;});
-  	var oz33 = floor(new $runtime.PooledFloat32Array([p33[0] * 0.020408162847161293, p33[1] * 0.020408162847161293, p33[2] * 0.020408162847161293])).map(function (_) {return _ * 0.1666666716337204;}).map(function (_) {return _ - 0.4166666567325592;});
-  	var dx11 = new $runtime.PooledFloat32Array([Pfx[0] + ox11[0], Pfx[1] + ox11[1], Pfx[2] + ox11[2]]);
-  	var dy11 = new $runtime.PooledFloat32Array([Pfy[0] + oy11[0], Pfy[0] + oy11[1], Pfy[0] + oy11[2]]);
-  	var dz11 = new $runtime.PooledFloat32Array([Pfz[0] + oz11[0], Pfz[0] + oz11[1], Pfz[0] + oz11[2]]);
-  	var dx12 = new $runtime.PooledFloat32Array([Pfx[0] + ox12[0], Pfx[1] + ox12[1], Pfx[2] + ox12[2]]);
-  	var dy12 = new $runtime.PooledFloat32Array([Pfy[0] + oy12[0], Pfy[0] + oy12[1], Pfy[0] + oy12[2]]);
-  	var dz12 = new $runtime.PooledFloat32Array([Pfz[1] + oz12[0], Pfz[1] + oz12[1], Pfz[1] + oz12[2]]);
-  	var dx13 = new $runtime.PooledFloat32Array([Pfx[0] + ox13[0], Pfx[1] + ox13[1], Pfx[2] + ox13[2]]);
-  	var dy13 = new $runtime.PooledFloat32Array([Pfy[0] + oy13[0], Pfy[0] + oy13[1], Pfy[0] + oy13[2]]);
-  	var dz13 = new $runtime.PooledFloat32Array([Pfz[2] + oz13[0], Pfz[2] + oz13[1], Pfz[2] + oz13[2]]);
-  	var dx21 = new $runtime.PooledFloat32Array([Pfx[0] + ox21[0], Pfx[1] + ox21[1], Pfx[2] + ox21[2]]);
-  	var dy21 = new $runtime.PooledFloat32Array([Pfy[1] + oy21[0], Pfy[1] + oy21[1], Pfy[1] + oy21[2]]);
-  	var dz21 = new $runtime.PooledFloat32Array([Pfz[0] + oz21[0], Pfz[0] + oz21[1], Pfz[0] + oz21[2]]);
-  	var dx22 = new $runtime.PooledFloat32Array([Pfx[0] + ox22[0], Pfx[1] + ox22[1], Pfx[2] + ox22[2]]);
-  	var dy22 = new $runtime.PooledFloat32Array([Pfy[1] + oy22[0], Pfy[1] + oy22[1], Pfy[1] + oy22[2]]);
-  	var dz22 = new $runtime.PooledFloat32Array([Pfz[1] + oz22[0], Pfz[1] + oz22[1], Pfz[1] + oz22[2]]);
-  	var dx23 = new $runtime.PooledFloat32Array([Pfx[0] + ox23[0], Pfx[1] + ox23[1], Pfx[2] + ox23[2]]);
-  	var dy23 = new $runtime.PooledFloat32Array([Pfy[1] + oy23[0], Pfy[1] + oy23[1], Pfy[1] + oy23[2]]);
-  	var dz23 = new $runtime.PooledFloat32Array([Pfz[2] + oz23[0], Pfz[2] + oz23[1], Pfz[2] + oz23[2]]);
-  	var dx31 = new $runtime.PooledFloat32Array([Pfx[0] + ox31[0], Pfx[1] + ox31[1], Pfx[2] + ox31[2]]);
-  	var dy31 = new $runtime.PooledFloat32Array([Pfy[2] + oy31[0], Pfy[2] + oy31[1], Pfy[2] + oy31[2]]);
-  	var dz31 = new $runtime.PooledFloat32Array([Pfz[0] + oz31[0], Pfz[0] + oz31[1], Pfz[0] + oz31[2]]);
-  	var dx32 = new $runtime.PooledFloat32Array([Pfx[0] + ox32[0], Pfx[1] + ox32[1], Pfx[2] + ox32[2]]);
-  	var dy32 = new $runtime.PooledFloat32Array([Pfy[2] + oy32[0], Pfy[2] + oy32[1], Pfy[2] + oy32[2]]);
-  	var dz32 = new $runtime.PooledFloat32Array([Pfz[1] + oz32[0], Pfz[1] + oz32[1], Pfz[1] + oz32[2]]);
-  	var dx33 = new $runtime.PooledFloat32Array([Pfx[0] + ox33[0], Pfx[1] + ox33[1], Pfx[2] + ox33[2]]);
-  	var dy33 = new $runtime.PooledFloat32Array([Pfy[2] + oy33[0], Pfy[2] + oy33[1], Pfy[2] + oy33[2]]);
-  	var dz33 = new $runtime.PooledFloat32Array([Pfz[2] + oz33[0], Pfz[2] + oz33[1], Pfz[2] + oz33[2]]);
-  	var d11 = new $runtime.PooledFloat32Array([dx11[0] * dx11[0] + dy11[0] * dy11[0] + dz11[0] * dz11[0], dx11[1] * dx11[1] + dy11[1] * dy11[1] + dz11[1] * dz11[1], dx11[2] * dx11[2] + dy11[2] * dy11[2] + dz11[2] * dz11[2]]);
-  	var d12 = new $runtime.PooledFloat32Array([dx12[0] * dx12[0] + dy12[0] * dy12[0] + dz12[0] * dz12[0], dx12[1] * dx12[1] + dy12[1] * dy12[1] + dz12[1] * dz12[1], dx12[2] * dx12[2] + dy12[2] * dy12[2] + dz12[2] * dz12[2]]);
-  	var d13 = new $runtime.PooledFloat32Array([dx13[0] * dx13[0] + dy13[0] * dy13[0] + dz13[0] * dz13[0], dx13[1] * dx13[1] + dy13[1] * dy13[1] + dz13[1] * dz13[1], dx13[2] * dx13[2] + dy13[2] * dy13[2] + dz13[2] * dz13[2]]);
-  	var d21 = new $runtime.PooledFloat32Array([dx21[0] * dx21[0] + dy21[0] * dy21[0] + dz21[0] * dz21[0], dx21[1] * dx21[1] + dy21[1] * dy21[1] + dz21[1] * dz21[1], dx21[2] * dx21[2] + dy21[2] * dy21[2] + dz21[2] * dz21[2]]);
-  	var d22 = new $runtime.PooledFloat32Array([dx22[0] * dx22[0] + dy22[0] * dy22[0] + dz22[0] * dz22[0], dx22[1] * dx22[1] + dy22[1] * dy22[1] + dz22[1] * dz22[1], dx22[2] * dx22[2] + dy22[2] * dy22[2] + dz22[2] * dz22[2]]);
-  	var d23 = new $runtime.PooledFloat32Array([dx23[0] * dx23[0] + dy23[0] * dy23[0] + dz23[0] * dz23[0], dx23[1] * dx23[1] + dy23[1] * dy23[1] + dz23[1] * dz23[1], dx23[2] * dx23[2] + dy23[2] * dy23[2] + dz23[2] * dz23[2]]);
-  	var d31 = new $runtime.PooledFloat32Array([dx31[0] * dx31[0] + dy31[0] * dy31[0] + dz31[0] * dz31[0], dx31[1] * dx31[1] + dy31[1] * dy31[1] + dz31[1] * dz31[1], dx31[2] * dx31[2] + dy31[2] * dy31[2] + dz31[2] * dz31[2]]);
-  	var d32 = new $runtime.PooledFloat32Array([dx32[0] * dx32[0] + dy32[0] * dy32[0] + dz32[0] * dz32[0], dx32[1] * dx32[1] + dy32[1] * dy32[1] + dz32[1] * dz32[1], dx32[2] * dx32[2] + dy32[2] * dy32[2] + dz32[2] * dz32[2]]);
-  	var d33 = new $runtime.PooledFloat32Array([dx33[0] * dx33[0] + dy33[0] * dy33[0] + dz33[0] * dz33[0], dx33[1] * dx33[1] + dy33[1] * dy33[1] + dz33[1] * dz33[1], dx33[2] * dx33[2] + dy33[2] * dy33[2] + dz33[2] * dz33[2]]);
-  	var d1a = min(d11, d12);
-  	max(d11, d12).reduce((res,el,i)=>(res[i] = el, res), d12);
-  	min(d1a, d13).reduce((res,el,i)=>(res[i] = el, res), d11);
-  	max(d1a, d13).reduce((res,el,i)=>(res[i] = el, res), d13);
-  	min(d12, d13).reduce((res,el,i)=>(res[i] = el, res), d12);
-  	var d2a = min(d21, d22);
-  	max(d21, d22).reduce((res,el,i)=>(res[i] = el, res), d22);
-  	min(d2a, d23).reduce((res,el,i)=>(res[i] = el, res), d21);
-  	max(d2a, d23).reduce((res,el,i)=>(res[i] = el, res), d23);
-  	min(d22, d23).reduce((res,el,i)=>(res[i] = el, res), d22);
-  	var d3a = min(d31, d32);
-  	max(d31, d32).reduce((res,el,i)=>(res[i] = el, res), d32);
-  	min(d3a, d33).reduce((res,el,i)=>(res[i] = el, res), d31);
-  	max(d3a, d33).reduce((res,el,i)=>(res[i] = el, res), d33);
-  	min(d32, d33).reduce((res,el,i)=>(res[i] = el, res), d32);
-  	var da = min(d11, d21);
-  	max(d11, d21).reduce((res,el,i)=>(res[i] = el, res), d21);
-  	min(da, d31).reduce((res,el,i)=>(res[i] = el, res), d11);
-  	max(da, d31).reduce((res,el,i)=>(res[i] = el, res), d31);
-  	d11 = [0, 1, null].map(function (idx, i) { return idx == null ? d11[i] : this[idx]; }, (d11[0] < d11[1]) ? new $runtime.PooledFloat32Array([d11[0], d11[1]]) : new $runtime.PooledFloat32Array([d11[1], d11[0]]));
-  	d11 = [0, null, 1].map(function (idx, i) { return idx == null ? d11[i] : this[idx]; }, (d11[0] < d11[2]) ? new $runtime.PooledFloat32Array([d11[0], d11[2]]) : new $runtime.PooledFloat32Array([d11[2], d11[0]]));
-  	min(d12, d21).reduce((res,el,i)=>(res[i] = el, res), d12);
-  	min(d12, d22).reduce((res,el,i)=>(res[i] = el, res), d12);
-  	min(d12, d31).reduce((res,el,i)=>(res[i] = el, res), d12);
-  	min(d12, d32).reduce((res,el,i)=>(res[i] = el, res), d12);
-  	d11 = [null, 0, 1].map(function (idx, i) { return idx == null ? d11[i] : this[idx]; }, min(new $runtime.PooledFloat32Array([d11[1], d11[2]]), new $runtime.PooledFloat32Array([d12[0], d12[1]])));
-  	d11[1] = min(d11[1], d12[2]);
-  	d11[1] = min(d11[1], d11[2]);
-  	return sqrt(new $runtime.PooledFloat32Array([d11[0], d11[1]]));
-  };
-  function mod289_vec4 (x) {
-  	x = $runtime.copy(x);
-  	return vec4.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668), x[3] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function permute_vec4 (x) {
-  	x = $runtime.copy(x);
-  	return mod289_vec4(new $runtime.PooledFloat32Array([((x[0] * 34) + 10) * x[0], ((x[1] * 34) + 10) * x[1], ((x[2] * 34) + 10) * x[2], ((x[3] * 34) + 10) * x[3]]));
-  };
-  function taylorInvSqrt (r) {
-  	r = $runtime.copy(r);
-  	return new $runtime.PooledFloat32Array([1.7928428649902344 - 0.8537347316741943 * r[0], 1.7928428649902344 - 0.8537347316741943 * r[1], 1.7928428649902344 - 0.8537347316741943 * r[2], 1.7928428649902344 - 0.8537347316741943 * r[3]]);
-  };
-  function snoise (v) {
-  	v = $runtime.copy(v);
-  	var C = new $runtime.PooledFloat32Array([0.1666666716337204, 0.3333333432674408]);
-  	var D = new $runtime.PooledFloat32Array([0, 0.5, 1, 2]);
-  	var i = floor(new $runtime.PooledFloat32Array([v[0] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1], C[1]])), v[1] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1], C[1]])), v[2] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1], C[1]]))]));
-  	var x0 = new $runtime.PooledFloat32Array([v[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0], C[0]])), v[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0], C[0]])), v[2] - i[2] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0], C[0]]))]);
-  	var g = step(new $runtime.PooledFloat32Array([x0[1], x0[2], x0[0]]), x0);
-  	var l = new $runtime.PooledFloat32Array([1 - g[0], 1 - g[1], 1 - g[2]]);
-  	var i1 = min(g, new $runtime.PooledFloat32Array([l[2], l[0], l[1]]));
-  	var i2 = max(g, new $runtime.PooledFloat32Array([l[2], l[0], l[1]]));
-  	var x1 = new $runtime.PooledFloat32Array([x0[0] - i1[0] + C[0], x0[1] - i1[1] + C[0], x0[2] - i1[2] + C[0]]);
-  	var x2 = new $runtime.PooledFloat32Array([x0[0] - i2[0] + C[1], x0[1] - i2[1] + C[1], x0[2] - i2[2] + C[1]]);
-  	var x3 = new $runtime.PooledFloat32Array([x0[0] - D[1], x0[1] - D[1], x0[2] - D[1]]);
-  	mod289(i).reduce((res,el,i)=>(res[i] = el, res), i);
-  	var p = permute_vec4(vec4.add([], permute_vec4(vec4.add([], permute_vec4(new $runtime.PooledFloat32Array([i[2], i[2] + i1[2], i[2] + i2[2], i[2] + 1])).map(function (_) {return _ + i[1];}), new $runtime.PooledFloat32Array([0, i1[1], i2[1], 1]))).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], i2[0], 1])));
-  	var n_ = 0.1428571492433548;
-  	var ns = new $runtime.PooledFloat32Array([n_ * D[3] - D[0], n_ * D[1] - D[2], n_ * D[2] - D[0]]);
-  	var j = vec4.subtract([], p, floor(new $runtime.PooledFloat32Array([(p[0] * ns[2]) * ns[2], (p[1] * ns[2]) * ns[2], (p[2] * ns[2]) * ns[2], (p[3] * ns[2]) * ns[2]])).map(function (_) {return 49 * _;}));
-  	var x_ = floor(new $runtime.PooledFloat32Array([j[0] * ns[2], j[1] * ns[2], j[2] * ns[2], j[3] * ns[2]]));
-  	var y_ = floor(new $runtime.PooledFloat32Array([j[0] - 7 * x_[0], j[1] - 7 * x_[1], j[2] - 7 * x_[2], j[3] - 7 * x_[3]]));
-  	var x = new $runtime.PooledFloat32Array([x_[0] * ns[0] + ns[1], x_[1] * ns[0] + ns[1], x_[2] * ns[0] + ns[1], x_[3] * ns[0] + ns[1]]);
-  	var y = new $runtime.PooledFloat32Array([y_[0] * ns[0] + ns[1], y_[1] * ns[0] + ns[1], y_[2] * ns[0] + ns[1], y_[3] * ns[0] + ns[1]]);
-  	var h = vec4.subtract([], abs(x).map(function (_) {return 1 - _;}), abs(y));
-  	var b0 = new $runtime.PooledFloat32Array([x[0], x[1], y[0], y[1]]);
-  	var bHigh = new $runtime.PooledFloat32Array([x[2], x[3], y[2], y[3]]);
-  	var s0 = floor(b0).map(function (_) {return _ * 2;}).map(function (_) {return _ + 1;});
-  	var sHigh = floor(bHigh).map(function (_) {return _ * 2;}).map(function (_) {return _ + 1;});
-  	var sh = step(h, new $runtime.PooledFloat32Array([0, 0, 0, 0])).map(function (_) {return -_;});
-  	var a0 = new $runtime.PooledFloat32Array([b0[0] + s0[0] * sh[0], b0[2] + s0[2] * sh[0], b0[1] + s0[1] * sh[1], b0[3] + s0[3] * sh[1]]);
-  	var aHigh = new $runtime.PooledFloat32Array([bHigh[0] + sHigh[0] * sh[2], bHigh[2] + sHigh[2] * sh[2], bHigh[1] + sHigh[1] * sh[3], bHigh[3] + sHigh[3] * sh[3]]);
-  	var p0 = new $runtime.PooledFloat32Array([a0[0], a0[1], h[0]]);
-  	var p1 = new $runtime.PooledFloat32Array([a0[2], a0[3], h[1]]);
-  	var p2 = new $runtime.PooledFloat32Array([aHigh[0], aHigh[1], h[2]]);
-  	var p3 = new $runtime.PooledFloat32Array([aHigh[2], aHigh[3], h[3]]);
-  	var norm = taylorInvSqrt(new $runtime.PooledFloat32Array([dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)]));
-  	p0 = new $runtime.PooledFloat32Array([p0[0] * norm[0], p0[1] * norm[0], p0[2] * norm[0]]);
-  	p1 = new $runtime.PooledFloat32Array([p1[0] * norm[1], p1[1] * norm[1], p1[2] * norm[1]]);
-  	p2 = new $runtime.PooledFloat32Array([p2[0] * norm[2], p2[1] * norm[2], p2[2] * norm[2]]);
-  	p3 = new $runtime.PooledFloat32Array([p3[0] * norm[3], p3[1] * norm[3], p3[2] * norm[3]]);
-  	var m = max(new $runtime.PooledFloat32Array([dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)]).map(function (_) {return 0.5 - _;}), 0);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m[3] = m[3] * m[3], m);
-  	return 105 * (dot(new $runtime.PooledFloat32Array([m[0] * m[0], m[1] * m[1], m[2] * m[2], m[3] * m[3]]), new $runtime.PooledFloat32Array([dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)])));
-  };
-  function rotate2D (st, rot) {
-  	st = $runtime.copy(st);
-  	var angle = rot * 3.1415927410125732;
-  	var cpu_matrix_assignment_0 = new $runtime.PooledFloat32Array([cos(angle) * st[0] + sin(angle) * st[1], -sin(angle) * st[0] + cos(angle) * st[1]]);
-  	(st[0] = cpu_matrix_assignment_0[0], st[1] = cpu_matrix_assignment_0[1], st);
-  	return st;
-  };
-  function smin (a, b, k) {
-  	var h = (max(k - abs(a - b), 0)) / k;
-  	return min(a, b) - ((h * h) * k) * (0.25);
-  };
-  function smax (a, b, k) {
-  	return (log(exp(k * a) + exp(k * b))) / k;
-  };
-  function smoothabs (v, m) {
-  	return sqrt(v * v + m);
-  };
-  function sine3D (p) {
-  	p = $runtime.copy(p);
-  	var r0 = prng(new $runtime.PooledFloat32Array([(seed), (seed), (seed)])).map(function (_) {return _ * 6.2831854820251465;});
-  	var a = r0[0];
-  	var b = r0[1];
-  	var c = r0[2];
-  	var r1 = prng(new $runtime.PooledFloat32Array([(seed), (seed), (seed)])).map(function (_) {return _ + 1;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([(seed) + 10, (seed) + 10, (seed) + 10])).map(function (_) {return _ + 1;});
-  	var r3 = prng(new $runtime.PooledFloat32Array([(seed) + 20, (seed) + 20, (seed) + 20])).map(function (_) {return _ + 1;});
-  	var x = sin(r1[0] * p[2] + sin(r1[1] * p[0] + a) + sin(r1[2] * p[1] + b) + c);
-  	var y = sin(r2[0] * p[0] + sin(r2[1] * p[1] + b) + sin(r2[2] * p[2] + c) + a);
-  	var z = sin(r3[0] * p[1] + sin(r3[1] * p[2] + c) + sin(r3[2] * p[0] + a) + b);
-  	return (x + y + z) * 0.33000001311302185 + 0.33000001311302185;
-  };
-  function spheres (p) {
-  	p = $runtime.copy(p);
-  	var q = p instanceof Float32Array ? $runtime.copy(p) : p;
-  	vec3.subtract([], p, round(p)).reduce((res,el,i)=>(res[i] = el, res), p);
-  	var ip = floor(q);
-  	var fp = fract(p);
-  	var r1 = prng(new $runtime.PooledFloat32Array([ip[0] + (seed), ip[1] + (seed), ip[2] + (seed)])).map(function (_) {return _ * 0.5;}).map(function (_) {return _ + 0.25;});
-  	return length(new $runtime.PooledFloat32Array([fp[0] - 0.5, fp[1] - 0.5, fp[2] - 0.5])) - (map(scale, 1, 100, 0.02500000037252903, 0.550000011920929)) * r1[0];
-  };
-  function cubes (p) {
-  	p = $runtime.copy(p);
-  	var s = 4;
-  	p[0] -= s * 0.5;
-  	vec3.subtract([], p, round(new $runtime.PooledFloat32Array([p[0] / s, p[1] / s, p[2] / s])).map(function (_) {return s * _;})).reduce((res,el,i)=>(res[i] = el, res), p);
-  	var b = new $runtime.PooledFloat32Array([map(scale, 1, 100, 0.10000000149011612, 0.949999988079071), map(scale, 1, 100, 0.10000000149011612, 0.949999988079071), map(scale, 1, 100, 0.10000000149011612, 0.949999988079071)]);
-  	var q = vec3.subtract([], abs(p), b);
-  	return length(max(q, 0)) + min(max(q[0], max(q[1], q[2])), 0);
-  };
-  function getDist (p) {
-  	p = $runtime.copy(p);
-  	var d = 0;
-  	if (NOISE_TYPE == 12) {
-  	var scaleN = map(scale, 1, 100, 0.25, 0.02500000037252903);
-  	d = (snoise(new $runtime.PooledFloat32Array([p[0] * scaleN + (seed), p[1] * scaleN + (seed), p[2] * scaleN + (seed)]))) * 0.5 + 0.5;
-  	d = smootherstep(d);
-  	if (ridges) {
-  	d = 1 - smoothabs(d * 2 - 1, 0.05000000074505806);
-  	};
-  	} else {
-  	if (NOISE_TYPE == 20) {
-  	var scaleN = map(scale, 1, 100, 0.10000000149011612, 0.3499999940395355);
-  	d = cellular(new $runtime.PooledFloat32Array([p[0] * 0.10000000149011612 + (seed), p[1] * 0.10000000149011612 + (seed), p[2] * 0.10000000149011612 + (seed)]))[0];
-  	d = smoothstep(scaleN, 0.5, d);
-  	} else {
-  	if (NOISE_TYPE == 21) {
-  	d = voronoi3d(new $runtime.PooledFloat32Array([p[0] * 0.10000000149011612 + (seed), p[1] * 0.10000000149011612 + (seed), p[2] * 0.10000000149011612 + (seed)]))[0];
-  	var scaleN = map(scale, 1, 100, 0.10000000149011612, 0.3499999940395355);
-  	d = smoothstep(scaleN, 0.5, d);
-  	} else {
-  	if (NOISE_TYPE == 30) {
-  	var scaleN = map(scale, 1, 100, 1, 0.10000000149011612);
-  	d = sine3D(new $runtime.PooledFloat32Array([p[0] * scaleN, p[1] * scaleN, p[2] * scaleN]));
-  	} else {
-  	if (NOISE_TYPE == 40) {
-  	d = spheres(p);
-  	} else {
-  	if (NOISE_TYPE == 50) {
-  	d = cubes(p);
-  	} else {
-  	if (NOISE_TYPE == 60) {
-  	var scaleN = map(scale, 1, 100, 0.25, 0.02500000037252903);
-  	d = -abs(p[1]) + 4 + (snoise(new $runtime.PooledFloat32Array([p[0] * scaleN + (seed), p[1] * scaleN + (seed), p[2] * scaleN + (seed)]))) * 0.75;
-  	} else {
-  	if (NOISE_TYPE == 61) {
-  	var scaleN = map(scale, 1, 100, 0.25, 0.02500000037252903);
-  	d = p[1] + 4 + (snoise(new $runtime.PooledFloat32Array([p[0] * scaleN + (seed), p[1] * scaleN + (seed), p[2] * scaleN + (seed)]))) * 0.75;
-  	} else {
-  	if (NOISE_TYPE == 62) {
-  	var scaleN = map(scale, 1, 100, 0.25, 0.02500000037252903);
-  	d = -p[1] + 2 + (snoise(new $runtime.PooledFloat32Array([p[0] * scaleN + (seed), p[1] * scaleN + (seed), p[2] * scaleN + (seed)]))) * 0.75;
-  	} else {
-  	d = 0;
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return d;
-  };
-  function getNormal (p) {
-  	p = $runtime.copy(p);
-  	var epsilon = 0.009999999776482582;
-  	var d = getDist(p);
-  	var dx = getDist(new $runtime.PooledFloat32Array([p[0] + epsilon, p[1], p[2]])) - d;
-  	var dy = getDist(new $runtime.PooledFloat32Array([p[0], p[1] + epsilon, p[2]])) - d;
-  	var dz = getDist(new $runtime.PooledFloat32Array([p[0], p[1], p[2] + epsilon])) - d;
-  	return normalize(new $runtime.PooledFloat32Array([dx, dy, dz]));
-  };
-  function rayMarch (rayOrigin, rayDirection) {
-  	rayOrigin = $runtime.copy(rayOrigin);
-  	rayDirection = $runtime.copy(rayDirection);
-  	var maxSteps = 100;
-  	var maxDist = 100;
-  	var minDist = 0.009999999776482582;
-  	var d = 0;
-  	for (var i = 0; i < maxSteps; i++) {
-  	var p = new $runtime.PooledFloat32Array([rayOrigin[0] + rayDirection[0] * d, rayOrigin[1] + rayDirection[1] * d, rayOrigin[2] + rayDirection[2] * d]);
-  	var dist = getDist(p);
-  	d += dist;
-  	if ((d > maxDist) || (dist < minDist)) {
-  	break;
-  	};
-  	};
-  	return d;
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv((globalCoord[0] - 0.5 * fullResolution[0]), fullResolution[1]), $runtime.fdiv((globalCoord[1] - 0.5 * fullResolution[1]), fullResolution[1])]);
-  	var rayOrigin = new $runtime.PooledFloat32Array([offsetX * 0.10000000149011612, offsetY * 0.10000000149011612, -8 + (time * 6.2831854820251465) * speed]);
-  	var rayDirection = normalize(new $runtime.PooledFloat32Array([st[0], st[1], 1]));
-  	var d = rayMarch(rayOrigin, rayDirection);
-  	var p = new $runtime.PooledFloat32Array([rayOrigin[0] + rayDirection[0] * d, rayOrigin[1] + rayDirection[1] * d, rayOrigin[2] + rayDirection[2] * d]);
-  	var lightPosition = new $runtime.PooledFloat32Array([rayOrigin[0] + -5, rayOrigin[1] + 5, rayOrigin[2] + -10]);
-  	var lightVector = normalize(new $runtime.PooledFloat32Array([lightPosition[0] - p[0], lightPosition[1] - p[1], lightPosition[2] - p[2]]));
-  	var normal = getNormal(p);
-  	var diffuse = clamp(dot(normal, lightVector), 0, 1);
-  	if (colorMode == 0) {
-  	color = new $runtime.PooledFloat32Array([diffuse, diffuse, diffuse, color[3]]);
-  	} else {
-  	if (colorMode == 6) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([diffuse * (hueRange * 0.009999999776482582) + (hueRotation / 360), 0.75, 0.75])));
-  	} else {
-  	if (colorMode == 7) {
-  	color = new $runtime.PooledFloat32Array([normal[0], normal[1], normal[2], color[3]]);
-  	} else {
-  	if (colorMode == 8) {
-  	color = new $runtime.PooledFloat32Array([clamp(d, 0, 1), clamp(d, 0, 1), clamp(d, 0, 1), color[3]]);
-  	};
-  	};
-  	};
-  	};
-  	var fogDist = clamp(d / 50, 0, 1);
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, mix(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), new $runtime.PooledFloat32Array([0, 0, 0]), fogDist));
-  	(st[0] = $runtime.fdiv(globalCoord[0], fullResolution[0]), st[1] = $runtime.fdiv(globalCoord[1], fullResolution[1]), st);
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-canonicalFactory13.usesDerivatives = true
-
-function canonicalFactory14($bindings, $runtime) {
-  const { vec2, vec4, sin, cos, sqrt, abs, floor, mod, min, max, clamp, mix, equal, all, add, subtract, texture, textureSize } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  
-  var inputTex = $bindings["inputTex"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var time = $bindings["time"];
-  var mode = $bindings["mode"];
-  var amount = $bindings["amount"];
-  var direction = $bindings["direction"];
-  var blendMode = $bindings["blendMode"];
-  var mixAmt = $bindings["mixAmt"];
-  var wrap = $bindings["wrap"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function convolve (uv, kernel, divide) {
-  	uv = $runtime.copy(uv);
-  	var localUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([uv[0] * fullResolution[0] - tileOffset[0], uv[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
-  	var steps = textureSize(inputTex, 0).map(function (_) {return $runtime.fdiv(1, _);});
-  	var offset = [new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0])];
-  	(offset[0][0] = -steps[0], offset[0][1] = -steps[1], offset[0]);
-  	(offset[1][0] = 0, offset[1][1] = -steps[1], offset[1]);
-  	(offset[2][0] = steps[0], offset[2][1] = -steps[1], offset[2]);
-  	(offset[3][0] = -steps[0], offset[3][1] = 0, offset[3]);
-  	(offset[4][0] = 0, offset[4][1] = 0, offset[4]);
-  	(offset[5][0] = steps[0], offset[5][1] = 0, offset[5]);
-  	(offset[6][0] = -steps[0], offset[6][1] = steps[1], offset[6]);
-  	(offset[7][0] = 0, offset[7][1] = steps[1], offset[7]);
-  	(offset[8][0] = steps[0], offset[8][1] = steps[1], offset[8]);
-  	var kernelWeight = 0;
-  	var conv = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 9; i++) {
-  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, new $runtime.PooledFloat32Array([localUV[0] + offset[i][0] * (floor(map(amount, 0, 100, 0, 20))), localUV[1] + offset[i][1] * (floor(map(amount, 0, 100, 0, 20)))]))));
-  	(conv[0] += color[0] * kernel[i], conv[1] += color[1] * kernel[i], conv[2] += color[2] * kernel[i], conv);
-  	kernelWeight += kernel[i];
-  	};
-  	if (divide) {
-  	conv = new $runtime.PooledFloat32Array([conv[0] / kernelWeight, conv[1] / kernelWeight, conv[2] / kernelWeight]);
-  	};
-  	return clamp(conv, 0, 1);
-  };
-  function desaturate (color) {
-  	color = $runtime.copy(color);
-  	return 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
-  };
-  function derivX (color, uv, divide) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	var dcolor = new $runtime.PooledFloat32Array([desaturate(color), desaturate(color), desaturate(color)]);
-  	var deriv_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	deriv_x[0] = 0;
-  	deriv_x[1] = 0;
-  	deriv_x[2] = 0;
-  	deriv_x[3] = 0;
-  	deriv_x[4] = 1;
-  	deriv_x[5] = -1;
-  	deriv_x[6] = 0;
-  	deriv_x[7] = 0;
-  	deriv_x[8] = 0;
-  	var s1 = convolve(uv, deriv_x, divide);
-  	return s1;
-  };
-  function derivY (color, uv, divide) {
-  	color = $runtime.copy(color);
-  	uv = $runtime.copy(uv);
-  	var dcolor = new $runtime.PooledFloat32Array([desaturate(color), desaturate(color), desaturate(color)]);
-  	var deriv_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  	deriv_y[0] = 0;
-  	deriv_y[1] = 0;
-  	deriv_y[2] = 0;
-  	deriv_y[3] = 0;
-  	deriv_y[4] = 1;
-  	deriv_y[5] = 0;
-  	deriv_y[6] = 0;
-  	deriv_y[7] = -1;
-  	deriv_y[8] = 0;
-  	var s2 = convolve(uv, deriv_y, divide);
-  	return s2;
-  };
-  function periodicFunction (p) {
-  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
-  };
-  function blendOverlay (a, b) {
-  	return a < 0.5 ? ((2 * a) * b) : (1 - (2 * (1 - a)) * (1 - b));
-  };
-  function blendSoftLight (base, blend) {
-  	return (blend < 0.5) ? ((2 * base) * blend + (base * base) * (1 - 2 * blend)) : (sqrt(base) * (2 * blend - 1) + (2 * base) * (1 - blend));
-  };
-  function blend (color1, color2) {
-  	color1 = $runtime.copy(color1);
-  	color2 = $runtime.copy(color2);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
-  	var middle = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
-  	var amt = map(mixAmt, 0, 100, 0, 1);
-  	if (blendMode == 0) {
-  	min(new $runtime.PooledFloat32Array([color1[0] + color2[0], color1[1] + color2[1], color1[2] + color2[2], color1[3] + color2[3]]), 1).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 2) {
-  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 3) {
-  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 4) {
-  	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 5) {
-  	abs(new $runtime.PooledFloat32Array([color1[0] - color2[0], color1[1] - color2[1], color1[2] - color2[2], color1[3] - color2[3]])).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 6) {
-  	(middle[0] = color1[0] + color2[0] - (2 * color1[0]) * color2[0], middle[1] = color1[1] + color2[1] - (2 * color1[1]) * color2[1], middle[2] = color1[2] + color2[2] - (2 * color1[2]) * color2[2], middle[3] = color1[3] + color2[3] - (2 * color1[3]) * color2[3], middle);
-  	} else {
-  	if (blendMode == 7) {
-  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 8) {
-  	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 9) {
-  	max(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 10) {
-  	mix(color1, color2, 0.5).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 11) {
-  	(middle[0] = color1[0] * color2[0], middle[1] = color1[1] * color2[1], middle[2] = color1[2] * color2[2], middle[3] = color1[3] * color2[3], middle);
-  	} else {
-  	if (blendMode == 12) {
-  	vec4.subtract([], new $runtime.PooledFloat32Array([1, 1, 1, 1]), abs(new $runtime.PooledFloat32Array([1 - color1[0] - color2[0], 1 - color1[1] - color2[1], 1 - color1[2] - color2[2], 1 - color1[3] - color2[3]]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 13) {
-  	new $runtime.PooledFloat32Array([blendOverlay(color1[0], color2[0]), blendOverlay(color1[1], color2[1]), blendOverlay(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 14) {
-  	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 15) {
-  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 16) {
-  	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
-  	} else {
-  	if (blendMode == 17) {
-  	new $runtime.PooledFloat32Array([blendSoftLight(color1[0], color2[0]), blendSoftLight(color1[1], color2[1]), blendSoftLight(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	} else {
-  	if (blendMode == 18) {
-  	max(new $runtime.PooledFloat32Array([color1[0] + color2[0] - 1, color1[1] + color2[1] - 1, color1[2] + color2[2] - 1, color1[3] + color2[3] - 1]), 0).reduce((res,el,i)=>(res[i] = el, res), middle);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	if (amt == 0.5) {
-  	(color[0] = middle[0], color[1] = middle[1], color[2] = middle[2], color[3] = middle[3], color);
-  	} else {
-  	if (amt < 0.5) {
-  	amt = map(amt, 0, 0.5, 0, 1);
-  	mix(color1, middle, amt).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (amt > 0.5) {
-  	amt = map(amt, 0.5, 1, 0, 1);
-  	mix(middle, color2, amt).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([color[0], color[1], color[2]]);
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
-  	var localUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([uv[0] * fullResolution[0] - tileOffset[0], uv[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
-  	var inputColor = texture(inputTex, localUV);
-  	var brightness = desaturate(new $runtime.PooledFloat32Array([inputColor[0], inputColor[1], inputColor[2]])) + direction / 360;
-  	var displacement = amount * 0.009999999776482582;
-  	if ((fullResolution[0] > resolution[0]) || (fullResolution[1] > resolution[1])) {
-  	var maxDisplacement = $runtime.fdiv(256, max(fullResolution[0], fullResolution[1]));
-  	displacement = min(displacement, maxDisplacement);
-  	};
-  	if (mode == 0) {
-  	uv[0] += (cos(brightness * 6.2831854820251465)) * displacement;
-  	uv[1] += (sin(brightness * 6.2831854820251465)) * displacement;
-  	} else {
-  	if (mode == 1) {
-  	uv[1] += (desaturate(derivX(new $runtime.PooledFloat32Array([inputColor[0], inputColor[1], inputColor[2]]), uv, false))) * displacement;
-  	uv[0] += (desaturate(derivY(new $runtime.PooledFloat32Array([inputColor[0], inputColor[1], inputColor[2]]), uv, false))) * displacement;
-  	};
-  	};
-  	if (wrap == 0) {
-  	abs((vec2.subtract([], uv, floor(new $runtime.PooledFloat32Array([(uv[0] + 1) * 0.5, (uv[1] + 1) * 0.5])).map(function (_) {return 2 * _;})))).reduce((res,el,i)=>(res[i] = el, res), uv);
-  	} else {
-  	if (wrap == 1) {
-  	mod(uv, 1).reduce((res,el,i)=>(res[i] = el, res), uv);
-  	} else {
-  	if (wrap == 2) {
-  	clamp(uv, 0, 1).reduce((res,el,i)=>(res[i] = el, res), uv);
-  	};
-  	};
-  	};
-  	var warpedLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([uv[0] * fullResolution[0] - tileOffset[0], uv[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
-  	texture(inputTex, warpedLocalUV).reduce((res,el,i)=>(res[i] = el, res), color);
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, blend(inputColor, color));
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory15($bindings, $runtime) {
+function canonicalFactory5($bindings, $runtime) {
   const { float, vec2, vec3, ivec2, sin, cos, atan, pow, abs, sign, floor, fract, mod, min, max, clamp, mix, smoothstep, length, dot, reflect, refract, add, subtract, multiply, texture, textureSize, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -7072,569 +2547,7 @@ function canonicalFactory15($bindings, $runtime) {
   }
 }
 
-function canonicalFactory16($bindings, $runtime) {
-  const { float, vec2, vec3, ivec2, sin, cos, atan, pow, abs, sign, floor, fract, mod, min, max, mix, smoothstep, length, dot, add, subtract, multiply, floatBitsToUint } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
-  
-  
-  var LOOP_A_OFFSET = $bindings["LOOP_A_OFFSET"];
-  var LOOP_B_OFFSET = $bindings["LOOP_B_OFFSET"];
-  var time = $bindings["time"];
-  var seed = $bindings["seed"];
-  var wrap = $bindings["wrap"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var loopAScale = $bindings["loopAScale"];
-  var loopBScale = $bindings["loopBScale"];
-  var speedA = $bindings["speedA"];
-  var speedB = $bindings["speedB"];
-  var paletteMode = $bindings["paletteMode"];
-  var paletteOffset = $bindings["paletteOffset"];
-  var paletteAmp = $bindings["paletteAmp"];
-  var paletteFreq = $bindings["paletteFreq"];
-  var palettePhase = $bindings["palettePhase"];
-  var cyclePalette = $bindings["cyclePalette"];
-  var rotatePalette = $bindings["rotatePalette"];
-  var repeatPalette = $bindings["repeatPalette"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function rotate2D (st, rot) {
-  	st = $runtime.copy(st);
-  	var angle = rot *= 3.1415927410125732;
-  	(st[0] -= 0.5 - $runtime.fdiv(fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	var cpu_matrix_assignment_0 = new $runtime.PooledFloat32Array([cos(angle) * st[0] + sin(angle) * st[1], -sin(angle) * st[0] + cos(angle) * st[1]]);
-  	(st[0] = cpu_matrix_assignment_0[0], st[1] = cpu_matrix_assignment_0[1], st);
-  	(st[0] += 0.5 - $runtime.fdiv(fullResolution[0], fullResolution[1]), st[1] += 0.5, st);
-  	return st;
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function random (st) {
-  	st = $runtime.copy(st);
-  	return prng(new $runtime.PooledFloat32Array([st[0], st[1], 0]))[0];
-  };
-  function periodicFunction (p) {
-  	var x = 6.2831854820251465 * p;
-  	var func = sin(x);
-  	return map(func, -1, 1, 0, 1);
-  };
-  function positiveModulo (value, modulus) {
-  	if (modulus == 0) {
-  	return 0;
-  	};
-  	var r = value % modulus;
-  	return (r < 0) ? r + modulus : r;
-  };
-  function randomFromLatticeWithOffset (st, freq, offset) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var baseFloor = floor(lattice);
-  	var base = vec2.add([], cpu_ivec2_vec2(baseFloor), offset);
-  	var frac = new $runtime.PooledFloat32Array([lattice[0] - baseFloor[0], lattice[1] - baseFloor[1]]);
-  	var seedInt = seed instanceof Float32Array ? $runtime.copy(seed) : seed;
-  	var seedFrac = 0;
-  	var xCombined = frac[0] + seedFrac;
-  	var xi = base[0] + seedInt + floor(xCombined)|0;
-  	var yi = base[1];
-  	if (wrap) {
-  	var freqInt = freq + 0.5|0;
-  	if (freqInt > 0) {
-  	xi = positiveModulo(xi, freqInt);
-  	yi = positiveModulo(yi, freqInt);
-  	};
-  	};
-  	var xBits = xi|0;
-  	var yBits = yi|0;
-  	var seedBits = seed|0;
-  	var fracBits = floatBitsToUint(seedFrac);
-  	var jitter = cpu_uvec3((cpu_umul(fracBits, 374761393)) ^ 2654435769, (cpu_umul(fracBits, 668265263)) ^ 2135587861, (cpu_umul(fracBits, 2246822519)) ^ 2496678324);
-  	var state = vec3.xor([], cpu_uvec3(xBits, yBits, seedBits), jitter);
-  	var prngState = pcg(state);
-  	var denom = cpu_float(4294967296);
-  	return new $runtime.PooledFloat32Array([cpu_float(cpu_float(prngState[0]) / denom), cpu_float(cpu_float(prngState[1]) / denom), cpu_float(cpu_float(prngState[2]) / denom)]);
-  };
-  function constant (st, freq, speed) {
-  	st = $runtime.copy(st);
-  	var randTime = randomFromLatticeWithOffset(st, freq, cpu_ivec2(40, 0));
-  	var scaledTime = (periodicFunction(randTime[0] - time)) * (map(abs(speed), 0, 100, 0, 0.33000001311302185));
-  	var rand = randomFromLatticeWithOffset(st, freq, cpu_ivec2(0, 0));
-  	return periodicFunction(rand[1] - scaledTime);
-  };
-  function quadratic3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	return (p0 * 0.5) * (1 - t) * (1 - t) + (p1 * 0.5) * (-2 * t2 + 2 * t + 1) + (p2 * 0.5) * t2;
-  };
-  function catmullRom3 (p0, p1, p2, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	return p1 + (0.5 * t) * (p2 - p0) + (0.5 * t2) * (2 * p0 - 5 * p1 + 4 * p2 - p0) + (0.5 * t3) * (-p0 + 3 * p1 - 3 * p2 + p0);
-  };
-  function quadratic3x3Value (st, freq, speed) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var f = fract(lattice);
-  	var nd = 1 / freq;
-  	var v00 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + -nd]), freq, speed);
-  	var v10 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + -nd]), freq, speed);
-  	var v20 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + -nd]), freq, speed);
-  	var v01 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1]]), freq, speed);
-  	var v11 = constant(st, freq, speed);
-  	var v21 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1]]), freq, speed);
-  	var v02 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + nd]), freq, speed);
-  	var v12 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + nd]), freq, speed);
-  	var v22 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + nd]), freq, speed);
-  	var y0 = quadratic3(v00, v10, v20, f[0]);
-  	var y1 = quadratic3(v01, v11, v21, f[0]);
-  	var y2 = quadratic3(v02, v12, v22, f[0]);
-  	return quadratic3(y0, y1, y2, f[1]);
-  };
-  function catmullRom3x3Value (st, freq, speed) {
-  	st = $runtime.copy(st);
-  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var f = fract(lattice);
-  	var nd = 1 / freq;
-  	var v00 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + -nd]), freq, speed);
-  	var v10 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + -nd]), freq, speed);
-  	var v20 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + -nd]), freq, speed);
-  	var v01 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1]]), freq, speed);
-  	var v11 = constant(st, freq, speed);
-  	var v21 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1]]), freq, speed);
-  	var v02 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + nd]), freq, speed);
-  	var v12 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + nd]), freq, speed);
-  	var v22 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + nd]), freq, speed);
-  	var y0 = catmullRom3(v00, v10, v20, f[0]);
-  	var y1 = catmullRom3(v01, v11, v21, f[0]);
-  	var y2 = catmullRom3(v02, v12, v22, f[0]);
-  	return catmullRom3(y0, y1, y2, f[1]);
-  };
-  function blendBicubic (p0, p1, p2, p3, t) {
-  	var t2 = t * t;
-  	var t3 = t2 * t;
-  	var b0 = (1 - t) * (1 - t) * (1 - t) / 6;
-  	var b1 = (3 * t3 - 6 * t2 + 4) / 6;
-  	var b2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
-  	var b3 = t3 / 6;
-  	return p0 * b0 + p1 * b1 + p2 * b2 + p3 * b3;
-  };
-  function catmullRom4 (p0, p1, p2, p3, t) {
-  	return p1 + (0.5 * t) * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  };
-  function blendLinearOrCosine (a, b, amount, interp) {
-  	if (interp == 1) {
-  	return mix(a, b, amount);
-  	};
-  	return mix(a, b, smoothstep(0, 1, amount));
-  };
-  function mod289 (x) {
-  	x = $runtime.copy(x);
-  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function mod289_vec2 (x) {
-  	x = $runtime.copy(x);
-  	return vec2.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
-  };
-  function permute (x) {
-  	x = $runtime.copy(x);
-  	return mod289(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
-  };
-  function simplexValue (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	uv[0] += s;
-  	var i = floor(new $runtime.PooledFloat32Array([uv[0] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]])), uv[1] + dot(uv, new $runtime.PooledFloat32Array([C[1], C[1]]))]));
-  	var x0 = new $runtime.PooledFloat32Array([uv[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), uv[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
-  	var i1 = new $runtime.PooledFloat32Array([0, 0]);
-  	if (x0[0] > x0[1]) {
-  	(i1[0] = 1, i1[1] = 0, i1);
-  	} else {
-  	(i1[0] = 0, i1[1] = 1, i1);
-  	};
-  	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
-  	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
-  	mod289_vec2(i).reduce((res,el,i)=>(res[i] = el, res), i);
-  	var p = permute(vec3.add([], permute(new $runtime.PooledFloat32Array([i[1], i[1] + i1[1], i[1] + 1])).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], 1])));
-  	var m = max(new $runtime.PooledFloat32Array([0.5 - dot(x0, x0), 0.5 - dot(new $runtime.PooledFloat32Array([x12[0], x12[1]]), new $runtime.PooledFloat32Array([x12[0], x12[1]])), 0.5 - dot(new $runtime.PooledFloat32Array([x12[2], x12[3]]), new $runtime.PooledFloat32Array([x12[2], x12[3]]))]), 0);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
-  	var x = fract(new $runtime.PooledFloat32Array([p[0] * C[3], p[1] * C[3], p[2] * C[3]])).map(function (_) {return 2 * _;}).map(function (_) {return _ - 1;});
-  	var h = abs(x).map(function (_) {return _ - 0.5;});
-  	var ox = floor(new $runtime.PooledFloat32Array([x[0] + 0.5, x[1] + 0.5, x[2] + 0.5]));
-  	var a0 = new $runtime.PooledFloat32Array([x[0] - ox[0], x[1] - ox[1], x[2] - ox[2]]);
-  	(m[0] *= 1.7928428649902344 - 0.8537347316741943 * (a0[0] * a0[0] + h[0] * h[0]), m[1] *= 1.7928428649902344 - 0.8537347316741943 * (a0[1] * a0[1] + h[1] * h[1]), m[2] *= 1.7928428649902344 - 0.8537347316741943 * (a0[2] * a0[2] + h[2] * h[2]), m);
-  	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	g[0] = a0[0] * x0[0] + h[0] * x0[1];
-  	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
-  	var v = 130 * (dot(m, g));
-  	return periodicFunction(map(v, -1, 1, 0, 1) - blend);
-  };
-  function sineNoise (st, freq, s, blend) {
-  	st = $runtime.copy(st);
-  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	st[0] += s;
-  	var a = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var b = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
-  	var c = 1 - blend;
-  	var r1 = prng(new $runtime.PooledFloat32Array([s, s, s])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([s + 10, s + 10, s + 10])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var x = sin(r1[0] * st[1] + sin(r1[1] * st[0] + a) + sin(r1[2] * st[0] + b) + c);
-  	var y = sin(r2[0] * st[0] + sin(r2[1] * st[1] + b) + sin(r2[2] * st[1] + c) + a);
-  	return (x + y) * 0.5 + 0.5;
-  };
-  function bicubicValue (st, freq, speed) {
-  	st = $runtime.copy(st);
-  	var ndX = 1 / freq;
-  	var ndY = 1 / freq;
-  	var u0 = st[0] - ndX;
-  	var u1 = st[0];
-  	var u2 = st[0] + ndX;
-  	var u3 = st[0] + ndX + ndX;
-  	var v0 = st[1] - ndY;
-  	var v1 = st[1];
-  	var v2 = st[1] + ndY;
-  	var v3 = st[1] + ndY + ndY;
-  	var x0y0 = constant(new $runtime.PooledFloat32Array([u0, v0]), freq, speed);
-  	var x0y1 = constant(new $runtime.PooledFloat32Array([u0, v1]), freq, speed);
-  	var x0y2 = constant(new $runtime.PooledFloat32Array([u0, v2]), freq, speed);
-  	var x0y3 = constant(new $runtime.PooledFloat32Array([u0, v3]), freq, speed);
-  	var x1y0 = constant(new $runtime.PooledFloat32Array([u1, v0]), freq, speed);
-  	var x1y1 = constant(st, freq, speed);
-  	var x1y2 = constant(new $runtime.PooledFloat32Array([u1, v2]), freq, speed);
-  	var x1y3 = constant(new $runtime.PooledFloat32Array([u1, v3]), freq, speed);
-  	var x2y0 = constant(new $runtime.PooledFloat32Array([u2, v0]), freq, speed);
-  	var x2y1 = constant(new $runtime.PooledFloat32Array([u2, v1]), freq, speed);
-  	var x2y2 = constant(new $runtime.PooledFloat32Array([u2, v2]), freq, speed);
-  	var x2y3 = constant(new $runtime.PooledFloat32Array([u2, v3]), freq, speed);
-  	var x3y0 = constant(new $runtime.PooledFloat32Array([u3, v0]), freq, speed);
-  	var x3y1 = constant(new $runtime.PooledFloat32Array([u3, v1]), freq, speed);
-  	var x3y2 = constant(new $runtime.PooledFloat32Array([u3, v2]), freq, speed);
-  	var x3y3 = constant(new $runtime.PooledFloat32Array([u3, v3]), freq, speed);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var y0 = blendBicubic(x0y0, x1y0, x2y0, x3y0, fract(uv[0]));
-  	var y1 = blendBicubic(x0y1, x1y1, x2y1, x3y1, fract(uv[0]));
-  	var y2 = blendBicubic(x0y2, x1y2, x2y2, x3y2, fract(uv[0]));
-  	var y3 = blendBicubic(x0y3, x1y3, x2y3, x3y3, fract(uv[0]));
-  	return blendBicubic(y0, y1, y2, y3, fract(uv[1]));
-  };
-  function catmullRom4x4Value (st, freq, speed) {
-  	st = $runtime.copy(st);
-  	var ndX = 1 / freq;
-  	var ndY = 1 / freq;
-  	var u0 = st[0] - ndX;
-  	var u1 = st[0];
-  	var u2 = st[0] + ndX;
-  	var u3 = st[0] + ndX + ndX;
-  	var v0 = st[1] - ndY;
-  	var v1 = st[1];
-  	var v2 = st[1] + ndY;
-  	var v3 = st[1] + ndY + ndY;
-  	var x0y0 = constant(new $runtime.PooledFloat32Array([u0, v0]), freq, speed);
-  	var x0y1 = constant(new $runtime.PooledFloat32Array([u0, v1]), freq, speed);
-  	var x0y2 = constant(new $runtime.PooledFloat32Array([u0, v2]), freq, speed);
-  	var x0y3 = constant(new $runtime.PooledFloat32Array([u0, v3]), freq, speed);
-  	var x1y0 = constant(new $runtime.PooledFloat32Array([u1, v0]), freq, speed);
-  	var x1y1 = constant(st, freq, speed);
-  	var x1y2 = constant(new $runtime.PooledFloat32Array([u1, v2]), freq, speed);
-  	var x1y3 = constant(new $runtime.PooledFloat32Array([u1, v3]), freq, speed);
-  	var x2y0 = constant(new $runtime.PooledFloat32Array([u2, v0]), freq, speed);
-  	var x2y1 = constant(new $runtime.PooledFloat32Array([u2, v1]), freq, speed);
-  	var x2y2 = constant(new $runtime.PooledFloat32Array([u2, v2]), freq, speed);
-  	var x2y3 = constant(new $runtime.PooledFloat32Array([u2, v3]), freq, speed);
-  	var x3y0 = constant(new $runtime.PooledFloat32Array([u3, v0]), freq, speed);
-  	var x3y1 = constant(new $runtime.PooledFloat32Array([u3, v1]), freq, speed);
-  	var x3y2 = constant(new $runtime.PooledFloat32Array([u3, v2]), freq, speed);
-  	var x3y3 = constant(new $runtime.PooledFloat32Array([u3, v3]), freq, speed);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var y0 = catmullRom4(x0y0, x1y0, x2y0, x3y0, fract(uv[0]));
-  	var y1 = catmullRom4(x0y1, x1y1, x2y1, x3y1, fract(uv[0]));
-  	var y2 = catmullRom4(x0y2, x1y2, x2y2, x3y2, fract(uv[0]));
-  	var y3 = catmullRom4(x0y3, x1y3, x2y3, x3y3, fract(uv[0]));
-  	return catmullRom4(y0, y1, y2, y3, fract(uv[1]));
-  };
-  function value (st, freq, interp, speed) {
-  	st = $runtime.copy(st);
-  	if (interp == 3) {
-  	return catmullRom3x3Value(st, freq, speed);
-  	} else {
-  	if (interp == 4) {
-  	return catmullRom4x4Value(st, freq, speed);
-  	} else {
-  	if (interp == 5) {
-  	return quadratic3x3Value(st, freq, speed);
-  	} else {
-  	if (interp == 6) {
-  	return bicubicValue(st, freq, speed);
-  	} else {
-  	if (interp == 10) {
-  	var scaledTime = periodicFunction(time) * (map(abs(speed), 0, 100, 0, 0.3330000042915344));
-  	return simplexValue(st, freq, (seed), scaledTime);
-  	} else {
-  	if (interp == 11) {
-  	var scaledTime = periodicFunction(time) * (map(abs(speed), 0, 100, 0, 0.3330000042915344));
-  	return sineNoise(st, freq, (seed), scaledTime);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	var x1y1 = constant(st, freq, speed);
-  	if (interp == 0) {
-  	return x1y1;
-  	};
-  	var ndX = 1 / freq;
-  	var ndY = 1 / freq;
-  	var x1y2 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + ndY]), freq, speed);
-  	var x2y1 = constant(new $runtime.PooledFloat32Array([st[0] + ndX, st[1]]), freq, speed);
-  	var x2y2 = constant(new $runtime.PooledFloat32Array([st[0] + ndX, st[1] + ndY]), freq, speed);
-  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	var a = blendLinearOrCosine(x1y1, x2y1, fract(uv[0]), interp);
-  	var b = blendLinearOrCosine(x1y2, x2y2, fract(uv[0]), interp);
-  	return blendLinearOrCosine(a, b, fract(uv[1]), interp);
-  };
-  function circles (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return dist * freq;
-  };
-  function rings (st, freq) {
-  	st = $runtime.copy(st);
-  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
-  	return cos((dist * 3.1415927410125732) * freq);
-  };
-  function diamonds (st, freq) {
-  	st = $runtime.copy(st);
-  	(st[0] = $runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullResolution[1]), st[1] = $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullResolution[1]), st);
-  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
-  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
-  	return (cos(st[0] * 3.1415927410125732) + cos(st[1] * 3.1415927410125732));
-  };
-  function shape (st, sides, blend) {
-  	st = $runtime.copy(st);
-  	(st[0] = st[0] * 2 - $runtime.fdiv(fullResolution[0], fullResolution[1]), st[1] = st[1] * 2 - 1, st);
-  	var a = atan(st[0], st[1]) + 3.1415927410125732;
-  	var r = 6.2831854820251465 / (sides);
-  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st) * blend;
-  };
-  function offset (st, freq, loopOffset, speed, seed) {
-  	st = $runtime.copy(st);
-  	if (loopOffset == 10) {
-  	return circles(st, freq);
-  	} else {
-  	if (loopOffset == 20) {
-  	return shape(st, 3, freq * 0.5);
-  	} else {
-  	if (loopOffset == 30) {
-  	return ((abs(st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1])) + abs(st[1] - 0.5)) * freq) * 0.5;
-  	} else {
-  	if ((loopOffset >= 40) && (loopOffset <= 120)) {
-  	var sides = loopOffset / 10;
-  	return shape(st, sides, freq * 0.5);
-  	} else {
-  	if (loopOffset == 200) {
-  	return (st[0] * freq) * 0.5;
-  	} else {
-  	if (loopOffset == 210) {
-  	return (st[1] * freq) * 0.5;
-  	} else {
-  	if ((loopOffset >= 300) && (loopOffset <= 380)) {
-  	var idx = (loopOffset - 300) / 10;
-  	var interp = idx <= 6 ? idx : idx + 3;
-  	var f = loopOffset == 300 ? map(freq, 1, 6, 1, 20) : freq;
-  	return 1 - value(new $runtime.PooledFloat32Array([st[0] + seed, st[1] + seed]), f, interp, speed);
-  	} else {
-  	if (loopOffset == 400) {
-  	return 1 - rings(st, freq);
-  	} else {
-  	if (loopOffset == 410) {
-  	return 1 - diamonds(st, freq);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return 0;
-  };
-  function hsv2rgb (hsv) {
-  	hsv = $runtime.copy(hsv);
-  	var h = fract(hsv[0]);
-  	var s = hsv[1];
-  	var v = hsv[2];
-  	var c = v * s;
-  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
-  	var m = v - c;
-  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if ((0 <= h) && (h < 0.1666666716337204)) {
-  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
-  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
-  	} else {
-  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
-  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
-  	} else {
-  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
-  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
-  	} else {
-  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
-  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
-  	} else {
-  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
-  };
-  function rgb2hsv (rgb) {
-  	rgb = $runtime.copy(rgb);
-  	var r = rgb[0];
-  	var g = rgb[1];
-  	var b = rgb[2];
-  	var _max = max(r, max(g, b));
-  	var _min = min(r, min(g, b));
-  	var delta = _max - _min;
-  	var h = 0;
-  	if (delta != 0) {
-  	if (_max == r) {
-  	h = (mod((g - b) / delta, 6)) / 6;
-  	} else {
-  	if (_max == g) {
-  	h = ((b - r) / delta + 2) / 6;
-  	} else {
-  	if (_max == b) {
-  	h = ((r - g) / delta + 4) / 6;
-  	};
-  	};
-  	};
-  	};
-  	var s = (_max == 0) ? 0 : delta / _max;
-  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
-  	return new $runtime.PooledFloat32Array([h, s, v]);
-  };
-  function linearToSrgb (linear) {
-  	linear = $runtime.copy(linear);
-  	var srgb = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	for (var i = 0; i < 3; ++i) {
-  	if (linear[i] <= 0.0031308000907301903) {
-  	srgb[i] = linear[i] * 12.920000076293945;
-  	} else {
-  	srgb[i] = 1.0549999475479126 * (pow(linear[i], 0.4166666567325592)) - 0.054999999701976776;
-  	};
-  	};
-  	return srgb;
-  };
-  var fwdA = new Float32Array([1, 1, 1, 0.3963377773761749, -0.10556134581565857, -0.08948417752981186, 0.21580375730991364, -0.0638541728258133, -1.2914855480194092]);
-  var fwdB = new Float32Array([4.076724529266357, -1.2681437730789185, -0.004111988469958305, -3.3072168827056885, 2.609332323074341, -0.7034763097763062, 0.23075905442237854, -0.3411344289779663, 1.7068625688552856]);
-  var invB = new Float32Array([0.4121656119823456, 0.2118591070175171, 0.08830979466438293, 0.5362752079963684, 0.6807189583778381, 0.28184741735458374, 0.051457565277814865, 0.10740657895803452, 0.6302613615989685]);
-  var invA = new Float32Array([0.21045425534248352, 1.9779984951019287, 0.025904037058353424, 0.7936177849769592, -2.4285922050476074, 0.7827717661857605, -0.004072046838700771, 0.4505937099456787, -0.8086757659912109]);
-  function oklab_from_linear_srgb (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([invB[0] * c[0] + invB[3] * c[1] + invB[6] * c[2], invB[1] * c[0] + invB[4] * c[1] + invB[7] * c[2], invB[2] * c[0] + invB[5] * c[1] + invB[8] * c[2]]);
-  	return (vec3.multiply([], sign(lms), pow(abs(lms), new $runtime.PooledFloat32Array([0.3333333432674408, 0.3333333432674408, 0.3333333432674408])))).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, invA);
-  };
-  function linear_srgb_from_oklab (c) {
-  	c = $runtime.copy(c);
-  	var lms = new $runtime.PooledFloat32Array([fwdA[0] * c[0] + fwdA[3] * c[1] + fwdA[6] * c[2], fwdA[1] * c[0] + fwdA[4] * c[1] + fwdA[7] * c[2], fwdA[2] * c[0] + fwdA[5] * c[1] + fwdA[8] * c[2]]);
-  	return (new $runtime.PooledFloat32Array([(lms[0] * lms[0]) * lms[0], (lms[1] * lms[1]) * lms[1], (lms[2] * lms[2]) * lms[2]])).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, fwdB);
-  };
-  function pal (t) {
-  	var a = paletteOffset instanceof Float32Array ? $runtime.copy(paletteOffset) : paletteOffset;
-  	var b = paletteAmp instanceof Float32Array ? $runtime.copy(paletteAmp) : paletteAmp;
-  	var c = paletteFreq instanceof Float32Array ? $runtime.copy(paletteFreq) : paletteFreq;
-  	var d = palettePhase instanceof Float32Array ? $runtime.copy(palettePhase) : palettePhase;
-  	t = t * repeatPalette + rotatePalette * 0.009999999776482582;
-  	var color = vec3.add([], a, vec3.multiply([], b, cos(new $runtime.PooledFloat32Array([6.283180236816406 * (c[0] * t + d[0]), 6.283180236816406 * (c[1] * t + d[1]), 6.283180236816406 * (c[2] * t + d[2])]))));
-  	if (paletteMode == 1) {
-  	hsv2rgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (paletteMode == 2) {
-  	color[1] = color[1] * -0.5090000033378601 + 0.2759999930858612;
-  	color[2] = color[2] * -0.5090000033378601 + 0.1979999989271164;
-  	linear_srgb_from_oklab(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	linearToSrgb(color).reduce((res,el,i)=>(res[i] = el, res), color);
-  	};
-  	};
-  	return color;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
-  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var lf1 = map(loopAScale, 1, 100, 6, 1);
-  	if (wrap) {
-  	lf1 = floor(lf1);
-  	if ((LOOP_A_OFFSET >= 200) && (LOOP_A_OFFSET < 300)) {
-  	lf1 *= 2;
-  	};
-  	};
-  	var amp1 = map(abs(speedA), 0, 100, 0, 1);
-  	var t1 = 1;
-  	if (speedA < 0) {
-  	t1 = time + offset(st, lf1, LOOP_A_OFFSET, amp1, (seed));
-  	} else {
-  	if (speedA > 0) {
-  	t1 = time - offset(st, lf1, LOOP_A_OFFSET, amp1, (seed));
-  	};
-  	};
-  	var lf2 = map(loopBScale, 1, 100, 6, 1);
-  	if (wrap) {
-  	lf2 = floor(lf2);
-  	if ((LOOP_B_OFFSET >= 200) && (LOOP_B_OFFSET < 300)) {
-  	lf2 *= 2;
-  	};
-  	};
-  	var amp2 = map(abs(speedB), 0, 100, 0, 1);
-  	var t2 = 1;
-  	if (speedB < 0) {
-  	t2 = time + offset(st, lf2, LOOP_B_OFFSET, amp2, (seed) + 10);
-  	} else {
-  	if (speedB > 0) {
-  	t2 = time - offset(st, lf2, LOOP_B_OFFSET, amp2, (seed) + 10);
-  	};
-  	};
-  	var a = periodicFunction(t1) * amp1;
-  	var b = periodicFunction(t2) * amp2;
-  	var d = (abs((a + b) - 1));
-  	if (cyclePalette == -1) {
-  	d += time;
-  	} else {
-  	if (cyclePalette == 1) {
-  	d -= time;
-  	};
-  	};
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, pal(d));
-  	(st[0] = $runtime.fdiv(globalCoord[0], fullResolution[0]), st[1] = $runtime.fdiv(globalCoord[1], fullResolution[1]), st);
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory17($bindings, $runtime) {
+function canonicalFactory6($bindings, $runtime) {
   const { float, vec3, radians, sin, cos, pow, abs, sign, floor, round, fract, mod, min, max, clamp, mix, length, dot, normalize, add, subtract, multiply, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -8106,151 +3019,7 @@ function canonicalFactory17($bindings, $runtime) {
   }
 }
 
-function canonicalFactory18($bindings, $runtime) {
-  const { float, vec2, sin, cos, atan, floor, mix, step, length, dot, greaterThanEqual, texture, textureSize } = $runtime.stdlib
-  const gl_FragCoord = $runtime.fragCoord
-  function cpu_float (value) { return $runtime.stdlib.float(value); };
-  
-  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
-  
-  
-  var inputTex = $bindings["inputTex"];
-  var resolution = $bindings["resolution"];
-  var tileOffset = $bindings["tileOffset"];
-  var fullResolution = $bindings["fullResolution"];
-  var time = $bindings["time"];
-  var enabled = $bindings["enabled"];
-  var useSpecks = $bindings["useSpecks"];
-  var splatSource = $bindings["splatSource"];
-  var scale = $bindings["scale"];
-  var cutoff = $bindings["cutoff"];
-  var speed = $bindings["speed"];
-  var seed = $bindings["seed"];
-  var splatColor = $bindings["splatColor"];
-  var mode = $bindings["mode"];
-  var speckScale = $bindings["speckScale"];
-  var speckCutoff = $bindings["speckCutoff"];
-  var speckSpeed = $bindings["speckSpeed"];
-  var speckSeed = $bindings["speckSeed"];
-  var speckColor = $bindings["speckColor"];
-  var speckMode = $bindings["speckMode"];
-  var fragColor = new Float32Array([0, 0, 0, 0]);
-  function map (value, inMin, inMax, outMin, outMax) {
-  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
-  };
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function smootherstep (x) {
-  	return ((x * x) * x) * (x * (x * 6 - 15) + 10);
-  };
-  function smoothlerp (x, a, b) {
-  	return a + smootherstep(x) * (b - a);
-  };
-  function grid (st, cell, speed) {
-  	st = $runtime.copy(st);
-  	cell = $runtime.copy(cell);
-  	var angle = (prng(new $runtime.PooledFloat32Array([cell[0], cell[1], 1]))[0]) * 6.2831854820251465;
-  	angle += (time * 6.2831854820251465) * speed;
-  	var gradient = new $runtime.PooledFloat32Array([cos(angle), sin(angle)]);
-  	var dist = new $runtime.PooledFloat32Array([st[0] - cell[0], st[1] - cell[1]]);
-  	return dot(gradient, dist);
-  };
-  function perlin (st, scale, speed) {
-  	st = $runtime.copy(st);
-  	scale = $runtime.copy(scale);
-  	st = new $runtime.PooledFloat32Array([st[0] - 0.5, st[1] - 0.5]);
-  	(st[0] *= scale[0], st[1] *= scale[1], st);
-  	st = new $runtime.PooledFloat32Array([st[0] + 0.5, st[1] + 0.5]);
-  	var cell = floor(st);
-  	var tl = grid(st, cell, speed);
-  	var tr = grid(st, new $runtime.PooledFloat32Array([cell[0] + 1, cell[1]]), speed);
-  	var bl = grid(st, new $runtime.PooledFloat32Array([cell[0], cell[1] + 1]), speed);
-  	var br = grid(st, new $runtime.PooledFloat32Array([cell[0] + 1, cell[1] + 1]), speed);
-  	var upper = smoothlerp(st[0] - cell[0], tl, tr);
-  	var lower = smoothlerp(st[0] - cell[0], bl, br);
-  	var val = smoothlerp(st[1] - cell[1], upper, lower);
-  	return val * 0.5 + 0.5;
-  };
-  function splat (st, scale) {
-  	st = $runtime.copy(st);
-  	scale = $runtime.copy(scale);
-  	st[0] += (perlin(new $runtime.PooledFloat32Array([st[0] + seed + 50, st[1] + seed + 50]), new $runtime.PooledFloat32Array([2, 3]), 0)) * 0.5 - 0.5;
-  	st[1] += (perlin(new $runtime.PooledFloat32Array([st[0] + seed + 60, st[1] + seed + 60]), new $runtime.PooledFloat32Array([2, 3]), 0)) * 0.5 - 0.5;
-  	var d = perlin(st, new $runtime.PooledFloat32Array([4 * scale[0], 4 * scale[1]]), speed) + ((perlin(new $runtime.PooledFloat32Array([st[0] + 10, st[1] + 10]), new $runtime.PooledFloat32Array([8 * scale[0], 8 * scale[1]]), speed)) * 0.5) + ((perlin(new $runtime.PooledFloat32Array([st[0] + 20, st[1] + 20]), new $runtime.PooledFloat32Array([16 * scale[0], 16 * scale[1]]), speed)) * 0.25);
-  	return step(map(cutoff, 0, 100, 0.8500000238418579, 0.9900000095367432), d);
-  };
-  function speckle (st, scale) {
-  	st = $runtime.copy(st);
-  	scale = $runtime.copy(scale);
-  	var d = perlin(st, scale, speckSpeed) + ((perlin(new $runtime.PooledFloat32Array([st[0] + 10, st[1] + 10]), new $runtime.PooledFloat32Array([scale[0] * 2, scale[1] * 2]), speckSpeed)) * 0.5);
-  	d /= 1.5;
-  	return step(map(speckCutoff, 0, 100, 0.6000000238418579, 0.699999988079071), d);
-  };
-  function shape (st, sides, blend) {
-  	st = $runtime.copy(st);
-  	(st[0] = st[0] * 2 - $runtime.fdiv(fullResolution[0], fullResolution[1]), st[1] = st[1] * 2 - 1, st);
-  	var a = atan(st[0], st[1]) + 3.1415927410125732;
-  	var r = 6.2831854820251465 / (sides);
-  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st) * blend;
-  };
-  function main () {
-  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var color = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
-  	var noiseCoord = new $runtime.PooledFloat32Array([uv[0] * ($runtime.fdiv(fullResolution[0], fullResolution[1])), uv[1]]);
-  	if (useSpecks) {
-  	var speckMask = speckle(new $runtime.PooledFloat32Array([noiseCoord[0] + speckSeed, noiseCoord[1] + speckSeed]), new $runtime.PooledFloat32Array([32 * (map(speckScale, 1, 5, 2, 0.5)), 32 * (map(speckScale, 1, 5, 2, 0.5))]));
-  	if (speckMode == 0) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, mix(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), speckColor, speckMask));
-  	} else {
-  	if (speckMode == 1) {
-  	texture(inputTex, vec2.divideMetal([], (new $runtime.PooledFloat32Array([(uv[0] + speckMask * 0.10000000149011612) * fullResolution[0] - tileOffset[0], (uv[1] + speckMask * 0.10000000149011612) * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0))).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (speckMode == 2) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, mix(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), new $runtime.PooledFloat32Array([1 - color[0], 1 - color[1], 1 - color[2]]), speckMask));
-  	} else {
-  	if (speckMode == 3) {
-  	color = new $runtime.PooledFloat32Array([color[0] * speckMask, color[1] * speckMask, color[2] * speckMask, color[3]]);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	if (enabled) {
-  	var splatMask = splat(new $runtime.PooledFloat32Array([noiseCoord[0] + seed, noiseCoord[1] + seed]), new $runtime.PooledFloat32Array([map(scale, 1, 5, 2, 0.5), map(scale, 1, 5, 2, 0.5)]));
-  	if (mode == 0) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, mix(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), splatColor, splatMask));
-  	} else {
-  	if (mode == 1) {
-  	var texColor = texture(inputTex, vec2.divideMetal([], (new $runtime.PooledFloat32Array([(uv[0] + splatMask * 0.10000000149011612) * fullResolution[0] - tileOffset[0], (uv[1] + splatMask * 0.10000000149011612) * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0)));
-  	mix(color, texColor, splatMask).reduce((res,el,i)=>(res[i] = el, res), color);
-  	} else {
-  	if (mode == 2) {
-  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, mix(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), new $runtime.PooledFloat32Array([1 - color[0], 1 - color[1], 1 - color[2]]), splatMask));
-  	} else {
-  	if (mode == 3) {
-  	color = new $runtime.PooledFloat32Array([color[0] * (map(splatMask * 0.5 - 0.5, -0.25, 0, 0, 1)), color[1] * (map(splatMask * 0.5 - 0.5, -0.25, 0, 0, 1)), color[2] * (map(splatMask * 0.5 - 0.5, -0.25, 0, 0, 1)), color[3]]);
-  	};
-  	};
-  	};
-  	};
-  	};
-  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
-  };
-  return function canonicalKernel(context, out) {
-    $runtime.beginPixel(context)
-    main()
-    $runtime.writeColor(fragColor, out)
-  }
-}
-
-function canonicalFactory19($bindings, $runtime) {
+function canonicalFactory7($bindings, $runtime) {
   const { ivec2, sin, cos, pow, abs, fract, mod, min, max, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8386,7 +3155,7 @@ function canonicalFactory19($bindings, $runtime) {
   }
 }
 
-function canonicalFactory20($bindings, $runtime) {
+function canonicalFactory8($bindings, $runtime) {
   const { ivec2, dot, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8429,7 +3198,7 @@ function canonicalFactory20($bindings, $runtime) {
   }
 }
 
-function canonicalFactory21($bindings, $runtime) {
+function canonicalFactory9($bindings, $runtime) {
   const { ivec2, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8460,7 +3229,7 @@ function canonicalFactory21($bindings, $runtime) {
   }
 }
 
-function canonicalFactory22($bindings, $runtime) {
+function canonicalFactory10($bindings, $runtime) {
   const { sin, cos, exp, sqrt, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8510,7 +3279,7 @@ function canonicalFactory22($bindings, $runtime) {
   }
 }
 
-function canonicalFactory23($bindings, $runtime) {
+function canonicalFactory11($bindings, $runtime) {
   const { ivec2, exp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8555,7 +3324,7 @@ function canonicalFactory23($bindings, $runtime) {
   }
 }
 
-function canonicalFactory24($bindings, $runtime) {
+function canonicalFactory12($bindings, $runtime) {
   const { ivec2, exp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8600,7 +3369,7 @@ function canonicalFactory24($bindings, $runtime) {
   }
 }
 
-function canonicalFactory25($bindings, $runtime) {
+function canonicalFactory13($bindings, $runtime) {
   const { vec2, sin, cos, pow, abs, floor, fract, mod, clamp, length, normalize, subtract, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8672,9 +3441,9 @@ function canonicalFactory25($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory25.usesDerivatives = true
+canonicalFactory13.usesDerivatives = true
 
-function canonicalFactory26($bindings, $runtime) {
+function canonicalFactory14($bindings, $runtime) {
   const { ivec2, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8713,7 +3482,7 @@ function canonicalFactory26($bindings, $runtime) {
   }
 }
 
-function canonicalFactory27($bindings, $runtime) {
+function canonicalFactory15($bindings, $runtime) {
   const { vec3, ivec2, pow, floor, fract, max, clamp, mix, smoothstep, dot, normalize, add, texture, textureSize, fwidth } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8792,9 +3561,9 @@ function canonicalFactory27($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory27.usesDerivatives = true
+canonicalFactory15.usesDerivatives = true
 
-function canonicalFactory28($bindings, $runtime) {
+function canonicalFactory16($bindings, $runtime) {
   const { ivec2, sqrt, max, smoothstep, dot, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8856,7 +3625,535 @@ function canonicalFactory28($bindings, $runtime) {
   }
 }
 
-function canonicalFactory29($bindings, $runtime) {
+function canonicalFactory17($bindings, $runtime) {
+  const { float, vec2, vec3, ivec2, ivec3, sin, cos, atan, abs, floor, fract, mod, min, max, clamp, mix, length, distance, add, subtract, multiply, texture, textureSize } = $runtime.stdlib
+  const gl_FragCoord = $runtime.fragCoord
+  
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
+  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_vec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_float_float_float (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_uvec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_vec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_float_float (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_vec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_float_float_float_float (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
+  
+  
+  var SHAPE = $bindings["SHAPE"];
+  var KERNEL = $bindings["KERNEL"];
+  function nm_hash_u32 (a) { return $runtime.stdlib.nm_hash_u32(a); };
+  function nm_hash_uvec2 (a) { return $runtime.stdlib.nm_hash_uvec2(a); };
+  function nm_hash_uvec3 (a) { return $runtime.stdlib.nm_hash_uvec3(a); };
+  function nm_hash_uvec4 (a) { return $runtime.stdlib.nm_hash_uvec4(a); };
+  function nm_pcg3d (a) { return $runtime.stdlib.nm_pcg3d(a); };
+  function nm_hash_to_unorm (a) { return $runtime.stdlib.nm_hash_to_unorm(a); };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
+  function nm_rand_u32 (a, b) { return $runtime.stdlib.nm_rand_u32(a, b); };
+  function nm_rand_f32 (a, b) { return $runtime.stdlib.nm_rand_f32(a, b); };
+  function nm_lattice_i32 (a) { return $runtime.stdlib.nm_lattice_i32(a); };
+  function nm_lattice_ivec2 (a) { return $runtime.stdlib.nm_lattice_ivec2(a); };
+  function nm_lattice_ivec3 (a) { return $runtime.stdlib.nm_lattice_ivec3(a); };
+  function nm_cell_hash2 (a, b) { return $runtime.stdlib.nm_cell_hash2(a, b); };
+  function nm_cell_hash3 (a, b) { return $runtime.stdlib.nm_cell_hash3(a, b); };
+  var inputTex = $bindings["inputTex"];
+  var time = $bindings["time"];
+  var seed = $bindings["seed"];
+  var resolution = $bindings["resolution"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
+  var scale = $bindings["scale"];
+  var cellScale = $bindings["cellScale"];
+  var cellSmooth = $bindings["cellSmooth"];
+  var variation = $bindings["variation"];
+  var speed = $bindings["speed"];
+  var refractAmt = $bindings["refractAmt"];
+  var direction = $bindings["direction"];
+  var wrap = $bindings["wrap"];
+  var effectWidth = $bindings["effectWidth"];
+  var fragColor = new Float32Array([0, 0, 0, 0]);
+  var emboss = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var sharpen = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var blur = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var edge = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var edge2 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  function loadKernels () {
+  	emboss[0] = -2;
+  	emboss[1] = -1;
+  	emboss[2] = 0;
+  	emboss[3] = -1;
+  	emboss[4] = 1;
+  	emboss[5] = 1;
+  	emboss[6] = 0;
+  	emboss[7] = 1;
+  	emboss[8] = 2;
+  	sharpen[0] = -1;
+  	sharpen[1] = 0;
+  	sharpen[2] = -1;
+  	sharpen[3] = 0;
+  	sharpen[4] = 5;
+  	sharpen[5] = 0;
+  	sharpen[6] = -1;
+  	sharpen[7] = 0;
+  	sharpen[8] = -1;
+  	blur[0] = 1;
+  	blur[1] = 2;
+  	blur[2] = 1;
+  	blur[3] = 2;
+  	blur[4] = 4;
+  	blur[5] = 2;
+  	blur[6] = 1;
+  	blur[7] = 2;
+  	blur[8] = 1;
+  	edge[0] = -1;
+  	edge[1] = -1;
+  	edge[2] = -1;
+  	edge[3] = -1;
+  	edge[4] = 8;
+  	edge[5] = -1;
+  	edge[6] = -1;
+  	edge[7] = -1;
+  	edge[8] = -1;
+  	edge2[0] = -1;
+  	edge2[1] = 0;
+  	edge2[2] = -1;
+  	edge2[3] = 0;
+  	edge2[4] = 4;
+  	edge2[5] = 0;
+  	edge2[6] = -1;
+  	edge2[7] = 0;
+  	edge2[8] = -1;
+  };
+  function convolve (localUV, kernel, divide) {
+  	localUV = $runtime.copy(localUV);
+  	var texelSize = textureSize(inputTex, 0).map(function (_) {return $runtime.fdiv(1, _);});
+  	var offset = [new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0])];
+  	(offset[0][0] = -texelSize[0], offset[0][1] = -texelSize[1], offset[0]);
+  	(offset[1][0] = 0, offset[1][1] = -texelSize[1], offset[1]);
+  	(offset[2][0] = texelSize[0], offset[2][1] = -texelSize[1], offset[2]);
+  	(offset[3][0] = -texelSize[0], offset[3][1] = 0, offset[3]);
+  	(offset[4][0] = 0, offset[4][1] = 0, offset[4]);
+  	(offset[5][0] = texelSize[0], offset[5][1] = 0, offset[5]);
+  	(offset[6][0] = -texelSize[0], offset[6][1] = texelSize[1], offset[6]);
+  	(offset[7][0] = 0, offset[7][1] = texelSize[1], offset[7]);
+  	(offset[8][0] = texelSize[0], offset[8][1] = texelSize[1], offset[8]);
+  	var kernelWeight = 0;
+  	var conv = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	for (var i = 0; i < 9; i++) {
+  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, new $runtime.PooledFloat32Array([localUV[0] + offset[i][0] * effectWidth, localUV[1] + offset[i][1] * effectWidth]))));
+  	(conv[0] += color[0] * kernel[i], conv[1] += color[1] * kernel[i], conv[2] += color[2] * kernel[i], conv);
+  	kernelWeight += kernel[i];
+  	};
+  	if (divide) {
+  	conv = new $runtime.PooledFloat32Array([conv[0] / kernelWeight, conv[1] / kernelWeight, conv[2] / kernelWeight]);
+  	};
+  	return clamp(conv, 0, 1);
+  };
+  function map (value, inMin, inMax, outMin, outMax) {
+  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+  };
+  function prng (p) {
+  	p = $runtime.copy(p);
+  	return nm_pcg3d(p).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
+  };
+  function hsv2rgb (hsv) {
+  	hsv = $runtime.copy(hsv);
+  	var h = fract(hsv[0]);
+  	var s = hsv[1];
+  	var v = hsv[2];
+  	var c = v * s;
+  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
+  	var m = v - c;
+  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	if ((0 <= h) && (h < 0.1666666716337204)) {
+  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
+  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
+  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
+  	} else {
+  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
+  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
+  	} else {
+  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
+  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
+  	} else {
+  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
+  };
+  function rgb2hsv (rgb) {
+  	rgb = $runtime.copy(rgb);
+  	var r = rgb[0];
+  	var g = rgb[1];
+  	var b = rgb[2];
+  	var _max = max(r, max(g, b));
+  	var _min = min(r, min(g, b));
+  	var delta = _max - _min;
+  	var h = 0;
+  	if (delta != 0) {
+  	if (_max == r) {
+  	h = (mod((g - b) / delta, 6)) / 6;
+  	} else {
+  	if (_max == g) {
+  	h = ((b - r) / delta + 2) / 6;
+  	} else {
+  	if (_max == b) {
+  	h = ((r - g) / delta + 4) / 6;
+  	};
+  	};
+  	};
+  	};
+  	var s = (_max == 0) ? 0 : delta / _max;
+  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
+  	return new $runtime.PooledFloat32Array([h, s, v]);
+  };
+  function desaturate (color) {
+  	color = $runtime.copy(color);
+  	var avg = 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
+  	return new $runtime.PooledFloat32Array([avg, avg, avg]);
+  };
+  function derivatives (color, localUV, divide) {
+  	color = $runtime.copy(color);
+  	localUV = $runtime.copy(localUV);
+  	var dcolor = desaturate(color);
+  	var deriv_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	deriv_x[0] = 0;
+  	deriv_x[1] = 0;
+  	deriv_x[2] = 0;
+  	deriv_x[3] = 0;
+  	deriv_x[4] = 1;
+  	deriv_x[5] = -1;
+  	deriv_x[6] = 0;
+  	deriv_x[7] = 0;
+  	deriv_x[8] = 0;
+  	var deriv_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	deriv_y[0] = 0;
+  	deriv_y[1] = 0;
+  	deriv_y[2] = 0;
+  	deriv_y[3] = 0;
+  	deriv_y[4] = 1;
+  	deriv_y[5] = 0;
+  	deriv_y[6] = 0;
+  	deriv_y[7] = -1;
+  	deriv_y[8] = 0;
+  	var s1 = convolve(localUV, deriv_x, divide);
+  	var s2 = convolve(localUV, deriv_y, divide);
+  	var dist = distance(s1, s2);
+  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
+  };
+  function sobel (color, localUV) {
+  	color = $runtime.copy(color);
+  	localUV = $runtime.copy(localUV);
+  	var dcolor = desaturate(color);
+  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_x[0] = 1;
+  	sobel_x[1] = 0;
+  	sobel_x[2] = -1;
+  	sobel_x[3] = 2;
+  	sobel_x[4] = 0;
+  	sobel_x[5] = -2;
+  	sobel_x[6] = 1;
+  	sobel_x[7] = 0;
+  	sobel_x[8] = -1;
+  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_y[0] = 1;
+  	sobel_y[1] = 2;
+  	sobel_y[2] = 1;
+  	sobel_y[3] = 0;
+  	sobel_y[4] = 0;
+  	sobel_y[5] = 0;
+  	sobel_y[6] = -1;
+  	sobel_y[7] = -2;
+  	sobel_y[8] = -1;
+  	var s1 = convolve(localUV, sobel_x, false);
+  	var s2 = convolve(localUV, sobel_y, false);
+  	var dist = distance(s1, s2);
+  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
+  };
+  function shadow (color, localUV) {
+  	color = $runtime.copy(color);
+  	localUV = $runtime.copy(localUV);
+  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_x[0] = 1;
+  	sobel_x[1] = 0;
+  	sobel_x[2] = -1;
+  	sobel_x[3] = 2;
+  	sobel_x[4] = 0;
+  	sobel_x[5] = -2;
+  	sobel_x[6] = 1;
+  	sobel_x[7] = 0;
+  	sobel_x[8] = -1;
+  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_y[0] = 1;
+  	sobel_y[1] = 2;
+  	sobel_y[2] = 1;
+  	sobel_y[3] = 0;
+  	sobel_y[4] = 0;
+  	sobel_y[5] = 0;
+  	sobel_y[6] = -1;
+  	sobel_y[7] = -2;
+  	sobel_y[8] = -1;
+  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
+  	var x = convolve(localUV, sobel_x, false);
+  	var y = convolve(localUV, sobel_y, false);
+  	var shade = distance(x, y);
+  	var highlight = shade * shade;
+  	shade = (1 - ((1 - color[2]) * (1 - highlight))) * shade;
+  	var alpha = 0.75;
+  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([color[0], color[1], mix(color[2], shade, alpha)]);
+  	(color[0] = cpu_vector_assignment_0[0], color[1] = cpu_vector_assignment_0[1], color[2] = cpu_vector_assignment_0[2], color);
+  	return hsv2rgb(color);
+  };
+  function outline (color, localUV) {
+  	color = $runtime.copy(color);
+  	localUV = $runtime.copy(localUV);
+  	var dcolor = desaturate(color);
+  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_x[0] = 1;
+  	sobel_x[1] = 0;
+  	sobel_x[2] = -1;
+  	sobel_x[3] = 2;
+  	sobel_x[4] = 0;
+  	sobel_x[5] = -2;
+  	sobel_x[6] = 1;
+  	sobel_x[7] = 0;
+  	sobel_x[8] = -1;
+  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_y[0] = 1;
+  	sobel_y[1] = 2;
+  	sobel_y[2] = 1;
+  	sobel_y[3] = 0;
+  	sobel_y[4] = 0;
+  	sobel_y[5] = 0;
+  	sobel_y[6] = -1;
+  	sobel_y[7] = -2;
+  	sobel_y[8] = -1;
+  	var s1 = convolve(localUV, sobel_x, false);
+  	var s2 = convolve(localUV, sobel_y, false);
+  	var dist = distance(s1, s2);
+  	var outcolor = new $runtime.PooledFloat32Array([color[0] - dist, color[1] - dist, color[2] - dist]);
+  	return max(outcolor, 0);
+  };
+  function convolutionKernel (color, localUV) {
+  	color = $runtime.copy(color);
+  	localUV = $runtime.copy(localUV);
+  	if (KERNEL == 1) {
+  	return convolve(localUV, blur, true);
+  	} else {
+  	if (KERNEL == 2) {
+  	return derivatives(color, localUV, true);
+  	} else {
+  	if (KERNEL == 120) {
+  	return clamp(derivatives(color, localUV, false).map(function (_) {return _ * 2.5;}), 0, 1);
+  	} else {
+  	if (KERNEL == 3) {
+  	return vec3.multiply([], color, convolve(localUV, edge2, true));
+  	} else {
+  	if (KERNEL == 4) {
+  	return convolve(localUV, emboss, false);
+  	} else {
+  	if (KERNEL == 5) {
+  	return outline(color, localUV);
+  	} else {
+  	if (KERNEL == 6) {
+  	return shadow(color, localUV);
+  	} else {
+  	if (KERNEL == 7) {
+  	return convolve(localUV, sharpen, false);
+  	} else {
+  	if (KERNEL == 8) {
+  	return sobel(color, localUV);
+  	} else {
+  	if (KERNEL == 9) {
+  	return max(color, convolve(localUV, edge2, true));
+  	} else {
+  	return color;
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  };
+  function periodicFunction (p) {
+  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
+  };
+  function polarShape (st, sides) {
+  	st = $runtime.copy(st);
+  	var a = atan(st[0], st[1]) + 3.1415927410125732;
+  	var r = 6.2831854820251465 / (sides);
+  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st);
+  };
+  function shapeDistance (st, offset, scale) {
+  	st = $runtime.copy(st);
+  	offset = $runtime.copy(offset);
+  	(st[0] += offset[0], st[1] += offset[1], st);
+  	var d = 1;
+  	if (SHAPE == 0) {
+  	d = length(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]));
+  	} else {
+  	if (SHAPE == 2) {
+  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]), 6);
+  	} else {
+  	if (SHAPE == 3) {
+  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.2000000476837158, st[1] * 1.2000000476837158]), 8);
+  	} else {
+  	if (SHAPE == 4) {
+  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.5, st[1] * 1.5]), 4);
+  	} else {
+  	if (SHAPE == 6) {
+  	st[1] += 0.05000000074505806;
+  	d = polarShape(new $runtime.PooledFloat32Array([st[0] * 1.5, st[1] * 1.5]), 3);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return d * scale;
+  };
+  function wrapEdges (st, freq) {
+  	st = $runtime.copy(st);
+  	if (st[0] < 0) {
+  	st[0] = freq - 1;
+  	};
+  	if (st[0] > ($runtime.fdiv(freq * fullResolution[0], fullResolution[1]))) {
+  	st[0] = 0;
+  	};
+  	if (st[1] < 0) {
+  	st[1] = freq - 1;
+  	};
+  	if (st[1] > freq) {
+  	st[1] = 0;
+  	};
+  	return st;
+  };
+  function smin (a, b, k) {
+  	if (k == 0) {
+  	return min(a, b);
+  	};
+  	var h = (max(k - abs(a - b), 0)) / k;
+  	return min(a, b) - ((h * h) * k) * (0.25);
+  };
+  function cells (st, freq, cellSize) {
+  	st = $runtime.copy(st);
+  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	var seedBits = nm_seed_u32(seed);
+  	new $runtime.PooledFloat32Array([0, 1].map(function (x, i) { return this[x]}, prng(cpu_uvec3(seedBits)))).reduce((res,el,i)=>(res[i] += el, res), st);
+  	var i = nm_lattice_ivec2(st);
+  	var f = fract(st);
+  	var d = 1;
+  	for (var y = -2; y <= 2; y++) {
+  	for (var x = -2; x <= 2; x++) {
+  	var n = new $runtime.PooledFloat32Array([(x), (y)]);
+  	var cell = ivec2.add([], i, cpu_ivec2(x, y));
+  	var cellBits = cpu_uvec2(cell[0]|0, cell[1]|0);
+  	var point = new $runtime.PooledFloat32Array([0, 1].map(function (x, i) { return this[x]}, prng(cpu_uvec3(cellBits, seedBits))));
+  	var r1 = prng(cpu_uvec3(seedBits, cellBits)).map(function (_) {return _ * 0.5;}).map(function (_) {return _ - 0.25;});
+  	var r2 = prng(cpu_uvec3(cellBits, seedBits)).map(function (_) {return _ * 2;}).map(function (_) {return _ - 1;});
+  	var spd = floor(speed);
+  	(point[0] += (sin((time * 6.2831854820251465) * spd + r2[0])) * r1[0], point[1] += (cos((time * 6.2831854820251465) * spd + r2[1])) * r1[1], point);
+  	var diff = new $runtime.PooledFloat32Array([n[0] + point[0] - f[0], n[1] + point[1] - f[1]]);
+  	if (SHAPE == 1) {
+  	var dist = (abs(n[0] + point[0] - f[0]) + abs(n[1] + point[1] - f[1])) * cellSize;
+  	} else {
+  	var dist = shapeDistance(new $runtime.PooledFloat32Array([diff[0], -diff[1]]), new $runtime.PooledFloat32Array([0, 0]), cellSize);
+  	};
+  	dist += r1[2] * (variation * 0.009999999776482582);
+  	d = smin(d, dist, cellSmooth * 0.009999999776482582);
+  	};
+  	};
+  	return d;
+  };
+  function posterize (color, lev) {
+  	color = $runtime.copy(color);
+  	if (lev == 0) {
+  	return color;
+  	} else {
+  	if (lev == 1) {
+  	lev = 2;
+  	};
+  	};
+  	clamp(color, 0, 0.9900000095367432).reduce((res,el,i)=>(res[i] = el, res), color);
+  	(color[0] = color[0] * lev, color[1] = color[1] * lev, color[2] = color[2] * lev, color);
+  	floor(color).map(function (_) {return _ + 0.5;}).reduce((res,el,i)=>(res[i] = el, res), color);
+  	(color[0] = color[0] / lev, color[1] = color[1] / lev, color[2] = color[2] / lev, color);
+  	return color;
+  };
+  function pixellate (localUV, size) {
+  	localUV = $runtime.copy(localUV);
+  	if (size <= 1) {
+  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, localUV)));
+  	};
+  	var texelSize = textureSize(inputTex, 0).map(function (_) {return $runtime.fdiv(1, _);});
+  	var dx = size * texelSize[0];
+  	var dy = size * texelSize[1];
+  	var coord = new $runtime.PooledFloat32Array([dx * (floor(localUV[0] / dx)), dy * (floor(localUV[1] / dy))]);
+  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, coord)));
+  };
+  function main () {
+  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
+  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
+  	loadKernels();
+  	var blend = 1;
+  	var freq = map(scale, 1, 100, 20, 1);
+  	var cellSize = map(cellScale, 1, 100, 3, 0.75);
+  	var d = cells(new $runtime.PooledFloat32Array([st[0] * ($runtime.fdiv(fullResolution[0], fullResolution[1])), st[1]]), freq, cellSize);
+  	var ref = map(refractAmt, 0, 100, 0, 0.125);
+  	var refLen = d + direction / 360;
+  	st[0] += (cos(refLen * 6.2831854820251465)) * ref;
+  	st[1] += (sin(refLen * 6.2831854820251465)) * ref;
+  	if (wrap == 0) {
+  	abs((vec2.subtract([], st, floor(new $runtime.PooledFloat32Array([(st[0] + 1) * 0.5, (st[1] + 1) * 0.5])).map(function (_) {return 2 * _;})))).reduce((res,el,i)=>(res[i] = el, res), st);
+  	} else {
+  	if (wrap == 1) {
+  	fract(st).reduce((res,el,i)=>(res[i] = el, res), st);
+  	};
+  	};
+  	var localUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([st[0] * fullResolution[0] - tileOffset[0], st[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
+  	texture(inputTex, localUV).reduce((res,el,i)=>(res[i] = el, res), color);
+  	if (KERNEL != 0) {
+  	if (effectWidth != 0) {
+  	if (KERNEL == 100) {
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, pixellate(localUV, effectWidth * 4));
+  	} else {
+  	if (KERNEL == 110) {
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, posterize(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), floor(map(effectWidth, 0, 10, 0, 20))));
+  	} else {
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, convolutionKernel(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), localUV));
+  	};
+  	};
+  	};
+  	};
+  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
+  };
+  return function canonicalKernel(context, out) {
+    $runtime.beginPixel(context)
+    main()
+    $runtime.writeColor(fragColor, out)
+  }
+}
+
+function canonicalFactory18($bindings, $runtime) {
   const { vec2, fract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8895,7 +4192,7 @@ function canonicalFactory29($bindings, $runtime) {
   }
 }
 
-function canonicalFactory30($bindings, $runtime) {
+function canonicalFactory19($bindings, $runtime) {
   const { ivec2, abs, min, mix, step, smoothstep, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8945,7 +4242,7 @@ function canonicalFactory30($bindings, $runtime) {
   }
 }
 
-function canonicalFactory31($bindings, $runtime) {
+function canonicalFactory20($bindings, $runtime) {
   const { vec2, min, clamp, mix, length, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -8985,7 +4282,7 @@ function canonicalFactory31($bindings, $runtime) {
   }
 }
 
-function canonicalFactory32($bindings, $runtime) {
+function canonicalFactory21($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9021,7 +4318,7 @@ function canonicalFactory32($bindings, $runtime) {
   }
 }
 
-function canonicalFactory33($bindings, $runtime) {
+function canonicalFactory22($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9057,7 +4354,7 @@ function canonicalFactory33($bindings, $runtime) {
   }
 }
 
-function canonicalFactory34($bindings, $runtime) {
+function canonicalFactory23($bindings, $runtime) {
   const { sin, pow, clamp, mix, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9096,7 +4393,7 @@ function canonicalFactory34($bindings, $runtime) {
   }
 }
 
-function canonicalFactory35($bindings, $runtime) {
+function canonicalFactory24($bindings, $runtime) {
   const { vec2, vec3, ivec2, sin, cos, pow, abs, floor, fract, min, max, mix, smoothstep, dot, add, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9202,7 +4499,7 @@ function canonicalFactory35($bindings, $runtime) {
   }
 }
 
-function canonicalFactory36($bindings, $runtime) {
+function canonicalFactory25($bindings, $runtime) {
   const { vec2, ivec2, max, mix, smoothstep, length, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9241,7 +4538,7 @@ function canonicalFactory36($bindings, $runtime) {
   }
 }
 
-function canonicalFactory37($bindings, $runtime) {
+function canonicalFactory26($bindings, $runtime) {
   const { ivec2, mix, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9273,7 +4570,7 @@ function canonicalFactory37($bindings, $runtime) {
   }
 }
 
-function canonicalFactory38($bindings, $runtime) {
+function canonicalFactory27($bindings, $runtime) {
   const { float, ivec2, exp, clamp, mix, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9323,7 +4620,7 @@ function canonicalFactory38($bindings, $runtime) {
   }
 }
 
-function canonicalFactory39($bindings, $runtime) {
+function canonicalFactory28($bindings, $runtime) {
   const { float, ivec2, exp, clamp, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9374,7 +4671,7 @@ function canonicalFactory39($bindings, $runtime) {
   }
 }
 
-function canonicalFactory40($bindings, $runtime) {
+function canonicalFactory29($bindings, $runtime) {
   const { float, sin, pow, floor, fract, max, clamp, mix, step, greaterThanEqual, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -9560,7 +4857,7 @@ function canonicalFactory40($bindings, $runtime) {
   }
 }
 
-function canonicalFactory41($bindings, $runtime) {
+function canonicalFactory30($bindings, $runtime) {
   const { float, vec2, ivec2, radians, sin, cos, sqrt, floor, fract, clamp, mix, smoothstep, length, dot, normalize, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -9668,7 +4965,7 @@ function canonicalFactory41($bindings, $runtime) {
   }
 }
 
-function canonicalFactory42($bindings, $runtime) {
+function canonicalFactory31($bindings, $runtime) {
   const { vec3, vec4, ivec2, ivec3, sin, cos, pow, sqrt, abs, floor, fract, min, max, clamp, mix, step, length, dot, add, subtract, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -10105,7 +5402,7 @@ function canonicalFactory42($bindings, $runtime) {
   }
 }
 
-function canonicalFactory43($bindings, $runtime) {
+function canonicalFactory32($bindings, $runtime) {
   const { vec3, vec4, ivec2, sin, cos, pow, sqrt, abs, floor, min, max, clamp, mix, step, length, dot, add, subtract, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -10389,7 +5686,7 @@ function canonicalFactory43($bindings, $runtime) {
   }
 }
 
-function canonicalFactory44($bindings, $runtime) {
+function canonicalFactory33($bindings, $runtime) {
   const { ivec2, min, clamp, distance, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -10430,7 +5727,7 @@ function canonicalFactory44($bindings, $runtime) {
   }
 }
 
-function canonicalFactory45($bindings, $runtime) {
+function canonicalFactory34($bindings, $runtime) {
   const { float, radians, sin, cos, fract, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -10467,7 +5764,7 @@ function canonicalFactory45($bindings, $runtime) {
   }
 }
 
-function canonicalFactory46($bindings, $runtime) {
+function canonicalFactory35($bindings, $runtime) {
   const { float, vec2, vec3, ivec2, abs, floor, fract, min, clamp, mix, smoothstep, length, dot, add, subtract, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -10982,7 +6279,7 @@ function canonicalFactory46($bindings, $runtime) {
   }
 }
 
-function canonicalFactory47($bindings, $runtime) {
+function canonicalFactory36($bindings, $runtime) {
   const { bool, vec4, ivec2, abs, min, max, clamp, mix, smoothstep, dot, lessThan, greaterThanEqual, divide, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   var cpu_vector_write_0_0, cpu_vector_write_0_1, cpu_vector_write_0_2;
@@ -11142,7 +6439,7 @@ function canonicalFactory47($bindings, $runtime) {
   }
 }
 
-function canonicalFactory48($bindings, $runtime) {
+function canonicalFactory37($bindings, $runtime) {
   const { vec2, radians, sin, cos, abs, clamp, dot, equal, all, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -11271,7 +6568,7 @@ function canonicalFactory48($bindings, $runtime) {
   }
 }
 
-function canonicalFactory49($bindings, $runtime) {
+function canonicalFactory38($bindings, $runtime) {
   const { float, vec2, abs, floor, fract, min, clamp, mix, length, dot, lessThanEqual, all, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -11514,7 +6811,7 @@ function canonicalFactory49($bindings, $runtime) {
   }
 }
 
-function canonicalFactory50($bindings, $runtime) {
+function canonicalFactory39($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -11536,7 +6833,7 @@ function canonicalFactory50($bindings, $runtime) {
   }
 }
 
-function canonicalFactory51($bindings, $runtime) {
+function canonicalFactory40($bindings, $runtime) {
   const { vec4, sin, cos, sqrt, abs, fract, mod, min, max, clamp, mix, length, equal, all, add, subtract, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -11863,25 +7160,69 @@ function canonicalFactory51($bindings, $runtime) {
   }
 }
 
-function canonicalFactory52($bindings, $runtime) {
-  const { ivec2, texelFetch } = $runtime.stdlib
+function canonicalFactory41($bindings, $runtime) {
+  const { float, vec2, ivec2, abs, fract, min, max, clamp, subtract, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
   
+  
+  function nm_hash_u32 (x) { const h = Math.imul(x ^ (x >>> 15), 0x85ebca6b); return (h ^ (h >>> 13)) >>> 0; };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
+  function nm_lattice_ivec2 (a) { return $runtime.stdlib.nm_lattice_ivec2(a); };
   var inputTex = $bindings["inputTex"];
-  var overlayTex = $bindings["overlayTex"];
+  var density = $bindings["density"];
+  var seed = $bindings["seed"];
   var alpha = $bindings["alpha"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
+  function evalFiber (gp, seedSalt, spawnThresh) {
+  	gp = $runtime.copy(gp);
+  	var cell = nm_lattice_ivec2(gp);
+  	var cellKey = ((cell[0]|0) & 65535) | ((cell[1]|0) << 16);
+  	var h0 = nm_hash_u32(cellKey ^ seedSalt);
+  	if ((h0 & 255) > spawnThresh) {
+  	return new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	};
+  	var dp = vec2.subtract([], fract(gp), new $runtime.PooledFloat32Array([0.38999998569488525 + (cpu_float((h0 >> 19) & 63)) * (0.0034920633770525455), 0.38999998569488525 + (cpu_float(h0 >>> 25)) * (0.001732283504679799)]));
+  	var q = (h0 & 256) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : dp;
+  	var sgn = (h0 & 512) != 0 ? 1 : -1;
+  	var u = (h0 & 1024) != 0 ? (q[0] + sgn * q[1]) * 0.7071070075035095 : q[0];
+  	var v = (h0 & 1024) != 0 ? (q[1] - sgn * q[0]) * 0.7071070075035095 : q[1];
+  	var halfLen = 0.18000000715255737 + (cpu_float((h0 >> 11) & 7)) * 0.014999999664723873;
+  	var bend = (cpu_float((h0 >> 14) & 7)) * 0.1599999964237213 - 0.5600000023841858;
+  	var tilt = (cpu_float((h0 >> 17) & 7)) * 0.10000000149011612 - 0.3499999940395355;
+  	var nd = (abs(v - ((bend * u + tilt) * u - bend * 0.019999999552965164))) * 12.5;
+  	var cov = (clamp((1 - nd) * 1.899999976158142, 0, 1)) * (clamp((halfLen - abs(u)) * 6.5, 0, 1));
+  	if (cov <= 0) {
+  	return new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	};
+  	var hC = nm_hash_u32(h0 ^ 320440878);
+  	var bright = 0.9200000166893005 + (cpu_float(hC >>> 24)) * (0.0010980392107740045);
+  	var rgb = clamp(new $runtime.PooledFloat32Array([(75 + (cpu_float(hC & 255)) * (0.7058823704719543)) * (bright / 255), (75 + (cpu_float((hC >> 8) & 255)) * (0.7058823704719543)) * (bright / 255), (75 + (cpu_float((hC >> 16) & 255)) * (0.7058823704719543)) * (bright / 255)]), new $runtime.PooledFloat32Array([0, 0, 0]), new $runtime.PooledFloat32Array([1, 1, 1]));
+  	var a = clamp(cov * 0.9200000166893005, 0, 1);
+  	return new $runtime.PooledFloat32Array([rgb[0] * a, rgb[1] * a, rgb[2] * a, a]);
+  };
   function main () {
-  	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
-  	var base = texelFetch(inputTex, coord, 0);
-  	var overlay = texelFetch(overlayTex, coord, 0);
-  	var a = overlay[3] * alpha;
-  	var result = new $runtime.PooledFloat32Array([base[0] * (1 - a) + overlay[0] * a, base[1] * (1 - a) + overlay[1] * a, base[2] * (1 - a) + overlay[2] * a]);
-  	(fragColor[0] = result[0], fragColor[1] = result[1], fragColor[2] = result[2], fragColor[3] = base[3], fragColor);
+  	var base = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), 0);
+  	var p = new $runtime.PooledFloat32Array([(gl_FragCoord[0] + tileOffset[0]) * ($runtime.fdiv(1, max(min(fullResolution[0], fullResolution[1]), 1))), (gl_FragCoord[1] + tileOffset[1]) * ($runtime.fdiv(1, max(min(fullResolution[0], fullResolution[1]), 1)))]);
+  	var spawnThresh = 64 + (clamp(density, 0, 1)) * 166|0;
+  	var s = Math.imul(nm_seed_u32(seed), 1821285621);
+  	var f0 = evalFiber(new $runtime.PooledFloat32Array([p[0] * 34, p[1] * 34]), s ^ 608135816, spawnThresh);
+  	var pRot = new $runtime.PooledFloat32Array([0.800000011920929 * p[0] - 0.6000000238418579 * p[1], 0.6000000238418579 * p[0] + 0.800000011920929 * p[1]]);
+  	var f1 = evalFiber(new $runtime.PooledFloat32Array([pRot[0] * 37, pRot[1] * 37]), s ^ 2246822507, spawnThresh);
+  	var accAlpha = f1[3] + f0[3] * (1 - f1[3]);
+  	if (accAlpha <= 0) {
+  	(fragColor[0] = base[0], fragColor[1] = base[1], fragColor[2] = base[2], fragColor[3] = base[3], fragColor);
+  	return;
+  	};
+  	var aVal = max(alpha, 0);
+  	var accRgb = new $runtime.PooledFloat32Array([f1[0] + f0[0] * (1 - f1[3]), f1[1] + f0[1] * (1 - f1[3]), f1[2] + f0[2] * (1 - f1[3])]);
+  	(fragColor[0] = base[0] * (1 - accAlpha * aVal) + accRgb[0] * aVal, fragColor[1] = base[1] * (1 - accAlpha * aVal) + accRgb[1] * aVal, fragColor[2] = base[2] * (1 - accAlpha * aVal) + accRgb[2] * aVal, fragColor[3] = base[3], fragColor);
   };
   return function canonicalKernel(context, out) {
     $runtime.beginPixel(context)
@@ -11890,7 +7231,7 @@ function canonicalFactory52($bindings, $runtime) {
   }
 }
 
-function canonicalFactory53($bindings, $runtime) {
+function canonicalFactory42($bindings, $runtime) {
   const { ivec2, fract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -11990,7 +7331,7 @@ function canonicalFactory53($bindings, $runtime) {
   }
 }
 
-function canonicalFactory54($bindings, $runtime) {
+function canonicalFactory43($bindings, $runtime) {
   const { ivec2, exp, abs, round, max, mix, dot, add, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -12125,7 +7466,7 @@ function canonicalFactory54($bindings, $runtime) {
   }
 }
 
-function canonicalFactory55($bindings, $runtime) {
+function canonicalFactory44($bindings, $runtime) {
   const { vec2, sqrt, abs, max, clamp, mix, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -12187,8 +7528,8 @@ function canonicalFactory55($bindings, $runtime) {
   }
 }
 
-function canonicalFactory56($bindings, $runtime) {
-  const { float, ivec2, floor, fract, min, max, clamp, dot, notEqual, any, texture, textureSize } = $runtime.stdlib
+function canonicalFactory45($bindings, $runtime) {
+  const { float, vec2, ivec2, floor, fract, min, max, clamp, dot, notEqual, any, subtract, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
   
@@ -12440,6 +7781,12 @@ function canonicalFactory56($bindings, $runtime) {
   	var bit = (row >> (4 - x)) & 1;
   	return (bit);
   };
+  function sampleInputAt (globalPx, texSize) {
+  	globalPx = $runtime.copy(globalPx);
+  	var maxCoord = ivec2.subtract([], texSize, cpu_ivec2(1));
+  	var coord = clamp(vec2.subtract([], cpu_ivec2_vec2(floor(globalPx)), cpu_ivec2_vec2(tileOffset)), cpu_ivec2(0), maxCoord);
+  	return texelFetch(inputTex, coord, 0);
+  };
   function main () {
   	var texSize = textureSize(inputTex, 0);
   	var resolution = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
@@ -12456,11 +7803,7 @@ function canonicalFactory56($bindings, $runtime) {
   	var gy = 6 - clamp(floor(localPos[1] * 7)|0, 0, 6);
   	gx = clamp(gx, 0, 4);
   	var cellCenter = new $runtime.PooledFloat32Array([(cellIndex[0] + 0.5) * csf, (cellIndex[1] + 0.5) * csf]);
-  	var sampleUV = new $runtime.PooledFloat32Array([$runtime.fdiv((cellCenter[0] - tileOffset[0]), resolution[0]), $runtime.fdiv((cellCenter[1] - tileOffset[1]), resolution[1])]);
-  	if (isTileRendering) {
-  	clamp(sampleUV, 0, 1).reduce((res,el,i)=>(res[i] = el, res), sampleUV);
-  	};
-  	var srcColor = texture(inputTex, sampleUV);
+  	var srcColor = sampleInputAt(cellCenter, texSize);
   	var luma = dot(new $runtime.PooledFloat32Array([srcColor[0], srcColor[1], srcColor[2]]), new $runtime.PooledFloat32Array([0.29899999499320984, 0.5870000123977661, 0.11400000005960464]));
   	var glyphIdx = floor(luma * (GLYPH_COUNT))|0;
   	glyphIdx = clamp(glyphIdx, 0, GLYPH_COUNT - 1);
@@ -12487,7 +7830,7 @@ function canonicalFactory56($bindings, $runtime) {
   }
 }
 
-function canonicalFactory57($bindings, $runtime) {
+function canonicalFactory46($bindings, $runtime) {
   const { ivec2, pow, abs, min, max, mix, smoothstep, length, dot, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -12597,7 +7940,7 @@ function canonicalFactory57($bindings, $runtime) {
   }
 }
 
-function canonicalFactory58($bindings, $runtime) {
+function canonicalFactory47($bindings, $runtime) {
   const { ivec2, pow, abs, fract, min, max, clamp, mix, smoothstep, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -12740,7 +8083,7 @@ function canonicalFactory58($bindings, $runtime) {
   }
 }
 
-function canonicalFactory59($bindings, $runtime) {
+function canonicalFactory48($bindings, $runtime) {
   const { vec3, ivec2, pow, abs, floor, mod, min, max, clamp, mix, smoothstep, dot, multiply, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -13171,7 +8514,7 @@ function canonicalFactory59($bindings, $runtime) {
   }
 }
 
-function canonicalFactory60($bindings, $runtime) {
+function canonicalFactory49($bindings, $runtime) {
   const { ivec2, pow, abs, max, clamp, smoothstep, dot, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -13313,7 +8656,7 @@ function canonicalFactory60($bindings, $runtime) {
   }
 }
 
-function canonicalFactory61($bindings, $runtime) {
+function canonicalFactory50($bindings, $runtime) {
   const { ivec2, pow, abs, max, mix, smoothstep, length, dot, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -13419,7 +8762,7 @@ function canonicalFactory61($bindings, $runtime) {
   }
 }
 
-function canonicalFactory62($bindings, $runtime) {
+function canonicalFactory51($bindings, $runtime) {
   const { ivec2, pow, abs, max, smoothstep, length, dot, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -13519,7 +8862,7 @@ function canonicalFactory62($bindings, $runtime) {
   }
 }
 
-function canonicalFactory63($bindings, $runtime) {
+function canonicalFactory52($bindings, $runtime) {
   const { ivec2, ivec3, sin, cos, floor, round, fract, max, clamp, mix, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -13697,7 +9040,7 @@ function canonicalFactory63($bindings, $runtime) {
   }
 }
 
-function canonicalFactory64($bindings, $runtime) {
+function canonicalFactory53($bindings, $runtime) {
   const { float, vec2, sin, cos, pow, sqrt, abs, floor, fract, max, clamp, mix, divide, texture, textureSize, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -13851,15 +9194,17 @@ function canonicalFactory64($bindings, $runtime) {
   }
 }
 
-function canonicalFactory65($bindings, $runtime) {
-  const { radians, sin, cos, sqrt, abs, floor, fract, min, max, clamp, mix, smoothstep, length, dot, texture, fwidth } = $runtime.stdlib
+function canonicalFactory54($bindings, $runtime) {
+  const { vec2, ivec2, radians, sin, cos, sqrt, abs, floor, fract, min, max, clamp, mix, smoothstep, length, dot, subtract, textureSize, texelFetch, fwidth } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
-  function cpu_texture_a (samplerValue, coordValue) {
-  	coordValue = $runtime.copy(coordValue);
-  	var cpuSample = texture(samplerValue, coordValue);
+  function cpu_texelFetch_a (samplerValue, coordValue, lodValue) {
+  	var cpuSample = texelFetch(samplerValue, coordValue, lodValue);
   	return cpuSample[3];
   };
+  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
   
   var MODE = $bindings["MODE"];
   var PATTERN = $bindings["PATTERN"];
@@ -13898,27 +9243,32 @@ function canonicalFactory65($bindings, $runtime) {
   	var a = radians(angleDeg);
   	var co = cos(a);
   	var si = sin(a);
-  	return new $runtime.PooledFloat32Array([co * v[0] + si * v[1], -si * v[0] + co * v[1]]);
+  	return $runtime.metalRotateMat2Vec2([co, -si, si, co], v);
   };
-  function boxBlur3 (uv, texel) {
-  	uv = $runtime.copy(uv);
-  	texel = $runtime.copy(texel);
+  function boxBlur3 (fullUV, fullSize, fullTexel, maxCoord) {
+  	fullUV = $runtime.copy(fullUV);
+  	fullSize = $runtime.copy(fullSize);
+  	fullTexel = $runtime.copy(fullTexel);
+  	var offsetI = cpu_ivec2_vec2(tileOffset);
   	var sum = new $runtime.PooledFloat32Array([0, 0, 0]);
   	for (var y = -1; y <= 1; y++) {
   	for (var x = -1; x <= 1; x++) {
-  	var o = new $runtime.PooledFloat32Array([(x) * texel[0], (y) * texel[1]]);
-  	new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, clamp(new $runtime.PooledFloat32Array([uv[0] + o[0], uv[1] + o[1]]), 0, 1)))).reduce((res,el,i)=>(res[i] += el, res), sum);
+  	var o = new $runtime.PooledFloat32Array([(x) * fullTexel[0], (y) * fullTexel[1]]);
+  	var sampleUV = clamp(new $runtime.PooledFloat32Array([fullUV[0] + o[0], fullUV[1] + o[1]]), 0, 1);
+  	var coord = clamp(vec2.subtract([], cpu_ivec2_vec2(floor(new $runtime.PooledFloat32Array([sampleUV[0] * fullSize[0], sampleUV[1] * fullSize[1]]))), offsetI), cpu_ivec2(0), maxCoord);
+  	new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texelFetch(inputTex, coord, 0))).reduce((res,el,i)=>(res[i] += el, res), sum);
   	};
   	};
   	return new $runtime.PooledFloat32Array([sum[0] / 9, sum[1] / 9, sum[2] / 9]);
   };
-  function cellSampleFromRuv (ruv, angleDeg, texel) {
+  function cellSampleFromRuv (ruv, angleDeg, fullSize, fullTexel, maxCoord) {
   	ruv = $runtime.copy(ruv);
-  	texel = $runtime.copy(texel);
+  	fullSize = $runtime.copy(fullSize);
+  	fullTexel = $runtime.copy(fullTexel);
   	var cellId = floor(ruv).map(function (_) {return _ + 0.5;});
   	var cellCenterGc = rotate2D(new $runtime.PooledFloat32Array([cellId[0] * frequency, cellId[1] * frequency]), -angleDeg);
-  	var cellUV = clamp(new $runtime.PooledFloat32Array([$runtime.fdiv((cellCenterGc[0] - tileOffset[0]), resolution[0]), $runtime.fdiv((cellCenterGc[1] - tileOffset[1]), resolution[1])]), 0, 1);
-  	return boxBlur3(cellUV, texel);
+  	var cellUV = clamp(new $runtime.PooledFloat32Array([cellCenterGc[0] / fullSize[0], cellCenterGc[1] / fullSize[1]]), 0, 1);
+  	return boxBlur3(cellUV, fullSize, fullTexel, maxCoord);
   };
   function halftoneCoverage (d, value, sharpnessPct) {
   	var spot = (sqrt(clamp(value, 0, 1))) * 0.707099974155426;
@@ -13944,19 +9294,21 @@ function canonicalFactory65($bindings, $runtime) {
   	return (1 - smoothstep(-centerAA, centerAA, centerDistance - inkRadius)) * resolvedInk;
   };
   function main () {
+  	var texDims = textureSize(inputTex, 0);
+  	var maxCoord = ivec2.subtract([], texDims, cpu_ivec2(1));
+  	var fullSize = fullResolution[0] > 0 ? fullResolution : texDims;
+  	var fullTexel = new $runtime.PooledFloat32Array([$runtime.fdiv(1, fullSize[0]), $runtime.fdiv(1, fullSize[1])]);
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]);
-  	var texel = new $runtime.PooledFloat32Array([$runtime.fdiv(1, resolution[0]), $runtime.fdiv(1, resolution[1])]);
-  	var alpha = cpu_texture_a(inputTex, uv);
+  	var alpha = cpu_texelFetch_a(inputTex, clamp(cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), cpu_ivec2(0), maxCoord), 0);
   	if (MODE == 0) {
   	var ruvC = rotate2D(globalCoord, cyanAngle).map(function (_) {return $runtime.fdiv(_, frequency);});
   	var ruvM = rotate2D(globalCoord, magentaAngle).map(function (_) {return $runtime.fdiv(_, frequency);});
   	var ruvY = rotate2D(globalCoord, yellowAngle).map(function (_) {return $runtime.fdiv(_, frequency);});
   	var ruvK = rotate2D(globalCoord, blackAngle).map(function (_) {return $runtime.fdiv(_, frequency);});
-  	var valC = rgbToCmyk(cellSampleFromRuv(ruvC, cyanAngle, texel))[0];
-  	var valM = rgbToCmyk(cellSampleFromRuv(ruvM, magentaAngle, texel))[1];
-  	var valY = rgbToCmyk(cellSampleFromRuv(ruvY, yellowAngle, texel))[2];
-  	var valK = rgbToCmyk(cellSampleFromRuv(ruvK, blackAngle, texel))[3];
+  	var valC = rgbToCmyk(cellSampleFromRuv(ruvC, cyanAngle, fullSize, fullTexel, maxCoord))[0];
+  	var valM = rgbToCmyk(cellSampleFromRuv(ruvM, magentaAngle, fullSize, fullTexel, maxCoord))[1];
+  	var valY = rgbToCmyk(cellSampleFromRuv(ruvY, yellowAngle, fullSize, fullTexel, maxCoord))[2];
+  	var valK = rgbToCmyk(cellSampleFromRuv(ruvK, blackAngle, fullSize, fullTexel, maxCoord))[3];
   	var inkC = roundDotCoverage(fract(ruvC).map(function (_) {return _ - 0.5;}), valC, sharpness);
   	var inkM = roundDotCoverage(fract(ruvM).map(function (_) {return _ - 0.5;}), valM, sharpness);
   	var inkY = roundDotCoverage(fract(ruvY).map(function (_) {return _ - 0.5;}), valY, sharpness);
@@ -13969,13 +9321,13 @@ function canonicalFactory65($bindings, $runtime) {
   	var d = 0;
   	var dotOffset = new $runtime.PooledFloat32Array([0, 0]);
   	if (PATTERN == 2) {
-  	var center = new $runtime.PooledFloat32Array([fullResolution[0] * 0.5, fullResolution[1] * 0.5]);
-  	value = 1 - lum(boxBlur3(uv, texel));
+  	var center = new $runtime.PooledFloat32Array([fullSize[0] * 0.5, fullSize[1] * 0.5]);
+  	value = 1 - lum(boxBlur3(new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullSize[0]), $runtime.fdiv(globalCoord[1], fullSize[1])]), fullSize, fullTexel, maxCoord));
   	var rd = $runtime.fdiv(length(new $runtime.PooledFloat32Array([globalCoord[0] - center[0], globalCoord[1] - center[1]])), frequency);
   	d = abs(fract(rd) - 0.5);
   	} else {
   	var ruv = rotate2D(globalCoord, monoAngle).map(function (_) {return $runtime.fdiv(_, frequency);});
-  	value = 1 - lum(cellSampleFromRuv(ruv, monoAngle, texel));
+  	value = 1 - lum(cellSampleFromRuv(ruv, monoAngle, fullSize, fullTexel, maxCoord));
   	var off = fract(ruv).map(function (_) {return _ - 0.5;});
   	(dotOffset[0] = off[0], dotOffset[1] = off[1], dotOffset);
   	if (PATTERN == 1) {
@@ -13998,9 +9350,9 @@ function canonicalFactory65($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory65.usesDerivatives = true
+canonicalFactory54.usesDerivatives = true
 
-function canonicalFactory66($bindings, $runtime) {
+function canonicalFactory55($bindings, $runtime) {
   const { float, vec2, radians, degrees, sin, cos, atan, abs, floor, fract, clamp, mix, step, smoothstep, length, dot, add, multiply, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14165,7 +9517,7 @@ function canonicalFactory66($bindings, $runtime) {
   }
 }
 
-function canonicalFactory67($bindings, $runtime) {
+function canonicalFactory56($bindings, $runtime) {
   const { float, vec4, exp, min, max, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14201,7 +9553,7 @@ function canonicalFactory67($bindings, $runtime) {
   }
 }
 
-function canonicalFactory68($bindings, $runtime) {
+function canonicalFactory57($bindings, $runtime) {
   const { float, vec4, exp, min, max, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14237,7 +9589,7 @@ function canonicalFactory68($bindings, $runtime) {
   }
 }
 
-function canonicalFactory69($bindings, $runtime) {
+function canonicalFactory58($bindings, $runtime) {
   const { clamp, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14265,7 +9617,7 @@ function canonicalFactory69($bindings, $runtime) {
   }
 }
 
-function canonicalFactory70($bindings, $runtime) {
+function canonicalFactory59($bindings, $runtime) {
   const { ivec2, min, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14294,7 +9646,862 @@ function canonicalFactory70($bindings, $runtime) {
   }
 }
 
-function canonicalFactory71($bindings, $runtime) {
+function canonicalFactory60($bindings, $runtime) {
+  const { float, vec2, vec3, ivec2, ivec3, radians, sin, cos, atan, sqrt, abs, floor, fract, mod, min, max, clamp, mix, smoothstep, length, distance, dot, add, subtract, multiply, texture } = $runtime.stdlib
+  const gl_FragCoord = $runtime.fragCoord
+  
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
+  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_vec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_float_float_float (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_uvec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_vec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_float_float (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_vec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_float_float_float_float (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
+  
+  
+  var METRIC = $bindings["METRIC"];
+  var LOOP_OFFSET = $bindings["LOOP_OFFSET"];
+  var DIRECTION = $bindings["DIRECTION"];
+  var KERNEL = $bindings["KERNEL"];
+  function nm_hash_u32 (a) { return $runtime.stdlib.nm_hash_u32(a); };
+  function nm_hash_uvec2 (a) { return $runtime.stdlib.nm_hash_uvec2(a); };
+  function nm_hash_uvec3 (a) { return $runtime.stdlib.nm_hash_uvec3(a); };
+  function nm_hash_uvec4 (a) { return $runtime.stdlib.nm_hash_uvec4(a); };
+  function nm_pcg3d (a) { return $runtime.stdlib.nm_pcg3d(a); };
+  function nm_hash_to_unorm (a) { return $runtime.stdlib.nm_hash_to_unorm(a); };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
+  function nm_rand_u32 (a, b) { return $runtime.stdlib.nm_rand_u32(a, b); };
+  function nm_rand_f32 (a, b) { return $runtime.stdlib.nm_rand_f32(a, b); };
+  function nm_lattice_i32 (a) { return $runtime.stdlib.nm_lattice_i32(a); };
+  function nm_lattice_ivec2 (a) { return $runtime.stdlib.nm_lattice_ivec2(a); };
+  function nm_lattice_ivec3 (a) { return $runtime.stdlib.nm_lattice_ivec3(a); };
+  function nm_cell_hash2 (a, b) { return $runtime.stdlib.nm_cell_hash2(a, b); };
+  function nm_cell_hash3 (a, b) { return $runtime.stdlib.nm_cell_hash3(a, b); };
+  var inputTex = $bindings["inputTex"];
+  var resolution = $bindings["resolution"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
+  var time = $bindings["time"];
+  var wrap = $bindings["wrap"];
+  var seed = $bindings["seed"];
+  var speed = $bindings["speed"];
+  var loopScale = $bindings["loopScale"];
+  var kaleido = $bindings["kaleido"];
+  var effectWidth = $bindings["effectWidth"];
+  var fragColor = new Float32Array([0, 0, 0, 0]);
+  var emboss = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var sharpen = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var blur = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var edge = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var edge2 = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  function loadKernels () {
+  	emboss[0] = -2;
+  	emboss[1] = -1;
+  	emboss[2] = 0;
+  	emboss[3] = -1;
+  	emboss[4] = 1;
+  	emboss[5] = 1;
+  	emboss[6] = 0;
+  	emboss[7] = 1;
+  	emboss[8] = 2;
+  	sharpen[0] = -1;
+  	sharpen[1] = 0;
+  	sharpen[2] = -1;
+  	sharpen[3] = 0;
+  	sharpen[4] = 5;
+  	sharpen[5] = 0;
+  	sharpen[6] = -1;
+  	sharpen[7] = 0;
+  	sharpen[8] = -1;
+  	blur[0] = 1;
+  	blur[1] = 2;
+  	blur[2] = 1;
+  	blur[3] = 2;
+  	blur[4] = 4;
+  	blur[5] = 2;
+  	blur[6] = 1;
+  	blur[7] = 2;
+  	blur[8] = 1;
+  	edge[0] = -1;
+  	edge[1] = -1;
+  	edge[2] = -1;
+  	edge[3] = -1;
+  	edge[4] = 8;
+  	edge[5] = -1;
+  	edge[6] = -1;
+  	edge[7] = -1;
+  	edge[8] = -1;
+  	edge2[0] = -1;
+  	edge2[1] = 0;
+  	edge2[2] = -1;
+  	edge2[3] = 0;
+  	edge2[4] = 4;
+  	edge2[5] = 0;
+  	edge2[6] = -1;
+  	edge2[7] = 0;
+  	edge2[8] = -1;
+  };
+  function circles (st, freq) {
+  	st = $runtime.copy(st);
+  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
+  	return dist * freq;
+  };
+  function rings (st, freq) {
+  	st = $runtime.copy(st);
+  	var dist = length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
+  	return cos((dist * 3.1415927410125732) * freq);
+  };
+  function diamonds (st, freq) {
+  	st = $runtime.copy(st);
+  	st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]);
+  	st = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	return (sin(st[0] * 3.1415927410125732) + sin(st[1] * 3.1415927410125732));
+  };
+  function map (value, inMin, inMax, outMin, outMax) {
+  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+  };
+  function periodicFunction (p) {
+  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
+  };
+  function positiveModulo (value, modulus) {
+  	if (modulus == 0) {
+  	return 0;
+  	};
+  	var r = value % modulus;
+  	return (r < 0) ? r + modulus : r;
+  };
+  function randomFromLatticeCell (cell, freqInt) {
+  	var xi = cell[0] + seed;
+  	var yi = cell[1];
+  	if (wrap && (freqInt > 0)) {
+  	xi = positiveModulo(xi, freqInt);
+  	yi = positiveModulo(yi, freqInt);
+  	};
+  	var jitter = cpu_uvec3_float_float_float(2654435769, 2135587861, 2496678324);
+  	var state = vec3.xor([], cpu_uvec3(xi|0, yi|0, nm_seed_u32(seed)), jitter);
+  	var prngState = nm_pcg3d(state);
+  	var denom = cpu_float(4294967296);
+  	return new $runtime.PooledFloat32Array([cpu_float(cpu_float(prngState[0]) / denom), cpu_float(cpu_float(prngState[1]) / denom), cpu_float(cpu_float(prngState[2]) / denom)]);
+  };
+  function constant (st, freq) {
+  	st = $runtime.copy(st);
+  	var base = nm_lattice_ivec2(new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]));
+  	var freqInt = freq + 0.5|0;
+  	var randTime = randomFromLatticeCell(ivec2.add([], base, cpu_ivec2(40, 0)), freqInt);
+  	var scaledTime = (periodicFunction(randTime[0] - fract(time))) * (map(abs(speed), 0, 100, 0, 0.3330000042915344));
+  	var rand = randomFromLatticeCell(base, freqInt);
+  	return periodicFunction(rand[1] - scaledTime);
+  };
+  function quadratic3 (p0, p1, p2, t) {
+  	var t2 = t * t;
+  	var B0 = (0.5 * (1 - t)) * (1 - t);
+  	var B1 = 0.5 * (-2 * t2 + 2 * t + 1);
+  	var B2 = 0.5 * t2;
+  	return p0 * B0 + p1 * B1 + p2 * B2;
+  };
+  function catmullRom3 (p0, p1, p2, t) {
+  	var t2 = t * t;
+  	var t3 = t2 * t;
+  	return p1 + (0.5 * t) * (p2 - p0) + (0.5 * t2) * (2 * p0 - 5 * p1 + 4 * p2 - p0) + (0.5 * t3) * (-p0 + 3 * p1 - 3 * p2 + p0);
+  };
+  function quadratic3x3Value (st, freq) {
+  	st = $runtime.copy(st);
+  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	var f = fract(lattice);
+  	var nd = 1 / freq;
+  	var v00 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + -nd]), freq);
+  	var v10 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + -nd]), freq);
+  	var v20 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + -nd]), freq);
+  	var v01 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1]]), freq);
+  	var v11 = constant(st, freq);
+  	var v21 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1]]), freq);
+  	var v02 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + nd]), freq);
+  	var v12 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + nd]), freq);
+  	var v22 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + nd]), freq);
+  	var y0 = quadratic3(v00, v10, v20, f[0]);
+  	var y1 = quadratic3(v01, v11, v21, f[0]);
+  	var y2 = quadratic3(v02, v12, v22, f[0]);
+  	return quadratic3(y0, y1, y2, f[1]);
+  };
+  function catmullRom3x3Value (st, freq) {
+  	st = $runtime.copy(st);
+  	var lattice = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	var f = fract(lattice);
+  	var nd = 1 / freq;
+  	var v00 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + -nd]), freq);
+  	var v10 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + -nd]), freq);
+  	var v20 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + -nd]), freq);
+  	var v01 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1]]), freq);
+  	var v11 = constant(st, freq);
+  	var v21 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1]]), freq);
+  	var v02 = constant(new $runtime.PooledFloat32Array([st[0] + -nd, st[1] + nd]), freq);
+  	var v12 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + nd]), freq);
+  	var v22 = constant(new $runtime.PooledFloat32Array([st[0] + nd, st[1] + nd]), freq);
+  	var y0 = catmullRom3(v00, v10, v20, f[0]);
+  	var y1 = catmullRom3(v01, v11, v21, f[0]);
+  	var y2 = catmullRom3(v02, v12, v22, f[0]);
+  	return catmullRom3(y0, y1, y2, f[1]);
+  };
+  function blendBicubic (p0, p1, p2, p3, t) {
+  	var t2 = t * t;
+  	var t3 = t2 * t;
+  	var B0 = (1 - t) * (1 - t) * (1 - t) / 6;
+  	var B1 = (3 * t3 - 6 * t2 + 4) / 6;
+  	var B2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
+  	var B3 = t3 / 6;
+  	return p0 * B0 + p1 * B1 + p2 * B2 + p3 * B3;
+  };
+  function catmullRom4 (p0, p1, p2, p3, t) {
+  	return p1 + (0.5 * t) * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  };
+  function blendLinearOrCosine (a, b, amount, interp) {
+  	if (interp == 1) {
+  	return mix(a, b, amount);
+  	};
+  	return mix(a, b, smoothstep(0, 1, amount));
+  };
+  function mod289_3 (x) {
+  	x = $runtime.copy(x);
+  	return vec3.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668), x[2] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
+  };
+  function mod289_2 (x) {
+  	x = $runtime.copy(x);
+  	return vec2.subtract([], x, floor(new $runtime.PooledFloat32Array([x[0] * (0.0034602077212184668), x[1] * (0.0034602077212184668)])).map(function (_) {return _ * 289;}));
+  };
+  function permute3 (x) {
+  	x = $runtime.copy(x);
+  	return mod289_3(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
+  };
+  function simplexValue (v) {
+  	v = $runtime.copy(v);
+  	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
+  	var i = floor(new $runtime.PooledFloat32Array([v[0] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1]])), v[1] + dot(v, new $runtime.PooledFloat32Array([C[1], C[1]]))]));
+  	var x0 = new $runtime.PooledFloat32Array([v[0] - i[0] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]])), v[1] - i[1] + dot(i, new $runtime.PooledFloat32Array([C[0], C[0]]))]);
+  	var i1 = (x0[0] > x0[1]) ? new $runtime.PooledFloat32Array([1, 0]) : new $runtime.PooledFloat32Array([0, 1]);
+  	var x12 = new $runtime.PooledFloat32Array([x0[0] + C[0], x0[1] + C[0], x0[0] + C[2], x0[1] + C[2]]);
+  	x12 = new $runtime.PooledFloat32Array([x12[0] - i1[0], x12[1] - i1[1], x12[2], x12[3]]);
+  	mod289_2(i).reduce((res,el,i)=>(res[i] = el, res), i);
+  	var p = permute3(vec3.add([], permute3(new $runtime.PooledFloat32Array([i[1], i[1] + i1[1], i[1] + 1])).map(function (_) {return _ + i[0];}), new $runtime.PooledFloat32Array([0, i1[0], 1])));
+  	var m = max(new $runtime.PooledFloat32Array([0.5 - dot(x0, x0), 0.5 - dot(new $runtime.PooledFloat32Array([x12[0], x12[1]]), new $runtime.PooledFloat32Array([x12[0], x12[1]])), 0.5 - dot(new $runtime.PooledFloat32Array([x12[2], x12[3]]), new $runtime.PooledFloat32Array([x12[2], x12[3]]))]), 0);
+  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
+  	(m[0] = m[0] * m[0], m[1] = m[1] * m[1], m[2] = m[2] * m[2], m);
+  	var x = fract(new $runtime.PooledFloat32Array([p[0] * C[3], p[1] * C[3], p[2] * C[3]])).map(function (_) {return 2 * _;}).map(function (_) {return _ - 1;});
+  	var h = abs(x).map(function (_) {return _ - 0.5;});
+  	var ox = floor(new $runtime.PooledFloat32Array([x[0] + 0.5, x[1] + 0.5, x[2] + 0.5]));
+  	var a0 = new $runtime.PooledFloat32Array([x[0] - ox[0], x[1] - ox[1], x[2] - ox[2]]);
+  	(m[0] *= 1.7928428649902344 - 0.8537347316741943 * (a0[0] * a0[0] + h[0] * h[0]), m[1] *= 1.7928428649902344 - 0.8537347316741943 * (a0[1] * a0[1] + h[1] * h[1]), m[2] *= 1.7928428649902344 - 0.8537347316741943 * (a0[2] * a0[2] + h[2] * h[2]), m);
+  	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	g[0] = a0[0] * x0[0] + h[0] * x0[1];
+  	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
+  	return 130 * (dot(m, g));
+  };
+  function sineNoise (st, freq) {
+  	st = $runtime.copy(st);
+  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
+  	var base = nm_lattice_ivec2(new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]));
+  	var freqInt = freq + 0.5|0;
+  	var rand = randomFromLatticeCell(ivec2.add([], base, cpu_ivec2(20, 0)), freqInt);
+  	var waveFreq = rand[0] * 50;
+  	var waveAmp = rand[1];
+  	var wavePhase = rand[2] * 6.2831854820251465;
+  	var randTime = randomFromLatticeCell(ivec2.add([], base, cpu_ivec2(40, 0)), freqInt);
+  	var phaseOffset = (periodicFunction(randTime[0] - fract(time))) * (map(abs(speed), 0, 100, 0, 0.3330000042915344));
+  	var dist = length(st);
+  	var sineWave = (sin(dist * waveFreq + wavePhase - phaseOffset)) * waveAmp;
+  	return periodicFunction(sineWave);
+  };
+  function bicubicValue (st, freq) {
+  	st = $runtime.copy(st);
+  	var ndX = 1 / freq;
+  	var ndY = 1 / freq;
+  	var u0 = st[0] - ndX;
+  	var u1 = st[0];
+  	var u2 = st[0] + ndX;
+  	var u3 = st[0] + ndX + ndX;
+  	var v0 = st[1] - ndY;
+  	var v1 = st[1];
+  	var v2 = st[1] + ndY;
+  	var v3 = st[1] + ndY + ndY;
+  	var x0y0 = constant(new $runtime.PooledFloat32Array([u0, v0]), freq);
+  	var x0y1 = constant(new $runtime.PooledFloat32Array([u0, v1]), freq);
+  	var x0y2 = constant(new $runtime.PooledFloat32Array([u0, v2]), freq);
+  	var x0y3 = constant(new $runtime.PooledFloat32Array([u0, v3]), freq);
+  	var x1y0 = constant(new $runtime.PooledFloat32Array([u1, v0]), freq);
+  	var x1y1 = constant(st, freq);
+  	var x1y2 = constant(new $runtime.PooledFloat32Array([u1, v2]), freq);
+  	var x1y3 = constant(new $runtime.PooledFloat32Array([u1, v3]), freq);
+  	var x2y0 = constant(new $runtime.PooledFloat32Array([u2, v0]), freq);
+  	var x2y1 = constant(new $runtime.PooledFloat32Array([u2, v1]), freq);
+  	var x2y2 = constant(new $runtime.PooledFloat32Array([u2, v2]), freq);
+  	var x2y3 = constant(new $runtime.PooledFloat32Array([u2, v3]), freq);
+  	var x3y0 = constant(new $runtime.PooledFloat32Array([u3, v0]), freq);
+  	var x3y1 = constant(new $runtime.PooledFloat32Array([u3, v1]), freq);
+  	var x3y2 = constant(new $runtime.PooledFloat32Array([u3, v2]), freq);
+  	var x3y3 = constant(new $runtime.PooledFloat32Array([u3, v3]), freq);
+  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	var y0 = blendBicubic(x0y0, x1y0, x2y0, x3y0, fract(uv[0]));
+  	var y1 = blendBicubic(x0y1, x1y1, x2y1, x3y1, fract(uv[0]));
+  	var y2 = blendBicubic(x0y2, x1y2, x2y2, x3y2, fract(uv[0]));
+  	var y3 = blendBicubic(x0y3, x1y3, x2y3, x3y3, fract(uv[0]));
+  	return blendBicubic(y0, y1, y2, y3, fract(uv[1]));
+  };
+  function catmullRom4x4Value (st, freq) {
+  	st = $runtime.copy(st);
+  	var ndX = 1 / freq;
+  	var ndY = 1 / freq;
+  	var u0 = st[0] - ndX;
+  	var u1 = st[0];
+  	var u2 = st[0] + ndX;
+  	var u3 = st[0] + ndX + ndX;
+  	var v0 = st[1] - ndY;
+  	var v1 = st[1];
+  	var v2 = st[1] + ndY;
+  	var v3 = st[1] + ndY + ndY;
+  	var x0y0 = constant(new $runtime.PooledFloat32Array([u0, v0]), freq);
+  	var x0y1 = constant(new $runtime.PooledFloat32Array([u0, v1]), freq);
+  	var x0y2 = constant(new $runtime.PooledFloat32Array([u0, v2]), freq);
+  	var x0y3 = constant(new $runtime.PooledFloat32Array([u0, v3]), freq);
+  	var x1y0 = constant(new $runtime.PooledFloat32Array([u1, v0]), freq);
+  	var x1y1 = constant(st, freq);
+  	var x1y2 = constant(new $runtime.PooledFloat32Array([u1, v2]), freq);
+  	var x1y3 = constant(new $runtime.PooledFloat32Array([u1, v3]), freq);
+  	var x2y0 = constant(new $runtime.PooledFloat32Array([u2, v0]), freq);
+  	var x2y1 = constant(new $runtime.PooledFloat32Array([u2, v1]), freq);
+  	var x2y2 = constant(new $runtime.PooledFloat32Array([u2, v2]), freq);
+  	var x2y3 = constant(new $runtime.PooledFloat32Array([u2, v3]), freq);
+  	var x3y0 = constant(new $runtime.PooledFloat32Array([u3, v0]), freq);
+  	var x3y1 = constant(new $runtime.PooledFloat32Array([u3, v1]), freq);
+  	var x3y2 = constant(new $runtime.PooledFloat32Array([u3, v2]), freq);
+  	var x3y3 = constant(new $runtime.PooledFloat32Array([u3, v3]), freq);
+  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	var y0 = catmullRom4(x0y0, x1y0, x2y0, x3y0, fract(uv[0]));
+  	var y1 = catmullRom4(x0y1, x1y1, x2y1, x3y1, fract(uv[0]));
+  	var y2 = catmullRom4(x0y2, x1y2, x2y2, x3y2, fract(uv[0]));
+  	var y3 = catmullRom4(x0y3, x1y3, x2y3, x3y3, fract(uv[0]));
+  	return catmullRom4(y0, y1, y2, y3, fract(uv[1]));
+  };
+  function value (st, freq, interp) {
+  	st = $runtime.copy(st);
+  	(st[0] -= $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] -= 0.5, st);
+  	if (interp == 3) {
+  	return catmullRom3x3Value(st, freq);
+  	} else {
+  	if (interp == 4) {
+  	return catmullRom4x4Value(st, freq);
+  	} else {
+  	if (interp == 5) {
+  	return quadratic3x3Value(st, freq);
+  	} else {
+  	if (interp == 6) {
+  	return bicubicValue(st, freq);
+  	} else {
+  	if (interp == 10) {
+  	var simplexVal = simplexValue(new $runtime.PooledFloat32Array([st[0] * freq + (seed), st[1] * freq + (seed)]));
+  	return periodicFunction(simplexVal);
+  	} else {
+  	if (interp == 11) {
+  	return sineNoise(st, freq);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	var x1y1 = constant(st, freq);
+  	if (interp == 0) {
+  	return x1y1;
+  	};
+  	var ndX = 1 / freq;
+  	var ndY = 1 / freq;
+  	var x1y2 = constant(new $runtime.PooledFloat32Array([st[0], st[1] + ndY]), freq);
+  	var x2y1 = constant(new $runtime.PooledFloat32Array([st[0] + ndX, st[1]]), freq);
+  	var x2y2 = constant(new $runtime.PooledFloat32Array([st[0] + ndX, st[1] + ndY]), freq);
+  	var uv = new $runtime.PooledFloat32Array([st[0] * freq, st[1] * freq]);
+  	var a = blendLinearOrCosine(x1y1, x2y1, fract(uv[0]), interp);
+  	var b = blendLinearOrCosine(x1y2, x2y2, fract(uv[0]), interp);
+  	return blendLinearOrCosine(a, b, fract(uv[1]), interp);
+  };
+  function hsv2rgb (hsv) {
+  	hsv = $runtime.copy(hsv);
+  	var h = fract(hsv[0]);
+  	var s = hsv[1];
+  	var v = hsv[2];
+  	var c = v * s;
+  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
+  	var m = v - c;
+  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	if ((0 <= h) && (h < 0.1666666716337204)) {
+  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
+  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
+  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
+  	} else {
+  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
+  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
+  	} else {
+  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
+  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
+  	} else {
+  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
+  };
+  function rgb2hsv (rgb) {
+  	rgb = $runtime.copy(rgb);
+  	var r = rgb[0];
+  	var g = rgb[1];
+  	var b = rgb[2];
+  	var _max = max(r, max(g, b));
+  	var _min = min(r, min(g, b));
+  	var delta = _max - _min;
+  	var h = 0;
+  	if (delta != 0) {
+  	if (_max == r) {
+  	h = (mod((g - b) / delta, 6)) / 6;
+  	} else {
+  	if (_max == g) {
+  	h = ((b - r) / delta + 2) / 6;
+  	} else {
+  	if (_max == b) {
+  	h = ((r - g) / delta + 4) / 6;
+  	};
+  	};
+  	};
+  	};
+  	var s = (_max == 0) ? 0 : delta / _max;
+  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
+  	return new $runtime.PooledFloat32Array([h, s, v]);
+  };
+  function convolve (uv, kernel, divide) {
+  	uv = $runtime.copy(uv);
+  	var steps = new $runtime.PooledFloat32Array([$runtime.fdiv(1, resolution[0]), $runtime.fdiv(1, resolution[1])]);
+  	var offset = [new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0])];
+  	(offset[0][0] = -steps[0], offset[0][1] = -steps[1], offset[0]);
+  	(offset[1][0] = 0, offset[1][1] = -steps[1], offset[1]);
+  	(offset[2][0] = steps[0], offset[2][1] = -steps[1], offset[2]);
+  	(offset[3][0] = -steps[0], offset[3][1] = 0, offset[3]);
+  	(offset[4][0] = 0, offset[4][1] = 0, offset[4]);
+  	(offset[5][0] = steps[0], offset[5][1] = 0, offset[5]);
+  	(offset[6][0] = -steps[0], offset[6][1] = steps[1], offset[6]);
+  	(offset[7][0] = 0, offset[7][1] = steps[1], offset[7]);
+  	(offset[8][0] = steps[0], offset[8][1] = steps[1], offset[8]);
+  	var kernelWeight = 0;
+  	var conv = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	for (var i = 0; i < 9; i++) {
+  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, new $runtime.PooledFloat32Array([uv[0] + offset[i][0] * effectWidth, uv[1] + offset[i][1] * effectWidth]))));
+  	(conv[0] += color[0] * kernel[i], conv[1] += color[1] * kernel[i], conv[2] += color[2] * kernel[i], conv);
+  	kernelWeight += kernel[i];
+  	};
+  	if (divide) {
+  	conv = new $runtime.PooledFloat32Array([conv[0] / kernelWeight, conv[1] / kernelWeight, conv[2] / kernelWeight]);
+  	};
+  	return clamp(conv, 0, 1);
+  };
+  function desaturate (color) {
+  	color = $runtime.copy(color);
+  	var avg = 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
+  	return new $runtime.PooledFloat32Array([avg, avg, avg]);
+  };
+  function derivatives (color, uv, divide) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	var dcolor = desaturate(color);
+  	var deriv_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	deriv_x[0] = 0;
+  	deriv_x[1] = 0;
+  	deriv_x[2] = 0;
+  	deriv_x[3] = 0;
+  	deriv_x[4] = 1;
+  	deriv_x[5] = -1;
+  	deriv_x[6] = 0;
+  	deriv_x[7] = 0;
+  	deriv_x[8] = 0;
+  	var deriv_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	deriv_y[0] = 0;
+  	deriv_y[1] = 0;
+  	deriv_y[2] = 0;
+  	deriv_y[3] = 0;
+  	deriv_y[4] = 1;
+  	deriv_y[5] = 0;
+  	deriv_y[6] = 0;
+  	deriv_y[7] = -1;
+  	deriv_y[8] = 0;
+  	var s1 = convolve(uv, deriv_x, divide);
+  	var s2 = convolve(uv, deriv_y, divide);
+  	var dist = distance(s1, s2);
+  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
+  };
+  function sobel (color, uv) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	var dcolor = desaturate(color);
+  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_x[0] = 1;
+  	sobel_x[1] = 0;
+  	sobel_x[2] = -1;
+  	sobel_x[3] = 2;
+  	sobel_x[4] = 0;
+  	sobel_x[5] = -2;
+  	sobel_x[6] = 1;
+  	sobel_x[7] = 0;
+  	sobel_x[8] = -1;
+  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_y[0] = 1;
+  	sobel_y[1] = 2;
+  	sobel_y[2] = 1;
+  	sobel_y[3] = 0;
+  	sobel_y[4] = 0;
+  	sobel_y[5] = 0;
+  	sobel_y[6] = -1;
+  	sobel_y[7] = -2;
+  	sobel_y[8] = -1;
+  	var s1 = convolve(uv, sobel_x, false);
+  	var s2 = convolve(uv, sobel_y, false);
+  	var dist = distance(s1, s2);
+  	return color = new $runtime.PooledFloat32Array([color[0] * dist, color[1] * dist, color[2] * dist]);
+  };
+  function outline (color, uv) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	var dcolor = desaturate(color);
+  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_x[0] = 1;
+  	sobel_x[1] = 0;
+  	sobel_x[2] = -1;
+  	sobel_x[3] = 2;
+  	sobel_x[4] = 0;
+  	sobel_x[5] = -2;
+  	sobel_x[6] = 1;
+  	sobel_x[7] = 0;
+  	sobel_x[8] = -1;
+  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_y[0] = 1;
+  	sobel_y[1] = 2;
+  	sobel_y[2] = 1;
+  	sobel_y[3] = 0;
+  	sobel_y[4] = 0;
+  	sobel_y[5] = 0;
+  	sobel_y[6] = -1;
+  	sobel_y[7] = -2;
+  	sobel_y[8] = -1;
+  	var s1 = convolve(uv, sobel_x, false);
+  	var s2 = convolve(uv, sobel_y, false);
+  	var dist = distance(s1, s2);
+  	var outcolor = new $runtime.PooledFloat32Array([color[0] - dist, color[1] - dist, color[2] - dist]);
+  	return max(outcolor, 0);
+  };
+  function shadow (color, uv) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	var sobel_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_x[0] = 1;
+  	sobel_x[1] = 0;
+  	sobel_x[2] = -1;
+  	sobel_x[3] = 2;
+  	sobel_x[4] = 0;
+  	sobel_x[5] = -2;
+  	sobel_x[6] = 1;
+  	sobel_x[7] = 0;
+  	sobel_x[8] = -1;
+  	var sobel_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	sobel_y[0] = 1;
+  	sobel_y[1] = 2;
+  	sobel_y[2] = 1;
+  	sobel_y[3] = 0;
+  	sobel_y[4] = 0;
+  	sobel_y[5] = 0;
+  	sobel_y[6] = -1;
+  	sobel_y[7] = -2;
+  	sobel_y[8] = -1;
+  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
+  	var x = convolve(uv, sobel_x, false);
+  	var y = convolve(uv, sobel_y, false);
+  	var shade = distance(x, y);
+  	var highlight = shade * shade;
+  	shade = (1 - ((1 - color[2]) * (1 - highlight))) * shade;
+  	var alpha = 0.75;
+  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([color[0], color[1], mix(color[2], shade, alpha)]);
+  	(color[0] = cpu_vector_assignment_0[0], color[1] = cpu_vector_assignment_0[1], color[2] = cpu_vector_assignment_0[2], color);
+  	return hsv2rgb(color);
+  };
+  function convolutionKernel (color, uv) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	if (KERNEL == 1) {
+  	return convolve(uv, blur, true);
+  	} else {
+  	if (KERNEL == 2) {
+  	return derivatives(color, uv, true);
+  	} else {
+  	if (KERNEL == 120) {
+  	return clamp(derivatives(color, uv, false).map(function (_) {return _ * 2.5;}), 0, 1);
+  	} else {
+  	if (KERNEL == 3) {
+  	return vec3.multiply([], color, convolve(uv, edge2, true));
+  	} else {
+  	if (KERNEL == 4) {
+  	return convolve(uv, emboss, false);
+  	} else {
+  	if (KERNEL == 5) {
+  	return outline(color, uv);
+  	} else {
+  	if (KERNEL == 6) {
+  	return shadow(color, uv);
+  	} else {
+  	if (KERNEL == 7) {
+  	return convolve(uv, sharpen, false);
+  	} else {
+  	if (KERNEL == 8) {
+  	return sobel(color, uv);
+  	} else {
+  	return color;
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  };
+  function shape (st, sides, blend) {
+  	st = $runtime.copy(st);
+  	if (sides < 2) {
+  	return distance(st, new $runtime.PooledFloat32Array([0.5, 0.5]));
+  	};
+  	var cpu_vector_assignment_1 = new $runtime.PooledFloat32Array([st[0] * 2 - $runtime.fdiv(fullResolution[0], fullResolution[1]), (1 - st[1]) * 2 - 1]);
+  	(st[0] = cpu_vector_assignment_1[0], st[1] = cpu_vector_assignment_1[1], st);
+  	var a = atan(st[0], st[1]) + 3.1415927410125732;
+  	var r = 6.2831854820251465 / (sides);
+  	return (cos((floor(0.5 + a / r)) * r - a)) * length(st) * blend;
+  };
+  function posterize (color, lev) {
+  	color = $runtime.copy(color);
+  	if (lev == 0) {
+  	return color;
+  	} else {
+  	if (lev == 1) {
+  	lev = 2;
+  	};
+  	};
+  	clamp(color, 0, 0.9900000095367432).reduce((res,el,i)=>(res[i] = el, res), color);
+  	(color[0] = color[0] * lev, color[1] = color[1] * lev, color[2] = color[2] * lev, color);
+  	floor(color).map(function (_) {return _ + 0.5;}).reduce((res,el,i)=>(res[i] = el, res), color);
+  	(color[0] = color[0] / lev, color[1] = color[1] / lev, color[2] = color[2] / lev, color);
+  	return color;
+  };
+  function pixellate (uv, size) {
+  	uv = $runtime.copy(uv);
+  	var dx = size * ($runtime.fdiv(1, resolution[0]));
+  	var dy = size * ($runtime.fdiv(1, resolution[1]));
+  	var coord = new $runtime.PooledFloat32Array([dx * (floor(uv[0] / dx)), dy * (floor(uv[1] / dy))]);
+  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, coord)));
+  };
+  function getMetric (st) {
+  	st = $runtime.copy(st);
+  	var diff = new $runtime.PooledFloat32Array([$runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]) - st[0], 0.5 - st[1]]);
+  	if (METRIC == 0) {
+  	return length(new $runtime.PooledFloat32Array([st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] - 0.5]));
+  	} else {
+  	if (METRIC == 1) {
+  	return abs(diff[0]) + abs(diff[1]);
+  	} else {
+  	if (METRIC == 2) {
+  	return max(max(abs(diff[0]) - diff[1] * -0.5, -1 * diff[1]), max(abs(diff[0]) - diff[1] * 0.5, diff[1]));
+  	} else {
+  	if (METRIC == 3) {
+  	return max((abs(diff[0]) + abs(diff[1])) / sqrt(2), max(abs(diff[0]), abs(diff[1])));
+  	} else {
+  	if (METRIC == 4) {
+  	return max(abs(diff[0]), abs(diff[1]));
+  	} else {
+  	if (METRIC == 5) {
+  	return max(abs(diff[0]) - (diff[1]) * -0.5, -1 * (diff[1]));
+  	} else {
+  	return 1;
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  };
+  function offset (st, freq) {
+  	st = $runtime.copy(st);
+  	if (LOOP_OFFSET == 10) {
+  	return circles(st, freq);
+  	} else {
+  	if (LOOP_OFFSET == 20) {
+  	return shape(st, 3, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 30) {
+  	return ((abs(st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1])) + abs(st[1] - 0.5)) * freq) * 0.5;
+  	} else {
+  	if (LOOP_OFFSET == 40) {
+  	return shape(st, 4, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 50) {
+  	return shape(st, 5, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 60) {
+  	return shape(st, 6, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 70) {
+  	return shape(st, 7, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 80) {
+  	return shape(st, 8, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 90) {
+  	return shape(st, 9, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 100) {
+  	return shape(st, 10, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 110) {
+  	return shape(st, 11, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 120) {
+  	return shape(st, 12, freq * 0.5);
+  	} else {
+  	if (LOOP_OFFSET == 200) {
+  	return (st[0] * freq) * 0.5;
+  	} else {
+  	if (LOOP_OFFSET == 210) {
+  	return (st[1] * freq) * 0.5;
+  	} else {
+  	if (LOOP_OFFSET == 300) {
+  	return 1 - value(st, freq, 0);
+  	} else {
+  	if (LOOP_OFFSET == 310) {
+  	return 1 - value(st, freq, 1);
+  	} else {
+  	if (LOOP_OFFSET == 320) {
+  	return 1 - value(st, freq, 2);
+  	} else {
+  	if (LOOP_OFFSET == 330) {
+  	return 1 - value(st, freq, 3);
+  	} else {
+  	if (LOOP_OFFSET == 340) {
+  	return 1 - value(st, freq, 4);
+  	} else {
+  	if (LOOP_OFFSET == 350) {
+  	return 1 - value(st, freq, 5);
+  	} else {
+  	if (LOOP_OFFSET == 360) {
+  	return 1 - value(st, freq, 6);
+  	} else {
+  	if (LOOP_OFFSET == 370) {
+  	return 1 - value(st, freq, 10);
+  	} else {
+  	if (LOOP_OFFSET == 380) {
+  	return 1 - value(st, freq, 11);
+  	} else {
+  	if (LOOP_OFFSET == 400) {
+  	return 1 - rings(st, freq);
+  	} else {
+  	if (LOOP_OFFSET == 410) {
+  	return 1 - diamonds(st, freq);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  };
+  function kaleidoscope (st, sides, blendy) {
+  	st = $runtime.copy(st);
+  	var r = getMetric(st) + blendy;
+  	(st[0] = st[0] - $runtime.fdiv(0.5 * fullResolution[0], fullResolution[1]), st[1] = st[1] - 0.5, st);
+  	var a = atan(st[1], st[0]);
+  	if (DIRECTION == 1) {
+  	var dir = -fract(time);
+  	} else {
+  	if (DIRECTION == 2) {
+  	var dir = 1;
+  	} else {
+  	var dir = fract(time);
+  	};
+  	};
+  	var ma = mod(a + radians(90) - radians((360 / sides) * dir), 6.2831854820251465 / sides);
+  	ma = abs(ma - 3.1415927410125732 / sides);
+  	(st[0] = r * cos(ma), st[1] = r * sin(ma), st);
+  	fract(st).reduce((res,el,i)=>(res[i] = el, res), st);
+  	return st;
+  };
+  function main () {
+  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
+  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[1]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	loadKernels();
+  	var lf = map(loopScale, 1, 100, 6, 1);
+  	if (wrap) {
+  	lf = floor(lf);
+  	};
+  	var t = fract(time) + ((offset(uv, lf)) * speed) * 0.009999999776482582;
+  	var blendy = periodicFunction(t) * (map(abs(speed), 0, 100, 0, 2));
+  	kaleidoscope(uv, kaleido, blendy).reduce((res,el,i)=>(res[i] = el, res), uv);
+  	texture(inputTex, uv).reduce((res,el,i)=>(res[i] = el, res), color);
+  	if (KERNEL != 0) {
+  	if (effectWidth != 0) {
+  	if (KERNEL == 10) {
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, pixellate(uv, effectWidth * 4));
+  	} else {
+  	if (KERNEL == 110) {
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, posterize(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), floor(map(effectWidth, 0, 10, 0, 20))));
+  	} else {
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, convolutionKernel(new $runtime.PooledFloat32Array([color[0], color[1], color[2]]), uv));
+  	};
+  	};
+  	};
+  	};
+  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
+  };
+  return function canonicalKernel(context, out) {
+    $runtime.beginPixel(context)
+    main()
+    $runtime.writeColor(fragColor, out)
+  }
+}
+
+function canonicalFactory61($bindings, $runtime) {
   const { ivec2, fract, clamp, length, texture, textureSize, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14362,9 +10569,9 @@ function canonicalFactory71($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory71.usesDerivatives = true
+canonicalFactory61.usesDerivatives = true
 
-function canonicalFactory72($bindings, $runtime) {
+function canonicalFactory62($bindings, $runtime) {
   const { cos, atan, pow, exp, abs, max, clamp, mix, smoothstep, length, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14500,7 +10707,7 @@ function canonicalFactory72($bindings, $runtime) {
   }
 }
 
-function canonicalFactory73($bindings, $runtime) {
+function canonicalFactory63($bindings, $runtime) {
   const { float, vec2, sin, cos, pow, abs, floor, clamp, mix, length, dot, greaterThanEqual, subtract, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -14595,9 +10802,9 @@ function canonicalFactory73($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory73.usesDerivatives = true
+canonicalFactory63.usesDerivatives = true
 
-function canonicalFactory74($bindings, $runtime) {
+function canonicalFactory64($bindings, $runtime) {
   const { float, ivec2, sin, cos, pow, exp, sqrt, abs, fract, min, max, clamp, mix, dot, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14718,7 +10925,7 @@ function canonicalFactory74($bindings, $runtime) {
   }
 }
 
-function canonicalFactory75($bindings, $runtime) {
+function canonicalFactory65($bindings, $runtime) {
   const { vec2, ivec2, pow, max, mix, dot, normalize, reflect, add, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -14879,7 +11086,7 @@ function canonicalFactory75($bindings, $runtime) {
   }
 }
 
-function canonicalFactory76($bindings, $runtime) {
+function canonicalFactory66($bindings, $runtime) {
   const { ivec2, sin, cos, pow, floor, min, max, clamp, mix, smoothstep, length, distance, dot, notEqual, any, add, texture, textureSize, fwidth } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15051,9 +11258,9 @@ function canonicalFactory76($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory76.usesDerivatives = true
+canonicalFactory66.usesDerivatives = true
 
-function canonicalFactory77($bindings, $runtime) {
+function canonicalFactory67($bindings, $runtime) {
   const { ivec2, abs, max, clamp, dot, add, subtract, textureSize, texelFetch, floatBitsToUint, packHalf2x16, unpackHalf2x16 } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15168,7 +11375,7 @@ function canonicalFactory77($bindings, $runtime) {
   }
 }
 
-function canonicalFactory78($bindings, $runtime) {
+function canonicalFactory68($bindings, $runtime) {
   const { min, max, mix, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15223,7 +11430,7 @@ function canonicalFactory78($bindings, $runtime) {
   }
 }
 
-function canonicalFactory79($bindings, $runtime) {
+function canonicalFactory69($bindings, $runtime) {
   const { min, max, mix, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15260,7 +11467,7 @@ function canonicalFactory79($bindings, $runtime) {
   }
 }
 
-function canonicalFactory80($bindings, $runtime) {
+function canonicalFactory70($bindings, $runtime) {
   const { float, radians, sin, cos, floor, fract, min, clamp, mix, smoothstep, dot, normalize, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15384,7 +11591,7 @@ function canonicalFactory80($bindings, $runtime) {
   }
 }
 
-function canonicalFactory81($bindings, $runtime) {
+function canonicalFactory71($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15406,7 +11613,7 @@ function canonicalFactory81($bindings, $runtime) {
   }
 }
 
-function canonicalFactory82($bindings, $runtime) {
+function canonicalFactory72($bindings, $runtime) {
   const { clamp, mix, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15434,7 +11641,7 @@ function canonicalFactory82($bindings, $runtime) {
   }
 }
 
-function canonicalFactory83($bindings, $runtime) {
+function canonicalFactory73($bindings, $runtime) {
   const { ivec2, pow, abs, round, max, clamp, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15567,7 +11774,7 @@ function canonicalFactory83($bindings, $runtime) {
   }
 }
 
-function canonicalFactory84($bindings, $runtime) {
+function canonicalFactory74($bindings, $runtime) {
   const { ivec2, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15602,7 +11809,7 @@ function canonicalFactory84($bindings, $runtime) {
   }
 }
 
-function canonicalFactory85($bindings, $runtime) {
+function canonicalFactory75($bindings, $runtime) {
   const { ivec2, min, max, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15644,7 +11851,7 @@ function canonicalFactory85($bindings, $runtime) {
   }
 }
 
-function canonicalFactory86($bindings, $runtime) {
+function canonicalFactory76($bindings, $runtime) {
   const { ivec2, min, max, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15684,7 +11891,7 @@ function canonicalFactory86($bindings, $runtime) {
   }
 }
 
-function canonicalFactory87($bindings, $runtime) {
+function canonicalFactory77($bindings, $runtime) {
   const { ivec2, min, max, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15715,7 +11922,7 @@ function canonicalFactory87($bindings, $runtime) {
   }
 }
 
-function canonicalFactory88($bindings, $runtime) {
+function canonicalFactory78($bindings, $runtime) {
   const { float, sin, cos, pow, sqrt, abs, floor, fract, mod, max, clamp, mix, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -15843,9 +12050,9 @@ function canonicalFactory88($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory88.usesDerivatives = true
+canonicalFactory78.usesDerivatives = true
 
-function canonicalFactory89($bindings, $runtime) {
+function canonicalFactory79($bindings, $runtime) {
   const { ivec2, abs, ceil, min, clamp, dot, add, subtract, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16022,7 +12229,7 @@ function canonicalFactory89($bindings, $runtime) {
   }
 }
 
-function canonicalFactory90($bindings, $runtime) {
+function canonicalFactory80($bindings, $runtime) {
   const { float, vec2, floor, fract, clamp, mix, length, dot, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16150,7 +12357,7 @@ function canonicalFactory90($bindings, $runtime) {
   }
 }
 
-function canonicalFactory91($bindings, $runtime) {
+function canonicalFactory81($bindings, $runtime) {
   const { float, ivec2, floor, max, clamp, mix, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16288,7 +12495,7 @@ function canonicalFactory91($bindings, $runtime) {
   }
 }
 
-function canonicalFactory92($bindings, $runtime) {
+function canonicalFactory82($bindings, $runtime) {
   const { ivec2, clamp, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16325,7 +12532,7 @@ function canonicalFactory92($bindings, $runtime) {
   }
 }
 
-function canonicalFactory93($bindings, $runtime) {
+function canonicalFactory83($bindings, $runtime) {
   const { ivec2, sqrt, abs, max, clamp, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16402,7 +12609,7 @@ function canonicalFactory93($bindings, $runtime) {
   }
 }
 
-function canonicalFactory94($bindings, $runtime) {
+function canonicalFactory84($bindings, $runtime) {
   const { ivec2, pow, abs, max, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16459,7 +12666,7 @@ function canonicalFactory94($bindings, $runtime) {
   }
 }
 
-function canonicalFactory95($bindings, $runtime) {
+function canonicalFactory85($bindings, $runtime) {
   const { mix, length, dot, normalize, textureLod, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16528,9 +12735,13 @@ function canonicalFactory95($bindings, $runtime) {
   }
 }
 
-function canonicalFactory96($bindings, $runtime) {
-  const { radians, sin, cos, sign, floor, min, clamp, dot, texture } = $runtime.stdlib
+function canonicalFactory86($bindings, $runtime) {
+  const { vec2, ivec2, radians, sin, cos, sign, floor, min, clamp, dot, subtract, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
+  
+  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
   
   var inputTex = $bindings["inputTex"];
   var resolution = $bindings["resolution"];
@@ -16544,32 +12755,33 @@ function canonicalFactory96($bindings, $runtime) {
   	c = $runtime.copy(c);
   	return dot(c, new $runtime.PooledFloat32Array([0.2125999927520752, 0.7152000069618225, 0.0722000002861023]));
   };
-  function toSampleUV (globalPixelPos) {
+  function sampleInputAt (globalPixelPos, maxCoord) {
   	globalPixelPos = $runtime.copy(globalPixelPos);
-  	return clamp(new $runtime.PooledFloat32Array([$runtime.fdiv((globalPixelPos[0] - tileOffset[0]), resolution[0]), $runtime.fdiv((globalPixelPos[1] - tileOffset[1]), resolution[1])]), 0, 1);
+  	var coord = clamp(vec2.subtract([], cpu_ivec2_vec2(floor(globalPixelPos)), cpu_ivec2_vec2(tileOffset)), cpu_ivec2(0), maxCoord);
+  	return texelFetch(inputTex, coord, 0);
   };
-  function cellAvgColor3x3 (centerPx) {
+  function cellAvgColor3x3 (centerPx, maxCoord) {
   	centerPx = $runtime.copy(centerPx);
   	var sp = squareSize * 0.25;
   	var sum = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
   	for (var j = -1; j <= 1; j++) {
   	for (var i = -1; i <= 1; i++) {
   	var p = new $runtime.PooledFloat32Array([centerPx[0] + (i) * sp, centerPx[1] + (j) * sp]);
-  	texture(inputTex, toSampleUV(p)).reduce((res,el,i)=>(res[i] += el, res), sum);
+  	sampleInputAt(p, maxCoord).reduce((res,el,i)=>(res[i] += el, res), sum);
   	};
   	};
   	return new $runtime.PooledFloat32Array([sum[0] * (0.1111111119389534), sum[1] * (0.1111111119389534), sum[2] * (0.1111111119389534), sum[3] * (0.1111111119389534)]);
   };
   function main () {
+  	var maxCoord = ivec2.subtract([], textureSize(inputTex, 0), cpu_ivec2(1));
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]);
-  	var srcOwn = texture(inputTex, uv);
+  	var srcOwn = texelFetch(inputTex, clamp(cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), cpu_ivec2(0), maxCoord), 0);
   	var imgCenter = new $runtime.PooledFloat32Array([fullResolution[0] * 0.5, fullResolution[1] * 0.5]);
   	var relPx = new $runtime.PooledFloat32Array([globalCoord[0] - imgCenter[0], globalCoord[1] - imgCenter[1]]);
   	var cellIdxF = floor(new $runtime.PooledFloat32Array([$runtime.fdiv(relPx[0], squareSize), $runtime.fdiv(relPx[1], squareSize)]));
   	var localPx = new $runtime.PooledFloat32Array([relPx[0] - cellIdxF[0] * squareSize, relPx[1] - cellIdxF[1] * squareSize]);
   	var cellCenter = new $runtime.PooledFloat32Array([imgCenter[0] + (cellIdxF[0] + 0.5) * squareSize, imgCenter[1] + (cellIdxF[1] + 0.5) * squareSize]);
-  	var cellColor = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, cellAvgColor3x3(cellCenter)));
+  	var cellColor = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, cellAvgColor3x3(cellCenter, maxCoord)));
   	var h = lum(cellColor);
   	var topFaceShade = 0.8999999761581421 + 0.20000000298023224 * (h - 0.5);
   	var rimPx = 0.15000000596046448 * squareSize;
@@ -16600,7 +12812,7 @@ function canonicalFactory96($bindings, $runtime) {
   	};
   	};
   	var neighborCenter = new $runtime.PooledFloat32Array([imgCenter[0] + (neighborIdx[0] + 0.5) * squareSize, imgCenter[1] + (neighborIdx[1] + 0.5) * squareSize]);
-  	var hNeighbor = lum(new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, cellAvgColor3x3(neighborCenter))));
+  	var hNeighbor = lum(new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, cellAvgColor3x3(neighborCenter, maxCoord))));
   	var dh = h - hNeighbor;
   	var a = radians(lightAngle);
   	var lightDir = new $runtime.PooledFloat32Array([cos(a), sin(a)]);
@@ -16617,7 +12829,7 @@ function canonicalFactory96($bindings, $runtime) {
   }
 }
 
-function canonicalFactory97($bindings, $runtime) {
+function canonicalFactory87($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16653,7 +12865,7 @@ function canonicalFactory97($bindings, $runtime) {
   }
 }
 
-function canonicalFactory98($bindings, $runtime) {
+function canonicalFactory88($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16689,7 +12901,7 @@ function canonicalFactory98($bindings, $runtime) {
   }
 }
 
-function canonicalFactory99($bindings, $runtime) {
+function canonicalFactory89($bindings, $runtime) {
   const { abs, max, clamp, mix, smoothstep, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16732,7 +12944,7 @@ function canonicalFactory99($bindings, $runtime) {
   }
 }
 
-function canonicalFactory100($bindings, $runtime) {
+function canonicalFactory90($bindings, $runtime) {
   const { vec2, sin, cos, pow, abs, floor, mod, clamp, length, normalize, subtract, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16804,9 +13016,9 @@ function canonicalFactory100($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory100.usesDerivatives = true
+canonicalFactory90.usesDerivatives = true
 
-function canonicalFactory101($bindings, $runtime) {
+function canonicalFactory91($bindings, $runtime) {
   const { float, ivec2, floor, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16847,7 +13059,7 @@ function canonicalFactory101($bindings, $runtime) {
   }
 }
 
-function canonicalFactory102($bindings, $runtime) {
+function canonicalFactory92($bindings, $runtime) {
   const { vec2, sin, cos, abs, floor, fract, max, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16917,7 +13129,7 @@ function canonicalFactory102($bindings, $runtime) {
   }
 }
 
-function canonicalFactory103($bindings, $runtime) {
+function canonicalFactory93($bindings, $runtime) {
   const { float, ivec2, floor, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -16954,7 +13166,7 @@ function canonicalFactory103($bindings, $runtime) {
   }
 }
 
-function canonicalFactory104($bindings, $runtime) {
+function canonicalFactory94($bindings, $runtime) {
   const { float, ivec2, abs, floor, round, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17001,7 +13213,7 @@ function canonicalFactory104($bindings, $runtime) {
   }
 }
 
-function canonicalFactory105($bindings, $runtime) {
+function canonicalFactory95($bindings, $runtime) {
   const { float, ivec2, pow, abs, clamp, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17043,7 +13255,7 @@ function canonicalFactory105($bindings, $runtime) {
   }
 }
 
-function canonicalFactory106($bindings, $runtime) {
+function canonicalFactory96($bindings, $runtime) {
   const { vec2, sin, cos, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17098,7 +13310,7 @@ function canonicalFactory106($bindings, $runtime) {
   }
 }
 
-function canonicalFactory107($bindings, $runtime) {
+function canonicalFactory97($bindings, $runtime) {
   const { ivec2, floor, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17137,7 +13349,7 @@ function canonicalFactory107($bindings, $runtime) {
   }
 }
 
-function canonicalFactory108($bindings, $runtime) {
+function canonicalFactory98($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17173,7 +13385,7 @@ function canonicalFactory108($bindings, $runtime) {
   }
 }
 
-function canonicalFactory109($bindings, $runtime) {
+function canonicalFactory99($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17209,7 +13421,7 @@ function canonicalFactory109($bindings, $runtime) {
   }
 }
 
-function canonicalFactory110($bindings, $runtime) {
+function canonicalFactory100($bindings, $runtime) {
   const { pow, max, clamp, mix, dot, normalize, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17264,7 +13476,7 @@ function canonicalFactory110($bindings, $runtime) {
   }
 }
 
-function canonicalFactory111($bindings, $runtime) {
+function canonicalFactory101($bindings, $runtime) {
   const { ivec2, atan, abs, fract, length, dot, texture, textureSize, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17345,9 +13557,9 @@ function canonicalFactory111($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory111.usesDerivatives = true
+canonicalFactory101.usesDerivatives = true
 
-function canonicalFactory112($bindings, $runtime) {
+function canonicalFactory102($bindings, $runtime) {
   const { vec2, sin, cos, abs, floor, mod, max, clamp, length, subtract, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17429,9 +13641,9 @@ function canonicalFactory112($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory112.usesDerivatives = true
+canonicalFactory102.usesDerivatives = true
 
-function canonicalFactory113($bindings, $runtime) {
+function canonicalFactory103($bindings, $runtime) {
   const { vec2, vec3, pow, floor, round, fract, max, clamp, smoothstep, add, texture, textureSize, fwidth } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17508,9 +13720,9 @@ function canonicalFactory113($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory113.usesDerivatives = true
+canonicalFactory103.usesDerivatives = true
 
-function canonicalFactory114($bindings, $runtime) {
+function canonicalFactory104($bindings, $runtime) {
   const { vec3, vec4, abs, fract, mod, min, max, clamp, mix, length, add, multiply, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17635,7 +13847,235 @@ function canonicalFactory114($bindings, $runtime) {
   }
 }
 
-function canonicalFactory115($bindings, $runtime) {
+function canonicalFactory105($bindings, $runtime) {
+  const { vec2, vec4, sin, cos, sqrt, abs, floor, mod, min, max, clamp, mix, equal, all, add, subtract, texture, textureSize } = $runtime.stdlib
+  const gl_FragCoord = $runtime.fragCoord
+  
+  var inputTex = $bindings["inputTex"];
+  var resolution = $bindings["resolution"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
+  var time = $bindings["time"];
+  var mode = $bindings["mode"];
+  var amount = $bindings["amount"];
+  var direction = $bindings["direction"];
+  var blendMode = $bindings["blendMode"];
+  var mixAmt = $bindings["mixAmt"];
+  var wrap = $bindings["wrap"];
+  var fragColor = new Float32Array([0, 0, 0, 0]);
+  function map (value, inMin, inMax, outMin, outMax) {
+  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+  };
+  function convolve (uv, kernel, divide) {
+  	uv = $runtime.copy(uv);
+  	var localUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([uv[0] * fullResolution[0] - tileOffset[0], uv[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
+  	var steps = textureSize(inputTex, 0).map(function (_) {return $runtime.fdiv(1, _);});
+  	var offset = [new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0]), new $runtime.PooledFloat32Array([0, 0])];
+  	(offset[0][0] = -steps[0], offset[0][1] = -steps[1], offset[0]);
+  	(offset[1][0] = 0, offset[1][1] = -steps[1], offset[1]);
+  	(offset[2][0] = steps[0], offset[2][1] = -steps[1], offset[2]);
+  	(offset[3][0] = -steps[0], offset[3][1] = 0, offset[3]);
+  	(offset[4][0] = 0, offset[4][1] = 0, offset[4]);
+  	(offset[5][0] = steps[0], offset[5][1] = 0, offset[5]);
+  	(offset[6][0] = -steps[0], offset[6][1] = steps[1], offset[6]);
+  	(offset[7][0] = 0, offset[7][1] = steps[1], offset[7]);
+  	(offset[8][0] = steps[0], offset[8][1] = steps[1], offset[8]);
+  	var kernelWeight = 0;
+  	var conv = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	for (var i = 0; i < 9; i++) {
+  	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texture(inputTex, new $runtime.PooledFloat32Array([localUV[0] + offset[i][0] * (floor(map(amount, 0, 100, 0, 20))), localUV[1] + offset[i][1] * (floor(map(amount, 0, 100, 0, 20)))]))));
+  	(conv[0] += color[0] * kernel[i], conv[1] += color[1] * kernel[i], conv[2] += color[2] * kernel[i], conv);
+  	kernelWeight += kernel[i];
+  	};
+  	if (divide) {
+  	conv = new $runtime.PooledFloat32Array([conv[0] / kernelWeight, conv[1] / kernelWeight, conv[2] / kernelWeight]);
+  	};
+  	return clamp(conv, 0, 1);
+  };
+  function desaturate (color) {
+  	color = $runtime.copy(color);
+  	return 0.2125999927520752 * color[0] + 0.7152000069618225 * color[1] + 0.0722000002861023 * color[2];
+  };
+  function derivX (color, uv, divide) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	var dcolor = new $runtime.PooledFloat32Array([desaturate(color), desaturate(color), desaturate(color)]);
+  	var deriv_x = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	deriv_x[0] = 0;
+  	deriv_x[1] = 0;
+  	deriv_x[2] = 0;
+  	deriv_x[3] = 0;
+  	deriv_x[4] = 1;
+  	deriv_x[5] = -1;
+  	deriv_x[6] = 0;
+  	deriv_x[7] = 0;
+  	deriv_x[8] = 0;
+  	var s1 = convolve(uv, deriv_x, divide);
+  	return s1;
+  };
+  function derivY (color, uv, divide) {
+  	color = $runtime.copy(color);
+  	uv = $runtime.copy(uv);
+  	var dcolor = new $runtime.PooledFloat32Array([desaturate(color), desaturate(color), desaturate(color)]);
+  	var deriv_y = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  	deriv_y[0] = 0;
+  	deriv_y[1] = 0;
+  	deriv_y[2] = 0;
+  	deriv_y[3] = 0;
+  	deriv_y[4] = 1;
+  	deriv_y[5] = 0;
+  	deriv_y[6] = 0;
+  	deriv_y[7] = -1;
+  	deriv_y[8] = 0;
+  	var s2 = convolve(uv, deriv_y, divide);
+  	return s2;
+  };
+  function periodicFunction (p) {
+  	return map(sin(p * 6.2831854820251465), -1, 1, 0, 1);
+  };
+  function blendOverlay (a, b) {
+  	return a < 0.5 ? ((2 * a) * b) : (1 - (2 * (1 - a)) * (1 - b));
+  };
+  function blendSoftLight (base, blend) {
+  	return (blend < 0.5) ? ((2 * base) * blend + (base * base) * (1 - 2 * blend)) : (sqrt(base) * (2 * blend - 1) + (2 * base) * (1 - blend));
+  };
+  function blend (color1, color2) {
+  	color1 = $runtime.copy(color1);
+  	color2 = $runtime.copy(color2);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	var middle = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	var amt = map(mixAmt, 0, 100, 0, 1);
+  	if (blendMode == 0) {
+  	min(new $runtime.PooledFloat32Array([color1[0] + color2[0], color1[1] + color2[1], color1[2] + color2[2], color1[3] + color2[3]]), 1).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 2) {
+  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 3) {
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 4) {
+  	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 5) {
+  	abs(new $runtime.PooledFloat32Array([color1[0] - color2[0], color1[1] - color2[1], color1[2] - color2[2], color1[3] - color2[3]])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 6) {
+  	(middle[0] = color1[0] + color2[0] - (2 * color1[0]) * color2[0], middle[1] = color1[1] + color2[1] - (2 * color1[1]) * color2[1], middle[2] = color1[2] + color2[2] - (2 * color1[2]) * color2[2], middle[3] = color1[3] + color2[3] - (2 * color1[3]) * color2[3], middle);
+  	} else {
+  	if (blendMode == 7) {
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 8) {
+  	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 9) {
+  	max(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 10) {
+  	mix(color1, color2, 0.5).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 11) {
+  	(middle[0] = color1[0] * color2[0], middle[1] = color1[1] * color2[1], middle[2] = color1[2] * color2[2], middle[3] = color1[3] * color2[3], middle);
+  	} else {
+  	if (blendMode == 12) {
+  	vec4.subtract([], new $runtime.PooledFloat32Array([1, 1, 1, 1]), abs(new $runtime.PooledFloat32Array([1 - color1[0] - color2[0], 1 - color1[1] - color2[1], 1 - color1[2] - color2[2], 1 - color1[3] - color2[3]]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 13) {
+  	new $runtime.PooledFloat32Array([blendOverlay(color1[0], color2[0]), blendOverlay(color1[1], color2[1]), blendOverlay(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 14) {
+  	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 15) {
+  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 16) {
+  	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
+  	} else {
+  	if (blendMode == 17) {
+  	new $runtime.PooledFloat32Array([blendSoftLight(color1[0], color2[0]), blendSoftLight(color1[1], color2[1]), blendSoftLight(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (blendMode == 18) {
+  	max(new $runtime.PooledFloat32Array([color1[0] + color2[0] - 1, color1[1] + color2[1] - 1, color1[2] + color2[2] - 1, color1[3] + color2[3] - 1]), 0).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	if (amt == 0.5) {
+  	(color[0] = middle[0], color[1] = middle[1], color[2] = middle[2], color[3] = middle[3], color);
+  	} else {
+  	if (amt < 0.5) {
+  	amt = map(amt, 0, 0.5, 0, 1);
+  	mix(color1, middle, amt).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (amt > 0.5) {
+  	amt = map(amt, 0.5, 1, 0, 1);
+  	mix(middle, color2, amt).reduce((res,el,i)=>(res[i] = el, res), color);
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([color[0], color[1], color[2]]);
+  };
+  function main () {
+  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
+  	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	var localUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([uv[0] * fullResolution[0] - tileOffset[0], uv[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
+  	var inputColor = texture(inputTex, localUV);
+  	var brightness = desaturate(new $runtime.PooledFloat32Array([inputColor[0], inputColor[1], inputColor[2]])) + direction / 360;
+  	var displacement = amount * 0.009999999776482582;
+  	if ((fullResolution[0] > resolution[0]) || (fullResolution[1] > resolution[1])) {
+  	var maxDisplacement = $runtime.fdiv(256, max(fullResolution[0], fullResolution[1]));
+  	displacement = min(displacement, maxDisplacement);
+  	};
+  	if (mode == 0) {
+  	uv[0] += (cos(brightness * 6.2831854820251465)) * displacement;
+  	uv[1] += (sin(brightness * 6.2831854820251465)) * displacement;
+  	} else {
+  	if (mode == 1) {
+  	uv[1] += (desaturate(derivX(new $runtime.PooledFloat32Array([inputColor[0], inputColor[1], inputColor[2]]), uv, false))) * displacement;
+  	uv[0] += (desaturate(derivY(new $runtime.PooledFloat32Array([inputColor[0], inputColor[1], inputColor[2]]), uv, false))) * displacement;
+  	};
+  	};
+  	if (wrap == 0) {
+  	abs((vec2.subtract([], uv, floor(new $runtime.PooledFloat32Array([(uv[0] + 1) * 0.5, (uv[1] + 1) * 0.5])).map(function (_) {return 2 * _;})))).reduce((res,el,i)=>(res[i] = el, res), uv);
+  	} else {
+  	if (wrap == 1) {
+  	mod(uv, 1).reduce((res,el,i)=>(res[i] = el, res), uv);
+  	} else {
+  	if (wrap == 2) {
+  	clamp(uv, 0, 1).reduce((res,el,i)=>(res[i] = el, res), uv);
+  	};
+  	};
+  	};
+  	var warpedLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([uv[0] * fullResolution[0] - tileOffset[0], uv[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
+  	texture(inputTex, warpedLocalUV).reduce((res,el,i)=>(res[i] = el, res), color);
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, blend(inputColor, color));
+  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
+  };
+  return function canonicalKernel(context, out) {
+    $runtime.beginPixel(context)
+    main()
+    $runtime.writeColor(fragColor, out)
+  }
+}
+
+function canonicalFactory106($bindings, $runtime) {
   const { float, ivec2, pow, abs, fract, min, clamp, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17717,7 +14157,7 @@ function canonicalFactory115($bindings, $runtime) {
   }
 }
 
-function canonicalFactory116($bindings, $runtime) {
+function canonicalFactory107($bindings, $runtime) {
   const { ivec2, min, max, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17764,7 +14204,7 @@ function canonicalFactory116($bindings, $runtime) {
   }
 }
 
-function canonicalFactory117($bindings, $runtime) {
+function canonicalFactory108($bindings, $runtime) {
   const { ivec2, pow, abs, min, max, clamp, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17849,7 +14289,7 @@ function canonicalFactory117($bindings, $runtime) {
   }
 }
 
-function canonicalFactory118($bindings, $runtime) {
+function canonicalFactory109($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17886,7 +14326,7 @@ function canonicalFactory118($bindings, $runtime) {
   }
 }
 
-function canonicalFactory119($bindings, $runtime) {
+function canonicalFactory110($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -17923,7 +14363,7 @@ function canonicalFactory119($bindings, $runtime) {
   }
 }
 
-function canonicalFactory120($bindings, $runtime) {
+function canonicalFactory111($bindings, $runtime) {
   const { float, radians, sin, cos, pow, abs, floor, fract, max, clamp, mix, step, smoothstep, length, dot, normalize, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18009,7 +14449,7 @@ function canonicalFactory120($bindings, $runtime) {
   }
 }
 
-function canonicalFactory121($bindings, $runtime) {
+function canonicalFactory112($bindings, $runtime) {
   const { vec2, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18059,7 +14499,7 @@ function canonicalFactory121($bindings, $runtime) {
   }
 }
 
-function canonicalFactory122($bindings, $runtime) {
+function canonicalFactory113($bindings, $runtime) {
   const { vec2, vec4, ivec2, abs, floor, fract, clamp, mix, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18130,7 +14570,7 @@ function canonicalFactory122($bindings, $runtime) {
   }
 }
 
-function canonicalFactory123($bindings, $runtime) {
+function canonicalFactory114($bindings, $runtime) {
   const { vec4, ivec2, abs, max, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18166,7 +14606,7 @@ function canonicalFactory123($bindings, $runtime) {
   }
 }
 
-function canonicalFactory124($bindings, $runtime) {
+function canonicalFactory115($bindings, $runtime) {
   const { float, vec2, ivec2, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18219,7 +14659,7 @@ function canonicalFactory124($bindings, $runtime) {
   }
 }
 
-function canonicalFactory125($bindings, $runtime) {
+function canonicalFactory116($bindings, $runtime) {
   const { vec2, abs, floor, fract, clamp, subtract, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18262,7 +14702,7 @@ function canonicalFactory125($bindings, $runtime) {
   }
 }
 
-function canonicalFactory126($bindings, $runtime) {
+function canonicalFactory117($bindings, $runtime) {
   const { float, vec3, vec4, ivec2, sin, cos, pow, abs, floor, fract, min, max, clamp, mix, step, dot, add, subtract, textureSize, texelFetch, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18550,7 +14990,7 @@ function canonicalFactory126($bindings, $runtime) {
   }
 }
 
-function canonicalFactory127($bindings, $runtime) {
+function canonicalFactory118($bindings, $runtime) {
   const { vec2, ivec2, abs, floor, min, max, clamp, length, dot, add, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   var cpu_vector_write_0_0, cpu_vector_write_0_1;
@@ -18633,7 +15073,7 @@ function canonicalFactory127($bindings, $runtime) {
   }
 }
 
-function canonicalFactory128($bindings, $runtime) {
+function canonicalFactory119($bindings, $runtime) {
   const { abs, clamp, mix, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18665,25 +15105,49 @@ function canonicalFactory128($bindings, $runtime) {
   }
 }
 
-function canonicalFactory129($bindings, $runtime) {
-  const { ivec2, max, texelFetch } = $runtime.stdlib
+function canonicalFactory120($bindings, $runtime) {
+  const { float, vec2, ivec2, abs, fract, min, max, clamp, subtract, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
   
+  
+  function nm_hash_u32 (x) { const h = Math.imul(x ^ (x >>> 15), 0x85ebca6b); return (h ^ (h >>> 13)) >>> 0; };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
+  function nm_lattice_ivec2 (a) { return $runtime.stdlib.nm_lattice_ivec2(a); };
   var inputTex = $bindings["inputTex"];
-  var overlayTex = $bindings["overlayTex"];
+  var density = $bindings["density"];
   var alpha = $bindings["alpha"];
+  var seed = $bindings["seed"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
+  var GRID_FREQ = 17;
   function main () {
-  	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
-  	var base = texelFetch(inputTex, coord, 0);
-  	var overlay = texelFetch(overlayTex, coord, 0);
-  	var scratchStrength = overlay[3] * alpha;
-  	var result = max(new $runtime.PooledFloat32Array([base[0], base[1], base[2]]), new $runtime.PooledFloat32Array([scratchStrength, scratchStrength, scratchStrength]));
-  	(fragColor[0] = result[0], fragColor[1] = result[1], fragColor[2] = result[2], fragColor[3] = base[3], fragColor);
+  	var base = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), 0);
+  	var p = new $runtime.PooledFloat32Array([(gl_FragCoord[0] + tileOffset[0]) * ($runtime.fdiv(GRID_FREQ, max(min(fullResolution[0], fullResolution[1]), 1))), (gl_FragCoord[1] + tileOffset[1]) * ($runtime.fdiv(GRID_FREQ, max(min(fullResolution[0], fullResolution[1]), 1)))]);
+  	var gp = new $runtime.PooledFloat32Array([0.800000011920929 * p[0] - 0.6000000238418579 * p[1], 0.6000000238418579 * p[0] + 0.800000011920929 * p[1]]);
+  	var cell = nm_lattice_ivec2(gp);
+  	var cellKey = ((cell[0]|0) & 65535) | ((cell[1]|0) << 16);
+  	var h0 = nm_hash_u32(cellKey ^ (Math.imul(nm_seed_u32(seed), 1821285621)));
+  	if ((h0 & 255) > (90 + (clamp(density, 0, 1)) * 145|0)) {
+  	(fragColor[0] = base[0], fragColor[1] = base[1], fragColor[2] = base[2], fragColor[3] = base[3], fragColor);
+  	return;
+  	};
+  	var dp = vec2.subtract([], fract(gp), new $runtime.PooledFloat32Array([0.44999998807907104 + (cpu_float((h0 >> 19) & 63)) * (0.0015873016091063619), 0.44999998807907104 + (cpu_float(h0 >>> 25)) * (0.0007874015718698502)]));
+  	var q = (h0 & 256) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : dp;
+  	var sgn = (h0 & 512) != 0 ? 1 : -1;
+  	var u = (h0 & 1024) != 0 ? (q[0] + sgn * q[1]) * 0.7071070075035095 : q[0];
+  	var v = (h0 & 1024) != 0 ? (q[1] - sgn * q[0]) * 0.7071070075035095 : q[1];
+  	var halfLen = 0.23999999463558197 + (cpu_float((h0 >> 13) & 7)) * 0.02800000086426735;
+  	var bend = (cpu_float((h0 >> 16) & 7)) * 0.05999999865889549 - 0.20999999344348907;
+  	var tilt = (cpu_float((h0 >> 11) & 7)) * 0.10999999940395355 - 0.38499999046325684;
+  	var nd = (abs(v - ((bend * u + tilt) * u - bend * 0.019999999552965164))) * 36;
+  	var sc = (clamp((1 - nd) * 1.149999976158142, 0, 1)) * (clamp((halfLen - abs(u)) * 12, 0, 1)) * (max(alpha, 0));
+  	new $runtime.PooledFloat32Array([...max(new $runtime.PooledFloat32Array([base[0], base[1], base[2]]), new $runtime.PooledFloat32Array([sc, sc, sc])), base[3]]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
   };
   return function canonicalKernel(context, out) {
     $runtime.beginPixel(context)
@@ -18692,7 +15156,7 @@ function canonicalFactory129($bindings, $runtime) {
   }
 }
 
-function canonicalFactory130($bindings, $runtime) {
+function canonicalFactory121($bindings, $runtime) {
   const { vec2, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18735,7 +15199,7 @@ function canonicalFactory130($bindings, $runtime) {
   }
 }
 
-function canonicalFactory131($bindings, $runtime) {
+function canonicalFactory122($bindings, $runtime) {
   const { ivec2, fract, min, clamp, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18786,7 +15250,7 @@ function canonicalFactory131($bindings, $runtime) {
   }
 }
 
-function canonicalFactory132($bindings, $runtime) {
+function canonicalFactory123($bindings, $runtime) {
   const { vec2, ivec2, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18841,7 +15305,7 @@ function canonicalFactory132($bindings, $runtime) {
   }
 }
 
-function canonicalFactory133($bindings, $runtime) {
+function canonicalFactory124($bindings, $runtime) {
   const { vec2, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18873,7 +15337,7 @@ function canonicalFactory133($bindings, $runtime) {
   }
 }
 
-function canonicalFactory134($bindings, $runtime) {
+function canonicalFactory125($bindings, $runtime) {
   const { ivec2, sin, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18914,7 +15378,7 @@ function canonicalFactory134($bindings, $runtime) {
   }
 }
 
-function canonicalFactory135($bindings, $runtime) {
+function canonicalFactory126($bindings, $runtime) {
   const { vec2, ivec2, sin, cos, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -18970,7 +15434,7 @@ function canonicalFactory135($bindings, $runtime) {
   }
 }
 
-function canonicalFactory136($bindings, $runtime) {
+function canonicalFactory127($bindings, $runtime) {
   const { float, ivec2, exp, sqrt, abs, floor, ceil, max, clamp, mix, dot, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19181,7 +15645,7 @@ function canonicalFactory136($bindings, $runtime) {
   }
 }
 
-function canonicalFactory137($bindings, $runtime) {
+function canonicalFactory128($bindings, $runtime) {
   const { ivec2, abs, max, clamp, step, dot, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19225,7 +15689,7 @@ function canonicalFactory137($bindings, $runtime) {
   }
 }
 
-function canonicalFactory138($bindings, $runtime) {
+function canonicalFactory129($bindings, $runtime) {
   const { ivec2, smoothstep, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19254,7 +15718,7 @@ function canonicalFactory138($bindings, $runtime) {
   }
 }
 
-function canonicalFactory139($bindings, $runtime) {
+function canonicalFactory130($bindings, $runtime) {
   const { float, vec3, ivec2, sin, cos, pow, abs, floor, round, min, max, clamp, mix, subtract, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19348,7 +15812,7 @@ function canonicalFactory139($bindings, $runtime) {
   }
 }
 
-function canonicalFactory140($bindings, $runtime) {
+function canonicalFactory131($bindings, $runtime) {
   const { vec2, ivec2, mix, distance, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19419,7 +15883,7 @@ function canonicalFactory140($bindings, $runtime) {
   }
 }
 
-function canonicalFactory141($bindings, $runtime) {
+function canonicalFactory132($bindings, $runtime) {
   const { float, ivec2, cos, pow, abs, floor, fract, max, clamp, mix, step, add, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19563,7 +16027,7 @@ function canonicalFactory141($bindings, $runtime) {
   }
 }
 
-function canonicalFactory142($bindings, $runtime) {
+function canonicalFactory133($bindings, $runtime) {
   const { float, radians, sin, cos, abs, fract, clamp, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19625,7 +16089,7 @@ function canonicalFactory142($bindings, $runtime) {
   }
 }
 
-function canonicalFactory143($bindings, $runtime) {
+function canonicalFactory134($bindings, $runtime) {
   const { vec2, sin, cos, atan, abs, sign, floor, mod, clamp, length, subtract, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19700,9 +16164,9 @@ function canonicalFactory143($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory143.usesDerivatives = true
+canonicalFactory134.usesDerivatives = true
 
-function canonicalFactory144($bindings, $runtime) {
+function canonicalFactory135($bindings, $runtime) {
   const { float, floor, max, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19788,7 +16252,7 @@ function canonicalFactory144($bindings, $runtime) {
   }
 }
 
-function canonicalFactory145($bindings, $runtime) {
+function canonicalFactory136($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19824,7 +16288,7 @@ function canonicalFactory145($bindings, $runtime) {
   }
 }
 
-function canonicalFactory146($bindings, $runtime) {
+function canonicalFactory137($bindings, $runtime) {
   const { float, vec4, exp, min, max, mix, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19860,7 +16324,7 @@ function canonicalFactory146($bindings, $runtime) {
   }
 }
 
-function canonicalFactory147($bindings, $runtime) {
+function canonicalFactory138($bindings, $runtime) {
   const { float, vec2, floor, fract, max, clamp, mix, smoothstep, dot, add, texture, fwidth } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19928,9 +16392,9 @@ function canonicalFactory147($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory147.usesDerivatives = true
+canonicalFactory138.usesDerivatives = true
 
-function canonicalFactory148($bindings, $runtime) {
+function canonicalFactory139($bindings, $runtime) {
   const { ivec2, step, smoothstep, texture, textureSize, fwidth } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -19963,9 +16427,9 @@ function canonicalFactory148($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory148.usesDerivatives = true
+canonicalFactory139.usesDerivatives = true
 
-function canonicalFactory149($bindings, $runtime) {
+function canonicalFactory140($bindings, $runtime) {
   const { vec2, vec3, ivec2, sqrt, floor, min, max, clamp, add, subtract, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20117,32 +16581,61 @@ function canonicalFactory149($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory149.usesDerivatives = true
+canonicalFactory140.usesDerivatives = true
 
-function canonicalFactory150($bindings, $runtime) {
-  const { ivec2, clamp, textureSize, texelFetch } = $runtime.stdlib
+function canonicalFactory141($bindings, $runtime) {
+  const { float, ivec2, abs, min, max, clamp, mix, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
+  function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
   
+  
+  function nm_hash_u32 (x) { const h = Math.imul(x ^ (x >>> 15), 0x85ebca6b); return (h ^ (h >>> 13)) >>> 0; };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
   var inputTex = $bindings["inputTex"];
-  var overlayTex = $bindings["overlayTex"];
+  var density = $bindings["density"];
   var alpha = $bindings["alpha"];
+  var seed = $bindings["seed"];
   var tileOffset = $bindings["tileOffset"];
   var fullResolution = $bindings["fullResolution"];
-  var renderScale = $bindings["renderScale"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
   function main () {
-  	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
-  	var baseSize = textureSize(inputTex, 0);
-  	var overlaySize = textureSize(overlayTex, 0);
-  	var base = texelFetch(inputTex, clamp(coord, cpu_ivec2(0), new $runtime.PooledFloat32Array([baseSize[0] - 1, baseSize[1] - 1])), 0);
-  	var overlay = texelFetch(overlayTex, clamp(coord, cpu_ivec2(0), new $runtime.PooledFloat32Array([overlaySize[0] - 1, overlaySize[1] - 1])), 0);
-  	var a = overlay[3] * alpha;
-  	var result = new $runtime.PooledFloat32Array([base[0] * (1 - a) + overlay[0] * a, base[1] * (1 - a) + overlay[1] * a, base[2] * (1 - a) + overlay[2] * a]);
-  	(fragColor[0] = result[0], fragColor[1] = result[1], fragColor[2] = result[2], fragColor[3] = base[3], fragColor);
+  	var base = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), 0);
+  	var fullRes = fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution;
+  	var rPx = 0.11400000005960464 * (max(min(fullRes[0], fullRes[1]), 1));
+  	var p = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
+  	var s = Math.imul(nm_seed_u32(seed), 2654435761);
+  	var h = nm_hash_u32(s ^ 608135816);
+  	var dp = new $runtime.PooledFloat32Array([p[0] - fullRes[0] * (0.12999999523162842 + (cpu_float(h & 255)) * (0.002901960862800479)), p[1] - fullRes[1] * (0.12999999523162842 + (cpu_float((h >> 8) & 255)) * (0.002901960862800479))]);
+  	var m = max(abs(dp[0]), abs(dp[1]));
+  	if (density > 0.550000011920929) {
+  	var h1 = nm_hash_u32(s ^ 2246822507);
+  	var t1 = new $runtime.PooledFloat32Array([p[0] - fullRes[0] * (0.12999999523162842 + (cpu_float(h1 & 255)) * (0.002901960862800479)), p[1] - fullRes[1] * (0.12999999523162842 + (cpu_float((h1 >> 8) & 255)) * (0.002901960862800479))]);
+  	var m1 = max(abs(t1[0]), abs(t1[1]));
+  	var k1 = m1 < m;
+  	(k1 ? t1 : dp).reduce((res,el,i)=>(res[i] = el, res), dp);
+  	h = k1 ? h1 : h;
+  	m = min(m, m1);
+  	};
+  	if (m >= rPx) {
+  	(fragColor[0] = base[0], fragColor[1] = base[1], fragColor[2] = base[2], fragColor[3] = base[3], fragColor);
+  	return;
+  	};
+  	(dp[0] = dp[0] * ($runtime.fdiv(0.11400000005960464, rPx)), dp[1] = dp[1] * ($runtime.fdiv(0.11400000005960464, rPx)), dp);
+  	var q = (h & 65536) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : dp;
+  	var sgn = (h & 131072) != 0 ? 1 : -1;
+  	var u = (h & 262144) != 0 ? (q[0] + sgn * q[1]) * 0.7071070075035095 : q[0];
+  	var v = (h & 262144) != 0 ? (q[1] - sgn * q[0]) * 0.7071070075035095 : q[1];
+  	var b = (cpu_float((h >> 19) & 15)) * 0.550000011920929 - 4.125;
+  	var t = (cpu_float((h >> 23) & 15)) * 0.0560000017285347 - 0.41999998688697815;
+  	var halfLen = 0.06800000369548798 + (cpu_float((h >> 27) & 7)) * 0.004999999888241291;
+  	var invR = min(420, (6.315789699554443) * rPx);
+  	var nd = (abs(v - ((b * u + t) * u - b * 0.002199999988079071))) * invR;
+  	var outA = ((max(1 - nd, 0)) * (clamp((halfLen - abs(u)) * 18, 0, 1)) * 0.8500000238418579) * (max(alpha, 0));
+  	new $runtime.PooledFloat32Array([...mix(new $runtime.PooledFloat32Array([base[0], base[1], base[2]]), new $runtime.PooledFloat32Array([0.05000000074505806, 0.05000000074505806, 0.05000000074505806]), outA), base[3]]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
   };
   return function canonicalKernel(context, out) {
     $runtime.beginPixel(context)
@@ -20151,7 +16644,7 @@ function canonicalFactory150($bindings, $runtime) {
   }
 }
 
-function canonicalFactory151($bindings, $runtime) {
+function canonicalFactory142($bindings, $runtime) {
   const { clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20190,7 +16683,7 @@ function canonicalFactory151($bindings, $runtime) {
   }
 }
 
-function canonicalFactory152($bindings, $runtime) {
+function canonicalFactory143($bindings, $runtime) {
   const { float, vec4, radians, degrees, sin, cos, atan, pow, exp, abs, floor, fract, min, max, clamp, mix, smoothstep, length, dot, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20413,7 +16906,7 @@ function canonicalFactory152($bindings, $runtime) {
   }
 }
 
-function canonicalFactory153($bindings, $runtime) {
+function canonicalFactory144($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20436,7 +16929,7 @@ function canonicalFactory153($bindings, $runtime) {
   }
 }
 
-function canonicalFactory154($bindings, $runtime) {
+function canonicalFactory145($bindings, $runtime) {
   const { ivec2, floor, min, clamp, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20502,7 +16995,7 @@ function canonicalFactory154($bindings, $runtime) {
   }
 }
 
-function canonicalFactory155($bindings, $runtime) {
+function canonicalFactory146($bindings, $runtime) {
   const { float, sin, cos, atan, pow, abs, fract, mod, min, max, clamp, mix, step, smoothstep, length, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20814,7 +17307,7 @@ function canonicalFactory155($bindings, $runtime) {
   }
 }
 
-function canonicalFactory156($bindings, $runtime) {
+function canonicalFactory147($bindings, $runtime) {
   const { vec3, sin, cos, pow, abs, fract, mod, max, clamp, mix, step, dot, add, multiply, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20962,7 +17455,7 @@ function canonicalFactory156($bindings, $runtime) {
   }
 }
 
-function canonicalFactory157($bindings, $runtime) {
+function canonicalFactory148($bindings, $runtime) {
   const { vec2, max, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -20992,7 +17485,7 @@ function canonicalFactory157($bindings, $runtime) {
   }
 }
 
-function canonicalFactory158($bindings, $runtime) {
+function canonicalFactory149($bindings, $runtime) {
   const { float, vec2, ivec2, ivec3, sin, sqrt, inversesqrt, abs, floor, fract, min, max, clamp, mix, step, smoothstep, length, dot, add, multiply, divide, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21361,7 +17854,7 @@ function canonicalFactory158($bindings, $runtime) {
   }
 }
 
-function canonicalFactory159($bindings, $runtime) {
+function canonicalFactory150($bindings, $runtime) {
   const { vec2, smoothstep, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21386,7 +17879,7 @@ function canonicalFactory159($bindings, $runtime) {
   }
 }
 
-function canonicalFactory160($bindings, $runtime) {
+function canonicalFactory151($bindings, $runtime) {
   const { vec2, sin, cos, atan, abs, fract, mod, length, dot, subtract, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21478,7 +17971,7 @@ function canonicalFactory160($bindings, $runtime) {
   }
 }
 
-function canonicalFactory161($bindings, $runtime) {
+function canonicalFactory152($bindings, $runtime) {
   const { vec2, ivec2, abs, floor, min, max, clamp, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21561,7 +18054,7 @@ function canonicalFactory161($bindings, $runtime) {
   }
 }
 
-function canonicalFactory162($bindings, $runtime) {
+function canonicalFactory153($bindings, $runtime) {
   const { vec2, ivec2, abs, floor, fract, clamp, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21600,7 +18093,7 @@ function canonicalFactory162($bindings, $runtime) {
   }
 }
 
-function canonicalFactory163($bindings, $runtime) {
+function canonicalFactory154($bindings, $runtime) {
   const { ivec2, cos, atan, pow, abs, floor, fract, mix, smoothstep, length, texture, textureSize, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21698,9 +18191,9 @@ function canonicalFactory163($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory163.usesDerivatives = true
+canonicalFactory154.usesDerivatives = true
 
-function canonicalFactory164($bindings, $runtime) {
+function canonicalFactory155($bindings, $runtime) {
   const { float, vec4, exp, min, max, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21735,7 +18228,7 @@ function canonicalFactory164($bindings, $runtime) {
   }
 }
 
-function canonicalFactory165($bindings, $runtime) {
+function canonicalFactory156($bindings, $runtime) {
   const { float, vec4, exp, min, max, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21770,7 +18263,7 @@ function canonicalFactory165($bindings, $runtime) {
   }
 }
 
-function canonicalFactory166($bindings, $runtime) {
+function canonicalFactory157($bindings, $runtime) {
   const { abs, max, clamp, smoothstep, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21798,7 +18291,7 @@ function canonicalFactory166($bindings, $runtime) {
   }
 }
 
-function canonicalFactory167($bindings, $runtime) {
+function canonicalFactory158($bindings, $runtime) {
   const { vec2, ivec2, sin, cos, exp, sqrt, abs, max, clamp, mix, smoothstep, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21870,7 +18363,7 @@ function canonicalFactory167($bindings, $runtime) {
   }
 }
 
-function canonicalFactory168($bindings, $runtime) {
+function canonicalFactory159($bindings, $runtime) {
   const { ivec2, abs, max, clamp, mix, length, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -21921,7 +18414,7 @@ function canonicalFactory168($bindings, $runtime) {
   }
 }
 
-function canonicalFactory169($bindings, $runtime) {
+function canonicalFactory160($bindings, $runtime) {
   const { float, vec2, sin, cos, abs, floor, mod, clamp, mix, dot, greaterThanEqual, subtract, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -22016,9 +18509,9 @@ function canonicalFactory169($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory169.usesDerivatives = true
+canonicalFactory160.usesDerivatives = true
 
-function canonicalFactory170($bindings, $runtime) {
+function canonicalFactory161($bindings, $runtime) {
   const { float, vec2, floor, fract, clamp, mix, smoothstep, length, dot, add, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22083,7 +18576,7 @@ function canonicalFactory170($bindings, $runtime) {
   }
 }
 
-function canonicalFactory171($bindings, $runtime) {
+function canonicalFactory162($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22101,7 +18594,7 @@ function canonicalFactory171($bindings, $runtime) {
   }
 }
 
-function canonicalFactory172($bindings, $runtime) {
+function canonicalFactory163($bindings, $runtime) {
   const { min, max, clamp, mix, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22168,7 +18661,7 @@ function canonicalFactory172($bindings, $runtime) {
   }
 }
 
-function canonicalFactory173($bindings, $runtime) {
+function canonicalFactory164($bindings, $runtime) {
   const { vec2, sin, cos, abs, floor, fract, mod, clamp, notEqual, any, subtract, texture, textureSize, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22237,9 +18730,9 @@ function canonicalFactory173($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory173.usesDerivatives = true
+canonicalFactory164.usesDerivatives = true
 
-function canonicalFactory174($bindings, $runtime) {
+function canonicalFactory165($bindings, $runtime) {
   const { sin, exp, min, max, clamp, mix, smoothstep, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22330,7 +18823,7 @@ function canonicalFactory174($bindings, $runtime) {
   }
 }
 
-function canonicalFactory175($bindings, $runtime) {
+function canonicalFactory166($bindings, $runtime) {
   const { float, vec2, sin, cos, abs, floor, fract, max, clamp, mix, subtract, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22417,7 +18910,7 @@ function canonicalFactory175($bindings, $runtime) {
   }
 }
 
-function canonicalFactory176($bindings, $runtime) {
+function canonicalFactory167($bindings, $runtime) {
   const { vec2, sqrt, clamp, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22461,7 +18954,7 @@ function canonicalFactory176($bindings, $runtime) {
   }
 }
 
-function canonicalFactory177($bindings, $runtime) {
+function canonicalFactory168($bindings, $runtime) {
   const gl_FragCoord = $runtime.fragCoord
   
   var fragColor = new Float32Array([0, 0, 0, 0]);
@@ -22475,7 +18968,7 @@ function canonicalFactory177($bindings, $runtime) {
   }
 }
 
-function canonicalFactory178($bindings, $runtime) {
+function canonicalFactory169($bindings, $runtime) {
   const gl_FragCoord = $runtime.fragCoord
   
   var vColor = new Float32Array([0, 0, 0, 0]);
@@ -22491,7 +18984,7 @@ function canonicalFactory178($bindings, $runtime) {
   }
 }
 
-function canonicalFactory179($bindings, $runtime) {
+function canonicalFactory170($bindings, $runtime) {
   const { float, ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -22541,7 +19034,7 @@ function canonicalFactory179($bindings, $runtime) {
   }
 }
 
-function canonicalFactory180($bindings, $runtime) {
+function canonicalFactory171($bindings, $runtime) {
   const { float, ivec2, ivec3, sin, cos, pow, abs, floor, max, clamp, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22782,9 +19275,9 @@ function canonicalFactory180($bindings, $runtime) {
     out[11] = outState3[3]
   }
 }
-canonicalFactory180.outputNames = ["outState1","outState2","outState3"]
+canonicalFactory171.outputNames = ["outState1","outState2","outState3"]
 
-function canonicalFactory181($bindings, $runtime) {
+function canonicalFactory172($bindings, $runtime) {
   const { ivec2, max, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22815,7 +19308,7 @@ function canonicalFactory181($bindings, $runtime) {
   }
 }
 
-function canonicalFactory182($bindings, $runtime) {
+function canonicalFactory173($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22838,7 +19331,7 @@ function canonicalFactory182($bindings, $runtime) {
   }
 }
 
-function canonicalFactory183($bindings, $runtime) {
+function canonicalFactory174($bindings, $runtime) {
   const { ivec2, clamp, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -22864,7 +19357,7 @@ function canonicalFactory183($bindings, $runtime) {
   }
 }
 
-function canonicalFactory184($bindings, $runtime) {
+function canonicalFactory175($bindings, $runtime) {
   const { vec3, cos, pow, abs, mod, clamp, mix, step, dot, add, multiply, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -23651,7 +20144,7 @@ function canonicalFactory184($bindings, $runtime) {
   }
 }
 
-function canonicalFactory185($bindings, $runtime) {
+function canonicalFactory176($bindings, $runtime) {
   const { vec2, mix, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -23694,7 +20187,7 @@ function canonicalFactory185($bindings, $runtime) {
   }
 }
 
-function canonicalFactory186($bindings, $runtime) {
+function canonicalFactory177($bindings, $runtime) {
   const { vec2, vec3, abs, fract, min, max, clamp, mix, step, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -23761,7 +20254,7 @@ function canonicalFactory186($bindings, $runtime) {
   }
 }
 
-function canonicalFactory187($bindings, $runtime) {
+function canonicalFactory178($bindings, $runtime) {
   const { vec2, vec4, sqrt, abs, min, max, mix, add, subtract, divide, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -23857,7 +20350,7 @@ function canonicalFactory187($bindings, $runtime) {
   }
 }
 
-function canonicalFactory188($bindings, $runtime) {
+function canonicalFactory179($bindings, $runtime) {
   const { float, vec2, sin, abs, floor, fract, min, max, mix, step, dot, normalize, greaterThanEqual, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -23962,7 +20455,7 @@ function canonicalFactory188($bindings, $runtime) {
   }
 }
 
-function canonicalFactory189($bindings, $runtime) {
+function canonicalFactory180($bindings, $runtime) {
   const { vec4, pow, sqrt, abs, min, max, clamp, mix, smoothstep, length, add, subtract, divide, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24087,7 +20580,7 @@ function canonicalFactory189($bindings, $runtime) {
   }
 }
 
-function canonicalFactory190($bindings, $runtime) {
+function canonicalFactory181($bindings, $runtime) {
   const { vec2, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24120,7 +20613,496 @@ function canonicalFactory190($bindings, $runtime) {
   }
 }
 
-function canonicalFactory191($bindings, $runtime) {
+function canonicalFactory182($bindings, $runtime) {
+  const { vec2, vec4, sin, cos, sqrt, abs, fract, mod, min, max, mix, length, equal, all, add, subtract, texture, textureSize } = $runtime.stdlib
+  const gl_FragCoord = $runtime.fragCoord
+  
+  var inputTex = $bindings["inputTex"];
+  var tex = $bindings["tex"];
+  var resolution = $bindings["resolution"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
+  var time = $bindings["time"];
+  var blendMode = $bindings["blendMode"];
+  var mixAmt = $bindings["mixAmt"];
+  var refractAAmt = $bindings["refractAAmt"];
+  var refractBAmt = $bindings["refractBAmt"];
+  var refractADir = $bindings["refractADir"];
+  var refractBDir = $bindings["refractBDir"];
+  var fragColor = new Float32Array([0, 0, 0, 0]);
+  function map (value, inMin, inMax, outMin, outMax) {
+  	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+  };
+  function blendOverlay (a, b) {
+  	return a < 0.5 ? ((2 * a) * b) : (1 - (2 * (1 - a)) * (1 - b));
+  };
+  function blendSoftLight (base, blend) {
+  	return (blend < 0.5) ? ((2 * base) * blend + (base * base) * (1 - 2 * blend)) : (sqrt(base) * (2 * blend - 1) + (2 * base) * (1 - blend));
+  };
+  function cloak (st) {
+  	st = $runtime.copy(st);
+  	var m = map(mixAmt, -100, 100, 0, 1);
+  	var ra = map(refractAAmt, 0, 100, 0, 0.125);
+  	var rb = map(refractBAmt, 0, 100, 0, 0.125);
+  	var leftColor = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
+  	var rightColor = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
+  	var leftUV = st instanceof Float32Array ? $runtime.copy(st) : st;
+  	var rightLen = length(new $runtime.PooledFloat32Array([rightColor[0], rightColor[1], rightColor[2]]));
+  	leftUV[0] += (cos(rightLen * 6.2831854820251465)) * ra;
+  	leftUV[1] += (sin(rightLen * 6.2831854820251465)) * ra;
+  	var leftLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([leftUV[0] * fullResolution[0] - tileOffset[0], leftUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
+  	var leftRefracted = texture(inputTex, fract(leftLocalUV));
+  	var rightUV = st instanceof Float32Array ? $runtime.copy(st) : st;
+  	var leftLen = length(new $runtime.PooledFloat32Array([leftColor[0], leftColor[1], leftColor[2]]));
+  	rightUV[0] += (cos(leftLen * 6.2831854820251465)) * rb;
+  	rightUV[1] += (sin(leftLen * 6.2831854820251465)) * rb;
+  	var rightLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([rightUV[0] * fullResolution[0] - tileOffset[0], rightUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(tex, 0));
+  	var rightRefracted = texture(tex, fract(rightLocalUV));
+  	var leftReflected = min(new $runtime.PooledFloat32Array([(rightRefracted[0] * rightColor[0]) / (1 - leftRefracted[0] * leftColor[0]), (rightRefracted[1] * rightColor[1]) / (1 - leftRefracted[1] * leftColor[1]), (rightRefracted[2] * rightColor[2]) / (1 - leftRefracted[2] * leftColor[2]), (rightRefracted[3] * rightColor[3]) / (1 - leftRefracted[3] * leftColor[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]));
+  	var rightReflected = min(new $runtime.PooledFloat32Array([(leftRefracted[0] * leftColor[0]) / (1 - rightRefracted[0] * rightColor[0]), (leftRefracted[1] * leftColor[1]) / (1 - rightRefracted[1] * rightColor[1]), (leftRefracted[2] * leftColor[2]) / (1 - rightRefracted[2] * rightColor[2]), (leftRefracted[3] * leftColor[3]) / (1 - rightRefracted[3] * rightColor[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]));
+  	var left = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
+  	var right = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
+  	if (mixAmt < 0) {
+  	mix(leftRefracted, leftReflected, map(mixAmt, -100, 0, 0, 1)).reduce((res,el,i)=>(res[i] = el, res), left);
+  	(right[0] = rightReflected[0], right[1] = rightReflected[1], right[2] = rightReflected[2], right[3] = rightReflected[3], right);
+  	} else {
+  	(left[0] = leftReflected[0], left[1] = leftReflected[1], left[2] = leftReflected[2], left[3] = leftReflected[3], left);
+  	mix(rightRefracted, rightRefracted, map(mixAmt, 0, 100, 0, 1)).reduce((res,el,i)=>(res[i] = el, res), right);
+  	};
+  	return mix(left, right, m);
+  };
+  function hsv2rgb (hsv) {
+  	hsv = $runtime.copy(hsv);
+  	var h = fract(hsv[0]);
+  	var s = hsv[1];
+  	var v = hsv[2];
+  	var c = v * s;
+  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
+  	var m = v - c;
+  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	if ((0 <= h) && (h < 0.1666666716337204)) {
+  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
+  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
+  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
+  	} else {
+  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
+  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
+  	} else {
+  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
+  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
+  	} else {
+  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
+  };
+  function rgb2hsv (rgb) {
+  	rgb = $runtime.copy(rgb);
+  	var r = rgb[0];
+  	var g = rgb[1];
+  	var b = rgb[2];
+  	var _max = max(r, max(g, b));
+  	var _min = min(r, min(g, b));
+  	var delta = _max - _min;
+  	var h = 0;
+  	if (delta != 0) {
+  	if (_max == r) {
+  	h = (mod((g - b) / delta, 6)) / 6;
+  	} else {
+  	if (_max == g) {
+  	h = ((b - r) / delta + 2) / 6;
+  	} else {
+  	if (_max == b) {
+  	h = ((r - g) / delta + 4) / 6;
+  	};
+  	};
+  	};
+  	};
+  	var s = (_max == 0) ? 0 : delta / _max;
+  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
+  	return new $runtime.PooledFloat32Array([h, s, v]);
+  };
+  function blend (color1, color2, mode, factor) {
+  	color1 = $runtime.copy(color1);
+  	color2 = $runtime.copy(color2);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	var middle = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	var amt = map(mixAmt, -100, 100, 0, 1);
+  	var a = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
+  	var b = new $runtime.PooledFloat32Array([1, 1, 1, 1]);
+  	if (mode >= 1000) {
+  	a = [0, 1, 2, null].map(function (idx, i) { return idx == null ? a[i] : this[idx]; }, rgb2hsv(new $runtime.PooledFloat32Array([color1[0], color1[1], color1[2]])));
+  	b = [0, 1, 2, null].map(function (idx, i) { return idx == null ? b[i] : this[idx]; }, rgb2hsv(new $runtime.PooledFloat32Array([color2[0], color2[1], color2[2]])));
+  	};
+  	if (mode == 0) {
+  	min(new $runtime.PooledFloat32Array([color1[0] + color2[0], color1[1] + color2[1], color1[2] + color2[2], color1[3] + color2[3]]), 1).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 1) {
+  	if (mixAmt < 0) {
+  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, mix(color1, new $runtime.PooledFloat32Array([color2[0] * (1 - color1[3]) + color1[0] * color1[3], color2[1] * (1 - color1[3]) + color1[1] * color1[3], color2[2] * (1 - color1[3]) + color1[2] * color1[3], color2[3] * (1 - color1[3]) + color1[3] * color1[3]]), map(mixAmt, -100, 0, 0, 1))));
+  	} else {
+  	return new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, mix(new $runtime.PooledFloat32Array([color1[0] * (1 - color2[3]) + color2[0] * color2[3], color1[1] * (1 - color2[3]) + color2[1] * color2[3], color1[2] * (1 - color2[3]) + color2[2] * color2[3], color1[3] * (1 - color2[3]) + color2[3] * color2[3]]), color2, map(mixAmt, 0, 100, 0, 1))));
+  	};
+  	} else {
+  	if (mode == 2) {
+  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 3) {
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 4) {
+  	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 5) {
+  	abs(new $runtime.PooledFloat32Array([color1[0] - color2[0], color1[1] - color2[1], color1[2] - color2[2], color1[3] - color2[3]])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 6) {
+  	(middle[0] = color1[0] + color2[0] - (2 * color1[0]) * color2[0], middle[1] = color1[1] + color2[1] - (2 * color1[1]) * color2[1], middle[2] = color1[2] + color2[2] - (2 * color1[2]) * color2[2], middle[3] = color1[3] + color2[3] - (2 * color1[3]) * color2[3], middle);
+  	} else {
+  	if (mode == 7) {
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 8) {
+  	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 9) {
+  	max(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 10) {
+  	mix(color1, color2, 0.5).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 11) {
+  	(middle[0] = color1[0] * color2[0], middle[1] = color1[1] * color2[1], middle[2] = color1[2] * color2[2], middle[3] = color1[3] * color2[3], middle);
+  	} else {
+  	if (mode == 12) {
+  	vec4.subtract([], new $runtime.PooledFloat32Array([1, 1, 1, 1]), abs(new $runtime.PooledFloat32Array([1 - color1[0] - color2[0], 1 - color1[1] - color2[1], 1 - color1[2] - color2[2], 1 - color1[3] - color2[3]]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 13) {
+  	new $runtime.PooledFloat32Array([blendOverlay(color1[0], color2[0]), blendOverlay(color1[1], color2[1]), blendOverlay(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 14) {
+  	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 15) {
+  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 16) {
+  	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
+  	} else {
+  	if (mode == 17) {
+  	new $runtime.PooledFloat32Array([blendSoftLight(color1[0], color2[0]), blendSoftLight(color1[1], color2[1]), blendSoftLight(color1[2], color2[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 18) {
+  	max(new $runtime.PooledFloat32Array([color1[0] + color2[0] - 1, color1[1] + color2[1] - 1, color1[2] + color2[2] - 1, color1[3] + color2[3] - 1]), 0).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	} else {
+  	if (mode == 1000) {
+  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([b[0], a[1], a[2]])));
+  	} else {
+  	if (mode == 1001) {
+  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([a[0], b[1], b[2]])));
+  	} else {
+  	if (mode == 1002) {
+  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([a[0], b[1], a[2]])));
+  	} else {
+  	if (mode == 1003) {
+  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([b[0], a[1], b[2]])));
+  	} else {
+  	if (mode == 1004) {
+  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([a[0], a[1], b[2]])));
+  	} else {
+  	if (mode == 1005) {
+  	middle = [0, 1, 2, null].map(function (idx, i) { return idx == null ? middle[i] : this[idx]; }, hsv2rgb(new $runtime.PooledFloat32Array([b[0], b[1], a[2]])));
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	if (mode >= 1000) {
+  	middle[3] = mix(color1[3], color2[3], 0.5);
+  	};
+  	if (factor == 0.5) {
+  	(color[0] = middle[0], color[1] = middle[1], color[2] = middle[2], color[3] = middle[3], color);
+  	} else {
+  	if (factor < 0.5) {
+  	factor = map(amt, 0, 0.5, 0, 1);
+  	mix(color1, middle, factor).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (factor > 0.5) {
+  	factor = map(amt, 0.5, 1, 0, 1);
+  	mix(middle, color2, factor).reduce((res,el,i)=>(res[i] = el, res), color);
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([color[0], color[1], color[2]]);
+  };
+  function main () {
+  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
+  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
+  	if (blendMode == 100) {
+  	cloak(st).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	var ra = map(refractAAmt, 0, 100, 0, 0.125);
+  	var rb = map(refractBAmt, 0, 100, 0, 0.125);
+  	var leftColor = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
+  	var rightColor = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
+  	var leftUV = st instanceof Float32Array ? $runtime.copy(st) : st;
+  	var rightLen = length(new $runtime.PooledFloat32Array([rightColor[0], rightColor[1], rightColor[2]])) + refractADir / 360;
+  	leftUV[0] += (cos(rightLen * 6.2831854820251465)) * ra;
+  	leftUV[1] += (sin(rightLen * 6.2831854820251465)) * ra;
+  	var leftLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([leftUV[0] * fullResolution[0] - tileOffset[0], leftUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(inputTex, 0));
+  	var color1 = texture(inputTex, fract(leftLocalUV));
+  	var rightUV = st instanceof Float32Array ? $runtime.copy(st) : st;
+  	var leftLen = length(new $runtime.PooledFloat32Array([leftColor[0], leftColor[1], leftColor[2]])) + refractBDir / 360;
+  	rightUV[0] += (cos(leftLen * 6.2831854820251465)) * rb;
+  	rightUV[1] += (sin(leftLen * 6.2831854820251465)) * rb;
+  	var rightLocalUV = vec2.divideMetal([], (new $runtime.PooledFloat32Array([rightUV[0] * fullResolution[0] - tileOffset[0], rightUV[1] * fullResolution[1] - tileOffset[1]])), textureSize(tex, 0));
+  	var color2 = texture(tex, fract(rightLocalUV));
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, blend(color1, color2, blendMode, mixAmt));
+  	color[3] = max(color1[3], color2[3]);
+  	};
+  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
+  };
+  return function canonicalKernel(context, out) {
+    $runtime.beginPixel(context)
+    main()
+    $runtime.writeColor(fragColor, out)
+  }
+}
+
+function canonicalFactory183($bindings, $runtime) {
+  const { vec2, abs, fract, mod, min, max, mix, step, smoothstep, distance, texture, textureSize } = $runtime.stdlib
+  const gl_FragCoord = $runtime.fragCoord
+  
+  var inputTex = $bindings["inputTex"];
+  var tex = $bindings["tex"];
+  var resolution = $bindings["resolution"];
+  var tileOffset = $bindings["tileOffset"];
+  var fullResolution = $bindings["fullResolution"];
+  var time = $bindings["time"];
+  var inputColor = $bindings["inputColor"];
+  var blendMode = $bindings["blendMode"];
+  var range = $bindings["range"];
+  var mixAmt = $bindings["mixAmt"];
+  var fragColor = new Float32Array([0, 0, 0, 0]);
+  function hsv2rgb (hsv) {
+  	hsv = $runtime.copy(hsv);
+  	var h = fract(hsv[0]);
+  	var s = hsv[1];
+  	var v = hsv[2];
+  	var c = v * s;
+  	var x = c * (1 - abs(mod(h * 6, 2) - 1));
+  	var m = v - c;
+  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	if ((0 <= h) && (h < 0.1666666716337204)) {
+  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.1666666716337204 <= h) && (h < 0.3333333432674408)) {
+  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
+  	} else {
+  	if ((0.3333333432674408 <= h) && (h < 0.5)) {
+  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
+  	} else {
+  	if ((0.5 <= h) && (h < 0.6666666865348816)) {
+  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
+  	} else {
+  	if ((0.6666666865348816 <= h) && (h < 0.8333333134651184)) {
+  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
+  	} else {
+  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
+  };
+  function rgb2hsv (rgb) {
+  	rgb = $runtime.copy(rgb);
+  	var r = rgb[0];
+  	var g = rgb[1];
+  	var b = rgb[2];
+  	var _max = max(r, max(g, b));
+  	var _min = min(r, min(g, b));
+  	var delta = _max - _min;
+  	var h = 0;
+  	if (delta != 0) {
+  	if (_max == r) {
+  	h = (mod((g - b) / delta, 6)) / 6;
+  	} else {
+  	if (_max == g) {
+  	h = ((b - r) / delta + 2) / 6;
+  	} else {
+  	if (_max == b) {
+  	h = ((r - g) / delta + 4) / 6;
+  	};
+  	};
+  	};
+  	};
+  	var s = (_max == 0) ? 0 : delta / _max;
+  	var v = _max instanceof Float32Array ? $runtime.copy(_max) : _max;
+  	return new $runtime.PooledFloat32Array([h, s, v]);
+  };
+  function desaturate (color) {
+  	color = $runtime.copy(color);
+  	var c = rgb2hsv(color);
+  	c[1] = 0;
+  	return hsv2rgb(c);
+  };
+  function blend (color1, color2) {
+  	color1 = $runtime.copy(color1);
+  	color2 = $runtime.copy(color2);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	var cut = range * 0.009999999776482582;
+  	if (blendMode == 0) {
+  	if ((distance(inputColor, color1)) > (range * 0.009999999776482582)) {
+  	desaturate(color1).reduce((res,el,i)=>(res[i] = el, res), color1);
+  	};
+  	if ((distance(inputColor, color2)) > (range * 0.009999999776482582)) {
+  	desaturate(color2).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	};
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 1) {
+  	if ((distance(inputColor, color1)) <= (range * 0.009999999776482582)) {
+  	(color[0] = color2[0], color[1] = color2[1], color[2] = color2[2], color);
+  	} else {
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	};
+  	} else {
+  	if (blendMode == 2) {
+  	if ((distance(inputColor, color2)) <= (range * 0.009999999776482582)) {
+  	(color[0] = color1[0], color[1] = color1[1], color[2] = color1[2], color);
+  	} else {
+  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	};
+  	} else {
+  	if (blendMode == 3) {
+  	var c = 1 - step(cut, desaturate(color2)[0]);
+  	mix(color1, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 4) {
+  	var c = step(cut, color2).map(function (_) {return 1 - _;});
+  	mix(color1, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 5) {
+  	var c = rgb2hsv(color2)[0];
+  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 6) {
+  	var c = rgb2hsv(color2)[1];
+  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 7) {
+  	var c = rgb2hsv(color2)[2];
+  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 8) {
+  	var c = 1 - step(cut, desaturate(color1)[0]);
+  	mix(color2, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color1);
+  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 9) {
+  	var c = step(cut, color1).map(function (_) {return 1 - _;});
+  	mix(color2, new $runtime.PooledFloat32Array([0, 0, 0]), c).reduce((res,el,i)=>(res[i] = el, res), color1);
+  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 10) {
+  	var c = rgb2hsv(color1)[0];
+  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color1);
+  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 11) {
+  	var c = rgb2hsv(color1)[1];
+  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color1);
+  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 12) {
+  	var c = rgb2hsv(color1)[2];
+  	mix(color1, color2, c * cut).reduce((res,el,i)=>(res[i] = el, res), color1);
+  	mix(color2, color1, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 13) {
+  	mix(color1, color2, cut).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 14) {
+  	var c = step(cut, mix(color1, color2, 0.5));
+  	mix(color1, color2, c).reduce((res,el,i)=>(res[i] = el, res), color2);
+  	mix(color1, color2, mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	} else {
+  	if (blendMode == 15) {
+  	var c1 = smoothstep(color1, new $runtime.PooledFloat32Array([cut, cut, cut]), color2);
+  	var c2 = smoothstep(color2, new $runtime.PooledFloat32Array([cut, cut, cut]), color1);
+  	mix(new $runtime.PooledFloat32Array([c1[2], c1[0], c1[1]]), new $runtime.PooledFloat32Array([c2[1], c2[2], c2[0]]), mixAmt * 0.009999999776482582).reduce((res,el,i)=>(res[i] = el, res), color);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return color;
+  };
+  function main () {
+  	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
+  	var color = new $runtime.PooledFloat32Array([0, 0, 1, 1]);
+  	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
+  	var color1 = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
+  	var color2 = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
+  	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, blend(new $runtime.PooledFloat32Array([color1[0], color1[1], color1[2]]), new $runtime.PooledFloat32Array([color2[0], color2[1], color2[2]])));
+  	color[3] = mix(color1[3], color2[3], mixAmt * 0.009999999776482582);
+  	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = color[3], fragColor);
+  };
+  return function canonicalKernel(context, out) {
+    $runtime.beginPixel(context)
+    main()
+    $runtime.writeColor(fragColor, out)
+  }
+}
+
+function canonicalFactory184($bindings, $runtime) {
   const { vec2, sin, cos, abs, fract, mod, clamp, length, dot, normalize, reflect, add, texture, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24351,9 +21333,9 @@ function canonicalFactory191($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory191.usesDerivatives = true
+canonicalFactory184.usesDerivatives = true
 
-function canonicalFactory192($bindings, $runtime) {
+function canonicalFactory185($bindings, $runtime) {
   const { vec2, sin, cos, sqrt, abs, max, clamp, dot, divide, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24416,7 +21398,7 @@ function canonicalFactory192($bindings, $runtime) {
   }
 }
 
-function canonicalFactory193($bindings, $runtime) {
+function canonicalFactory186($bindings, $runtime) {
   const { clamp, mix, step, smoothstep, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24524,7 +21506,7 @@ function canonicalFactory193($bindings, $runtime) {
   }
 }
 
-function canonicalFactory194($bindings, $runtime) {
+function canonicalFactory187($bindings, $runtime) {
   const { vec2, sin, cos, atan, abs, floor, fract, mod, min, max, mix, smoothstep, length, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24694,7 +21676,7 @@ function canonicalFactory194($bindings, $runtime) {
   }
 }
 
-function canonicalFactory195($bindings, $runtime) {
+function canonicalFactory188($bindings, $runtime) {
   const { float, vec2, exp, abs, floor, fract, min, max, clamp, mix, step, subtract, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24785,7 +21767,7 @@ function canonicalFactory195($bindings, $runtime) {
   }
 }
 
-function canonicalFactory196($bindings, $runtime) {
+function canonicalFactory189($bindings, $runtime) {
   const { vec2, sin, cos, atan, abs, sign, floor, mod, max, clamp, mix, smoothstep, length, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   var cpu_vector_write_0_0, cpu_vector_write_0_1;
@@ -24927,7 +21909,7 @@ function canonicalFactory196($bindings, $runtime) {
   }
 }
 
-function canonicalFactory197($bindings, $runtime) {
+function canonicalFactory190($bindings, $runtime) {
   const { vec2, sin, cos, abs, floor, fract, mod, max, mix, smoothstep, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -24983,7 +21965,7 @@ function canonicalFactory197($bindings, $runtime) {
   }
 }
 
-function canonicalFactory198($bindings, $runtime) {
+function canonicalFactory191($bindings, $runtime) {
   const { vec2, floor, mix, step, smoothstep, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25063,7 +22045,7 @@ function canonicalFactory198($bindings, $runtime) {
   }
 }
 
-function canonicalFactory199($bindings, $runtime) {
+function canonicalFactory192($bindings, $runtime) {
   const { fract, mod, clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25130,7 +22112,7 @@ function canonicalFactory199($bindings, $runtime) {
   }
 }
 
-function canonicalFactory200($bindings, $runtime) {
+function canonicalFactory193($bindings, $runtime) {
   const { float, vec2, ivec2, sin, fract, isnan, max, clamp, length, any, multiply, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25316,9 +22298,9 @@ function canonicalFactory200($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory200.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory193.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory201($bindings, $runtime) {
+function canonicalFactory194($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25336,7 +22318,7 @@ function canonicalFactory201($bindings, $runtime) {
   }
 }
 
-function canonicalFactory202($bindings, $runtime) {
+function canonicalFactory195($bindings, $runtime) {
   const { float, vec2, ivec2, min, max, clamp, dot, multiply, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25520,9 +22502,9 @@ function canonicalFactory202($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory202.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory195.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory203($bindings, $runtime) {
+function canonicalFactory196($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25540,7 +22522,7 @@ function canonicalFactory203($bindings, $runtime) {
   }
 }
 
-function canonicalFactory204($bindings, $runtime) {
+function canonicalFactory197($bindings, $runtime) {
   const { ivec2, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25583,8 +22565,8 @@ function canonicalFactory204($bindings, $runtime) {
   }
 }
 
-function canonicalFactory205($bindings, $runtime) {
-  const { float, vec2, vec4, ivec2, sin, cos, abs, round, fract, max, clamp, mix, smoothstep, length, normalize, lessThanEqual, all, subtract, multiply, textureSize, texelFetch, floatBitsToUint, uintBitsToFloat } = $runtime.stdlib
+function canonicalFactory198($bindings, $runtime) {
+  const { float, vec2, ivec2, sin, cos, fract, max, clamp, mix, smoothstep, length, normalize, multiply, textureSize, texelFetch, floatBitsToUint, uintBitsToFloat } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -25622,21 +22604,13 @@ function canonicalFactory205($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -25690,7 +22664,7 @@ function canonicalFactory205($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var pos = new $runtime.PooledFloat32Array([xyz[0], xyz[1]]);
   	var alive = xyz[3];
   	var seed = vel[0];
@@ -25751,7 +22725,7 @@ function canonicalFactory205($bindings, $runtime) {
   	(diffuseActive > 0.5 ? selectedDiffuse(candidate) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	} else {
-  	(outXYZ[0] = candidate[0], outXYZ[1] = candidate[1], outXYZ[2] = 0, outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = candidate[0], outXYZ[1] = candidate[1], outXYZ[2] = 0, outXYZ[3] = alive, outXYZ);
   	(outVel[0] = seed, outVel[1] = 0, outVel[2] = 0, outVel[3] = agentRand, outVel);
   	(diffuseActive > 0.5 ? selectedDiffuse(candidate) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
@@ -25779,9 +22753,9 @@ function canonicalFactory205($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory205.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory198.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory206($bindings, $runtime) {
+function canonicalFactory199($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25799,7 +22773,7 @@ function canonicalFactory206($bindings, $runtime) {
   }
 }
 
-function canonicalFactory207($bindings, $runtime) {
+function canonicalFactory200($bindings, $runtime) {
   const { float, fract, min, max, mix, step, smoothstep, length, dot, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25849,7 +22823,7 @@ function canonicalFactory207($bindings, $runtime) {
   }
 }
 
-function canonicalFactory208($bindings, $runtime) {
+function canonicalFactory201($bindings, $runtime) {
   const { max, clamp, mix, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -25876,8 +22850,8 @@ function canonicalFactory208($bindings, $runtime) {
   }
 }
 
-function canonicalFactory209($bindings, $runtime) {
-  const { float, vec2, vec4, ivec2, sin, cos, sqrt, abs, floor, round, fract, mod, max, clamp, mix, length, dot, lessThanEqual, all, add, subtract, multiply, textureSize, texelFetch, floatBitsToUint } = $runtime.stdlib
+function canonicalFactory202($bindings, $runtime) {
+  const { float, vec2, ivec2, sin, cos, sqrt, floor, fract, mod, max, clamp, mix, length, dot, add, multiply, textureSize, texelFetch, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -25902,7 +22876,6 @@ function canonicalFactory209($bindings, $runtime) {
   var xyzTex = $bindings["xyzTex"];
   var velTex = $bindings["velTex"];
   var rgbaTex = $bindings["rgbaTex"];
-  var inputTex = $bindings["inputTex"];
   var outXYZ = new Float32Array([0, 0, 0, 0]);
   var outVel = new Float32Array([0, 0, 0, 0]);
   var outRGBA = new Float32Array([0, 0, 0, 0]);
@@ -25916,21 +22889,13 @@ function canonicalFactory209($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -25988,7 +22953,7 @@ function canonicalFactory209($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var px = xyz[0];
   	var py = xyz[1];
   	var alive = xyz[3];
@@ -26143,7 +23108,7 @@ function canonicalFactory209($bindings, $runtime) {
   	age += 0.01600000075995922;
   	var newPx = $runtime.fdiv(pos[0], resolution[0]);
   	var newPy = $runtime.fdiv(pos[1], resolution[1]);
-  	(outXYZ[0] = newPx, outXYZ[1] = newPy, outXYZ[2] = xyz[2], outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = newPx, outXYZ[1] = newPy, outXYZ[2] = xyz[2], outXYZ[3] = alive, outXYZ);
   	(outVel[0] = velocity[0], outVel[1] = velocity[1], outVel[2] = age, outVel[3] = seed, outVel);
   	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
@@ -26169,9 +23134,9 @@ function canonicalFactory209($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory209.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory202.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory210($bindings, $runtime) {
+function canonicalFactory203($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26189,8 +23154,8 @@ function canonicalFactory210($bindings, $runtime) {
   }
 }
 
-function canonicalFactory211($bindings, $runtime) {
-  const { float, vec2, vec4, ivec2, sin, cos, pow, abs, floor, round, fract, max, clamp, mix, lessThanEqual, all, subtract, multiply, textureSize, texelFetch } = $runtime.stdlib
+function canonicalFactory204($bindings, $runtime) {
+  const { float, vec2, ivec2, sin, cos, pow, abs, floor, round, fract, max, clamp, mix, multiply, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -26227,21 +23192,13 @@ function canonicalFactory211($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -26330,7 +23287,7 @@ function canonicalFactory211($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var px = xyz[0];
   	var py = xyz[1];
   	var pz = xyz[2];
@@ -26367,7 +23324,7 @@ function canonicalFactory211($bindings, $runtime) {
   	var newY = py + cos(finalAngle) * actualStride;
   	newX = fract(newX);
   	newY = fract(newY);
-  	(outXYZ[0] = newX, outXYZ[1] = newY, outXYZ[2] = pz, outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = newX, outXYZ[1] = newY, outXYZ[2] = pz, outXYZ[3] = alive, outXYZ);
   	(outVel[0] = 0, outVel[1] = 0, outVel[2] = rotRand, outVel[3] = strideRand, outVel);
   	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
@@ -26393,9 +23350,9 @@ function canonicalFactory211($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory211.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory204.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory212($bindings, $runtime) {
+function canonicalFactory205($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26413,7 +23370,7 @@ function canonicalFactory212($bindings, $runtime) {
   }
 }
 
-function canonicalFactory213($bindings, $runtime) {
+function canonicalFactory206($bindings, $runtime) {
   const { ivec2, floor, dot, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26461,9 +23418,9 @@ function canonicalFactory213($bindings, $runtime) {
     out[11] = outRGBA[3]
   }
 }
-canonicalFactory213.outputNames = ["outXYZ","outVel","outRGBA"]
+canonicalFactory206.outputNames = ["outXYZ","outVel","outRGBA"]
 
-function canonicalFactory214($bindings, $runtime) {
+function canonicalFactory207($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26481,8 +23438,8 @@ function canonicalFactory214($bindings, $runtime) {
   }
 }
 
-function canonicalFactory215($bindings, $runtime) {
-  const { vec2, vec4, ivec2, pow, abs, floor, round, max, clamp, mix, length, lessThanEqual, all, subtract, multiply, textureSize, texelFetch } = $runtime.stdlib
+function canonicalFactory208($bindings, $runtime) {
+  const { vec2, ivec2, pow, abs, floor, max, clamp, mix, length, multiply, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
@@ -26516,21 +23473,13 @@ function canonicalFactory215($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -26604,7 +23553,7 @@ function canonicalFactory215($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var px = xyz[0];
   	var py = xyz[1];
   	var alive = xyz[3];
@@ -26692,9 +23641,9 @@ function canonicalFactory215($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory215.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory208.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory216($bindings, $runtime) {
+function canonicalFactory209($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26712,8 +23661,8 @@ function canonicalFactory216($bindings, $runtime) {
   }
 }
 
-function canonicalFactory217($bindings, $runtime) {
-  const { vec2, vec4, ivec2, exp, abs, round, fract, min, max, clamp, length, lessThanEqual, all, subtract, multiply, texture, textureSize, texelFetch } = $runtime.stdlib
+function canonicalFactory210($bindings, $runtime) {
+  const { vec2, ivec2, exp, fract, min, max, clamp, length, multiply, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_texture_r (samplerValue, coordValue) {
@@ -26728,7 +23677,6 @@ function canonicalFactory217($bindings, $runtime) {
   var xyzTex = $bindings["xyzTex"];
   var velTex = $bindings["velTex"];
   var rgbaTex = $bindings["rgbaTex"];
-  var inputTex = $bindings["inputTex"];
   var fieldTex = $bindings["fieldTex"];
   var resolution = $bindings["resolution"];
   var muG = $bindings["muG"];
@@ -26748,21 +23696,13 @@ function canonicalFactory217($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -26783,7 +23723,7 @@ function canonicalFactory217($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var alive = xyz[3];
   	if (alive < 0.5) {
   	(outXYZ[0] = xyz[0], outXYZ[1] = xyz[1], outXYZ[2] = xyz[2], outXYZ[3] = xyz[3], outXYZ);
@@ -26815,7 +23755,7 @@ function canonicalFactory217($bindings, $runtime) {
   	fract(new $runtime.PooledFloat32Array([newPos[0] + 1, newPos[1] + 1])).reduce((res,el,i)=>(res[i] = el, res), newPos);
   	var velocity = new $runtime.PooledFloat32Array([(force[0] * dt) * 0.009999999776482582, (force[1] * dt) * 0.009999999776482582]);
   	var age = vel[2] + 0.01600000075995922;
-  	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = xyz[2], outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = xyz[2], outXYZ[3] = alive, outXYZ);
   	(outVel[0] = velocity[0], outVel[1] = velocity[1], outVel[2] = age, outVel[3] = vel[3], outVel);
   	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
@@ -26841,9 +23781,9 @@ function canonicalFactory217($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory217.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory210.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory218($bindings, $runtime) {
+function canonicalFactory211($bindings, $runtime) {
   const gl_FragCoord = $runtime.fragCoord
   
   var fragColor = new Float32Array([0, 0, 0, 0]);
@@ -26857,7 +23797,7 @@ function canonicalFactory218($bindings, $runtime) {
   }
 }
 
-function canonicalFactory219($bindings, $runtime) {
+function canonicalFactory212($bindings, $runtime) {
   const { exp, ceil, fract, max, length, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26914,7 +23854,7 @@ function canonicalFactory219($bindings, $runtime) {
   }
 }
 
-function canonicalFactory220($bindings, $runtime) {
+function canonicalFactory213($bindings, $runtime) {
   const { ivec2, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26935,7 +23875,7 @@ function canonicalFactory220($bindings, $runtime) {
   }
 }
 
-function canonicalFactory221($bindings, $runtime) {
+function canonicalFactory214($bindings, $runtime) {
   const { float, ivec2, sin, cos, pow, abs, sign, floor, mod, max, clamp, length, add, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -26965,7 +23905,7 @@ function canonicalFactory221($bindings, $runtime) {
   var rgbaTex = $bindings["rgbaTex"];
   var dataTex = $bindings["dataTex"];
   var forceMatrix = $bindings["forceMatrix"];
-  var inputTex = $bindings["inputTex"];
+  var baseColorTex = $bindings["baseColorTex"];
   var diffuseTex = $bindings["diffuseTex"];
   var outXYZ = new Float32Array([0, 0, 0, 0]);
   var outVel = new Float32Array([0, 0, 0, 0]);
@@ -27165,7 +24105,7 @@ function canonicalFactory221($bindings, $runtime) {
   	clamp(pos, new $runtime.PooledFloat32Array([0.0010000000474974513, 0.0010000000474974513]), new $runtime.PooledFloat32Array([0.9990000128746033, 0.9990000128746033])).reduce((res,el,i)=>(res[i] = el, res), pos);
   	};
   	age += 0.01600000075995922;
-  	(outXYZ[0] = pos[0], outXYZ[1] = pos[1], outXYZ[2] = 0, outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = pos[0], outXYZ[1] = pos[1], outXYZ[2] = 0, outXYZ[3] = alive, outXYZ);
   	(outVel[0] = velocity[0], outVel[1] = velocity[1], outVel[2] = age, outVel[3] = seed, outVel);
   	if (diffuseActive > 0.5) {
   	texture(diffuseTex, pos).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
@@ -27173,7 +24113,7 @@ function canonicalFactory221($bindings, $runtime) {
   	if (useTypeColor) {
   	new $runtime.PooledFloat32Array([...typeColor(typeId|0, typeCount), 1]).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	} else {
-  	texture(inputTex, pos).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	outRGBA = texelFetch(baseColorTex, coord, 0);
   	};
   	};
   	(outData[0] = typeId, outData[1] = mass, outData[2] = 0, outData[3] = 1, outData);
@@ -27199,9 +24139,48 @@ function canonicalFactory221($bindings, $runtime) {
     out[15] = outData[3]
   }
 }
-canonicalFactory221.outputNames = ["outXYZ","outVel","outRGBA","outData"]
+canonicalFactory214.outputNames = ["outXYZ","outVel","outRGBA","outData"]
 
-function canonicalFactory222($bindings, $runtime) {
+function canonicalFactory215($bindings, $runtime) {
+  const { ivec2, max, texelFetch } = $runtime.stdlib
+  const gl_FragCoord = $runtime.fragCoord
+  
+  function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  
+  
+  var xyzTex = $bindings["xyzTex"];
+  var rgbaTex = $bindings["rgbaTex"];
+  var baseColorTex = $bindings["baseColorTex"];
+  var fragColor = new Float32Array([0, 0, 0, 0]);
+  function baseColor (coord, rgba, alive) {
+  	rgba = $runtime.copy(rgba);
+  	if (alive > 1.5) {
+  	return rgba;
+  	};
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
+  };
+  function main () {
+  	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
+  	var xyz = texelFetch(xyzTex, coord, 0);
+  	if (xyz[3] < 0.5) {
+  	(fragColor[0] = 0, fragColor[1] = 0, fragColor[2] = 0, fragColor[3] = 0, fragColor);
+  	return;
+  	};
+  	var rgba = texelFetch(rgbaTex, coord, 0);
+  	var base = baseColor(coord, rgba, xyz[3]);
+  	new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([base[0], base[1], base[2]]), max(base[3], 0.003921568859368563)]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
+  };
+  return function canonicalKernel(context, out) {
+    $runtime.beginPixel(context)
+    main()
+    $runtime.writeColor(fragColor, out)
+  }
+}
+
+function canonicalFactory216($bindings, $runtime) {
   const { float, ivec2 } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27249,7 +24228,7 @@ function canonicalFactory222($bindings, $runtime) {
   }
 }
 
-function canonicalFactory223($bindings, $runtime) {
+function canonicalFactory217($bindings, $runtime) {
   const { ivec2, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27270,8 +24249,8 @@ function canonicalFactory223($bindings, $runtime) {
   }
 }
 
-function canonicalFactory224($bindings, $runtime) {
-  const { float, vec2, vec4, ivec2, sin, cos, abs, round, fract, max, clamp, mix, dot, lessThanEqual, all, subtract, multiply, texture, textureSize, texelFetch, floatBitsToUint } = $runtime.stdlib
+function canonicalFactory218($bindings, $runtime) {
+  const { float, vec2, ivec2, sin, cos, fract, max, clamp, mix, dot, multiply, texture, textureSize, texelFetch, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -27307,21 +24286,13 @@ function canonicalFactory224($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -27362,7 +24333,7 @@ function canonicalFactory224($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var pos = new $runtime.PooledFloat32Array([xyz[0], xyz[1]]);
   	var heading = xyz[2];
   	var alive = xyz[3];
@@ -27411,7 +24382,7 @@ function canonicalFactory224($bindings, $runtime) {
   	var normalizedSpeed = (moveSpeed * 0.0010000000474974513) * speedScale;
   	var newPos = wrapPosition(new $runtime.PooledFloat32Array([pos[0] + moveDir[0] * normalizedSpeed, pos[1] + moveDir[1] * normalizedSpeed]));
   	var newAge = age + 0.01600000075995922;
-  	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = newHeading, outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = newHeading, outXYZ[3] = alive, outXYZ);
   	(outVel[0] = 0, outVel[1] = 0, outVel[2] = newAge, outVel[3] = seed, outVel);
   	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
@@ -27437,9 +24408,9 @@ function canonicalFactory224($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory224.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory218.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory225($bindings, $runtime) {
+function canonicalFactory219($bindings, $runtime) {
   const { clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27465,7 +24436,7 @@ function canonicalFactory225($bindings, $runtime) {
   }
 }
 
-function canonicalFactory226($bindings, $runtime) {
+function canonicalFactory220($bindings, $runtime) {
   const { ivec2, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27486,8 +24457,8 @@ function canonicalFactory226($bindings, $runtime) {
   }
 }
 
-function canonicalFactory227($bindings, $runtime) {
-  const { float, vec2, vec4, ivec2, sin, cos, abs, floor, round, fract, max, clamp, mix, lessThanEqual, all, subtract, multiply, textureSize, texelFetch } = $runtime.stdlib
+function canonicalFactory221($bindings, $runtime) {
+  const { float, vec2, ivec2, sin, cos, floor, fract, max, clamp, mix, multiply, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -27505,7 +24476,6 @@ function canonicalFactory227($bindings, $runtime) {
   var drag = $bindings["drag"];
   var deviation = $bindings["deviation"];
   var wander = $bindings["wander"];
-  var inputTex = $bindings["inputTex"];
   var xyzTex = $bindings["xyzTex"];
   var velTex = $bindings["velTex"];
   var rgbaTex = $bindings["rgbaTex"];
@@ -27522,21 +24492,13 @@ function canonicalFactory227($bindings, $runtime) {
   };
   var baseColorTex = $bindings["baseColorTex"];
   var outBaseColor = new Float32Array([0, 0, 0, 0]);
-  function spawnColor (pos) {
-  	pos = $runtime.copy(pos);
-  	var dims = textureSize(inputTex, 0);
-  	var sampled = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([pos[0] * dims[0], pos[1] * dims[1]])), 0);
-  	return sampled[3] > 0 ? sampled : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
-  };
-  function baseColor (coord, rgba, pos) {
+  function baseColor (coord, rgba, alive) {
   	rgba = $runtime.copy(rgba);
-  	pos = $runtime.copy(pos);
-  	var kept = texelFetch(baseColorTex, coord, 0);
-  	if (kept[3] == 0) {
+  	if (alive > 1.5) {
   	return rgba;
   	};
-  	var spawnDelta = abs(vec4.subtract([], round(new $runtime.PooledFloat32Array([rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, rgba[3] * 255])), round(clamp(spawnColor(pos), 0, 1).map(function (_) {return _ * 255;}))));
-  	return all(lessThanEqual(spawnDelta, new $runtime.PooledFloat32Array([1, 1, 1, 1]))) ? rgba : kept;
+  	var kept = texelFetch(baseColorTex, coord, 0);
+  	return kept[3] == 0 ? rgba : kept;
   };
   function keptBaseColor (base) {
   	base = $runtime.copy(base);
@@ -27551,6 +24513,7 @@ function canonicalFactory227($bindings, $runtime) {
   	var i = floor(p);
   	var f = fract(p);
   	(f[0] = (f[0] * f[0]) * (3 - 2 * f[0]), f[1] = (f[1] * f[1]) * (3 - 2 * f[1]), f);
+  	max(i, new $runtime.PooledFloat32Array([0, 0])).reduce((res,el,i)=>(res[i] = el, res), i);
   	var n = (i[0]|0) + (i[1]|0) * 57;
   	var a = hash(n);
   	var b = hash(n + 1);
@@ -27575,7 +24538,7 @@ function canonicalFactory227($bindings, $runtime) {
   	var xyz = texelFetch(xyzTex, coord, 0);
   	var vel = texelFetch(velTex, coord, 0);
   	var rgba = texelFetch(rgbaTex, coord, 0);
-  	var base = baseColor(coord, rgba, new $runtime.PooledFloat32Array([xyz[0], xyz[1]]));
+  	var base = baseColor(coord, rgba, xyz[3]);
   	var px = xyz[0];
   	var py = xyz[1];
   	var pz = xyz[2];
@@ -27593,7 +24556,8 @@ function canonicalFactory227($bindings, $runtime) {
   	};
   	var deviationMultiplier = 1 + ((seed_f - 0.5) * deviation) * 2;
   	var noiseScale = 2;
-  	var wanderAngle = ((fbm(new $runtime.PooledFloat32Array([px * noiseScale + time * 0.5, py * noiseScale + time * 0.5]))) * 6.283185005187988) * 2;
+  	var wanderPhase = time * 6.2831854820251465;
+  	var wanderAngle = ((fbm(new $runtime.PooledFloat32Array([px * noiseScale + (cos(wanderPhase) - 1) * 0.5, py * noiseScale + sin(wanderPhase) * 0.5]))) * 6.283185005187988) * 2;
   	var wanderStrength = wander * 0.0020000000949949026;
   	var wanderX = cos(wanderAngle) * wanderStrength;
   	var wanderY = sin(wanderAngle) * wanderStrength;
@@ -27616,7 +24580,7 @@ function canonicalFactory227($bindings, $runtime) {
   	(outRGBA[0] = rgba[0], outRGBA[1] = rgba[1], outRGBA[2] = rgba[2], outRGBA[3] = rgba[3], outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	} else {
-  	(outXYZ[0] = px, outXYZ[1] = py, outXYZ[2] = pz, outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = px, outXYZ[1] = py, outXYZ[2] = pz, outXYZ[3] = alive, outXYZ);
   	(outVel[0] = vx, outVel[1] = vy, outVel[2] = vz, outVel[3] = seed_f, outVel);
   	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
@@ -27643,9 +24607,9 @@ function canonicalFactory227($bindings, $runtime) {
     out[15] = outBaseColor[3]
   }
 }
-canonicalFactory227.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
+canonicalFactory221.outputNames = ["outXYZ","outVel","outRGBA","outBaseColor"]
 
-function canonicalFactory228($bindings, $runtime) {
+function canonicalFactory222($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27663,7 +24627,7 @@ function canonicalFactory228($bindings, $runtime) {
   }
 }
 
-function canonicalFactory229($bindings, $runtime) {
+function canonicalFactory223($bindings, $runtime) {
   const { max, mix, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27691,7 +24655,7 @@ function canonicalFactory229($bindings, $runtime) {
   }
 }
 
-function canonicalFactory230($bindings, $runtime) {
+function canonicalFactory224($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27713,7 +24677,7 @@ function canonicalFactory230($bindings, $runtime) {
   }
 }
 
-function canonicalFactory231($bindings, $runtime) {
+function canonicalFactory225($bindings, $runtime) {
   const { vec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27746,7 +24710,7 @@ function canonicalFactory231($bindings, $runtime) {
   }
 }
 
-function canonicalFactory232($bindings, $runtime) {
+function canonicalFactory226($bindings, $runtime) {
   const gl_FragCoord = $runtime.fragCoord
   
   var bgColor = $bindings["bgColor"];
@@ -27762,7 +24726,7 @@ function canonicalFactory232($bindings, $runtime) {
   }
 }
 
-function canonicalFactory233($bindings, $runtime) {
+function canonicalFactory227($bindings, $runtime) {
   const { pow, max, length, dot, normalize, dFdx, dFdy } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27780,19 +24744,24 @@ function canonicalFactory233($bindings, $runtime) {
   var vNormal = new Float32Array([0, 0, 0]);
   var vUV = new Float32Array([0, 0]);
   var vPosition = new Float32Array([0, 0, 0]);
+  var vViewDir = new Float32Array([0, 0, 0]);
   var fragColor = new Float32Array([0, 0, 0, 0]);
   function main () {
   	var normal = normalize(vNormal);
-  	var lightDir = normalize(lightDirection);
-  	var viewDir = new $runtime.PooledFloat32Array([0, 0, 1]);
+  	var lightDir = (dot(lightDirection, lightDirection)) > 9.999999974752427e-7 ? normalize(lightDirection) : new $runtime.PooledFloat32Array([0, 1, 0]);
+  	var viewDir = normalize(vViewDir);
   	var ambient = new $runtime.PooledFloat32Array([ambientColor[0] * meshColor[0], ambientColor[1] * meshColor[1], ambientColor[2] * meshColor[2]]);
   	var diffuseFactor = max(dot(normal, lightDir), 0);
   	var diffuse = new $runtime.PooledFloat32Array([((diffuseColor[0] * diffuseFactor) * meshColor[0]) * diffuseIntensity, ((diffuseColor[1] * diffuseFactor) * meshColor[1]) * diffuseIntensity, ((diffuseColor[2] * diffuseFactor) * meshColor[2]) * diffuseIntensity]);
-  	var halfDir = normalize(new $runtime.PooledFloat32Array([lightDir[0] + viewDir[0], lightDir[1] + viewDir[1], lightDir[2] + viewDir[2]]));
-  	var specAngle = max(dot(halfDir, normal), 0);
-  	var specularFactor = pow(specAngle, shininess);
+  	var halfVec = new $runtime.PooledFloat32Array([lightDir[0] + viewDir[0], lightDir[1] + viewDir[1], lightDir[2] + viewDir[2]]);
+  	var specularFactor = 0;
+  	if ((dot(halfVec, halfVec)) > 9.999999974752427e-7) {
+  	var specAngle = max(dot(normalize(halfVec), normal), 0);
+  	specularFactor = specAngle > 0 ? pow(specAngle, shininess) : 0;
+  	};
   	var specular = new $runtime.PooledFloat32Array([(specularColor[0] * specularFactor) * specularIntensity, (specularColor[1] * specularFactor) * specularIntensity, (specularColor[2] * specularFactor) * specularIntensity]);
-  	var rim = pow(1 - max(dot(normal, viewDir), 0), rimPower);
+  	var rimBase = max(1 - max(dot(normal, viewDir), 0), 0);
+  	var rim = rimBase > 0 ? pow(rimBase, rimPower) : 0;
   	var rimLight = new $runtime.PooledFloat32Array([rim * rimIntensity, rim * rimIntensity, rim * rimIntensity]);
   	var color = new $runtime.PooledFloat32Array([ambient[0] + diffuse[0] + specular[0] + rimLight[0], ambient[1] + diffuse[1] + specular[1] + rimLight[1], ambient[2] + diffuse[2] + specular[2] + rimLight[2]]);
   	if (wireframe == 1) {
@@ -27804,7 +24773,7 @@ function canonicalFactory233($bindings, $runtime) {
   	};
   	(color[0] = meshColor[0], color[1] = meshColor[1], color[2] = meshColor[2], color);
   	};
-  	pow(color, new $runtime.PooledFloat32Array([0.4545454680919647, 0.4545454680919647, 0.4545454680919647])).reduce((res,el,i)=>(res[i] = el, res), color);
+  	pow(max(color, new $runtime.PooledFloat32Array([0, 0, 0])), new $runtime.PooledFloat32Array([0.4545454680919647, 0.4545454680919647, 0.4545454680919647])).reduce((res,el,i)=>(res[i] = el, res), color);
   	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = 1, fragColor);
   };
   return function canonicalKernel(context, out) {
@@ -27812,13 +24781,14 @@ function canonicalFactory233($bindings, $runtime) {
   vNormal.set($runtime.varyings["vNormal"])
   vUV.set($runtime.varyings["vUV"])
   vPosition.set($runtime.varyings["vPosition"])
+  vViewDir.set($runtime.varyings["vViewDir"])
     main()
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory233.usesDerivatives = true
+canonicalFactory227.usesDerivatives = true
 
-function canonicalFactory234($bindings, $runtime) {
+function canonicalFactory228($bindings, $runtime) {
   const { max, clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27862,7 +24832,7 @@ function canonicalFactory234($bindings, $runtime) {
   }
 }
 
-function canonicalFactory235($bindings, $runtime) {
+function canonicalFactory229($bindings, $runtime) {
   const gl_FragCoord = $runtime.fragCoord
   
   var VIEW_MODE = $bindings["VIEW_MODE"];
@@ -27880,7 +24850,7 @@ function canonicalFactory235($bindings, $runtime) {
   }
 }
 
-function canonicalFactory236($bindings, $runtime) {
+function canonicalFactory230($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27901,7 +24871,7 @@ function canonicalFactory236($bindings, $runtime) {
   }
 }
 
-function canonicalFactory237($bindings, $runtime) {
+function canonicalFactory231($bindings, $runtime) {
   const { float, vec3, ivec2, sin, cos, abs, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -27951,7 +24921,7 @@ function canonicalFactory237($bindings, $runtime) {
   }
 }
 
-function canonicalFactory238($bindings, $runtime) {
+function canonicalFactory232($bindings, $runtime) {
   const { ivec2, min, max, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28011,7 +24981,7 @@ function canonicalFactory238($bindings, $runtime) {
   }
 }
 
-function canonicalFactory239($bindings, $runtime) {
+function canonicalFactory233($bindings, $runtime) {
   const { ivec2, floor, fract, clamp, mix, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28056,7 +25026,7 @@ function canonicalFactory239($bindings, $runtime) {
   }
 }
 
-function canonicalFactory240($bindings, $runtime) {
+function canonicalFactory234($bindings, $runtime) {
   const { ivec2, add, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28119,7 +25089,7 @@ function canonicalFactory240($bindings, $runtime) {
   }
 }
 
-function canonicalFactory241($bindings, $runtime) {
+function canonicalFactory235($bindings, $runtime) {
   const { float, ivec2, abs, min, max, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28165,7 +25135,7 @@ function canonicalFactory241($bindings, $runtime) {
   }
 }
 
-function canonicalFactory242($bindings, $runtime) {
+function canonicalFactory236($bindings, $runtime) {
   const { float, ivec2, sin, cos, floor, fract, clamp, textureSize, texelFetch, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28182,10 +25152,12 @@ function canonicalFactory242($bindings, $runtime) {
   var layoutMode = $bindings["layoutMode"];
   var attrition = $bindings["attrition"];
   var resetState = $bindings["resetState"];
+  var diffuseActive = $bindings["diffuseActive"];
   var xyzTex = $bindings["xyzTex"];
   var velTex = $bindings["velTex"];
   var rgbaTex = $bindings["rgbaTex"];
   var inputTex = $bindings["inputTex"];
+  var diffuseTex = $bindings["diffuseTex"];
   var outXYZ = new Float32Array([0, 0, 0, 0]);
   var outVel = new Float32Array([0, 0, 0, 0]);
   var outRGBA = new Float32Array([0, 0, 0, 0]);
@@ -28252,18 +25224,25 @@ function canonicalFactory242($bindings, $runtime) {
   	};
   	};
   	};
+  	var sampledCol = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
+  	if (diffuseActive > 0.5) {
+  	var dDims = textureSize(diffuseTex, 0);
+  	var dCoord = clamp(cpu_ivec2_vec2(new $runtime.PooledFloat32Array([newPos[0] * dDims[0], newPos[1] * dDims[1]])), cpu_ivec2(0), new $runtime.PooledFloat32Array([dDims[0] - 1, dDims[1] - 1]));
+  	sampledCol = texelFetch(diffuseTex, dCoord, 0);
+  	} else {
   	var texDims = textureSize(inputTex, 0);
   	var texCoord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([newPos[0] * texDims[0], newPos[1] * texDims[1]]));
-  	var sampledCol = texelFetch(inputTex, texCoord, 0);
-  	var newCol = (sampledCol[3] > 0) ? sampledCol : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
+  	sampledCol = texelFetch(inputTex, texCoord, 0);
+  	};
+  	var newCol = ((diffuseActive > 0.5) || (sampledCol[3] > 0)) ? sampledCol : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
   	if (needsRespawn) {
   	var rotRand = hash(agentSeed + 100);
   	var strideRand = hash(agentSeed + 101) - 0.5;
-  	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = newPos[2], outXYZ[3] = 1, outXYZ);
+  	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = newPos[2], outXYZ[3] = 2, outXYZ);
   	(outVel[0] = 0, outVel[1] = 0, outVel[2] = rotRand, outVel[3] = strideRand, outVel);
   	(outRGBA[0] = newCol[0], outRGBA[1] = newCol[1], outRGBA[2] = newCol[2], outRGBA[3] = newCol[3], outRGBA);
   	} else {
-  	(outXYZ[0] = pPos[0], outXYZ[1] = pPos[1], outXYZ[2] = pPos[2], outXYZ[3] = pPos[3], outXYZ);
+  	(outXYZ[0] = pPos[0], outXYZ[1] = pPos[1], outXYZ[2] = pPos[2], outXYZ[3] = 1, outXYZ);
   	(outVel[0] = pVel[0], outVel[1] = pVel[1], outVel[2] = pVel[2], outVel[3] = pVel[3], outVel);
   	(outRGBA[0] = pCol[0], outRGBA[1] = pCol[1], outRGBA[2] = pCol[2], outRGBA[3] = pCol[3], outRGBA);
   	};
@@ -28285,9 +25264,9 @@ function canonicalFactory242($bindings, $runtime) {
     out[11] = outRGBA[3]
   }
 }
-canonicalFactory242.outputNames = ["outXYZ","outVel","outRGBA"]
+canonicalFactory236.outputNames = ["outXYZ","outVel","outRGBA"]
 
-function canonicalFactory243($bindings, $runtime) {
+function canonicalFactory237($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28305,7 +25284,7 @@ function canonicalFactory243($bindings, $runtime) {
   }
 }
 
-function canonicalFactory244($bindings, $runtime) {
+function canonicalFactory238($bindings, $runtime) {
   const { max, clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28334,7 +25313,7 @@ function canonicalFactory244($bindings, $runtime) {
   }
 }
 
-function canonicalFactory245($bindings, $runtime) {
+function canonicalFactory239($bindings, $runtime) {
   const { texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28353,7 +25332,7 @@ function canonicalFactory245($bindings, $runtime) {
   }
 }
 
-function canonicalFactory246($bindings, $runtime) {
+function canonicalFactory240($bindings, $runtime) {
   const { clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28375,7 +25354,7 @@ function canonicalFactory246($bindings, $runtime) {
   }
 }
 
-function canonicalFactory247($bindings, $runtime) {
+function canonicalFactory241($bindings, $runtime) {
   const { ivec2, ivec3, sin, cos, pow, abs, sign, floor, min, max, clamp, mix, length, dot, cross, normalize, equal, all, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -28721,9 +25700,9 @@ function canonicalFactory247($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory247.outputNames = ["fragColor","geoOut"]
+canonicalFactory241.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory248($bindings, $runtime) {
+function canonicalFactory242($bindings, $runtime) {
   const { ivec2, ivec3, pow, abs, sign, floor, min, max, clamp, mix, length, dot, normalize, equal, all, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -29061,9 +26040,9 @@ function canonicalFactory248($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory248.outputNames = ["fragColor","geoOut"]
+canonicalFactory242.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory249($bindings, $runtime) {
+function canonicalFactory243($bindings, $runtime) {
   const { ivec2, ivec3, exp, floor, min, max, clamp, mix, normalize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -29173,9 +26152,9 @@ function canonicalFactory249($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory249.outputNames = ["fragColor","geoOut"]
+canonicalFactory243.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory250($bindings, $runtime) {
+function canonicalFactory244($bindings, $runtime) {
   const { float, vec3, vec4, ivec2, ivec3, pow, abs, floor, fract, min, max, clamp, length, dot, normalize, lessThan, lessThanEqual, greaterThanEqual, any, add, subtract, multiply, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -29565,10 +26544,10 @@ function canonicalFactory250($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory250.outputNames = ["fragColor","geoOut"]
+canonicalFactory244.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory251($bindings, $runtime) {
-  const { ivec2, ivec3, sin, cos, pow, sqrt, abs, sign, floor, min, max, clamp, mix, length, dot, cross, normalize, lessThan, greaterThan, any, texelFetch } = $runtime.stdlib
+function canonicalFactory245($bindings, $runtime) {
+  const { ivec2, ivec3, sin, cos, pow, sqrt, abs, sign, floor, min, max, clamp, mix, length, dot, normalize, lessThan, greaterThan, any, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
@@ -29587,7 +26566,12 @@ function canonicalFactory251($bindings, $runtime) {
   var volumeSize = $bindings["volumeSize"];
   var shape = $bindings["shape"];
   var orbitSpeed = $bindings["orbitSpeed"];
-  var cameraPosition = $bindings["cameraPosition"];
+  var rotation = $bindings["rotation"];
+  var translation = $bindings["translation"];
+  var zoom = $bindings["zoom"];
+  var viewMatrix = $bindings["viewMatrix"];
+  var viewPosition = $bindings["viewPosition"];
+  var viewTanHalfFov = $bindings["viewTanHalfFov"];
   var bgColor = $bindings["bgColor"];
   var bgAlpha = $bindings["bgAlpha"];
   var volumeCache = $bindings["volumeCache"];
@@ -29827,6 +26811,63 @@ function canonicalFactory251($bindings, $runtime) {
   	};
   	return applyLighting(baseColor, n, rd, worldLightDir);
   };
+  function pin (x) {
+  	var bound = 1.0000000150474662e+30 * resolution[0];
+  	return min(max(x, -bound), bound);
+  };
+  function pin3 (v) {
+  	v = $runtime.copy(v);
+  	var bound = new $runtime.PooledFloat32Array([1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0], 1.0000000150474662e+30 * resolution[0]]);
+  	return min(max(v, new $runtime.PooledFloat32Array([-bound[0], -bound[1], -bound[2]])), bound);
+  };
+  function sinCosDegrees (degrees) {
+  	var q = floor(pin(degrees * 0.011111111380159855) + 0.5);
+  	var x = pin((pin(degrees - pin(q * 90))) * 0.01745329238474369);
+  	var z = pin(x * x);
+  	var p = pin(pin(-0.00019515295571181923 * z) + 0.008332161232829094);
+  	p = pin(pin(p * z) - 0.16666655242443085);
+  	var s = pin(pin(p * (pin(z * x))) + x);
+  	p = pin(pin(0.0000244331567955669 * z) - 0.0013887316454201937);
+  	p = pin(pin(p * z) + 0.04166664555668831);
+  	var c = pin(pin(pin(p * (pin(z * z))) - pin(0.5 * z)) + 1);
+  	var quarter = (q|0) - 4 * (floor(q * 0.25)|0);
+  	if (quarter == 1) {
+  	return new $runtime.PooledFloat32Array([c, -s]);
+  	};
+  	if (quarter == 2) {
+  	return new $runtime.PooledFloat32Array([-s, -c]);
+  	};
+  	if (quarter == 3) {
+  	return new $runtime.PooledFloat32Array([-c, s]);
+  	};
+  	return new $runtime.PooledFloat32Array([s, c]);
+  };
+  function forwardRotation (p) {
+  	p = $runtime.copy(p);
+  	var ax = sinCosDegrees(rotation[0]);
+  	var ay = sinCosDegrees(rotation[1]);
+  	var az = sinCosDegrees(rotation[2]);
+  	var s = new $runtime.PooledFloat32Array([ax[0], ay[0], az[0]]);
+  	var c = new $runtime.PooledFloat32Array([ax[1], ay[1], az[1]]);
+  	pin3(new $runtime.PooledFloat32Array([p[0], pin(p[1] * c[0]) - pin(p[2] * s[0]), pin(p[1] * s[0]) + pin(p[2] * c[0])])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[1]) + pin(p[2] * s[1]), p[1], pin(p[2] * c[1]) - pin(p[0] * s[1])])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	return pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[2]) - pin(p[1] * s[2]), pin(p[0] * s[2]) + pin(p[1] * c[2]), p[2]]));
+  };
+  function inverseRotation (p) {
+  	p = $runtime.copy(p);
+  	var ax = sinCosDegrees(rotation[0]);
+  	var ay = sinCosDegrees(rotation[1]);
+  	var az = sinCosDegrees(rotation[2]);
+  	var s = new $runtime.PooledFloat32Array([ax[0], ay[0], az[0]]);
+  	var c = new $runtime.PooledFloat32Array([ax[1], ay[1], az[1]]);
+  	pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[2]) + pin(p[1] * s[2]), pin(p[1] * c[2]) - pin(p[0] * s[2]), p[2]])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	pin3(new $runtime.PooledFloat32Array([pin(p[0] * c[1]) - pin(p[2] * s[1]), p[1], pin(p[0] * s[1]) + pin(p[2] * c[1])])).reduce((res,el,i)=>(res[i] = el, res), p);
+  	return pin3(new $runtime.PooledFloat32Array([p[0], pin(p[1] * c[0]) + pin(p[2] * s[0]), pin(p[2] * c[0]) - pin(p[1] * s[0])]));
+  };
+  function viewToWorld (v) {
+  	v = $runtime.copy(v);
+  	return pin3(new $runtime.PooledFloat32Array([pin(pin(viewMatrix[0] * v[0]) + pin(viewMatrix[1] * v[1])) + pin(viewMatrix[2] * v[2]), pin(pin(viewMatrix[4] * v[0]) + pin(viewMatrix[5] * v[1])) + pin(viewMatrix[6] * v[2]), pin(pin(viewMatrix[8] * v[0]) + pin(viewMatrix[9] * v[1])) + pin(viewMatrix[10] * v[2])]));
+  };
   function main () {
   	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
   	if (fullRes[0] < 1) {
@@ -29834,21 +26875,14 @@ function canonicalFactory251($bindings, $runtime) {
   	};
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((globalCoord[0] - 0.5 * fullRes[0]), fullRes[1]), $runtime.fdiv((globalCoord[1] - 0.5 * fullRes[1]), fullRes[1])]);
-  	var ro = new $runtime.PooledFloat32Array([cameraPosition[0] * 3.5, cameraPosition[1] * 3.5, cameraPosition[2] * 3.5]);
-  	var forward = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	if (length(ro) < 0.0010000000474974513) {
-  	(forward[0] = 0, forward[1] = 0, forward[2] = -1, forward);
-  	} else {
-  	normalize(new $runtime.PooledFloat32Array([-ro[0], -ro[1], -ro[2]])).reduce((res,el,i)=>(res[i] = el, res), forward);
-  	};
-  	var worldUp = new $runtime.PooledFloat32Array([0, 1, 0]);
-  	if ((abs(dot(forward, worldUp))) > 0.9990000128746033) {
-  	(worldUp[0] = 0, worldUp[1] = 0, worldUp[2] = sign(forward[1]), worldUp);
-  	};
-  	var right = normalize(cross(forward, worldUp));
-  	var up = cross(right, forward);
-  	var rd = normalize(new $runtime.PooledFloat32Array([forward[0] + uv[0] * right[0] + uv[1] * up[0], forward[1] + uv[0] * right[1] + uv[1] * up[1], forward[2] + uv[0] * right[2] + uv[1] * up[2]]));
-  	var worldLightDir = normalize(lightDirection);
+  	var scale = max(zoom, 0.00009999999747378752);
+  	var framed = new $runtime.PooledFloat32Array([$runtime.fdiv(uv[0], scale), $runtime.fdiv(uv[1], scale)]);
+  	var viewRay = new $runtime.PooledFloat32Array([framed[0] * (2 * viewTanHalfFov), framed[1] * (2 * viewTanHalfFov), -1]);
+  	var worldRay = normalize(viewToWorld(viewRay));
+  	var worldOrigin = viewPosition instanceof Float32Array ? $runtime.copy(viewPosition) : viewPosition;
+  	var ro = inverseRotation(new $runtime.PooledFloat32Array([worldOrigin[0] - translation[0], worldOrigin[1] - translation[1], worldOrigin[2] - translation[2]]));
+  	var rd = inverseRotation(worldRay);
+  	var worldLightDir = (dot(lightDirection, lightDirection)) > 9.999999974752427e-7 ? normalize(lightDirection) : new $runtime.PooledFloat32Array([0, 1, 0]);
   	var angle = (-time * TAU) * (orbitSpeed);
   	var c = cos(angle);
   	var s = sin(angle);
@@ -29865,9 +26899,9 @@ function canonicalFactory251($bindings, $runtime) {
   	} else {
   	calcNormal(hit.pos).reduce((res,el,i)=>(res[i] = el, res), normal);
   	};
-  	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([normal[0] * c - normal[2] * s, normal[1], normal[0] * s + normal[2] * c]);
-  	(normal[0] = cpu_vector_assignment_0[0], normal[1] = cpu_vector_assignment_0[1], normal[2] = cpu_vector_assignment_0[2], normal);
-  	shade(hit.pos, normal, rd, worldLightDir).reduce((res,el,i)=>(res[i] = el, res), color);
+  	var modelNormal = new $runtime.PooledFloat32Array([normal[0] * c - normal[2] * s, normal[1], normal[0] * s + normal[2] * c]);
+  	forwardRotation(modelNormal).reduce((res,el,i)=>(res[i] = el, res), normal);
+  	shade(hit.pos, normal, worldRay, worldLightDir).reduce((res,el,i)=>(res[i] = el, res), color);
   	var cpuHitDepth = hit.dist instanceof Float32Array ? $runtime.copy(hit.dist) : hit.dist;
   	depth = cpuHitDepth / MAX_DIST;
   	} else {
@@ -29891,9 +26925,9 @@ function canonicalFactory251($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory251.outputNames = ["fragColor","geoOut"]
+canonicalFactory245.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory252($bindings, $runtime) {
+function canonicalFactory246($bindings, $runtime) {
   const { float, sin, cos, abs, floor, fract, clamp, mix } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -29994,7 +27028,7 @@ function canonicalFactory252($bindings, $runtime) {
   }
 }
 
-function canonicalFactory253($bindings, $runtime) {
+function canonicalFactory247($bindings, $runtime) {
   const { float, sin, cos, atan, abs, floor, fract, min, max, mix, length, greaterThanEqual } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -30113,7 +27147,7 @@ function canonicalFactory253($bindings, $runtime) {
   }
 }
 
-function canonicalFactory254($bindings, $runtime) {
+function canonicalFactory248($bindings, $runtime) {
   const { cos, floor, fract, clamp, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -30307,7 +27341,7 @@ function canonicalFactory254($bindings, $runtime) {
   }
 }
 
-function canonicalFactory255($bindings, $runtime) {
+function canonicalFactory249($bindings, $runtime) {
   const { sin, fract, min, mix, step, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -30521,7 +27555,7 @@ function canonicalFactory255($bindings, $runtime) {
   }
 }
 
-function canonicalFactory256($bindings, $runtime) {
+function canonicalFactory250($bindings, $runtime) {
   const { vec4, sin, cos, abs, floor, tanh, mod, min, max, step, length, dot, add, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -30677,7 +27711,7 @@ function canonicalFactory256($bindings, $runtime) {
   }
 }
 
-function canonicalFactory257($bindings, $runtime) {
+function canonicalFactory251($bindings, $runtime) {
   const { float, sin, cos, exp, floor, fract, mix, dot, greaterThanEqual } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -30777,7 +27811,7 @@ function canonicalFactory257($bindings, $runtime) {
   }
 }
 
-function canonicalFactory258($bindings, $runtime) {
+function canonicalFactory252($bindings, $runtime) {
   const { float, sin, cos, atan, abs, floor, fract, mix, length, greaterThanEqual } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -30948,7 +27982,7 @@ function canonicalFactory258($bindings, $runtime) {
   }
 }
 
-function canonicalFactory259($bindings, $runtime) {
+function canonicalFactory253($bindings, $runtime) {
   const { float, sin, cos, atan, abs, sign, floor, mod, max, clamp, mix, smoothstep, length } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -31081,7 +28115,7 @@ function canonicalFactory259($bindings, $runtime) {
   }
 }
 
-function canonicalFactory260($bindings, $runtime) {
+function canonicalFactory254($bindings, $runtime) {
   const { sin, cos, atan, pow, log, sqrt, abs, floor, min, max, clamp, length, dot, normalize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   var cpu_vector_write_0_0, cpu_vector_write_0_1;
@@ -31435,7 +28469,7 @@ function canonicalFactory260($bindings, $runtime) {
   }
 }
 
-function canonicalFactory261($bindings, $runtime) {
+function canonicalFactory255($bindings, $runtime) {
   const { ivec2, sin, cos, floor, fract, clamp, mix, add, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -31705,7 +28739,7 @@ function canonicalFactory261($bindings, $runtime) {
   }
 }
 
-function canonicalFactory262($bindings, $runtime) {
+function canonicalFactory256($bindings, $runtime) {
   const { cos, floor, fract, mix, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -31898,7 +28932,7 @@ function canonicalFactory262($bindings, $runtime) {
   }
 }
 
-function canonicalFactory263($bindings, $runtime) {
+function canonicalFactory257($bindings, $runtime) {
   const { sin, abs, fract, min, mix, step, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32055,7 +29089,7 @@ function canonicalFactory263($bindings, $runtime) {
   }
 }
 
-function canonicalFactory264($bindings, $runtime) {
+function canonicalFactory258($bindings, $runtime) {
   const { sin, abs, floor, fract, mod, min, max, mix, smoothstep } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32166,7 +29200,7 @@ function canonicalFactory264($bindings, $runtime) {
   }
 }
 
-function canonicalFactory265($bindings, $runtime) {
+function canonicalFactory259($bindings, $runtime) {
   const { ivec2, floor, fract, clamp, mix, add, subtract, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32218,7 +29252,7 @@ function canonicalFactory265($bindings, $runtime) {
   }
 }
 
-function canonicalFactory266($bindings, $runtime) {
+function canonicalFactory260($bindings, $runtime) {
   const { ivec2, pow, floor, fract, clamp, mix, add, subtract, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32275,7 +29309,7 @@ function canonicalFactory266($bindings, $runtime) {
   }
 }
 
-function canonicalFactory267($bindings, $runtime) {
+function canonicalFactory261($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32318,7 +29352,7 @@ function canonicalFactory267($bindings, $runtime) {
   }
 }
 
-function canonicalFactory268($bindings, $runtime) {
+function canonicalFactory262($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32357,7 +29391,7 @@ function canonicalFactory268($bindings, $runtime) {
   }
 }
 
-function canonicalFactory269($bindings, $runtime) {
+function canonicalFactory263($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32399,7 +29433,7 @@ function canonicalFactory269($bindings, $runtime) {
   }
 }
 
-function canonicalFactory270($bindings, $runtime) {
+function canonicalFactory264($bindings, $runtime) {
   const { ivec2, floor, fract, clamp, mix, smoothstep, add, subtract, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32546,17 +29580,43 @@ function canonicalFactory270($bindings, $runtime) {
   }
 }
 
-function canonicalFactory271($bindings, $runtime) {
-  const { float, ivec2, sin, exp, fract, clamp, dot, texture, textureSize } = $runtime.stdlib
+function canonicalFactory265($bindings, $runtime) {
+  const { float, ivec2, ivec3, exp, clamp, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
-  var cpu_vector_write_0_0, cpu_vector_write_0_1;
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_vec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_float_float_float (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_uvec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_vec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_float_float (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_vec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_float_float_float_float (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
   
   
+  function nm_hash_u32 (a) { return $runtime.stdlib.nm_hash_u32(a); };
+  function nm_hash_uvec2 (a) { return $runtime.stdlib.nm_hash_uvec2(a); };
+  function nm_hash_uvec3 (a) { return $runtime.stdlib.nm_hash_uvec3(a); };
+  function nm_hash_uvec4 (a) { return $runtime.stdlib.nm_hash_uvec4(a); };
+  function nm_pcg3d (a) { return $runtime.stdlib.nm_pcg3d(a); };
+  function nm_hash_to_unorm (a) { return $runtime.stdlib.nm_hash_to_unorm(a); };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
+  function nm_rand_u32 (a, b) { return $runtime.stdlib.nm_rand_u32(a, b); };
+  function nm_rand_f32 (a, b) { return $runtime.stdlib.nm_rand_f32(a, b); };
+  function nm_lattice_i32 (a) { return $runtime.stdlib.nm_lattice_i32(a); };
+  function nm_lattice_ivec2 (a) { return $runtime.stdlib.nm_lattice_ivec2(a); };
+  function nm_lattice_ivec3 (a) { return $runtime.stdlib.nm_lattice_ivec3(a); };
+  function nm_cell_hash2 (a, b) { return $runtime.stdlib.nm_cell_hash2(a, b); };
+  function nm_cell_hash3 (a, b) { return $runtime.stdlib.nm_cell_hash3(a, b); };
   var resolution = $bindings["resolution"];
   var seed = $bindings["seed"];
   var speed = $bindings["speed"];
@@ -32566,14 +29626,6 @@ function canonicalFactory271($bindings, $runtime) {
   var bufTex = $bindings["bufTex"];
   var inputTex = $bindings["inputTex"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
-  function hash11 (x) {
-  	return fract(cpu_float((cpu_float(sin(cpu_float(cpu_float(x) * 12.989800453186035)))) * 43758.546875));
-  };
-  function hash22 (p) {
-  	p = $runtime.copy(p);
-  	(cpu_vector_write_0_0 = dot(p, new $runtime.PooledFloat32Array([127.0999984741211, 311.70001220703125])), cpu_vector_write_0_1 = dot(p, new $runtime.PooledFloat32Array([269.5, 183.3000030517578])), p[0] = cpu_vector_write_0_0, p[1] = cpu_vector_write_0_1, p);
-  	return fract(sin(p).map(function (_) {return _ * 43758.546875;}));
-  };
   function lum (c) {
   	c = $runtime.copy(c);
   	return 0.2125999927520752 * c[0] + 0.7152000069618225 * c[1] + 0.0722000002861023 * c[2];
@@ -32587,12 +29639,12 @@ function canonicalFactory271($bindings, $runtime) {
   	if (resetState || bufferEmpty) {
   	var vel = new $runtime.PooledFloat32Array([0, 0]);
   	var dye = 0;
-  	var seedF = (seed);
+  	var seedU = nm_seed_u32(seed);
   	for (var i = 0; i < 9; i++) {
-  	var idf = (i);
-  	var c = hash22(new $runtime.PooledFloat32Array([idf * 7.309999942779541 + 1, seedF * 13.699999809265137 + idf]));
-  	var sign = (hash11(idf * 4.170000076293945 + seedF * 5.900000095367432)) > 0.5 ? 1 : -1;
-  	var radius = 0.10000000149011612 + 0.05999999865889549 * (hash11(idf * 2.109999895095825 + seedF));
+  	var baseIdx = (i|0) * 4;
+  	var c = new $runtime.PooledFloat32Array([nm_rand_f32(seedU, baseIdx), nm_rand_f32(seedU, baseIdx + 1)]);
+  	var sign = (nm_rand_f32(seedU, baseIdx + 2)) > 0.5 ? 1 : -1;
+  	var radius = 0.10000000149011612 + 0.05999999865889549 * (nm_rand_f32(seedU, baseIdx + 3));
   	var d = new $runtime.PooledFloat32Array([uv[0] - c[0], uv[1] - c[1]]);
   	var r2 = dot(d, d);
   	var falloff = exp($runtime.fdiv(-r2, ((2 * radius) * radius)));
@@ -32627,7 +29679,7 @@ function canonicalFactory271($bindings, $runtime) {
   }
 }
 
-function canonicalFactory272($bindings, $runtime) {
+function canonicalFactory266($bindings, $runtime) {
   const { vec2, sin, cos, pow, log, log2, sqrt, floor, min, clamp, add, floatBitsToUint, uintBitsToFloat } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -32932,22 +29984,46 @@ function canonicalFactory272($bindings, $runtime) {
   }
 }
 
-function canonicalFactory273($bindings, $runtime) {
-  const { float, vec2, vec3, ivec2, sin, cos, atan, pow, abs, floor, fract, max, mix, smoothstep, length, dot, greaterThanEqual, add, subtract, floatBitsToUint } = $runtime.stdlib
+function canonicalFactory267($bindings, $runtime) {
+  const { float, vec2, vec3, ivec2, ivec3, sin, cos, atan, pow, sqrt, abs, floor, fract, min, max, clamp, mix, smoothstep, length, dot, add, subtract, floatBitsToUint } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
   function cpu_float (value) { return $runtime.stdlib.float(value); };
   function cpu_ivec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_vec2 (a, b) { return $runtime.stdlib.ivec2(a, b); };
   function cpu_ivec2_float_float (a, b) { return $runtime.stdlib.ivec2(a, b); };
+  function cpu_ivec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_vec3 (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_ivec3_float_float_float (a, b, c) { return $runtime.stdlib.ivec3(a, b, c); };
+  function cpu_uvec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_vec2 (a, b) { return $runtime.stdlib.uvec2(a, b); };
+  function cpu_uvec2_float_float (a, b) { return $runtime.stdlib.uvec2(a, b); };
   function cpu_uvec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
   function cpu_uvec3_vec3 (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
   function cpu_uvec3_float_float_float (a, b, c) { return $runtime.stdlib.uvec3(a, b, c); };
+  function cpu_uvec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_vec4 (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
+  function cpu_uvec4_float_float_float_float (a, b, c, d) { return $runtime.stdlib.uvec4(a, b, c, d); };
   function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
   
   
   var NOISE_TYPE = $bindings["NOISE_TYPE"];
   var LOOP_OFFSET = $bindings["LOOP_OFFSET"];
+  var COLOR_MODE = $bindings["COLOR_MODE"];
+  function nm_hash_u32 (a) { return $runtime.stdlib.nm_hash_u32(a); };
+  function nm_hash_uvec2 (a) { return $runtime.stdlib.nm_hash_uvec2(a); };
+  function nm_hash_uvec3 (a) { return $runtime.stdlib.nm_hash_uvec3(a); };
+  function nm_hash_uvec4 (a) { return $runtime.stdlib.nm_hash_uvec4(a); };
+  function nm_pcg3d (a) { return $runtime.stdlib.nm_pcg3d(a); };
+  function nm_hash_to_unorm (a) { return $runtime.stdlib.nm_hash_to_unorm(a); };
+  function nm_seed_u32 (a) { return $runtime.stdlib.nm_seed_u32(a); };
+  function nm_rand_u32 (a, b) { return $runtime.stdlib.nm_rand_u32(a, b); };
+  function nm_rand_f32 (a, b) { return $runtime.stdlib.nm_rand_f32(a, b); };
+  function nm_lattice_i32 (a) { return $runtime.stdlib.nm_lattice_i32(a); };
+  function nm_lattice_ivec2 (a) { return $runtime.stdlib.nm_lattice_ivec2(a); };
+  function nm_lattice_ivec3 (a) { return $runtime.stdlib.nm_lattice_ivec3(a); };
+  function nm_cell_hash2 (a, b) { return $runtime.stdlib.nm_cell_hash2(a, b); };
+  function nm_cell_hash3 (a, b) { return $runtime.stdlib.nm_cell_hash3(a, b); };
   var time = $bindings["time"];
   var seed = $bindings["seed"];
   var resolution = $bindings["resolution"];
@@ -32959,25 +30035,20 @@ function canonicalFactory273($bindings, $runtime) {
   var ridges = $bindings["ridges"];
   var loopScale = $bindings["loopScale"];
   var speed = $bindings["speed"];
-  var colorMode = $bindings["colorMode"];
   var wrap = $bindings["wrap"];
+  var hueRotation = $bindings["hueRotation"];
+  var hueRange = $bindings["hueRange"];
   var fragColor = new Float32Array([0, 0, 0, 0]);
   var globalCoord = new Float32Array([0, 0]);
-  function pcg (value) { return $runtime.stdlib.pcg3d(value); };
-  function prng (p) {
-  	p = $runtime.copy(p);
-  	mix(new $runtime.PooledFloat32Array([-p[0] * 2 + 1, -p[1] * 2 + 1, -p[2] * 2 + 1]), new $runtime.PooledFloat32Array([p[0] * 2, p[1] * 2, p[2] * 2]), greaterThanEqual(p, new $runtime.PooledFloat32Array([0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), p);
-  	return pcg(cpu_uvec3_vec3(p)).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
-  };
-  function random (st) {
-  	st = $runtime.copy(st);
-  	return prng(new $runtime.PooledFloat32Array([st[0], st[1], 0]))[0];
+  function prng_i32 (p) {
+  	var folded = cpu_uvec3(p[0] >= 0 ? (p[0]|0) * 2 : -(p[0]|0) * 2 + 1, p[1] >= 0 ? (p[1]|0) * 2 : -(p[1]|0) * 2 + 1, p[2] >= 0 ? (p[2]|0) * 2 : -(p[2]|0) * 2 + 1);
+  	return nm_pcg3d(folded).map(function (_) {return cpu_float(cpu_float(_) / cpu_float(4294967296));});
   };
   function map (value, inMin, inMax, outMin, outMax) {
   	return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
   };
   function periodicFunction (p) {
-  	return map(cos(cpu_float(p * 6.2831854820251465)), -1, 1, 0, 1);
+  	return (cos(cpu_float(p * 6.2831854820251465))) * 0.5 + 0.5;
   };
   function positiveModulo (value, modulus) {
   	if (modulus == 0) {
@@ -33013,7 +30084,7 @@ function canonicalFactory273($bindings, $runtime) {
   	var fracBits = floatBitsToUint(sFrac);
   	var jitter = cpu_uvec3((cpu_umul(fracBits, 374761393)) ^ 2654435769, (cpu_umul(fracBits, 668265263)) ^ 2135587861, (cpu_umul(fracBits, 2246822519)) ^ 2496678324);
   	var state = vec3.xor([], cpu_uvec3(xBits, yBits, seedBits), jitter);
-  	var prngState = pcg(state);
+  	var prngState = nm_pcg3d(state);
   	var noiseValue = cpu_float(cpu_float(prngState[0]) / cpu_float(4294967296));
   	return periodicFunction(noiseValue - blend);
   };
@@ -33172,7 +30243,7 @@ function canonicalFactory273($bindings, $runtime) {
   	x = $runtime.copy(x);
   	return mod289(new $runtime.PooledFloat32Array([((x[0] * 34) + 1) * x[0], ((x[1] * 34) + 1) * x[1], ((x[2] * 34) + 1) * x[2]]));
   };
-  function simplexValueWithUvX (st, freq, uvX, blend) {
+  function simplexRawWithUvX (st, freq, uvX) {
   	st = $runtime.copy(st);
   	freq = $runtime.copy(freq);
   	var C = new $runtime.PooledFloat32Array([0.21132487058639526, 0.3660254180431366, -0.5773502588272095, 0.024390242993831635]);
@@ -33195,13 +30266,22 @@ function canonicalFactory273($bindings, $runtime) {
   	var g = new $runtime.PooledFloat32Array([0, 0, 0]);
   	g[0] = a0[0] * x0[0] + h[0] * x0[1];
   	g = new $runtime.PooledFloat32Array([g[0], a0[1] * x12[0] + h[1] * x12[1], a0[2] * x12[2] + h[2] * x12[3]]);
-  	var v = 130 * (dot(m, g));
-  	return periodicFunction(map(v, -1, 1, 0, 1) - blend);
+  	return 130 * (dot(m, g));
+  };
+  function simplexRaw (st, freq, s) {
+  	st = $runtime.copy(st);
+  	freq = $runtime.copy(freq);
+  	return simplexRawWithUvX(st, freq, cpu_float(cpu_float(st[0] * freq[0]) + s));
+  };
+  function simplexValueWithUvX (st, freq, uvX, blend) {
+  	st = $runtime.copy(st);
+  	freq = $runtime.copy(freq);
+  	return periodicFunction(map(simplexRawWithUvX(st, freq, uvX), -1, 1, 0, 1) - blend);
   };
   function simplexValue (st, freq, s, blend) {
   	st = $runtime.copy(st);
   	freq = $runtime.copy(freq);
-  	return simplexValueWithUvX(st, freq, cpu_float(cpu_float(st[0] * freq[0]) + s), blend);
+  	return periodicFunction(map(simplexRaw(st, freq, s), -1, 1, 0, 1) - blend);
   };
   function sineNoise (st, freq, s, blend) {
   	st = $runtime.copy(st);
@@ -33211,11 +30291,12 @@ function canonicalFactory273($bindings, $runtime) {
   	var a = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
   	var b = blend instanceof Float32Array ? $runtime.copy(blend) : blend;
   	var c = 1 - blend;
-  	var r1 = prng(new $runtime.PooledFloat32Array([s, s, s])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
-  	var r2 = prng(new $runtime.PooledFloat32Array([s + 10, s + 10, s + 10])).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
+  	var si = floor(s + 0.5)|0;
+  	var r1 = prng_i32(cpu_ivec3(si)).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
+  	var r2 = prng_i32(cpu_ivec3(si + 10)).map(function (_) {return _ * 0.75;}).map(function (_) {return _ + 0.125;});
   	var x = sin(r1[0] * st[1] + sin(r1[1] * st[0] + a) + sin(r1[2] * st[0] + b) + c);
   	var y = sin(r2[0] * st[0] + sin(r2[1] * st[1] + b) + sin(r2[2] * st[1] + c) + a);
-  	return (x + y) * 0.5 + 0.5;
+  	return (x + y) * 0.25 + 0.5;
   };
   function value (st, freq, s, blend) {
   	st = $runtime.copy(st);
@@ -33372,31 +30453,155 @@ function canonicalFactory273($bindings, $runtime) {
   	color[2] = value(st, freq, s + 20, blend);
   	return color;
   };
+  var SIMPLEX_INV_NORM = [2, 1.8287659883499146, 1.7973167896270752, 1.7906984090805054, 1.7892683744430542, 1.7889575958251953, 1.78889000415802, 1.7888752222061157];
+  function hsv2rgb (hsv) {
+  	hsv = $runtime.copy(hsv);
+  	var h = fract(hsv[0]);
+  	var s = hsv[1];
+  	var v = hsv[2];
+  	var c = v * s;
+  	var h6 = h * 6;
+  	var x = c * (1 - abs((h6 - 2 * (floor(h6 * 0.5))) - 1));
+  	var m = v - c;
+  	var rgb = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	if (h6 < 1) {
+  	(rgb[0] = c, rgb[1] = x, rgb[2] = 0, rgb);
+  	} else {
+  	if (h6 < 2) {
+  	(rgb[0] = x, rgb[1] = c, rgb[2] = 0, rgb);
+  	} else {
+  	if (h6 < 3) {
+  	(rgb[0] = 0, rgb[1] = c, rgb[2] = x, rgb);
+  	} else {
+  	if (h6 < 4) {
+  	(rgb[0] = 0, rgb[1] = x, rgb[2] = c, rgb);
+  	} else {
+  	if (h6 < 5) {
+  	(rgb[0] = x, rgb[1] = 0, rgb[2] = c, rgb);
+  	} else {
+  	(rgb[0] = c, rgb[1] = 0, rgb[2] = x, rgb);
+  	};
+  	};
+  	};
+  	};
+  	};
+  	return new $runtime.PooledFloat32Array([rgb[0] + m, rgb[1] + m, rgb[2] + m]);
+  };
+  function rgb2hsv (rgb) {
+  	rgb = $runtime.copy(rgb);
+  	var r = rgb[0];
+  	var g = rgb[1];
+  	var b = rgb[2];
+  	var cmax = max(r, max(g, b));
+  	var cmin = min(r, min(g, b));
+  	var delta = cmax - cmin;
+  	var h = 0;
+  	if (delta != 0) {
+  	if (cmax == r) {
+  	var raw = (g - b) / delta;
+  	h = (raw - 6 * (floor(raw / 6))) / 6;
+  	} else {
+  	if (cmax == g) {
+  	h = ((b - r) / delta + 2) / 6;
+  	} else {
+  	h = ((r - g) / delta + 4) / 6;
+  	};
+  	};
+  	};
+  	var s = (cmax == 0) ? 0 : delta / cmax;
+  	return new $runtime.PooledFloat32Array([h, s, cmax]);
+  };
+  var fwdA = new Float32Array([1, 1, 1, 0.3963377773761749, -0.10556134581565857, -0.08948417752981186, 0.21580375730991364, -0.0638541728258133, -1.2914855480194092]);
+  var fwdB = new Float32Array([4.076724529266357, -1.2681437730789185, -0.004111988469958305, -3.3072168827056885, 2.609332323074341, -0.7034763097763062, 0.23075905442237854, -0.3411344289779663, 1.7068625688552856]);
+  function linear_srgb_from_oklab (c) {
+  	c = $runtime.copy(c);
+  	var lms = new $runtime.PooledFloat32Array([fwdA[0] * c[0] + fwdA[3] * c[1] + fwdA[6] * c[2], fwdA[1] * c[0] + fwdA[4] * c[1] + fwdA[7] * c[2], fwdA[2] * c[0] + fwdA[5] * c[1] + fwdA[8] * c[2]]);
+  	return (new $runtime.PooledFloat32Array([(lms[0] * lms[0]) * lms[0], (lms[1] * lms[1]) * lms[1], (lms[2] * lms[2]) * lms[2]])).map(function (x, i, v) { var sum = 0; for (var j = 0; j < 3; j++) {sum += this[j*3+i] * v[j]} return sum; }, fwdB);
+  };
+  function linearToSrgb (linear) {
+  	linear = $runtime.copy(linear);
+  	var clamped = clamp(linear, 0, 1);
+  	var srgb = new $runtime.PooledFloat32Array([0, 0, 0]);
+  	for (var i = 0; i < 3; ++i) {
+  	if (clamped[i] <= 0.0031308000907301903) {
+  	srgb[i] = clamped[i] * 12.920000076293945;
+  	} else {
+  	srgb[i] = 1.0549999475479126 * (pow(clamped[i], 0.4166666567325592)) - 0.054999999701976776;
+  	};
+  	};
+  	return srgb;
+  };
   function multires (st, freq, oct, s, blend) {
   	st = $runtime.copy(st);
   	freq = $runtime.copy(freq);
   	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
-  	var multiplicand = 0;
+  	var weightNormAcc = 0;
+  	var octCount = 0;
+  	var multiplier = 2;
   	for (var i = 1; i <= oct; i++) {
-  	var multiplier = pow(2, (i));
+  	var w = 1 / multiplier;
   	var baseFreq = new $runtime.PooledFloat32Array([(freq[0] * 0.5) * multiplier, (freq[1] * 0.5) * multiplier]);
-  	multiplicand += 1 / multiplier;
-  	var layer = generate_octave(st, baseFreq, s + 10 * (i), blend, (i));
-  	color = new $runtime.PooledFloat32Array([color[0] + layer[0] / multiplier, color[1] + layer[1] / multiplier, color[2] + layer[2] / multiplier]);
+  	if (NOISE_TYPE == 10) {
+  	octCount++;
+  	var octSeed = s + 10 * (i);
+  	var baseX = cpu_float(cpu_float(st[0] * baseFreq[0]) + octSeed);
+  	var layer = new $runtime.PooledFloat32Array([simplexRawWithUvX(st, baseFreq, baseX), simplexRawWithUvX(st, baseFreq, cpu_float(baseX + 10)), simplexRawWithUvX(st, baseFreq, cpu_float(baseX + 20))]);
+  	(color[0] += layer[0] * w, color[1] += layer[1] * w, color[2] += layer[2] * w, color);
+  	} else {
+  	weightNormAcc += w * w;
+  	var octSeed = s + 10 * (i);
+  	var layer = generate_octave(st, baseFreq, octSeed, blend, (i));
+  	(color[0] += (layer[0] - 0.5) * w, color[1] += (layer[1] - 0.5) * w, color[2] += (layer[2] - 0.5) * w, color);
   	};
-  	color = new $runtime.PooledFloat32Array([color[0] / multiplicand, color[1] / multiplicand, color[2] / multiplicand]);
-  	if (colorMode == 0) {
+  	multiplier *= 2;
+  	};
+  	if (NOISE_TYPE == 10) {
+  	var invNorm = SIMPLEX_INV_NORM[clamp(octCount, 1, 8) - 1];
+  	var raw = new $runtime.PooledFloat32Array([color[0] * invNorm, color[1] * invNorm, color[2] * invNorm]);
+  	(color[0] = periodicFunction(map(raw[0], -1, 1, 0, 1) - blend), color[1] = periodicFunction(map(raw[1], -1, 1, 0, 1) - blend), color[2] = periodicFunction(map(raw[2], -1, 1, 0, 1) - blend), color);
+  	} else {
+  	var invRms = 1 / (sqrt(max(weightNormAcc, 9.999999960041972e-13)));
+  	clamp(new $runtime.PooledFloat32Array([0.5 + color[0] * invRms, 0.5 + color[1] * invRms, 0.5 + color[2] * invRms]), 0, 1).reduce((res,el,i)=>(res[i] = el, res), color);
+  	};
+  	if (COLOR_MODE == 0) {
   	if (ridges) {
-  	color[2] = 1 - abs(color[2] * 2 - 1);
+  	color[2] = (4 * color[2]) * (1 - color[2]);
   	};
   	return new $runtime.PooledFloat32Array([color[2], color[2], color[2]]);
   	} else {
+  	if (COLOR_MODE == 1) {
   	if (ridges) {
-  	color[0] = 1 - abs(color[0] * 2 - 1);
-  	color[1] = 1 - abs(color[1] * 2 - 1);
-  	color[2] = 1 - abs(color[2] * 2 - 1);
+  	(color[0] = (4 * color[0]) * (1 - color[0]), color[1] = (4 * color[1]) * (1 - color[1]), color[2] = (4 * color[2]) * (1 - color[2]), color);
   	};
   	return color;
+  	} else {
+  	if (COLOR_MODE == 2) {
+  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
+  	color[0] = fract(color[0] + 1 - (hueRotation / 360));
+  	if (ridges) {
+  	color[2] = (4 * color[2]) * (1 - color[2]);
+  	};
+  	return hsv2rgb(color);
+  	} else {
+  	if (COLOR_MODE == 3) {
+  	color[1] = color[1] * -0.5090000033378601 + 0.2759999930858612;
+  	color[2] = color[2] * -0.5090000033378601 + 0.1979999989271164;
+  	linearToSrgb(linear_srgb_from_oklab(color)).reduce((res,el,i)=>(res[i] = el, res), color);
+  	rgb2hsv(color).reduce((res,el,i)=>(res[i] = el, res), color);
+  	color[0] = fract(color[0] + 1 - (hueRotation / 360));
+  	if (ridges) {
+  	color[2] = (4 * color[2]) * (1 - color[2]);
+  	};
+  	return hsv2rgb(color);
+  	} else {
+  	if (ridges) {
+  	color[2] = (4 * color[2]) * (1 - color[2]);
+  	};
+  	color[0] = (color[0] * hueRange) * 0.009999999776482582 + 1 - (hueRotation / 360);
+  	return hsv2rgb(color);
+  	};
+  	};
+  	};
   	};
   };
   function main () {
@@ -33444,9 +30649,9 @@ function canonicalFactory273($bindings, $runtime) {
   	};
   	var t = 1;
   	if (speed < 0) {
-  	t = time + offset(st, lf);
+  	t = fract(time) + offset(st, lf);
   	} else {
-  	t = time - offset(st, lf);
+  	t = fract(time) - offset(st, lf);
   	};
   	var blend = (periodicFunction(t) * abs(speed)) * 0.009999999776482582;
   	color = [0, 1, 2, null].map(function (idx, i) { return idx == null ? color[i] : this[idx]; }, multires(centered, freq, octaves, (seed), blend));
@@ -33459,7 +30664,7 @@ function canonicalFactory273($bindings, $runtime) {
   }
 }
 
-function canonicalFactory274($bindings, $runtime) {
+function canonicalFactory268($bindings, $runtime) {
   const { sin, cos, abs, floor, fract, mod, mix, step } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -33576,7 +30781,7 @@ function canonicalFactory274($bindings, $runtime) {
   }
 }
 
-function canonicalFactory275($bindings, $runtime) {
+function canonicalFactory269($bindings, $runtime) {
   const { vec2, sin, cos, atan, sqrt, abs, sign, floor, fract, mod, min, max, mix, smoothstep, length, dot, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -33797,7 +31002,7 @@ function canonicalFactory275($bindings, $runtime) {
   }
 }
 
-function canonicalFactory276($bindings, $runtime) {
+function canonicalFactory270($bindings, $runtime) {
   const { float, ivec3, sin, cos, abs, floor, fract, mod, max, clamp, mix, dot, normalize, greaterThanEqual } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
@@ -34064,7 +31269,7 @@ function canonicalFactory276($bindings, $runtime) {
   }
 }
 
-function canonicalFactory277($bindings, $runtime) {
+function canonicalFactory271($bindings, $runtime) {
   const { float, sin, cos, atan, floor, max, smoothstep, length } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -34118,7 +31323,7 @@ function canonicalFactory277($bindings, $runtime) {
   }
 }
 
-function canonicalFactory278($bindings, $runtime) {
+function canonicalFactory272($bindings, $runtime) {
   const { ivec2, cos, floor, fract, clamp, mix, smoothstep, subtract, texture, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -34350,7 +31555,7 @@ function canonicalFactory278($bindings, $runtime) {
   }
 }
 
-function canonicalFactory279($bindings, $runtime) {
+function canonicalFactory273($bindings, $runtime) {
   const { ivec2, fract, clamp, mix, dot, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -34550,7 +31755,7 @@ function canonicalFactory279($bindings, $runtime) {
   }
 }
 
-function canonicalFactory280($bindings, $runtime) {
+function canonicalFactory274($bindings, $runtime) {
   const { bool, vec2, sqrt, min, max, clamp, smoothstep, dot, lessThan, greaterThan, any, all, multiply, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -34697,7 +31902,7 @@ function canonicalFactory280($bindings, $runtime) {
   }
 }
 
-function canonicalFactory281($bindings, $runtime) {
+function canonicalFactory275($bindings, $runtime) {
   const { ivec2, texture, textureSize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -34719,7 +31924,7 @@ function canonicalFactory281($bindings, $runtime) {
   }
 }
 
-function canonicalFactory282($bindings, $runtime) {
+function canonicalFactory276($bindings, $runtime) {
   const { floor, ceil, fract, max, clamp, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -34787,7 +31992,7 @@ function canonicalFactory282($bindings, $runtime) {
   }
 }
 
-function canonicalFactory283($bindings, $runtime) {
+function canonicalFactory277($bindings, $runtime) {
   const { float, vec2, sin, cos, abs, floor, max, clamp, mix, smoothstep, length, dot, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -35084,7 +32289,7 @@ function canonicalFactory283($bindings, $runtime) {
   }
 }
 
-function canonicalFactory284($bindings, $runtime) {
+function canonicalFactory278($bindings, $runtime) {
   const { abs, floor, fract, min, mix, smoothstep } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -35118,7 +32323,7 @@ function canonicalFactory284($bindings, $runtime) {
   }
 }
 
-function canonicalFactory285($bindings, $runtime) {
+function canonicalFactory279($bindings, $runtime) {
   const { float, vec2, vec3, ivec2, sin, cos, atan, abs, floor, fract, max, mix, smoothstep, length, dot, greaterThanEqual, add, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -35553,7 +32758,7 @@ function canonicalFactory285($bindings, $runtime) {
   }
 }
 
-function canonicalFactory286($bindings, $runtime) {
+function canonicalFactory280($bindings, $runtime) {
   const gl_FragCoord = $runtime.fragCoord
   
   var color = $bindings["color"];
@@ -35569,7 +32774,7 @@ function canonicalFactory286($bindings, $runtime) {
   }
 }
 
-function canonicalFactory287($bindings, $runtime) {
+function canonicalFactory281($bindings, $runtime) {
   const { abs, floor, fract, min, max, mix, smoothstep } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -35604,7 +32809,7 @@ function canonicalFactory287($bindings, $runtime) {
   }
 }
 
-function canonicalFactory288($bindings, $runtime) {
+function canonicalFactory282($bindings, $runtime) {
   const { float, vec2, abs, floor, fract, mod, min, max, clamp, mix, step, smoothstep, length, subtract, texture } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_float (value) { return $runtime.stdlib.float(value); };
@@ -35872,7 +33077,7 @@ function canonicalFactory288($bindings, $runtime) {
   }
 }
 
-function canonicalFactory289($bindings, $runtime) {
+function canonicalFactory283($bindings, $runtime) {
   const { float, abs, round, fract, min, max, clamp, smoothstep, length } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -36026,9 +33231,9 @@ function canonicalFactory289($bindings, $runtime) {
     $runtime.writeColor(fragColor, out)
   }
 }
-canonicalFactory289.usesDerivatives = true
+canonicalFactory283.usesDerivatives = true
 
-function canonicalFactory290($bindings, $runtime) {
+function canonicalFactory284($bindings, $runtime) {
   const { float, vec3, ivec2, ivec3, abs, floor, fract, max, clamp, mix, length, normalize, add } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -36156,9 +33361,9 @@ function canonicalFactory290($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory290.outputNames = ["fragColor","geoOut"]
+canonicalFactory284.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory291($bindings, $runtime) {
+function canonicalFactory285($bindings, $runtime) {
   const { float, ivec2, ivec3, fract, min, mix, length, dot, add, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -36406,7 +33611,7 @@ function canonicalFactory291($bindings, $runtime) {
   }
 }
 
-function canonicalFactory292($bindings, $runtime) {
+function canonicalFactory286($bindings, $runtime) {
   const { vec3, ivec2, sin, cos, acos, atan, pow, log, abs, fract, mod, min, clamp, length, dot, cross, normalize, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -36644,9 +33849,9 @@ function canonicalFactory292($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory292.outputNames = ["fragColor","geoOut"]
+canonicalFactory286.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory293($bindings, $runtime) {
+function canonicalFactory287($bindings, $runtime) {
   const { vec3, ivec2, sin, cos, acos, atan, pow, log, abs, min, clamp, length, dot, normalize, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -36862,9 +34067,9 @@ function canonicalFactory293($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory293.outputNames = ["fragColor","geoOut"]
+canonicalFactory287.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory294($bindings, $runtime) {
+function canonicalFactory288($bindings, $runtime) {
   const { float, vec2, ivec2, ivec3, floor, max, clamp, dot, normalize, lessThan, greaterThanEqual, any, all, add, subtract, multiply, divide, textureSize, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -36942,9 +34147,9 @@ function canonicalFactory294($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory294.outputNames = ["fragColor","geoOut"]
+canonicalFactory288.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory295($bindings, $runtime) {
+function canonicalFactory289($bindings, $runtime) {
   const { float, ivec2, ivec4, abs, floor, fract, mod, clamp, mix, dot, normalize } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   function cpu_umul (left, right) { return $runtime.stdlib.umul(left, right); };
@@ -37123,9 +34328,9 @@ function canonicalFactory295($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory295.outputNames = ["fragColor","geoOut"]
+canonicalFactory289.outputNames = ["fragColor","geoOut"]
 
-function canonicalFactory296($bindings, $runtime) {
+function canonicalFactory290($bindings, $runtime) {
   const { float, ivec2, ivec3, fract, min, max, clamp, mix, dot, add, texelFetch } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -37252,7 +34457,7 @@ function canonicalFactory296($bindings, $runtime) {
   }
 }
 
-function canonicalFactory297($bindings, $runtime) {
+function canonicalFactory291($bindings, $runtime) {
   const { vec2, vec3, sin, sqrt, abs, floor, min, max, clamp, length, dot, normalize, subtract } = $runtime.stdlib
   const gl_FragCoord = $runtime.fragCoord
   
@@ -37437,305 +34642,299 @@ function canonicalFactory297($bindings, $runtime) {
     out[7] = geoOut[3]
   }
 }
-canonicalFactory297.outputNames = ["fragColor","geoOut"]
+canonicalFactory291.outputNames = ["fragColor","geoOut"]
 
 export const canonicalKernelFactories = Object.freeze({
   "classicNoisedeck/bitEffects:bitEffects": canonicalFactory0,
-  "classicNoisedeck/caustic:caustic": canonicalFactory1,
-  "classicNoisedeck/cellNoise:cellNoise": canonicalFactory2,
-  "classicNoisedeck/cellRefract:cellRefract": canonicalFactory3,
-  "classicNoisedeck/coalesce:coalesce": canonicalFactory4,
-  "classicNoisedeck/colorLab:colorLab": canonicalFactory5,
-  "classicNoisedeck/composite:composite": canonicalFactory6,
-  "classicNoisedeck/effects:effects": canonicalFactory7,
-  "classicNoisedeck/glitch:glitch": canonicalFactory8,
-  "classicNoisedeck/kaleido:kaleido": canonicalFactory9,
-  "classicNoisedeck/lensDistortion:lensDistortion": canonicalFactory10,
-  "classicNoisedeck/moodscape:moodscape": canonicalFactory11,
-  "classicNoisedeck/noise:noise": canonicalFactory12,
-  "classicNoisedeck/noise3d:noise3d": canonicalFactory13,
-  "classicNoisedeck/refract:refract": canonicalFactory14,
-  "classicNoisedeck/shapeMixer:shapeMixer": canonicalFactory15,
-  "classicNoisedeck/shapes:shapes": canonicalFactory16,
-  "classicNoisedeck/shapes3d:shapes3d": canonicalFactory17,
-  "classicNoisedeck/splat:splat": canonicalFactory18,
-  "filter/adjust:adjust": canonicalFactory19,
-  "filter/bloom:brightPass": canonicalFactory20,
-  "filter/bloom:composite": canonicalFactory21,
-  "filter/bloom:ntapGather": canonicalFactory22,
-  "filter/blur:blurH": canonicalFactory23,
-  "filter/blur:blurV": canonicalFactory24,
-  "filter/bulge:bulge": canonicalFactory25,
-  "filter/celShading:celShadingBlend": canonicalFactory26,
-  "filter/celShading:celShadingColor": canonicalFactory27,
-  "filter/celShading:celShadingEdges": canonicalFactory28,
-  "filter/channel:channel": canonicalFactory29,
-  "filter/chroma:chroma": canonicalFactory30,
-  "filter/chromaticAberration:chromaticAberration": canonicalFactory31,
-  "filter/chrome:chBlurH": canonicalFactory32,
-  "filter/chrome:chBlurV": canonicalFactory33,
-  "filter/chrome:chMap": canonicalFactory34,
-  "filter/clouds:clouds": canonicalFactory35,
-  "filter/colorReplace:colorReplace": canonicalFactory36,
-  "filter/convolutionFeedback:cfBlend": canonicalFactory37,
-  "filter/convolutionFeedback:cfBlur": canonicalFactory38,
-  "filter/convolutionFeedback:cfSharpen": canonicalFactory39,
-  "filter/corrupt:corrupt": canonicalFactory40,
-  "filter/craquelure:craquelure": canonicalFactory41,
-  "filter/crt:crt": canonicalFactory42,
-  "filter/degauss:degauss": canonicalFactory43,
-  "filter/deriv:deriv": canonicalFactory44,
-  "filter/directionalBlur:directionalBlur": canonicalFactory45,
-  "filter/dither:dither": canonicalFactory46,
-  "filter/edge:edge": canonicalFactory47,
-  "filter/emboss:emboss": canonicalFactory48,
-  "filter/extrude:extrude": canonicalFactory49,
-  "filter/feedback:copy": canonicalFactory50,
-  "filter/feedback:feedback": canonicalFactory51,
-  "filter/fibers:fibersBlend": canonicalFactory52,
-  "filter/flipMirror:flipMirror": canonicalFactory53,
-  "filter/fxaa:fxaa": canonicalFactory54,
-  "filter/glowingEdge:glowingEdge": canonicalFactory55,
-  "filter/glyphMap:glyphMap": canonicalFactory56,
-  "filter/grade:creative": canonicalFactory57,
-  "filter/grade:hslSecondary": canonicalFactory58,
-  "filter/grade:lut": canonicalFactory59,
-  "filter/grade:primary": canonicalFactory60,
-  "filter/grade:vignette": canonicalFactory61,
-  "filter/grade:wheels": canonicalFactory62,
-  "filter/grain:grain": canonicalFactory63,
-  "filter/grime:grime": canonicalFactory64,
-  "filter/halftone:halftone": canonicalFactory65,
-  "filter/hatch:hatch": canonicalFactory66,
-  "filter/highPass:hpBlurH": canonicalFactory67,
-  "filter/highPass:hpBlurV": canonicalFactory68,
-  "filter/highPass:hpCombine": canonicalFactory69,
-  "filter/invert:inv": canonicalFactory70,
-  "filter/lens:lens": canonicalFactory71,
-  "filter/lensFlare:lensFlare": canonicalFactory72,
-  "filter/lensWarp:lensWarp": canonicalFactory73,
-  "filter/lightLeak:lightLeak": canonicalFactory74,
-  "filter/lighting:lighting": canonicalFactory75,
-  "filter/lowPoly:lowPoly": canonicalFactory76,
-  "filter/median:median": canonicalFactory77,
-  "filter/morphology:morphA": canonicalFactory78,
-  "filter/morphology:morphB": canonicalFactory79,
-  "filter/mosaicTiles:mosaicTiles": canonicalFactory80,
-  "filter/motionBlur:copy": canonicalFactory81,
-  "filter/motionBlur:motionBlur": canonicalFactory82,
-  "filter/normalMap:normalMap": canonicalFactory83,
-  "filter/normalize:apply": canonicalFactory84,
-  "filter/normalize:reduce": canonicalFactory85,
-  "filter/normalize:reduceMinmax": canonicalFactory86,
-  "filter/normalize:statsFinal": canonicalFactory87,
-  "filter/octaveWarp:octaveWarp": canonicalFactory88,
-  "filter/oilPaint:oilFlatten": canonicalFactory89,
-  "filter/oilPaint:oilPost": canonicalFactory90,
-  "filter/osd:osd": canonicalFactory91,
-  "filter/outline:outlineBlend": canonicalFactory92,
-  "filter/outline:outlineSobel": canonicalFactory93,
-  "filter/outline:outlineValueMap": canonicalFactory94,
-  "filter/parallax:parallax": canonicalFactory95,
-  "filter/patchwork:patchwork": canonicalFactory96,
-  "filter/photocopy:pcBlurH": canonicalFactory97,
-  "filter/photocopy:pcBlurV": canonicalFactory98,
-  "filter/photocopy:pcCombine": canonicalFactory99,
-  "filter/pinch:pinch": canonicalFactory100,
-  "filter/pixelSort:computeRank": canonicalFactory101,
-  "filter/pixelSort:finalize": canonicalFactory102,
-  "filter/pixelSort:findBrightest": canonicalFactory103,
-  "filter/pixelSort:gatherSorted": canonicalFactory104,
-  "filter/pixelSort:luminance": canonicalFactory105,
-  "filter/pixelSort:prepare": canonicalFactory106,
-  "filter/pixels:pixels": canonicalFactory107,
-  "filter/plasticWrap:pwBlurH": canonicalFactory108,
-  "filter/plasticWrap:pwBlurV": canonicalFactory109,
-  "filter/plasticWrap:pwSpec": canonicalFactory110,
-  "filter/polar:polar": canonicalFactory111,
-  "filter/pondRipples:pondRipples": canonicalFactory112,
-  "filter/posterize:posterize": canonicalFactory113,
-  "filter/prismaticAberration:prismaticAberration": canonicalFactory114,
-  "filter/reindex:nmReindexApply": canonicalFactory115,
-  "filter/reindex:nmReindexReduce": canonicalFactory116,
-  "filter/reindex:nmReindexStats": canonicalFactory117,
-  "filter/relief:rlBlurH": canonicalFactory118,
-  "filter/relief:rlBlurV": canonicalFactory119,
-  "filter/relief:rlShade": canonicalFactory120,
-  "filter/repeat:repeat": canonicalFactory121,
-  "filter/reverb:reverb": canonicalFactory122,
-  "filter/ridge:ridge": canonicalFactory123,
-  "filter/rotate:rot": canonicalFactory124,
-  "filter/scale:scale": canonicalFactory125,
-  "filter/scanlineError:scanlineError": canonicalFactory126,
-  "filter/scatter:scatterJitter": canonicalFactory127,
-  "filter/scatter:scatterSmooth": canonicalFactory128,
-  "filter/scratches:scratchesBlend": canonicalFactory129,
-  "filter/scroll:scroll": canonicalFactory130,
-  "filter/seamless:seamless": canonicalFactory131,
-  "filter/sharpen:sharpen": canonicalFactory132,
-  "filter/simpleAberration:chromaticAberration": canonicalFactory133,
-  "filter/sine:sine": canonicalFactory134,
-  "filter/skew:skew": canonicalFactory135,
-  "filter/smooth:smoothBlend": canonicalFactory136,
-  "filter/smooth:smoothEdge": canonicalFactory137,
-  "filter/smoothstep:smoothstep": canonicalFactory138,
-  "filter/snow:snow": canonicalFactory139,
-  "filter/sobel:sobel": canonicalFactory140,
-  "filter/spatter:spatter": canonicalFactory141,
-  "filter/spinBlur:spinBlur": canonicalFactory142,
-  "filter/spiral:spiral": canonicalFactory143,
-  "filter/spookyTicker:spookyTicker": canonicalFactory144,
-  "filter/stamp:stBlurH": canonicalFactory145,
-  "filter/stamp:stBlurV": canonicalFactory146,
-  "filter/stamp:stThreshold": canonicalFactory147,
-  "filter/step:step": canonicalFactory148,
-  "filter/stipple:stipple": canonicalFactory149,
-  "filter/strayHair:strayHairBlend": canonicalFactory150,
-  "filter/strokes:stkPost": canonicalFactory151,
-  "filter/strokes:stkSmear": canonicalFactory152,
-  "filter/temporalAberration:delayShift": canonicalFactory153,
-  "filter/temporalAberration:temporalAberration": canonicalFactory154,
-  "filter/tetraColorArray:tetraColorArray": canonicalFactory155,
-  "filter/tetraCosine:tetraCosine": canonicalFactory156,
-  "filter/text:text": canonicalFactory157,
-  "filter/texture:texture": canonicalFactory158,
-  "filter/threshold:thresh": canonicalFactory159,
-  "filter/tile:tile": canonicalFactory160,
-  "filter/tint:colorize": canonicalFactory161,
-  "filter/translate:translate": canonicalFactory162,
-  "filter/tunnel:tunnel": canonicalFactory163,
-  "filter/unsharpMask:usmBlurH": canonicalFactory164,
-  "filter/unsharpMask:usmBlurV": canonicalFactory165,
-  "filter/unsharpMask:usmCombine": canonicalFactory166,
-  "filter/vaseline:upsample": canonicalFactory167,
-  "filter/vignette:vignette": canonicalFactory168,
-  "filter/warp:warp": canonicalFactory169,
-  "filter/watercolor:wcComposite": canonicalFactory170,
-  "filter/watercolor:wcSeed": canonicalFactory171,
-  "filter/watercolor:wcSimplify": canonicalFactory172,
-  "filter/waves:waves": canonicalFactory173,
-  "filter/wind:wind": canonicalFactory174,
-  "filter/wobble:wobble": canonicalFactory175,
-  "filter/wormhole:blend": canonicalFactory176,
-  "filter/wormhole:clear": canonicalFactory177,
-  "filter/wormhole:deposit": canonicalFactory178,
-  "filter/zoomBlur:zoomBlur": canonicalFactory179,
-  "filter3d/flow3d:agent": canonicalFactory180,
-  "filter3d/flow3d:blend": canonicalFactory181,
-  "filter3d/flow3d:copy": canonicalFactory182,
-  "filter3d/flow3d:diffuse": canonicalFactory183,
-  "filter3d/palette3d:palette3d": canonicalFactory184,
-  "mixer/alphaMask:alphaMask": canonicalFactory185,
-  "mixer/applyMode:applyMode": canonicalFactory186,
-  "mixer/blendMode:blendMode": canonicalFactory187,
-  "mixer/cellSplit:cellSplit": canonicalFactory188,
-  "mixer/centerMask:centerMask": canonicalFactory189,
-  "mixer/channelCombine:channelCombine": canonicalFactory190,
-  "mixer/distortion:distortion": canonicalFactory191,
-  "mixer/focusBlur:focusBlur": canonicalFactory192,
-  "mixer/mashup:mashup": canonicalFactory193,
-  "mixer/patternMix:patternMix": canonicalFactory194,
-  "mixer/shadow:shadow": canonicalFactory195,
-  "mixer/shapeMask:shapeMask": canonicalFactory196,
-  "mixer/split:split": canonicalFactory197,
-  "mixer/thresholdMix:thresholdMix": canonicalFactory198,
-  "mixer/uvRemap:uvRemap": canonicalFactory199,
-  "points/attractor:agent": canonicalFactory200,
-  "points/attractor:passthrough": canonicalFactory201,
-  "points/buddhabrot:agent": canonicalFactory202,
-  "points/buddhabrot:passthrough": canonicalFactory203,
-  "points/buddhabrot:zWrite": canonicalFactory204,
-  "points/dla:agent": canonicalFactory205,
-  "points/dla:copyGrid": canonicalFactory206,
-  "points/dla:initGrid": canonicalFactory207,
-  "points/dla:passthrough": canonicalFactory208,
-  "points/flock:agent": canonicalFactory209,
-  "points/flock:passthrough": canonicalFactory210,
-  "points/flow:agent": canonicalFactory211,
-  "points/flow:passthrough": canonicalFactory212,
-  "points/heightGrid:agent": canonicalFactory213,
-  "points/heightGrid:passthrough": canonicalFactory214,
-  "points/hydraulic:agent": canonicalFactory215,
-  "points/hydraulic:passthrough": canonicalFactory216,
-  "points/lenia:agentField": canonicalFactory217,
-  "points/lenia:clear": canonicalFactory218,
-  "points/lenia:convolve": canonicalFactory219,
-  "points/lenia:passthrough": canonicalFactory220,
-  "points/life:agent": canonicalFactory221,
-  "points/life:matrix": canonicalFactory222,
-  "points/life:passthrough": canonicalFactory223,
-  "points/physarum:agent": canonicalFactory224,
-  "points/physarum:diffuse": canonicalFactory225,
-  "points/physarum:passthrough": canonicalFactory226,
-  "points/physical:agent": canonicalFactory227,
-  "points/physical:passthrough": canonicalFactory228,
-  "render/loopBegin:loopBegin": canonicalFactory229,
-  "render/loopEnd:copy": canonicalFactory230,
-  "render/meshLoader:preview": canonicalFactory231,
-  "render/meshRender:clear": canonicalFactory232,
-  "render/meshRender:render": canonicalFactory233,
-  "render/pointsBillboardRender:blend": canonicalFactory234,
-  "render/pointsBillboardRender:clearDefocus": canonicalFactory235,
-  "render/pointsBillboardRender:copy": canonicalFactory236,
-  "render/pointsBillboardRender:depthKeys": canonicalFactory237,
-  "render/pointsBillboardRender:depthMerge": canonicalFactory238,
-  "render/pointsBillboardRender:diffuse": canonicalFactory239,
-  "render/pointsBillboardRender:spriteMean": canonicalFactory240,
-  "render/pointsBillboardRender:spriteMeanTiles": canonicalFactory241,
-  "render/pointsEmit:init": canonicalFactory242,
-  "render/pointsEmit:passthrough": canonicalFactory243,
-  "render/pointsRender:blend": canonicalFactory244,
-  "render/pointsRender:copy": canonicalFactory245,
-  "render/pointsRender:diffuse": canonicalFactory246,
-  "render/render3d:render3d": canonicalFactory247,
-  "render/renderCubemap3d:renderCubemap3d": canonicalFactory248,
-  "render/renderCubemapSurface:renderCubemapSurface": canonicalFactory249,
-  "render/renderLandscape3d:landscape": canonicalFactory250,
-  "render/renderLit3d:renderLit3d": canonicalFactory251,
-  "synth/bitwise:bitwise": canonicalFactory252,
-  "synth/cell:cell": canonicalFactory253,
-  "synth/cellularAutomata:ca": canonicalFactory254,
-  "synth/cellularAutomata:caFb": canonicalFactory255,
-  "synth/curl:curl": canonicalFactory256,
-  "synth/gabor:gabor": canonicalFactory257,
-  "synth/gradient:gradient": canonicalFactory258,
-  "synth/mandala:mandala": canonicalFactory259,
-  "synth/mandelbrot:mandelbrot": canonicalFactory260,
-  "synth/media:mediaInput": canonicalFactory261,
-  "synth/mnca:mnca": canonicalFactory262,
-  "synth/mnca:mncaFb": canonicalFactory263,
-  "synth/modPattern:modPattern": canonicalFactory264,
-  "synth/navierStokes:ns": canonicalFactory265,
-  "synth/navierStokes:nsAdvect": canonicalFactory266,
-  "synth/navierStokes:nsDivergence": canonicalFactory267,
-  "synth/navierStokes:nsGradient": canonicalFactory268,
-  "synth/navierStokes:nsPressure": canonicalFactory269,
-  "synth/navierStokes:nsSmooth": canonicalFactory270,
-  "synth/navierStokes:nsSplat": canonicalFactory271,
-  "synth/newton:newton": canonicalFactory272,
-  "synth/noise:noise": canonicalFactory273,
-  "synth/osc2d:osc2d": canonicalFactory274,
-  "synth/pattern:pattern": canonicalFactory275,
-  "synth/perlin:perlin": canonicalFactory276,
-  "synth/polygon:shape": canonicalFactory277,
-  "synth/reactionDiffusion:rd": canonicalFactory278,
-  "synth/reactionDiffusion:rdFb": canonicalFactory279,
-  "synth/remap:remap": canonicalFactory280,
-  "synth/roll:copy": canonicalFactory281,
-  "synth/roll:roll": canonicalFactory282,
-  "synth/sacredGeometry:sacredGeometry": canonicalFactory283,
-  "synth/scope:scope": canonicalFactory284,
-  "synth/shape:shape": canonicalFactory285,
-  "synth/solid:solid": canonicalFactory286,
-  "synth/spectrum:spectrum": canonicalFactory287,
-  "synth/subdivide:subdivide": canonicalFactory288,
-  "synth/testPattern:testPattern": canonicalFactory289,
-  "synth3d/cell3d:precompute": canonicalFactory290,
-  "synth3d/cellularAutomata3d:simulate": canonicalFactory291,
-  "synth3d/flythrough3d:precompute": canonicalFactory292,
-  "synth3d/fractal3d:precompute": canonicalFactory293,
-  "synth3d/heightmap3d:precompute": canonicalFactory294,
-  "synth3d/noise3d:precompute": canonicalFactory295,
-  "synth3d/reactionDiffusion3d:simulate": canonicalFactory296,
-  "synth3d/shape3d:precompute": canonicalFactory297,
+  "classicNoisedeck/colorLab:colorLab": canonicalFactory1,
+  "classicNoisedeck/effects:effects": canonicalFactory2,
+  "classicNoisedeck/glitch:glitch": canonicalFactory3,
+  "classicNoisedeck/lensDistortion:lensDistortion": canonicalFactory4,
+  "classicNoisedeck/shapeMixer:shapeMixer": canonicalFactory5,
+  "classicNoisedeck/shapes3d:shapes3d": canonicalFactory6,
+  "filter/adjust:adjust": canonicalFactory7,
+  "filter/bloom:brightPass": canonicalFactory8,
+  "filter/bloom:composite": canonicalFactory9,
+  "filter/bloom:ntapGather": canonicalFactory10,
+  "filter/blur:blurH": canonicalFactory11,
+  "filter/blur:blurV": canonicalFactory12,
+  "filter/bulge:bulge": canonicalFactory13,
+  "filter/celShading:celShadingBlend": canonicalFactory14,
+  "filter/celShading:celShadingColor": canonicalFactory15,
+  "filter/celShading:celShadingEdges": canonicalFactory16,
+  "filter/cellRefract:cellRefract": canonicalFactory17,
+  "filter/channel:channel": canonicalFactory18,
+  "filter/chroma:chroma": canonicalFactory19,
+  "filter/chromaticAberration:chromaticAberration": canonicalFactory20,
+  "filter/chrome:chBlurH": canonicalFactory21,
+  "filter/chrome:chBlurV": canonicalFactory22,
+  "filter/chrome:chMap": canonicalFactory23,
+  "filter/clouds:clouds": canonicalFactory24,
+  "filter/colorReplace:colorReplace": canonicalFactory25,
+  "filter/convolutionFeedback:cfBlend": canonicalFactory26,
+  "filter/convolutionFeedback:cfBlur": canonicalFactory27,
+  "filter/convolutionFeedback:cfSharpen": canonicalFactory28,
+  "filter/corrupt:corrupt": canonicalFactory29,
+  "filter/craquelure:craquelure": canonicalFactory30,
+  "filter/crt:crt": canonicalFactory31,
+  "filter/degauss:degauss": canonicalFactory32,
+  "filter/deriv:deriv": canonicalFactory33,
+  "filter/directionalBlur:directionalBlur": canonicalFactory34,
+  "filter/dither:dither": canonicalFactory35,
+  "filter/edge:edge": canonicalFactory36,
+  "filter/emboss:emboss": canonicalFactory37,
+  "filter/extrude:extrude": canonicalFactory38,
+  "filter/feedback:copy": canonicalFactory39,
+  "filter/feedback:feedback": canonicalFactory40,
+  "filter/fibers:fibers": canonicalFactory41,
+  "filter/flipMirror:flipMirror": canonicalFactory42,
+  "filter/fxaa:fxaa": canonicalFactory43,
+  "filter/glowingEdge:glowingEdge": canonicalFactory44,
+  "filter/glyphMap:glyphMap": canonicalFactory45,
+  "filter/grade:creative": canonicalFactory46,
+  "filter/grade:hslSecondary": canonicalFactory47,
+  "filter/grade:lut": canonicalFactory48,
+  "filter/grade:primary": canonicalFactory49,
+  "filter/grade:vignette": canonicalFactory50,
+  "filter/grade:wheels": canonicalFactory51,
+  "filter/grain:grain": canonicalFactory52,
+  "filter/grime:grime": canonicalFactory53,
+  "filter/halftone:halftone": canonicalFactory54,
+  "filter/hatch:hatch": canonicalFactory55,
+  "filter/highPass:hpBlurH": canonicalFactory56,
+  "filter/highPass:hpBlurV": canonicalFactory57,
+  "filter/highPass:hpCombine": canonicalFactory58,
+  "filter/invert:inv": canonicalFactory59,
+  "filter/kaleido:kaleido": canonicalFactory60,
+  "filter/lens:lens": canonicalFactory61,
+  "filter/lensFlare:lensFlare": canonicalFactory62,
+  "filter/lensWarp:lensWarp": canonicalFactory63,
+  "filter/lightLeak:lightLeak": canonicalFactory64,
+  "filter/lighting:lighting": canonicalFactory65,
+  "filter/lowPoly:lowPoly": canonicalFactory66,
+  "filter/median:median": canonicalFactory67,
+  "filter/morphology:morphA": canonicalFactory68,
+  "filter/morphology:morphB": canonicalFactory69,
+  "filter/mosaicTiles:mosaicTiles": canonicalFactory70,
+  "filter/motionBlur:copy": canonicalFactory71,
+  "filter/motionBlur:motionBlur": canonicalFactory72,
+  "filter/normalMap:normalMap": canonicalFactory73,
+  "filter/normalize:apply": canonicalFactory74,
+  "filter/normalize:reduce": canonicalFactory75,
+  "filter/normalize:reduceMinmax": canonicalFactory76,
+  "filter/normalize:statsFinal": canonicalFactory77,
+  "filter/octaveWarp:octaveWarp": canonicalFactory78,
+  "filter/oilPaint:oilFlatten": canonicalFactory79,
+  "filter/oilPaint:oilPost": canonicalFactory80,
+  "filter/osd:osd": canonicalFactory81,
+  "filter/outline:outlineBlend": canonicalFactory82,
+  "filter/outline:outlineSobel": canonicalFactory83,
+  "filter/outline:outlineValueMap": canonicalFactory84,
+  "filter/parallax:parallax": canonicalFactory85,
+  "filter/patchwork:patchwork": canonicalFactory86,
+  "filter/photocopy:pcBlurH": canonicalFactory87,
+  "filter/photocopy:pcBlurV": canonicalFactory88,
+  "filter/photocopy:pcCombine": canonicalFactory89,
+  "filter/pinch:pinch": canonicalFactory90,
+  "filter/pixelSort:computeRank": canonicalFactory91,
+  "filter/pixelSort:finalize": canonicalFactory92,
+  "filter/pixelSort:findBrightest": canonicalFactory93,
+  "filter/pixelSort:gatherSorted": canonicalFactory94,
+  "filter/pixelSort:luminance": canonicalFactory95,
+  "filter/pixelSort:prepare": canonicalFactory96,
+  "filter/pixels:pixels": canonicalFactory97,
+  "filter/plasticWrap:pwBlurH": canonicalFactory98,
+  "filter/plasticWrap:pwBlurV": canonicalFactory99,
+  "filter/plasticWrap:pwSpec": canonicalFactory100,
+  "filter/polar:polar": canonicalFactory101,
+  "filter/pondRipples:pondRipples": canonicalFactory102,
+  "filter/posterize:posterize": canonicalFactory103,
+  "filter/prismaticAberration:prismaticAberration": canonicalFactory104,
+  "filter/refract:refract": canonicalFactory105,
+  "filter/reindex:nmReindexApply": canonicalFactory106,
+  "filter/reindex:nmReindexReduce": canonicalFactory107,
+  "filter/reindex:nmReindexStats": canonicalFactory108,
+  "filter/relief:rlBlurH": canonicalFactory109,
+  "filter/relief:rlBlurV": canonicalFactory110,
+  "filter/relief:rlShade": canonicalFactory111,
+  "filter/repeat:repeat": canonicalFactory112,
+  "filter/reverb:reverb": canonicalFactory113,
+  "filter/ridge:ridge": canonicalFactory114,
+  "filter/rotate:rot": canonicalFactory115,
+  "filter/scale:scale": canonicalFactory116,
+  "filter/scanlineError:scanlineError": canonicalFactory117,
+  "filter/scatter:scatterJitter": canonicalFactory118,
+  "filter/scatter:scatterSmooth": canonicalFactory119,
+  "filter/scratches:scratches": canonicalFactory120,
+  "filter/scroll:scroll": canonicalFactory121,
+  "filter/seamless:seamless": canonicalFactory122,
+  "filter/sharpen:sharpen": canonicalFactory123,
+  "filter/simpleAberration:chromaticAberration": canonicalFactory124,
+  "filter/sine:sine": canonicalFactory125,
+  "filter/skew:skew": canonicalFactory126,
+  "filter/smooth:smoothBlend": canonicalFactory127,
+  "filter/smooth:smoothEdge": canonicalFactory128,
+  "filter/smoothstep:smoothstep": canonicalFactory129,
+  "filter/snow:snow": canonicalFactory130,
+  "filter/sobel:sobel": canonicalFactory131,
+  "filter/spatter:spatter": canonicalFactory132,
+  "filter/spinBlur:spinBlur": canonicalFactory133,
+  "filter/spiral:spiral": canonicalFactory134,
+  "filter/spookyTicker:spookyTicker": canonicalFactory135,
+  "filter/stamp:stBlurH": canonicalFactory136,
+  "filter/stamp:stBlurV": canonicalFactory137,
+  "filter/stamp:stThreshold": canonicalFactory138,
+  "filter/step:step": canonicalFactory139,
+  "filter/stipple:stipple": canonicalFactory140,
+  "filter/strayHair:strayHair": canonicalFactory141,
+  "filter/strokes:stkPost": canonicalFactory142,
+  "filter/strokes:stkSmear": canonicalFactory143,
+  "filter/temporalAberration:delayShift": canonicalFactory144,
+  "filter/temporalAberration:temporalAberration": canonicalFactory145,
+  "filter/tetraColorArray:tetraColorArray": canonicalFactory146,
+  "filter/tetraCosine:tetraCosine": canonicalFactory147,
+  "filter/text:text": canonicalFactory148,
+  "filter/texture:texture": canonicalFactory149,
+  "filter/threshold:thresh": canonicalFactory150,
+  "filter/tile:tile": canonicalFactory151,
+  "filter/tint:colorize": canonicalFactory152,
+  "filter/translate:translate": canonicalFactory153,
+  "filter/tunnel:tunnel": canonicalFactory154,
+  "filter/unsharpMask:usmBlurH": canonicalFactory155,
+  "filter/unsharpMask:usmBlurV": canonicalFactory156,
+  "filter/unsharpMask:usmCombine": canonicalFactory157,
+  "filter/vaseline:upsample": canonicalFactory158,
+  "filter/vignette:vignette": canonicalFactory159,
+  "filter/warp:warp": canonicalFactory160,
+  "filter/watercolor:wcComposite": canonicalFactory161,
+  "filter/watercolor:wcSeed": canonicalFactory162,
+  "filter/watercolor:wcSimplify": canonicalFactory163,
+  "filter/waves:waves": canonicalFactory164,
+  "filter/wind:wind": canonicalFactory165,
+  "filter/wobble:wobble": canonicalFactory166,
+  "filter/wormhole:blend": canonicalFactory167,
+  "filter/wormhole:clear": canonicalFactory168,
+  "filter/wormhole:deposit": canonicalFactory169,
+  "filter/zoomBlur:zoomBlur": canonicalFactory170,
+  "filter3d/flow3d:agent": canonicalFactory171,
+  "filter3d/flow3d:blend": canonicalFactory172,
+  "filter3d/flow3d:copy": canonicalFactory173,
+  "filter3d/flow3d:diffuse": canonicalFactory174,
+  "filter3d/palette3d:palette3d": canonicalFactory175,
+  "mixer/alphaMask:alphaMask": canonicalFactory176,
+  "mixer/applyMode:applyMode": canonicalFactory177,
+  "mixer/blendMode:blendMode": canonicalFactory178,
+  "mixer/cellSplit:cellSplit": canonicalFactory179,
+  "mixer/centerMask:centerMask": canonicalFactory180,
+  "mixer/channelCombine:channelCombine": canonicalFactory181,
+  "mixer/coalesce:coalesce": canonicalFactory182,
+  "mixer/composite:composite": canonicalFactory183,
+  "mixer/distortion:distortion": canonicalFactory184,
+  "mixer/focusBlur:focusBlur": canonicalFactory185,
+  "mixer/mashup:mashup": canonicalFactory186,
+  "mixer/patternMix:patternMix": canonicalFactory187,
+  "mixer/shadow:shadow": canonicalFactory188,
+  "mixer/shapeMask:shapeMask": canonicalFactory189,
+  "mixer/split:split": canonicalFactory190,
+  "mixer/thresholdMix:thresholdMix": canonicalFactory191,
+  "mixer/uvRemap:uvRemap": canonicalFactory192,
+  "points/attractor:agent": canonicalFactory193,
+  "points/attractor:passthrough": canonicalFactory194,
+  "points/buddhabrot:agent": canonicalFactory195,
+  "points/buddhabrot:passthrough": canonicalFactory196,
+  "points/buddhabrot:zWrite": canonicalFactory197,
+  "points/dla:agent": canonicalFactory198,
+  "points/dla:copyGrid": canonicalFactory199,
+  "points/dla:initGrid": canonicalFactory200,
+  "points/dla:passthrough": canonicalFactory201,
+  "points/flock:agent": canonicalFactory202,
+  "points/flock:passthrough": canonicalFactory203,
+  "points/flow:agent": canonicalFactory204,
+  "points/flow:passthrough": canonicalFactory205,
+  "points/heightGrid:agent": canonicalFactory206,
+  "points/heightGrid:passthrough": canonicalFactory207,
+  "points/hydraulic:agent": canonicalFactory208,
+  "points/hydraulic:passthrough": canonicalFactory209,
+  "points/lenia:agentField": canonicalFactory210,
+  "points/lenia:clear": canonicalFactory211,
+  "points/lenia:convolve": canonicalFactory212,
+  "points/lenia:passthrough": canonicalFactory213,
+  "points/life:agent": canonicalFactory214,
+  "points/life:baseColor": canonicalFactory215,
+  "points/life:matrix": canonicalFactory216,
+  "points/life:passthrough": canonicalFactory217,
+  "points/physarum:agent": canonicalFactory218,
+  "points/physarum:diffuse": canonicalFactory219,
+  "points/physarum:passthrough": canonicalFactory220,
+  "points/physical:agent": canonicalFactory221,
+  "points/physical:passthrough": canonicalFactory222,
+  "render/loopBegin:loopBegin": canonicalFactory223,
+  "render/loopEnd:copy": canonicalFactory224,
+  "render/meshLoader:preview": canonicalFactory225,
+  "render/meshRender:clear": canonicalFactory226,
+  "render/meshRender:render": canonicalFactory227,
+  "render/pointsBillboardRender:blend": canonicalFactory228,
+  "render/pointsBillboardRender:clearDefocus": canonicalFactory229,
+  "render/pointsBillboardRender:copy": canonicalFactory230,
+  "render/pointsBillboardRender:depthKeys": canonicalFactory231,
+  "render/pointsBillboardRender:depthMerge": canonicalFactory232,
+  "render/pointsBillboardRender:diffuse": canonicalFactory233,
+  "render/pointsBillboardRender:spriteMean": canonicalFactory234,
+  "render/pointsBillboardRender:spriteMeanTiles": canonicalFactory235,
+  "render/pointsEmit:init": canonicalFactory236,
+  "render/pointsEmit:passthrough": canonicalFactory237,
+  "render/pointsRender:blend": canonicalFactory238,
+  "render/pointsRender:copy": canonicalFactory239,
+  "render/pointsRender:diffuse": canonicalFactory240,
+  "render/render3d:render3d": canonicalFactory241,
+  "render/renderCubemap3d:renderCubemap3d": canonicalFactory242,
+  "render/renderCubemapSurface:renderCubemapSurface": canonicalFactory243,
+  "render/renderLandscape3d:landscape": canonicalFactory244,
+  "render/renderLit3d:renderLit3d": canonicalFactory245,
+  "synth/bitwise:bitwise": canonicalFactory246,
+  "synth/cell:cell": canonicalFactory247,
+  "synth/cellularAutomata:ca": canonicalFactory248,
+  "synth/cellularAutomata:caFb": canonicalFactory249,
+  "synth/curl:curl": canonicalFactory250,
+  "synth/gabor:gabor": canonicalFactory251,
+  "synth/gradient:gradient": canonicalFactory252,
+  "synth/mandala:mandala": canonicalFactory253,
+  "synth/mandelbrot:mandelbrot": canonicalFactory254,
+  "synth/media:mediaInput": canonicalFactory255,
+  "synth/mnca:mnca": canonicalFactory256,
+  "synth/mnca:mncaFb": canonicalFactory257,
+  "synth/modPattern:modPattern": canonicalFactory258,
+  "synth/navierStokes:ns": canonicalFactory259,
+  "synth/navierStokes:nsAdvect": canonicalFactory260,
+  "synth/navierStokes:nsDivergence": canonicalFactory261,
+  "synth/navierStokes:nsGradient": canonicalFactory262,
+  "synth/navierStokes:nsPressure": canonicalFactory263,
+  "synth/navierStokes:nsSmooth": canonicalFactory264,
+  "synth/navierStokes:nsSplat": canonicalFactory265,
+  "synth/newton:newton": canonicalFactory266,
+  "synth/noise:noise": canonicalFactory267,
+  "synth/osc2d:osc2d": canonicalFactory268,
+  "synth/pattern:pattern": canonicalFactory269,
+  "synth/perlin:perlin": canonicalFactory270,
+  "synth/polygon:shape": canonicalFactory271,
+  "synth/reactionDiffusion:rd": canonicalFactory272,
+  "synth/reactionDiffusion:rdFb": canonicalFactory273,
+  "synth/remap:remap": canonicalFactory274,
+  "synth/roll:copy": canonicalFactory275,
+  "synth/roll:roll": canonicalFactory276,
+  "synth/sacredGeometry:sacredGeometry": canonicalFactory277,
+  "synth/scope:scope": canonicalFactory278,
+  "synth/shape:shape": canonicalFactory279,
+  "synth/solid:solid": canonicalFactory280,
+  "synth/spectrum:spectrum": canonicalFactory281,
+  "synth/subdivide:subdivide": canonicalFactory282,
+  "synth/testPattern:testPattern": canonicalFactory283,
+  "synth3d/cell3d:precompute": canonicalFactory284,
+  "synth3d/cellularAutomata3d:simulate": canonicalFactory285,
+  "synth3d/flythrough3d:precompute": canonicalFactory286,
+  "synth3d/fractal3d:precompute": canonicalFactory287,
+  "synth3d/heightmap3d:precompute": canonicalFactory288,
+  "synth3d/noise3d:precompute": canonicalFactory289,
+  "synth3d/reactionDiffusion3d:simulate": canonicalFactory290,
+  "synth3d/shape3d:precompute": canonicalFactory291,
 })

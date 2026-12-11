@@ -1,9 +1,5 @@
-// Direct float32 translation of the pinned canonical crt.glsl. This explicit
-// compatibility adapter is an implementation route for the same effect, not a
-// different algorithm: every operation rounds to float32 in the order that
-// ANGLE's Metal build evaluates the shader on the Apple M2 / macOS 14 host,
-// whose capture matches the retained golden within one byte. The M4 / macOS 26
-// compile differs. docs/CRT-PARITY.md records the probes behind each rule below.
+// The current shader uses M4 Metal precision. The bundled 1.x editions retain
+// the M2 operation order documented in docs/CRT-PARITY.md.
 const F = Math.fround
 const f32 = new Float32Array(1)
 const u32 = new Uint32Array(f32.buffer)
@@ -78,15 +74,14 @@ function quadrantSine(r) {
   return n >= 2 ? -value : value
 }
 const quadrantOfTurns = (turns) => F(4 * (turns - Math.floor(turns)))
-const sin = (x) => quadrantSine(quadrantOfTurns(F(x * INV_TAU)))
+const legacySin = (x) => quadrantSine(quadrantOfTurns(F(x * INV_TAU)))
 // The compiler merges the reduction multiply into a preceding constant
 // multiply: sin(t * TAU) reduces t itself, cos(t * TAU) reduces t + 1/4, and
 // cos(m * PI) reduces fma(m, 1/2, 1/4).
-const sinTurns = (turns) => quadrantSine(quadrantOfTurns(turns))
-const cosTurns = (turns) => quadrantSine(quadrantOfTurns(add(turns, 0.25)))
-const cosHalfTurns = (halfTurns) => quadrantSine(quadrantOfTurns(fma32(halfTurns, 0.5, 0.25)))
+const legacySinTurns = (turns) => quadrantSine(quadrantOfTurns(turns))
+const legacyCosTurns = (turns) => quadrantSine(quadrantOfTurns(add(turns, 0.25)))
+const legacyCosHalfTurns = (halfTurns) => quadrantSine(quadrantOfTurns(fma32(halfTurns, 0.5, 0.25)))
 
-const periodicValue = (time, value) => fma32(sinTurns(sub(time, value)), 0.5, 0.5)
 const C289 = F(1 / 289)
 const mod289 = (x) => sub(x, mul(Math.floor(mul(x, C289)), 289))
 const permute = (x) => mod289(mul(fma32(x, 34, 1), x))
@@ -185,17 +180,17 @@ function freqForShape(baseFreq, width, height) {
   return [Math.max(Math.floor(div(mul(freq, heightSafe), widthSafe)), 1), freq]
 }
 
-function valueNoiseHash(cx, cy, cz, seed) {
+function valueNoiseHash(cx, cy, cz, seed, sin) {
   const dotValue = fma32(seed, F(0.001), dot3(cx, cy, cz, F(12.9898), F(78.233), F(37.719)))
   return fract(mul(sin(dotValue), HASH3))
 }
 const fade = (value) => mul(mul(value, value), fma32(-2, value, 3))
 const lerp = (a, b, t) => fma32(sub(b, a), t, a)
 
-function valueNoise3d(x, y, z, seed) {
+function valueNoise3d(x, y, z, seed, sin) {
   const cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z)
   const tx = fade(sub(x, cx)), ty = fade(sub(y, cy)), tz = fade(sub(z, cz))
-  const h = (dx, dy, dz) => valueNoiseHash(cx + dx, cy + dy, cz + dz, seed)
+  const h = (dx, dy, dz) => valueNoiseHash(cx + dx, cy + dy, cz + dz, seed, sin)
   const x00 = lerp(h(0, 0, 0), h(1, 0, 0), tx)
   const x10 = lerp(h(0, 1, 0), h(1, 1, 0), tx)
   const x01 = lerp(h(0, 0, 1), h(1, 0, 1), tx)
@@ -249,7 +244,19 @@ function adjustSaturation(r, g, b, amount, out) {
 }
 const applyVignette = (value, brightness, mask, alpha) => mix(value, mix(value, brightness, mask), clamp01(alpha))
 
-export function crtFactory($bindings, $runtime) {
+export function crtFactory(bindings, runtime) {
+  return createCrtKernel(bindings, runtime, false)
+}
+
+export function legacyCrtFactory(bindings, runtime) {
+  return createCrtKernel(bindings, runtime, true)
+}
+
+function createCrtKernel($bindings, $runtime, legacy) {
+  const sin = legacy ? legacySin : $runtime.metalSin
+  const sinTurns = legacy ? legacySinTurns : (turns) => sin(mul(turns, TAU))
+  const cosTurns = legacy ? legacyCosTurns : (turns) => $runtime.metalCos(mul(turns, TAU))
+  const periodicValue = (time, value) => fma32(sinTurns(sub(time, value)), 0.5, 0.5)
   const { stdlib } = $runtime
   const input = $bindings.inputTex
   const resolution = $bindings.resolution
@@ -316,8 +323,8 @@ export function crtFactory($bindings, $runtime) {
   // get_scanline_base_values.
   const timeScaled = mul(mul(time, speed), F(0.1))
   const noiseSeed = fma32(seed, 31, F(19.37))
-  const scanBase0 = valueNoise3d(0, 0, timeScaled, noiseSeed)
-  const scanBase1 = valueNoise3d(1, 0, timeScaled, noiseSeed)
+  const scanBase0 = valueNoise3d(0, 0, timeScaled, noiseSeed, sin)
+  const scanBase1 = valueNoise3d(1, 0, timeScaled, noiseSeed, sin)
   const PIXELS_PER_BAR = 2.5
   const scanRow = (row) => (Math.trunc(Math.floor(div(row, PIXELS_PER_BAR))) % 2 === 0 ? scanBase0 : scanBase1)
   function sampleScanline(sampleX, sampleY) {
@@ -336,12 +343,13 @@ export function crtFactory($bindings, $runtime) {
     return mix(mix(top, top, xFract), mix(bottom, bottom, xFract), yFract)
   }
 
-  // The four seed hashes. The compiler distributes the sine reduction
-  // multiply over seed_base + c: the reduced turns are
-  // fma(seed, 73/tau, (17 + c)/tau), never a rounded seed_base + c.
-  const seedHash = (offset) => fract(mul(sinTurnsFromSeed(offset), HASH))
-  function sinTurnsFromSeed(offset) {
-    return quadrantSine(quadrantOfTurns(fma32(seed, F(73 * INV_TAU), F(F(17 + F(offset)) * INV_TAU))))
+  // The legacy compiler folds the angle reduction into the seed multiply.
+  function seedHash(offset) {
+    const base = add(17, F(offset))
+    const value = legacy
+      ? quadrantSine(quadrantOfTurns(fma32(seed, F(73 * INV_TAU), mul(base, INV_TAU))))
+      : sin(add(s, base))
+    return fract(mul(value, HASH))
   }
   const displacementBase = fma32(seedHash(0.37), F(0.00625), F(0.0125))
   const simplexValue = seedHash(0.73)
@@ -349,13 +357,15 @@ export function crtFactory($bindings, $runtime) {
   const hueShift = fma32(seedHash(1.91), 0.25, -0.125)
   const vignetteAlpha = mul(seedHash(3.17), F(0.175))
 
-  // blend_cosine: mix() expands to a*(1-w) + b*w. With w = (1 - cos)*0.5 the
-  // compiler folds 1 - w to 0.5 + 0.5*cos, so the lerp is not re-formed into
-  // fma(w, b - a, a); the b*w product fuses into the final add.
   function blendCosine(a, b, value) {
-    const c = cosHalfTurns(clamp01(value))
-    const weight = mul(sub(1, c), 0.5)
-    return fma32(b, weight, mul(a, fma32(0.5, c, 0.5)))
+    if (legacy) {
+      const c = legacyCosHalfTurns(clamp01(value))
+      return fma32(b, mul(sub(1, c), 0.5), mul(a, fma32(0.5, c, 0.5)))
+    }
+    // Two fused operations preserve the tap when the result is just below
+    // an integer. Rounding cos or (1 - weight) first changes texelFetch.
+    const weight = $runtime.metalCosineWeight(mul(clamp01(value), PI))
+    return fma32(b, weight, fma32(-a, weight, a))
   }
 
   const offsets = new Float32Array(2)

@@ -84,46 +84,6 @@ const POLICIES = new Map([
       },
     ],
   }],
-  // The residual comes from the M4 sine, which is within 2 ULP of the correctly
-  // rounded value: the nine nsSplat vortex hashes amplify it. With the measured
-  // M4 sine values substituted, the CPU frame is byte-exact.
-  ['synth/navierStokes', {
-    authorityCapture: {
-      "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-      "fixtureSha256": "3a6794f151d5257c9d3ee7223bb63b42c35c4a615f325ba69dddb9beb84db6d3",
-      "startedAt": "2026-10-21T23:25:28.254Z",
-      "completedAt": "2026-10-21T23:25:28.405Z",
-      "sourceFilesVerified": 1600,
-      "independentRenderers": 2,
-      "readsPerRenderer": 2,
-      "programStateApplied": true,
-      "readbacks": [
-        {
-          "surface": "global_o1_write",
-          "sha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-          "repeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-          "independentSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3",
-          "independentRepeatSha256": "ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3"
-        }
-      ]
-    },
-    captureRevision: '2026-10-17-m4-metal-webgl2-gap035-navierstokes',
-    reviewedCandidateRevision: '6acab0af38cd49ce75ea9cef4df185b81f751183',
-    candidateSha256: 'ecf1c94478b607be4eecca8371ca201a213d53a8a9fdeb54a024360570dd52a4',
-    fixtureSha256: '3a6794f151d5257c9d3ee7223bb63b42c35c4a615f325ba69dddb9beb84db6d3',
-    protocol: { size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial', frames: 1, renderer },
-    captures: [
-      {
-        surface: 'global_o1_write',
-        image: 'parity/goldens/defaults/synth__navierStokes.golden.png',
-        pngSha256: '9bac02b87364fbca263f6c63f92c9c9f1e995f41b430a17fa841708b77a4e9bc',
-        rawSha256: 'ef420c48ef1c6c7470c97cb6819c002e2baa18230cc6b75d8e214ae9d305ffa3',
-        maxError: 6, meanError: 0.55078125,
-        differingChannels: 75, channelsOverTolerance: 18,
-        pixels: [7, 12, 13, 15, 19, 20, 21, 22, 28, 30, 32, 33, 35, 36, 37, 38, 40, 41, 43, 44, 47, 55, 61, 62, 63],
-      },
-    ],
-  }],
   // A particle simulation: all 65,536 agents match the authority within 5e-8 after the
   // first frame. Float rounding at the wrap and at texel edges then moves a few agents,
   // which changes 6 of 64 pixels after 60 frames. A one-iteration run still fails.

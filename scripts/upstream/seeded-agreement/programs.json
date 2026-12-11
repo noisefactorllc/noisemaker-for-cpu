@@ -159,9 +159,11 @@
   "name": "inherits-seed-field",
   "effects": [
    "synth/noise",
-   "classicNoisedeck/splat"
+   "render/pointsEmit",
+   "points/life",
+   "render/pointsRender"
   ],
-  "dsl": "search synth, classicNoisedeck\nseed 6\nnoise().splat().write(o0)\nnoise().splat(speckSeed: 5).write(o1)\nrender(o0)"
+  "dsl": "search synth, points, render\nseed 6\nnoise().pointsEmit().life().pointsRender().write(o0)\nnoise().pointsEmit().life(matrixSeed: 5).pointsRender().write(o1)\nrender(o0)"
  },
  {
   "name": "pick-effect-options",

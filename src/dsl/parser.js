@@ -72,6 +72,9 @@ function parseColor(lexeme) {
   return values
 }
 
+const VALUE_PRECEDENCE = { '+': 1, '-': 1, '*': 2, '/': 2 }
+const FUNCTION_PRECEDENCE = { ...VALUE_PRECEDENCE, '%': 2, '<': 0, '>': 0 }
+
 class Parser {
   constructor(tokens) {
     this.tokens = tokens
@@ -734,14 +737,14 @@ class Parser {
     return { ...inner, namespace: namespace.name }
   }
 
-  parseValueExpression(minPrecedence = 0) {
-    let left = this.parseValueUnary()
-    const precedence = { '+': 1, '-': 1, '*': 2, '/': 2 }
+  parseValueExpression(minPrecedence = 0, functionBody = false) {
+    let left = this.parseValueUnary(functionBody)
+    const precedence = functionBody ? FUNCTION_PRECEDENCE : VALUE_PRECEDENCE
     while (this.peek().type === 'operator' && precedence[this.peek().lexeme] >= minPrecedence) {
       const operator = this.tokens[this.current++]
       const opLoc = location(operator)
-      const right = this.parseValueExpression(precedence[operator.lexeme] + 1)
-      if (isDeferred(left) || isDeferred(right)) {
+      const right = this.parseValueExpression(precedence[operator.lexeme] + 1, functionBody)
+      if (functionBody || isDeferred(left) || isDeferred(right)) {
         left = { kind: 'binary', operator: operator.lexeme, left, right, loc: opLoc }
         continue
       }
@@ -752,21 +755,66 @@ class Parser {
     return left
   }
 
-  parseValueUnary() {
-    // Upstream parseUnary drops unary `+`, returning its operand directly.
-    if (this.match('+')) return this.parseValueUnary()
-    if (this.match('-')) {
+  parseValueUnary(functionBody) {
+    if (this.match('+', '-')) {
       const operator = this.previous()
       const opLoc = location(operator)
-      const argument = this.parseValueUnary()
-      if (isDeferred(argument)) return { kind: 'unary', operator: '-', argument, loc: opLoc }
-      return -toNumber(argument, opLoc)
+      const argument = this.parseValueUnary(functionBody)
+      if (functionBody || (operator.lexeme === '-' && isDeferred(argument))) {
+        return { kind: 'unary', operator: operator.lexeme, argument, loc: opLoc }
+      }
+      return operator.lexeme === '-' ? -toNumber(argument, opLoc) : argument
     }
-    return this.parseValuePrimary()
+    return this.parseValuePrimary(functionBody)
   }
 
-  parseValuePrimary() {
+  parseFunctionIdentifier() {
+    const token = this.tokens[this.current++]
+    let name = token.lexeme
+    if (name === 'resolution' && this.match('[')) {
+      const index = this.peek()
+      if (index.type !== 'number' || ![0, 1].includes(index.value)) {
+        throw new DslError('Expected resolution index 0 or 1', location(index))
+      }
+      this.current += 1
+      this.consume(']')
+      name += `[${index.value}]`
+    } else if (this.match('.')) {
+      const member = this.peek()
+      if (member.type !== 'identifier') throw new DslError('Expected function member name', location(member))
+      this.current += 1
+      if (name === 'Math' && this.match('(')) {
+        const args = []
+        if (!this.check(')')) {
+          do args.push(this.parseValueExpression(0, true))
+          while (this.match(','))
+        }
+        this.consume(')')
+        return { kind: 'mathFunction', name: member.lexeme, args, loc: location(token) }
+      }
+      name += `.${member.lexeme}`
+    }
+    return { kind: 'identifier', name, loc: location(token) }
+  }
+
+  parseValuePrimary(functionBody) {
     const token = this.peek()
+    if (!functionBody && this.isPunctuation('(') && this.peek(1).type === 'punctuation' &&
+        this.peek(1).lexeme === ')' && this.peek(2).lexeme === '=>') {
+      this.current += 3
+      return { kind: 'function', expression: this.parseValueExpression(0, true), loc: location(token) }
+    }
+    if (functionBody) {
+      if (token.type === 'identifier') return this.parseFunctionIdentifier()
+      if (this.match('(')) {
+        const value = this.parseValueExpression(0, true)
+        this.consume(')')
+        return value
+      }
+      if (token.type !== 'number' && !(token.type === 'keyword' && ['true', 'false'].includes(token.lexeme))) {
+        throw new DslError('Expected a scalar function expression', location(token))
+      }
+    }
     if (token.type === 'number') {
       this.current += 1
       return token.value

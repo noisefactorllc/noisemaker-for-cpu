@@ -39,11 +39,15 @@ function fma32(a, b, c) {
 // Apple M4 Metal sin/cos lowering: multi-term float32 FMA quarter-turn
 // reduction `x * (2 / pi) - q` followed by the hardware `sin_pt_2` product
 // `y * P(y)` with UQ0.23 input truncation and accumulator bias.
-function metalSinPt2Product(y) {
+function metalSinPt2Unrounded(y) {
   if (y === 0) return 0
   const yq = Math.floor(y * UQ0_23_SCALE) / UQ0_23_SCALE
   const quotient = yq === 0 ? HALF_PI : Math.sin(yq * HALF_PI) / yq
-  return F32(y * F32(quotient - SIN_PT2_BIAS))
+  return y * F32(quotient - SIN_PT2_BIAS)
+}
+
+function metalSinPt2Product(y) {
+  return F32(metalSinPt2Unrounded(y))
 }
 
 function metalReduceQuarterTurn(value) {
@@ -73,7 +77,7 @@ function metalQuarterTurnSin(value) {
   return neg ? -mag : mag
 }
 
-function metalQuarterTurnCos(value) {
+function metalCosProduct(value) {
   if (!Number.isFinite(value)) return Number.NaN
   if (value === 0) return 1
   const { q, t } = metalReduceQuarterTurn(value)
@@ -82,13 +86,22 @@ function metalQuarterTurnCos(value) {
   let mag
   let neg
   if (quad & 1) {
-    mag = metalSinPt2Product(ys)
+    mag = metalSinPt2Unrounded(ys)
     neg = (quad === 1) !== (t < 0 || Object.is(t, -0))
   } else {
-    mag = metalSinPt2Product(F32(1 - ys))
+    mag = metalSinPt2Unrounded(F32(1 - ys))
     neg = quad === 2
   }
   return neg ? -mag : mag
+}
+
+function metalQuarterTurnCos(value) {
+  return F32(metalCosProduct(value))
+}
+
+// Metal fuses the final cosine product into the subtraction in (1 - cos(x)) / 2.
+function metalCosineWeight(value) {
+  return F32(0.5 - 0.5 * metalCosProduct(value))
 }
 
 // Column-major 2x2 rotation matrix multiply matching Metal's FMA schedule:
@@ -293,6 +306,7 @@ export class GlslCpuRuntime {
     this.fdiv = metalDivide
     this.metalSin = metalQuarterTurnSin
     this.metalCos = metalQuarterTurnCos
+    this.metalCosineWeight = metalCosineWeight
     this.metalRotateMat2Vec2 = metalRotateMat2Vec2
   }
 

@@ -67,25 +67,25 @@ for (const [label, body, parameter, search = 'synth, filter'] of [
 }
 
 for (const [label, body, parameter, search = 'synth, filter'] of [
-  ['direct quoted string on cellNoise.paletteOffset', 'cellNoise(paletteOffset: "x").write(o0)', 'paletteOffset', 'classicNoisedeck'],
-  ['direct quoted hex on cellNoise.paletteOffset', 'cellNoise(paletteOffset: "#ff0000").write(o0)', 'paletteOffset', 'classicNoisedeck'],
+  ['direct quoted string on cellNoise.paletteOffset', 'cellNoise(paletteOffset: "x").write(o0)', 'paletteOffset', 'classicNoisedeck\nshaders 1'],
+  ['direct quoted hex on cellNoise.paletteOffset', 'cellNoise(paletteOffset: "#ff0000").write(o0)', 'paletteOffset', 'classicNoisedeck\nshaders 1'],
   ['direct quoted string on lighting.lightDirection', 'noise().lighting(lightDirection: "x").write(o0)', 'lightDirection'],
   ['direct quoted string on grade.shadowTint', 'noise().grade(shadowTint: "x").write(o0)', 'shadowTint'],
   ['direct quoted string on celShading.lightDirection', 'noise().celShading(lightDirection: "x").write(o0)', 'lightDirection'],
-  ['let-bound quoted string on cellNoise.paletteOffset', 'let v = "x"\ncellNoise(paletteOffset: v).write(o0)', 'paletteOffset', 'classicNoisedeck'],
+  ['let-bound quoted string on cellNoise.paletteOffset', 'let v = "x"\ncellNoise(paletteOffset: v).write(o0)', 'paletteOffset', 'classicNoisedeck\nshaders 1'],
   [
     'part use override quoted string on cellNoise.paletteOffset',
     'part p {\n  let k = vec3(1, 0, 0)\n  cellNoise(paletteOffset: k)\n}\nuse(p, k: "x").write(o0)',
     'paletteOffset',
-    'classicNoisedeck',
+    'classicNoisedeck\nshaders 1',
   ],
   [
     'pick selects quoted string on cellNoise.paletteOffset',
     'cellNoise(paletteOffset: pick(vec3(1, 0, 0), "x")).write(o0)',
     'paletteOffset',
-    'classicNoisedeck',
+    'classicNoisedeck\nshaders 1',
   ],
-  ['unary plus quoted string on cellNoise.paletteOffset', 'cellNoise(paletteOffset: +"x").write(o0)', 'paletteOffset', 'classicNoisedeck'],
+  ['unary plus quoted string on cellNoise.paletteOffset', 'cellNoise(paletteOffset: +"x").write(o0)', 'paletteOffset', 'classicNoisedeck\nshaders 1'],
 ]) {
   test(`GAP-074 vec3 parameter (${label}) reports S001`, () => {
     assertAuthorityS001(body, `String literal not allowed for vec3 parameter '${parameter}'`, search)
@@ -123,10 +123,10 @@ test('GAP-074 controls: hex colors, vectors, randColor(), and unselected pick br
   assert.deepEqual(compileProgram('solid(color: vec3(1, 0, 0)).write(o0)').chains[0].steps[0].params.color, [1, 0, 0])
   assert.deepEqual(compileProgram('solid(color: vec4(1, 0, 0, 1)).write(o0)').chains[0].steps[0].params.color, [1, 0, 0, 1])
   assert.equal(compileProgram('solid(color: randColor()).write(o0)').chains[0].steps[0].params.color.length, 4)
-  assert.deepEqual(compileProgram('cellNoise(paletteOffset: #ff0000).write(o0)', 'classicNoisedeck').chains[0].steps[0].params.paletteOffset, [1, 0, 0])
-  assert.deepEqual(compileProgram('cellNoise(paletteOffset: vec3(1, 0, 0)).write(o0)', 'classicNoisedeck').chains[0].steps[0].params.paletteOffset, [1, 0, 0])
+  assert.deepEqual(compileProgram('cellNoise(paletteOffset: #ff0000).write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].params.paletteOffset, [1, 0, 0])
+  assert.deepEqual(compileProgram('cellNoise(paletteOffset: vec3(1, 0, 0)).write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].params.paletteOffset, [1, 0, 0])
   assert.deepEqual(
-    compileProgram('cellNoise(paletteOffset: pick("x", vec3(1, 0, 0))).write(o0)', 'classicNoisedeck').chains[0].steps[0].params.paletteOffset,
+    compileProgram('cellNoise(paletteOffset: pick("x", vec3(1, 0, 0))).write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].params.paletteOffset,
     [1, 0, 0],
   )
   assert.deepEqual(compileProgram('remap(zone0_bounds: #ff0000ff).write(o0)').chains[0].steps[0].params.zone0_bounds, [1, 0, 0, 1])

@@ -19,7 +19,16 @@ export function isParticleStateName(name) {
 }
 
 // Upstream's synthetic per-simulation-tick step: 1/60s over its canonical 10s wraparound loop.
-export const ITERATION_DELTA_TIME = 1 / 600
+const STEPS_PER_LOOP = 600
+export const ITERATION_DELTA_TIME = 1 / STEPS_PER_LOOP
+
+// A CPU render reconstructs the requested history ending at the last due
+// grid step. Compute each index independently so a loop wrap retains its phase.
+export function iterationTime(time, remaining, legacy1x) {
+  if (legacy1x) return wrap01(time - remaining * ITERATION_DELTA_TIME)
+  const index = Math.floor(time * STEPS_PER_LOOP + 1e-6) - remaining
+  return ((index % STEPS_PER_LOOP) + STEPS_PER_LOOP) % STEPS_PER_LOOP / STEPS_PER_LOOP
+}
 
 export function wrap01(value) {
   return ((value % 1) + 1) % 1
@@ -71,7 +80,7 @@ function referencesParticleState(step) {
 // `render/pointsEmit` can open one, and it is always in the iterated set) and for single-step
 // groups formed from any of the 21 iterated effects; false for read/write boundaries and for
 // every other (today-unchanged, single-iteration) effect.
-export function computeIterationGroups(steps) {
+export function computeIterationGroups(steps, { legacy1x = false, iterationCount = (step) => step.params.iterationCount } = {}) {
   const groups = []
   let openGroup = null
   let openLoop = null
@@ -82,21 +91,21 @@ export function computeIterationGroups(steps) {
     openGroup = null
   }
 
+  // Image feedback, particles and loops consume the generator at each
+  // simulation step. A zero-step group must keep its ordinary input.
+  const withAnimatedInput = (steps) => {
+    const previous = groups.at(-1)
+    if (previous?.steps.length !== 1 || previous.iterated || !isAnimatedImageGenerator(previous.steps[0]) ||
+        !(iterationCount(steps[0]) > 0)) return steps
+    groups.pop()
+    return [previous.steps[0], ...steps]
+  }
+
   const emitNonLoopStep = (step, forceNonIterated = false) => {
     if (step.kind === 'effect' && step._skip === true) return
     if (declaresXyz(step)) {
       closeOpenGroup()
-      // The authority renders the whole chain every frame, and pointsEmit colors each
-      // agent it spawns from its input at that frame's time. An animated image generator
-      // that feeds the group therefore re-runs with it, once per iteration.
-      const previous = groups.at(-1)
-      if (step.params.iterationCount > 0 && previous?.steps.length === 1 && !previous.iterated &&
-          isAnimatedImageGenerator(previous.steps[0])) {
-        groups.pop()
-        openGroup = { steps: [previous.steps[0], step], iterated: step.definition.iterated === true }
-        return
-      }
-      openGroup = { steps: [step], iterated: step.definition.iterated === true }
+      openGroup = { steps: withAnimatedInput([step]), iterated: step.definition.iterated === true }
       return
     }
     if (openGroup && referencesParticleState(step)) {
@@ -105,7 +114,7 @@ export function computeIterationGroups(steps) {
     }
     // The authority re-runs animated noise3d before every flow3d tick.
     const previous = groups.at(-1)
-    if (!openGroup && step.definition?.id === 'filter3d/flow3d' && step.params.iterationCount > 0 &&
+    if (!openGroup && step.definition?.id === 'filter3d/flow3d' && iterationCount(step) > 0 &&
         previous?.steps.length === 1 && previous.steps[0].definition?.id === 'synth3d/noise3d' &&
         previous.steps[0].params.speed !== 0) {
       groups.pop()
@@ -113,7 +122,9 @@ export function computeIterationGroups(steps) {
       return
     }
     closeOpenGroup()
-    groups.push({ steps: [step], iterated: !forceNonIterated && step.definition.iterated === true })
+    const iterated = !forceNonIterated && step.definition.iterated === true
+    const imageHistory = !legacy1x && iterated && step.definition.domain === 'image'
+    groups.push({ steps: imageHistory ? withAnimatedInput([step]) : [step], iterated })
   }
 
   for (const step of steps) {
@@ -124,7 +135,7 @@ export function computeIterationGroups(steps) {
         const endSkipped = step._skip === true
         if (!openLoop.beginSkipped && !endSkipped) {
           openLoop.steps.push(step)
-          groups.push({ steps: openLoop.steps, iterated: true, loop: true })
+          groups.push({ steps: legacy1x ? openLoop.steps : withAnimatedInput(openLoop.steps), iterated: true, loop: true })
         } else {
           // If either loop marker is skipped, no loop iteration group forms;
           // remaining unskipped steps run normally without loop ownership.

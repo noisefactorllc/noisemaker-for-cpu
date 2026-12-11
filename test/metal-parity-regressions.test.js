@@ -73,7 +73,7 @@ test('Metal trig lowering reproduces measured Apple M4 bits across all quadrants
   assert.ok(Number.isNaN(runtime.metalCos(Number.NEGATIVE_INFINITY)))
 })
 
-test('filter/rotate matches recorded Apple M4 WebGL2 captures across non-default angles and sizes', () => {
+test('shaders 1 filter/rotate matches recorded Apple M4 WebGL2 captures across non-default angles and sizes', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
   // RGBA8 SHA-256 digests recorded from Chrome 158.0.8127.108 WebGL2 (ANGLE Metal, Apple M4)
   // at pinned upstream revision fbe0ff3f41dc78cb8956fb2003f870f50a083fa9, time 0.25, seed 1.
@@ -92,7 +92,7 @@ test('filter/rotate matches recorded Apple M4 WebGL2 captures across non-default
     [60, 32, '45d2de18a805657746dbf2329af0ab9351ab19aaa39d8e2e870a00a648b8195a'],
   ]
   for (const [rotation, size, expectedSha256] of captures) {
-    const source = `search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: ${rotation}, speed: 0).write(o0)`
+    const source = `search synth, filter\nshaders 1\nnoise(seed: 1, ridges: true).rotate(rotation: ${rotation}, speed: 0).write(o0)`
     const rgba8 = renderer.render(source, { width: size, height: size, time: 0.25, seed: 1, oneShot: 'initial' }).toRgba8()
     const digest = createHash('sha256').update(rgba8).digest('hex')
     assert.equal(digest, expectedSha256, `rotate(${rotation}) ${size}x${size}`)
@@ -148,6 +148,9 @@ test('GAP-050 replaced default goldens record pinned M4 capture provenance', asy
     assert.ok(entry?.captureRevision, `${key}: missing captureRevision`)
     assert.ok(entry?.captureRecord, `${key}: missing captureRecord`)
     assert.deepEqual(records[key].captureRecord, entry.captureRecord, `${key}: record mismatch`)
-    assert.equal(entry.captureRecord.sourceRevision, 'fbe0ff3f41dc78cb8956fb2003f870f50a083fa9', key)
+    const original = entry.captureRecord.sourceRevision === '74aae7c5dd3a641a74131651a82104897d57e2dc'
+      ? entry.captureRecord.replaces.captureRecord
+      : entry.captureRecord
+    assert.equal(original.sourceRevision, 'fbe0ff3f41dc78cb8956fb2003f870f50a083fa9', key)
   }
 })

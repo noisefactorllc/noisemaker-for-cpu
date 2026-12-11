@@ -23,6 +23,7 @@ filter__bloom	parity/upstream-defaults/filter__bloom.dsl
 filter__blur	parity/upstream-defaults/filter__blur.dsl
 filter__bulge	parity/upstream-defaults/filter__bulge.dsl
 filter__celShading	parity/upstream-defaults/filter__celShading.dsl
+filter__cellRefract	parity/upstream-defaults/filter__cellRefract.dsl
 filter__channel	parity/upstream-defaults/filter__channel.dsl
 filter__chroma	parity/upstream-defaults/filter__chroma.dsl
 filter__chromaticAberration	parity/upstream-defaults/filter__chromaticAberration.dsl
@@ -54,6 +55,7 @@ filter__hatch	parity/upstream-defaults/filter__hatch.dsl
 filter__highPass	parity/upstream-defaults/filter__highPass.dsl
 filter__historicPalette	parity/upstream-defaults/filter__historicPalette.dsl
 filter__invert	parity/upstream-defaults/filter__invert.dsl
+filter__kaleido	parity/upstream-defaults/filter__kaleido.dsl
 filter__lens	parity/upstream-defaults/filter__lens.dsl
 filter__lensFlare	parity/upstream-defaults/filter__lensFlare.dsl
 filter__lensWarp	parity/upstream-defaults/filter__lensWarp.dsl
@@ -82,6 +84,7 @@ filter__polar	parity/upstream-defaults/filter__polar.dsl
 filter__pondRipples	parity/upstream-defaults/filter__pondRipples.dsl
 filter__posterize	parity/upstream-defaults/filter__posterize.dsl
 filter__prismaticAberration	parity/upstream-defaults/filter__prismaticAberration.dsl
+filter__refract	parity/upstream-defaults/filter__refract.dsl
 filter__reindex	parity/upstream-defaults/filter__reindex.dsl
 filter__relief	parity/upstream-defaults/filter__relief.dsl
 filter__repeat	parity/upstream-defaults/filter__repeat.dsl
@@ -139,6 +142,8 @@ mixer__blendMode	parity/upstream-defaults/mixer__blendMode.dsl
 mixer__cellSplit	parity/upstream-defaults/mixer__cellSplit.dsl
 mixer__centerMask	parity/upstream-defaults/mixer__centerMask.dsl
 mixer__channelCombine	parity/upstream-defaults/mixer__channelCombine.dsl
+mixer__coalesce	parity/upstream-defaults/mixer__coalesce.dsl
+mixer__composite	parity/upstream-defaults/mixer__composite.dsl
 mixer__distortion	parity/upstream-defaults/mixer__distortion.dsl
 mixer__focusBlur	parity/upstream-defaults/mixer__focusBlur.dsl
 mixer__mashup	parity/upstream-defaults/mixer__mashup.dsl

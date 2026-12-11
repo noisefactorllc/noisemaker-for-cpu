@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createHash } from 'node:crypto'
+import { externalInputsForCase } from '../scripts/parity/reactive-fixtures.js'
 
 import { CpuRenderer, EffectDefinition, EffectRegistry, createDefaultRegistry, kernelFactories } from '../src/index.js'
 import { packMeshDataForTextures } from '../src/runtime/external-input.js'
@@ -100,5 +102,23 @@ test('mesh triangle screen counts use the mesh extent unless a positive count un
     const alpha = x => result.surface.data[(5 * result.width + x) * 4 + 3]
     assert.equal(alpha(1), 1, 'left triangle')
     assert.equal(alpha(5), rightAlpha, `right triangle for count=${count}, vertices=${vertices}`)
+  }
+})
+
+// WebGL2 cube readbacks from 74aae7c5dd3a641a74131651a82104897d57e2dc on Apple M4.
+test('meshRender applies vector transforms, view framing and degenerate light handling', () => {
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
+  const externalInputs = externalInputsForCase('render/meshRender')
+  for (const [args, expected] of [
+    ['rotation: [22, 30, 0], scale: 0.75, zoom: 0.8',
+      'd5784f469183107da7979c0d0be1f43b86e5b8deeebffa7ecbe7721677573fe9'],
+    ['offset: [0.15, 0.1, 0], translation: [-0.35, 0, 0], zoom: 0.9',
+      'c84f64ac72d534124a22b78ba90097f0a4615865ef4e9fcaf522723f933d6cd3'],
+    ['lightDirection: [0, 0, 0], rimPower: 0, shininess: 0',
+      '2c1abd7b77f0608be886b413ea870e39a3cd87644eb269b1ae578c633f68f5c5'],
+  ]) {
+    const dsl = `search render\nmeshLoader().meshRender(${args}).write(o0)\nrender(o0)`
+    const actual = renderer.render(dsl, { width: 32, height: 24, seed: 1, time: 0.25, externalInputs })
+    assert.equal(createHash('sha256').update(actual.toRgba8()).digest('hex'), expected, args)
   }
 })

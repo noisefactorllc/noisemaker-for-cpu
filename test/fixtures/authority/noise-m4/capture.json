@@ -1,0 +1,1096 @@
+{
+  "tolerance": 2,
+  "capture": {
+    "authorityRevision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "browser": "159.0.8154.6",
+    "backend": "WebGL2",
+    "sourceFilesVerified": 1734,
+    "independentRenderers": 2,
+    "readsPerRenderer": 2,
+    "sources": [
+      {
+        "path": "shaders/effects/filter/channel/definition.js",
+        "size": 1389,
+        "sha256": "c9e8b5329a7c45449124534fe40ff342190c0c5f3e48304195cf68ee9739a1d2"
+      },
+      {
+        "path": "shaders/effects/filter/channel/glsl/channel.glsl",
+        "size": 676,
+        "sha256": "b237868c688bcfe51deb56155b0fbfe66a3fcf0db5cba93177ec2198ae48e9e7"
+      },
+      {
+        "path": "shaders/effects/filter/extrude/definition.js",
+        "size": 2314,
+        "sha256": "8c9390bfb4b2ac83dd9e9028114e43857ed35a0ec82c181a77d8603b341a4d32"
+      },
+      {
+        "path": "shaders/effects/filter/extrude/glsl/extrude.glsl",
+        "size": 16945,
+        "sha256": "3be128643867dc78184bd209306cbe524538fd8d6d53a21817fb87f746100e29"
+      },
+      {
+        "path": "shaders/effects/filter/glyphMap/definition.js",
+        "size": 1669,
+        "sha256": "4b3b452838f83f0611c27d294cb74e4ad63f97e8db0b68d489ba14c14ecf0994"
+      },
+      {
+        "path": "shaders/effects/filter/glyphMap/glsl/glyphMap.glsl",
+        "size": 8360,
+        "sha256": "50e99c4edb5f3668154ddb507e8421d91975fe3a51741e0411c14f0ab3c9ff6d"
+      },
+      {
+        "path": "shaders/effects/filter/halftone/definition.js",
+        "size": 5454,
+        "sha256": "4df927fc755e0a9032e39af9b2f1a70c6f8394cfc5d919dd2fe967b94e41ac35"
+      },
+      {
+        "path": "shaders/effects/filter/halftone/glsl/halftone.glsl",
+        "size": 9272,
+        "sha256": "e0fcfa999aac18cacf4053027dda0121e7cd6df7eb44a095f368ee4825efa369"
+      },
+      {
+        "path": "shaders/effects/filter/outline/definition.js",
+        "size": 2577,
+        "sha256": "03d1796e50d93d271f46a6649d3684cab1643996875470faf772abc68dfda3a2"
+      },
+      {
+        "path": "shaders/effects/filter/outline/glsl/outlineBlend.glsl",
+        "size": 1003,
+        "sha256": "5cf1613b00702bda4ccd5a03c1beee0aa779c1a947dc77d2adb78c854dad1a0d"
+      },
+      {
+        "path": "shaders/effects/filter/outline/glsl/outlineSobel.glsl",
+        "size": 2380,
+        "sha256": "cfe848d1605f1ad693fd3ce9e518a4adf4e0f34e3fff6c6ae1ebcaec49949f5d"
+      },
+      {
+        "path": "shaders/effects/filter/outline/glsl/outlineValueMap.glsl",
+        "size": 1770,
+        "sha256": "8d6504a8464a44cb4d1e86d2596c0d7a60d4924d18bd2114dc1f5ce5d49434cb"
+      },
+      {
+        "path": "shaders/effects/filter/pixels/definition.js",
+        "size": 1044,
+        "sha256": "d421573476b808718ce7393b3c1cd24602ed14ad713a450c89e674f5110d4261"
+      },
+      {
+        "path": "shaders/effects/filter/pixels/glsl/pixels.glsl",
+        "size": 1094,
+        "sha256": "06919a5f0cb829fdae9c04ae878aa4d7a12072e176ce3c98fb1ccf2623661e6e"
+      },
+      {
+        "path": "shaders/effects/filter/reverb/definition.js",
+        "size": 2189,
+        "sha256": "e35007af9a2cf46270d5b4c3336e78f94fb9455931f19f35e6368bd2ef47cbc2"
+      },
+      {
+        "path": "shaders/effects/filter/reverb/glsl/reverb.glsl",
+        "size": 1816,
+        "sha256": "4dde4b901aded65365d0d46145a7d50dcd2b8d279e32c3d1e7bf02cfc7f78bcb"
+      },
+      {
+        "path": "shaders/effects/filter/rotate/definition.js",
+        "size": 1756,
+        "sha256": "49f94625638184615dfd5c79abf04aa20ceaa218ee555dbb467294cf60a7cafa"
+      },
+      {
+        "path": "shaders/effects/filter/rotate/glsl/rot.glsl",
+        "size": 1197,
+        "sha256": "c23e8462e8240f25a715fa3eb05e567269c8d410d27943ba346ebccdd0de1f8f"
+      },
+      {
+        "path": "shaders/effects/filter/scatter/definition.js",
+        "size": 2489,
+        "sha256": "6200ec8c24d11069a7899a86f458216defd7cf3c1f2aaf85a7d0da9fba8aaaa6"
+      },
+      {
+        "path": "shaders/effects/filter/scatter/glsl/scatterJitter.glsl",
+        "size": 5665,
+        "sha256": "bf22d2fba241ce0ce0c05bd96c11ebb515e8ed458cf03e050aa5d1493dcf53e6"
+      },
+      {
+        "path": "shaders/effects/filter/scatter/glsl/scatterSmooth.glsl",
+        "size": 1138,
+        "sha256": "124931637680f4f1fd9eed63bd0b63bf961204c5667236c9a67ce1b24ab0e602"
+      },
+      {
+        "path": "shaders/effects/filter/seamless/definition.js",
+        "size": 1798,
+        "sha256": "4b3b37767f82cdf828e19effd4b26a4b2aacaab43ce411306bdca1d7bfdfd81a"
+      },
+      {
+        "path": "shaders/effects/filter/seamless/glsl/seamless.glsl",
+        "size": 1513,
+        "sha256": "d54569f8e394430d771ecb51edc9258ecde17483674843fab8a9f6efb733dabf"
+      },
+      {
+        "path": "shaders/effects/filter/snow/definition.js",
+        "size": 1593,
+        "sha256": "8bf596f1d425a43677d99a303268b4be1f25e24bf6f3278fe4e630d2d5eeb8d8"
+      },
+      {
+        "path": "shaders/effects/filter/snow/glsl/snow.glsl",
+        "size": 2982,
+        "sha256": "ae057787cc101755743c17b4cdf46b51d70ed8b9896fed9535a058c8b252f48a"
+      },
+      {
+        "path": "shaders/effects/filter/tunnel/definition.js",
+        "size": 2855,
+        "sha256": "eceee7c13685314416784e7ea3aefa8052912e122833fba5e6749492f9c5e9c7"
+      },
+      {
+        "path": "shaders/effects/filter/tunnel/glsl/tunnel.glsl",
+        "size": 3062,
+        "sha256": "c0ebe43eead7a1c040dd4a37162d634fe4b1a93ea0b8704bac502fbc5a978193"
+      },
+      {
+        "path": "shaders/effects/mixer/coalesce/definition.js",
+        "size": 5330,
+        "sha256": "39269ce71f93fb48092c5efd502a20b8fc3f369a294d1c8a9536ef47abbcecd6"
+      },
+      {
+        "path": "shaders/effects/mixer/coalesce/glsl/coalesce.glsl",
+        "size": 9885,
+        "sha256": "8141548c1de6aa0da2dccf4599c2a1bf29a26321c837fa4802103014587a919b"
+      },
+      {
+        "path": "shaders/effects/synth/noise/definition.js",
+        "size": 8235,
+        "sha256": "d530364d780608b898a75b8da07ba2400e3661527e3c175be36421829f6a73cd"
+      },
+      {
+        "path": "shaders/effects/synth/noise/glsl/noise.glsl",
+        "size": 21871,
+        "sha256": "2703bd48e6beac565f973b5bb2569c53bf5dacaa26febe19efed2198b500f12d"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "rotate135x8",
+      "width": 8,
+      "height": 8,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 135, speed: 0).write(o0)",
+      "programSha256": "d622825dfba64f961d9d492d639c79ca18d3f30d054c9fb3f4b9f45c428240ca",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:36.359Z",
+      "completedAt": "2026-12-11T20:54:36.640Z",
+      "expect": "exact",
+      "reference": {
+        "image": "rotate135x8.png",
+        "pngSha256": "bd297cd8e5dd01f710dc5acbe4543f69c86c7356b6e6dbb3aae2b6a9213e4083",
+        "rgbaSha256": "c46721d621d44734438267c265f74200c34ac5abb905f7d9dd1a32c58df67b6e"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "c46721d621d44734438267c265f74200c34ac5abb905f7d9dd1a32c58df67b6e",
+        "repeatSha256": "c46721d621d44734438267c265f74200c34ac5abb905f7d9dd1a32c58df67b6e",
+        "independentSha256": "c46721d621d44734438267c265f74200c34ac5abb905f7d9dd1a32c58df67b6e",
+        "independentRepeatSha256": "c46721d621d44734438267c265f74200c34ac5abb905f7d9dd1a32c58df67b6e"
+      }
+    },
+    {
+      "name": "rotate135x32",
+      "width": 32,
+      "height": 32,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 135, speed: 0).write(o0)",
+      "programSha256": "d622825dfba64f961d9d492d639c79ca18d3f30d054c9fb3f4b9f45c428240ca",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:36.648Z",
+      "completedAt": "2026-12-11T20:54:36.899Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate135x32.png",
+        "pngSha256": "a5e377128e9f93bb6ac9298954a0783c1160bb6497d7d6a6df7466d5a4d1ed73",
+        "rgbaSha256": "b8b5e12096bebe578019e2fa59404e7bb24bd8724079a3c9825e57b15c1a621b"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "b8b5e12096bebe578019e2fa59404e7bb24bd8724079a3c9825e57b15c1a621b",
+        "repeatSha256": "b8b5e12096bebe578019e2fa59404e7bb24bd8724079a3c9825e57b15c1a621b",
+        "independentSha256": "b8b5e12096bebe578019e2fa59404e7bb24bd8724079a3c9825e57b15c1a621b",
+        "independentRepeatSha256": "b8b5e12096bebe578019e2fa59404e7bb24bd8724079a3c9825e57b15c1a621b"
+      }
+    },
+    {
+      "name": "rotate135x64",
+      "width": 64,
+      "height": 64,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 135, speed: 0).write(o0)",
+      "programSha256": "d622825dfba64f961d9d492d639c79ca18d3f30d054c9fb3f4b9f45c428240ca",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:36.919Z",
+      "completedAt": "2026-12-11T20:54:37.219Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate135x64.png",
+        "pngSha256": "a74fa8b63a6a9cb889d2e55c9d637234f44a7334f4124ec4dc63ba4a1c30a644",
+        "rgbaSha256": "b9e47ea07981ec1d331ba74295c604a19ce0777f9fd7cee12280335e9ee11268"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "b9e47ea07981ec1d331ba74295c604a19ce0777f9fd7cee12280335e9ee11268",
+        "repeatSha256": "b9e47ea07981ec1d331ba74295c604a19ce0777f9fd7cee12280335e9ee11268",
+        "independentSha256": "b9e47ea07981ec1d331ba74295c604a19ce0777f9fd7cee12280335e9ee11268",
+        "independentRepeatSha256": "b9e47ea07981ec1d331ba74295c604a19ce0777f9fd7cee12280335e9ee11268"
+      }
+    },
+    {
+      "name": "rotate-135x8",
+      "width": 8,
+      "height": 8,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: -135, speed: 0).write(o0)",
+      "programSha256": "bb24990db59fea568083e3246310976e162ec70479b2c7a7fe309569de6d85c6",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:37.274Z",
+      "completedAt": "2026-12-11T20:54:37.527Z",
+      "expect": "exact",
+      "reference": {
+        "image": "rotate-135x8.png",
+        "pngSha256": "f9c9b099137a46af48e9984e3f833c3403b23776828ec6a3d903ceefedfe3898",
+        "rgbaSha256": "49a7b842438f67f2e4bb28210b1522902e96cd9df5c2e561e02cb92a69ab85c8"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "49a7b842438f67f2e4bb28210b1522902e96cd9df5c2e561e02cb92a69ab85c8",
+        "repeatSha256": "49a7b842438f67f2e4bb28210b1522902e96cd9df5c2e561e02cb92a69ab85c8",
+        "independentSha256": "49a7b842438f67f2e4bb28210b1522902e96cd9df5c2e561e02cb92a69ab85c8",
+        "independentRepeatSha256": "49a7b842438f67f2e4bb28210b1522902e96cd9df5c2e561e02cb92a69ab85c8"
+      }
+    },
+    {
+      "name": "rotate-135x32",
+      "width": 32,
+      "height": 32,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: -135, speed: 0).write(o0)",
+      "programSha256": "bb24990db59fea568083e3246310976e162ec70479b2c7a7fe309569de6d85c6",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:37.531Z",
+      "completedAt": "2026-12-11T20:54:37.779Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate-135x32.png",
+        "pngSha256": "0a5e3d25985683344597bad96a289617e094b04eeb459c14120a87d53fcb7111",
+        "rgbaSha256": "425aaa681c655e19d352b89c0b4211590742ecbe971b30b53eb38ab6741a8db9"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "425aaa681c655e19d352b89c0b4211590742ecbe971b30b53eb38ab6741a8db9",
+        "repeatSha256": "425aaa681c655e19d352b89c0b4211590742ecbe971b30b53eb38ab6741a8db9",
+        "independentSha256": "425aaa681c655e19d352b89c0b4211590742ecbe971b30b53eb38ab6741a8db9",
+        "independentRepeatSha256": "425aaa681c655e19d352b89c0b4211590742ecbe971b30b53eb38ab6741a8db9"
+      }
+    },
+    {
+      "name": "rotate-135x64",
+      "width": 64,
+      "height": 64,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: -135, speed: 0).write(o0)",
+      "programSha256": "bb24990db59fea568083e3246310976e162ec70479b2c7a7fe309569de6d85c6",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:37.795Z",
+      "completedAt": "2026-12-11T20:54:38.094Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate-135x64.png",
+        "pngSha256": "74476cd00ef6276c3026c73746ad8ea90891fb3e454b43134240efeefb6658bc",
+        "rgbaSha256": "8f9e162b1946559399e74a75969f7212111189e3f20607c6e87d8c47ca946396"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "8f9e162b1946559399e74a75969f7212111189e3f20607c6e87d8c47ca946396",
+        "repeatSha256": "8f9e162b1946559399e74a75969f7212111189e3f20607c6e87d8c47ca946396",
+        "independentSha256": "8f9e162b1946559399e74a75969f7212111189e3f20607c6e87d8c47ca946396",
+        "independentRepeatSha256": "8f9e162b1946559399e74a75969f7212111189e3f20607c6e87d8c47ca946396"
+      }
+    },
+    {
+      "name": "rotate45x8",
+      "width": 8,
+      "height": 8,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 45, speed: 0).write(o0)",
+      "programSha256": "511df033db3c5535e3fdbf42b86bd9f8ff653dcdc4d513ffc5224d427b493124",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:38.145Z",
+      "completedAt": "2026-12-11T20:54:38.376Z",
+      "expect": "exact",
+      "reference": {
+        "image": "rotate45x8.png",
+        "pngSha256": "dd7be4642319338c3cfdf055721d4c2e833c5684fb761dc19cd9aead80c9c22d",
+        "rgbaSha256": "f94e9ef3e16312014b404ef256cd4ef239986ae245947b656c4363d05116bd5b"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "f94e9ef3e16312014b404ef256cd4ef239986ae245947b656c4363d05116bd5b",
+        "repeatSha256": "f94e9ef3e16312014b404ef256cd4ef239986ae245947b656c4363d05116bd5b",
+        "independentSha256": "f94e9ef3e16312014b404ef256cd4ef239986ae245947b656c4363d05116bd5b",
+        "independentRepeatSha256": "f94e9ef3e16312014b404ef256cd4ef239986ae245947b656c4363d05116bd5b"
+      }
+    },
+    {
+      "name": "rotate45x32",
+      "width": 32,
+      "height": 32,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 45, speed: 0).write(o0)",
+      "programSha256": "511df033db3c5535e3fdbf42b86bd9f8ff653dcdc4d513ffc5224d427b493124",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:38.378Z",
+      "completedAt": "2026-12-11T20:54:38.634Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate45x32.png",
+        "pngSha256": "8f70e143d65ce98d0f0178d518d85deb3181598aaa658d4a1d02e3ae4a680a79",
+        "rgbaSha256": "cb63b4086702586c4a9edcd5528793be121641a3d5df9e8418beaac0c540cf93"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "cb63b4086702586c4a9edcd5528793be121641a3d5df9e8418beaac0c540cf93",
+        "repeatSha256": "cb63b4086702586c4a9edcd5528793be121641a3d5df9e8418beaac0c540cf93",
+        "independentSha256": "cb63b4086702586c4a9edcd5528793be121641a3d5df9e8418beaac0c540cf93",
+        "independentRepeatSha256": "cb63b4086702586c4a9edcd5528793be121641a3d5df9e8418beaac0c540cf93"
+      }
+    },
+    {
+      "name": "rotate45x64",
+      "width": 64,
+      "height": 64,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 45, speed: 0).write(o0)",
+      "programSha256": "511df033db3c5535e3fdbf42b86bd9f8ff653dcdc4d513ffc5224d427b493124",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:38.662Z",
+      "completedAt": "2026-12-11T20:54:38.959Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate45x64.png",
+        "pngSha256": "f5d6dcf12f8206ccad9fed0f489789a1ee17101989d0f63a7dace6243b6b772f",
+        "rgbaSha256": "19dd77bbb165ce7b8b003afd44fb70634bf894f9bf5c9416bf08a4c552f43645"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "19dd77bbb165ce7b8b003afd44fb70634bf894f9bf5c9416bf08a4c552f43645",
+        "repeatSha256": "19dd77bbb165ce7b8b003afd44fb70634bf894f9bf5c9416bf08a4c552f43645",
+        "independentSha256": "19dd77bbb165ce7b8b003afd44fb70634bf894f9bf5c9416bf08a4c552f43645",
+        "independentRepeatSha256": "19dd77bbb165ce7b8b003afd44fb70634bf894f9bf5c9416bf08a4c552f43645"
+      }
+    },
+    {
+      "name": "rotate-45x32",
+      "width": 32,
+      "height": 32,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: -45, speed: 0).write(o0)",
+      "programSha256": "7619df13fc14e98042a3826b7e57b8bf89b064ad1e3fc29ef91017e44d1e78d7",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:39.028Z",
+      "completedAt": "2026-12-11T20:54:39.283Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate-45x32.png",
+        "pngSha256": "58af9e343f4cfd5826f3cf159ae6e1d38d76e4851626fabe9a2e5731d778c6cd",
+        "rgbaSha256": "a4f46a6add10f442ae3263ab76c3cd83c11af6b47ff01e33e45eb556599cdcaf"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "a4f46a6add10f442ae3263ab76c3cd83c11af6b47ff01e33e45eb556599cdcaf",
+        "repeatSha256": "a4f46a6add10f442ae3263ab76c3cd83c11af6b47ff01e33e45eb556599cdcaf",
+        "independentSha256": "a4f46a6add10f442ae3263ab76c3cd83c11af6b47ff01e33e45eb556599cdcaf",
+        "independentRepeatSha256": "a4f46a6add10f442ae3263ab76c3cd83c11af6b47ff01e33e45eb556599cdcaf"
+      }
+    },
+    {
+      "name": "rotate30x32",
+      "width": 32,
+      "height": 32,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 30, speed: 0).write(o0)",
+      "programSha256": "d26ce3829c0517ace20381f3cc3ca747b7eb714ad0df395206d2cd9b7e330180",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:39.296Z",
+      "completedAt": "2026-12-11T20:54:39.570Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate30x32.png",
+        "pngSha256": "8c8843d91c16f7f87da25547fad05baa3c49dcc46603be937ab3d4c963b8733a",
+        "rgbaSha256": "13234839bc3d64efbdff329927beecb236c91401d22e69ab07602e070beb18de"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "13234839bc3d64efbdff329927beecb236c91401d22e69ab07602e070beb18de",
+        "repeatSha256": "13234839bc3d64efbdff329927beecb236c91401d22e69ab07602e070beb18de",
+        "independentSha256": "13234839bc3d64efbdff329927beecb236c91401d22e69ab07602e070beb18de",
+        "independentRepeatSha256": "13234839bc3d64efbdff329927beecb236c91401d22e69ab07602e070beb18de"
+      }
+    },
+    {
+      "name": "rotate60x32",
+      "width": 32,
+      "height": 32,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, filter\nnoise(seed: 1, ridges: true).rotate(rotation: 60, speed: 0).write(o0)",
+      "programSha256": "120f01db54a98e349f6cc2f2a56f705c12e9b5f608ec6205929e5e96a85e7138",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T20:54:39.584Z",
+      "completedAt": "2026-12-11T20:54:39.835Z",
+      "expect": "strict",
+      "reference": {
+        "image": "rotate60x32.png",
+        "pngSha256": "e8e2bd356cabfbc01cf64a2e1a33c9e3bc8bc93f14cb649a2696cbe1b96cd841",
+        "rgbaSha256": "15ec4f16074cd41198948c7d4f39496f274bf938712752d443edda04b069bd5d"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "15ec4f16074cd41198948c7d4f39496f274bf938712752d443edda04b069bd5d",
+        "repeatSha256": "15ec4f16074cd41198948c7d4f39496f274bf938712752d443edda04b069bd5d",
+        "independentSha256": "15ec4f16074cd41198948c7d4f39496f274bf938712752d443edda04b069bd5d",
+        "independentRepeatSha256": "15ec4f16074cd41198948c7d4f39496f274bf938712752d443edda04b069bd5d"
+      }
+    },
+    {
+      "name": "channel-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .channel()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "f4206b0208b478cbfbd6f9ac0043912b8b0072f92bc7f09a2cf3df48c7b7823c",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:20.137Z",
+      "completedAt": "2026-12-11T21:06:20.548Z",
+      "expect": "strict",
+      "reference": {
+        "image": "channel-41x23-seed7.png",
+        "pngSha256": "4bcc9baa67bbbfb36f4b340ee16760854eea30d880e0865f99ed4ad3de88dff7",
+        "rgbaSha256": "9281e415e8c31b48361a810f997dd9b54b7d8be61031622e23ceb88e511e4423"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "9281e415e8c31b48361a810f997dd9b54b7d8be61031622e23ceb88e511e4423",
+        "repeatSha256": "9281e415e8c31b48361a810f997dd9b54b7d8be61031622e23ceb88e511e4423",
+        "independentSha256": "9281e415e8c31b48361a810f997dd9b54b7d8be61031622e23ceb88e511e4423",
+        "independentRepeatSha256": "9281e415e8c31b48361a810f997dd9b54b7d8be61031622e23ceb88e511e4423"
+      }
+    },
+    {
+      "name": "extrude-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .extrude()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "e34ae1d5ff447dd1354ade12656c45b023d0f023b9a67948976b1929ab7f9d95",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:20.598Z",
+      "completedAt": "2026-12-11T21:06:20.872Z",
+      "expect": "strict",
+      "reference": {
+        "image": "extrude-41x23-seed7.png",
+        "pngSha256": "2a8388c31af37ea87c30beb01525922e76344f5c2963ebc81ba5236f5d20eb57",
+        "rgbaSha256": "2d2ea5ad2e3aefc1a708f731ee8400aa16f76f4bd70bdd7d72a4e28b64e26a77"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "2d2ea5ad2e3aefc1a708f731ee8400aa16f76f4bd70bdd7d72a4e28b64e26a77",
+        "repeatSha256": "2d2ea5ad2e3aefc1a708f731ee8400aa16f76f4bd70bdd7d72a4e28b64e26a77",
+        "independentSha256": "2d2ea5ad2e3aefc1a708f731ee8400aa16f76f4bd70bdd7d72a4e28b64e26a77",
+        "independentRepeatSha256": "2d2ea5ad2e3aefc1a708f731ee8400aa16f76f4bd70bdd7d72a4e28b64e26a77"
+      }
+    },
+    {
+      "name": "glyphMap-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .glyphMap(seed: 7)\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "197c998fb79b62625594c4547fef3b7ed9c20756fae42ed91517b193c425b815",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:20.902Z",
+      "completedAt": "2026-12-11T21:06:21.181Z",
+      "expect": "strict",
+      "reference": {
+        "image": "glyphMap-41x23-seed7.png",
+        "pngSha256": "97de22d5ad33a374bf1a8f3078d73f30c6fc8e453be927a3db10ffe248888034",
+        "rgbaSha256": "51c333e1c636d6edcdb8a13a8173d115342e9fa78f1f9a955a7a87e5b74add75"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "51c333e1c636d6edcdb8a13a8173d115342e9fa78f1f9a955a7a87e5b74add75",
+        "repeatSha256": "51c333e1c636d6edcdb8a13a8173d115342e9fa78f1f9a955a7a87e5b74add75",
+        "independentSha256": "51c333e1c636d6edcdb8a13a8173d115342e9fa78f1f9a955a7a87e5b74add75",
+        "independentRepeatSha256": "51c333e1c636d6edcdb8a13a8173d115342e9fa78f1f9a955a7a87e5b74add75"
+      }
+    },
+    {
+      "name": "halftone-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .halftone()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "63c81db96084a254e7e2609f5193162dbc718faaa51664208509714e8f1097c2",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:21.199Z",
+      "completedAt": "2026-12-11T21:06:21.488Z",
+      "expect": "strict",
+      "reference": {
+        "image": "halftone-41x23-seed7.png",
+        "pngSha256": "c6e6a0a2bb1729b50b7949e35fa2a426843b173c2202a7ea0b48d6297dfcb627",
+        "rgbaSha256": "0a716fa817cc776acd95575a10df7e6025d7bb0ef3107cd2035b9a9c3bb928ca"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "0a716fa817cc776acd95575a10df7e6025d7bb0ef3107cd2035b9a9c3bb928ca",
+        "repeatSha256": "0a716fa817cc776acd95575a10df7e6025d7bb0ef3107cd2035b9a9c3bb928ca",
+        "independentSha256": "0a716fa817cc776acd95575a10df7e6025d7bb0ef3107cd2035b9a9c3bb928ca",
+        "independentRepeatSha256": "0a716fa817cc776acd95575a10df7e6025d7bb0ef3107cd2035b9a9c3bb928ca"
+      }
+    },
+    {
+      "name": "outline-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .outline()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "34704dc39f00e5fdff86cf87de66d77a1bf923b6879e173bf98d4feeeadfb702",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:21.541Z",
+      "completedAt": "2026-12-11T21:06:21.845Z",
+      "expect": "strict",
+      "reference": {
+        "image": "outline-41x23-seed7.png",
+        "pngSha256": "b1c04d752bf4cc2777d84fae0d374c72b197e98b112a7e8e893a9faaaf039fc8",
+        "rgbaSha256": "8a288cea252d1377d1f728c63871b3a67eb68995339ee960952b33e4d6ebcbd0"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "8a288cea252d1377d1f728c63871b3a67eb68995339ee960952b33e4d6ebcbd0",
+        "repeatSha256": "8a288cea252d1377d1f728c63871b3a67eb68995339ee960952b33e4d6ebcbd0",
+        "independentSha256": "8a288cea252d1377d1f728c63871b3a67eb68995339ee960952b33e4d6ebcbd0",
+        "independentRepeatSha256": "8a288cea252d1377d1f728c63871b3a67eb68995339ee960952b33e4d6ebcbd0"
+      }
+    },
+    {
+      "name": "pixels-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .pixels()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "5dbd348252ca1f091bdf178fae6e75225580f2f88a8c02961d3b489122491df8",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:21.868Z",
+      "completedAt": "2026-12-11T21:06:22.171Z",
+      "expect": "strict",
+      "reference": {
+        "image": "pixels-41x23-seed7.png",
+        "pngSha256": "800a733df53b699c30276f89e2abf6170953c55b2f05ff3f2fc3f26fb149b359",
+        "rgbaSha256": "3c65597b52e69cfbf30a83a3b646cb391ba5ff2d94b2ccf3fd15b3404936f6b3"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "3c65597b52e69cfbf30a83a3b646cb391ba5ff2d94b2ccf3fd15b3404936f6b3",
+        "repeatSha256": "3c65597b52e69cfbf30a83a3b646cb391ba5ff2d94b2ccf3fd15b3404936f6b3",
+        "independentSha256": "3c65597b52e69cfbf30a83a3b646cb391ba5ff2d94b2ccf3fd15b3404936f6b3",
+        "independentRepeatSha256": "3c65597b52e69cfbf30a83a3b646cb391ba5ff2d94b2ccf3fd15b3404936f6b3"
+      }
+    },
+    {
+      "name": "reverb-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .reverb()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "f8aafa3e3e6764fed1a0e0646dc67c806643a9ed5867fea834dd10516d21de38",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:22.188Z",
+      "completedAt": "2026-12-11T21:06:22.503Z",
+      "expect": "strict",
+      "reference": {
+        "image": "reverb-41x23-seed7.png",
+        "pngSha256": "04633de1b3531a3a5b9bd1fbf2c3a643b70e67221d4caf9d14b64a88845e6615",
+        "rgbaSha256": "b0db4980a8cb64ab75d4f512d33211b67cacb071e1cdef0f216a1718d53dd69a"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "b0db4980a8cb64ab75d4f512d33211b67cacb071e1cdef0f216a1718d53dd69a",
+        "repeatSha256": "b0db4980a8cb64ab75d4f512d33211b67cacb071e1cdef0f216a1718d53dd69a",
+        "independentSha256": "b0db4980a8cb64ab75d4f512d33211b67cacb071e1cdef0f216a1718d53dd69a",
+        "independentRepeatSha256": "b0db4980a8cb64ab75d4f512d33211b67cacb071e1cdef0f216a1718d53dd69a"
+      }
+    },
+    {
+      "name": "seamless-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .seamless()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "1e54fc9e2b40f2b617fba1db84ede5e4cc5dee64b259cfcb48423a4e0c1b563b",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:22.522Z",
+      "completedAt": "2026-12-11T21:06:22.845Z",
+      "expect": "strict",
+      "reference": {
+        "image": "seamless-41x23-seed7.png",
+        "pngSha256": "98b6830c191dc0dcedf3f5328dfb0c53ffe1f96bf69ba8133a0f51401a0f0798",
+        "rgbaSha256": "ceaf50448d803bd36746bc989d2008afdc8fb1276cbe7dffa501f7fc0e178460"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "ceaf50448d803bd36746bc989d2008afdc8fb1276cbe7dffa501f7fc0e178460",
+        "repeatSha256": "ceaf50448d803bd36746bc989d2008afdc8fb1276cbe7dffa501f7fc0e178460",
+        "independentSha256": "ceaf50448d803bd36746bc989d2008afdc8fb1276cbe7dffa501f7fc0e178460",
+        "independentRepeatSha256": "ceaf50448d803bd36746bc989d2008afdc8fb1276cbe7dffa501f7fc0e178460"
+      }
+    },
+    {
+      "name": "tunnel-41x23-seed7",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .tunnel()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "7b1c14deaffb84c88c7d9a07aaaa0e54fa8d1b4f2fa0e0100c5e92eed6ef560a",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:22.863Z",
+      "completedAt": "2026-12-11T21:06:23.178Z",
+      "expect": "strict",
+      "reference": {
+        "image": "tunnel-41x23-seed7.png",
+        "pngSha256": "ebd8f0829c5a136cab26c107367ad5ad18b5a9f79d2f1e7ca750334959edd437",
+        "rgbaSha256": "825c764841c627fe6948e6f52edae81512c7c733cb8937ae2f32c61a1b0f4ae2"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "825c764841c627fe6948e6f52edae81512c7c733cb8937ae2f32c61a1b0f4ae2",
+        "repeatSha256": "825c764841c627fe6948e6f52edae81512c7c733cb8937ae2f32c61a1b0f4ae2",
+        "independentSha256": "825c764841c627fe6948e6f52edae81512c7c733cb8937ae2f32c61a1b0f4ae2",
+        "independentRepeatSha256": "825c764841c627fe6948e6f52edae81512c7c733cb8937ae2f32c61a1b0f4ae2"
+      }
+    },
+    {
+      "name": "channel-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .channel()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "0686b45299e1b8ca05244eed7b025a47a9b535ef2c2a9446991790e5282769b7",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:23.217Z",
+      "completedAt": "2026-12-11T21:06:23.535Z",
+      "expect": "strict",
+      "reference": {
+        "image": "channel-41x41.png",
+        "pngSha256": "81d892a4173f947bd3651a30211a184ff49da8f555af3813ef3e8ededb0cdc7a",
+        "rgbaSha256": "0bdd26588621c3166b02d69f5780f30087b78804aadcde63f32268f9ed37c869"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "0bdd26588621c3166b02d69f5780f30087b78804aadcde63f32268f9ed37c869",
+        "repeatSha256": "0bdd26588621c3166b02d69f5780f30087b78804aadcde63f32268f9ed37c869",
+        "independentSha256": "0bdd26588621c3166b02d69f5780f30087b78804aadcde63f32268f9ed37c869",
+        "independentRepeatSha256": "0bdd26588621c3166b02d69f5780f30087b78804aadcde63f32268f9ed37c869"
+      }
+    },
+    {
+      "name": "extrude-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .extrude()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "4f6dbb27a7bbeb9e2935f6e549180ddf9bca07d0a852c9cf4aa0545cb0c4e0c6",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:23.580Z",
+      "completedAt": "2026-12-11T21:06:23.902Z",
+      "expect": "strict",
+      "reference": {
+        "image": "extrude-41x41.png",
+        "pngSha256": "068f363b99df9d10720bc84c21833ebe1fe73686ba61598a089e49ae6c1a8212",
+        "rgbaSha256": "0d2b3179668525bef96715558f8633085f7449a57ab655c85897b6779ed50dc5"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "0d2b3179668525bef96715558f8633085f7449a57ab655c85897b6779ed50dc5",
+        "repeatSha256": "0d2b3179668525bef96715558f8633085f7449a57ab655c85897b6779ed50dc5",
+        "independentSha256": "0d2b3179668525bef96715558f8633085f7449a57ab655c85897b6779ed50dc5",
+        "independentRepeatSha256": "0d2b3179668525bef96715558f8633085f7449a57ab655c85897b6779ed50dc5"
+      }
+    },
+    {
+      "name": "glyphMap-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .glyphMap(seed: 1)\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "f52b5516200936881ba6f3a749d17e2a17207754b6be03ef47c367e89b0acd18",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:23.952Z",
+      "completedAt": "2026-12-11T21:06:24.280Z",
+      "expect": "strict",
+      "reference": {
+        "image": "glyphMap-41x41.png",
+        "pngSha256": "20b591ad0ced9d730386773ac165bb408644dfa876c7fbcc54b727caf62ee3f2",
+        "rgbaSha256": "f1359803a1621c47ae65bef6e9aad05d724ca584a022b67f204e99ee93a20d98"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "f1359803a1621c47ae65bef6e9aad05d724ca584a022b67f204e99ee93a20d98",
+        "repeatSha256": "f1359803a1621c47ae65bef6e9aad05d724ca584a022b67f204e99ee93a20d98",
+        "independentSha256": "f1359803a1621c47ae65bef6e9aad05d724ca584a022b67f204e99ee93a20d98",
+        "independentRepeatSha256": "f1359803a1621c47ae65bef6e9aad05d724ca584a022b67f204e99ee93a20d98"
+      }
+    },
+    {
+      "name": "halftone-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .halftone()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "57022b6ae2e1b55184ddb4340c2f5ba5e8af02352385fe5897aae0921d52de06",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:24.318Z",
+      "completedAt": "2026-12-11T21:06:24.644Z",
+      "expect": "strict",
+      "reference": {
+        "image": "halftone-41x41.png",
+        "pngSha256": "31be19b2bc48240049831424914b2b4144f833508d5c39af0c838295d6ac4c12",
+        "rgbaSha256": "5290734b0c0597fde483561443de1f2a33b69ef153e98bbbe7bb312add0a0d95"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "5290734b0c0597fde483561443de1f2a33b69ef153e98bbbe7bb312add0a0d95",
+        "repeatSha256": "5290734b0c0597fde483561443de1f2a33b69ef153e98bbbe7bb312add0a0d95",
+        "independentSha256": "5290734b0c0597fde483561443de1f2a33b69ef153e98bbbe7bb312add0a0d95",
+        "independentRepeatSha256": "5290734b0c0597fde483561443de1f2a33b69ef153e98bbbe7bb312add0a0d95"
+      }
+    },
+    {
+      "name": "outline-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .outline()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "0c12d5a8b67197d8dae40a148b257cbcf47913e19669bc6a5b1366f2f64f9865",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:24.747Z",
+      "completedAt": "2026-12-11T21:06:25.078Z",
+      "expect": "strict",
+      "reference": {
+        "image": "outline-41x41.png",
+        "pngSha256": "275dcd3856ee2e38dd38be3c2a491ac8ab1fe3e21f4e3ec38b1e5e1f493e535e",
+        "rgbaSha256": "c207a1ec27a53dc27754bea56bd7b3f2d26edc52748a51b1eaab21ffb62fa955"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "c207a1ec27a53dc27754bea56bd7b3f2d26edc52748a51b1eaab21ffb62fa955",
+        "repeatSha256": "c207a1ec27a53dc27754bea56bd7b3f2d26edc52748a51b1eaab21ffb62fa955",
+        "independentSha256": "c207a1ec27a53dc27754bea56bd7b3f2d26edc52748a51b1eaab21ffb62fa955",
+        "independentRepeatSha256": "c207a1ec27a53dc27754bea56bd7b3f2d26edc52748a51b1eaab21ffb62fa955"
+      }
+    },
+    {
+      "name": "pixels-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .pixels()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "2412a7de089cded5ee608afc80dc96e821802a23a3ee3a68ffbb81601490148e",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:25.112Z",
+      "completedAt": "2026-12-11T21:06:25.438Z",
+      "expect": "strict",
+      "reference": {
+        "image": "pixels-41x41.png",
+        "pngSha256": "752bf77461ba4367595268819e1cee962edceeef81d3638537914fb8435aa817",
+        "rgbaSha256": "b7fdb0236c47c8ffefe7989defe254e980078fb3e57ebcd929254fb43ec1c11c"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "b7fdb0236c47c8ffefe7989defe254e980078fb3e57ebcd929254fb43ec1c11c",
+        "repeatSha256": "b7fdb0236c47c8ffefe7989defe254e980078fb3e57ebcd929254fb43ec1c11c",
+        "independentSha256": "b7fdb0236c47c8ffefe7989defe254e980078fb3e57ebcd929254fb43ec1c11c",
+        "independentRepeatSha256": "b7fdb0236c47c8ffefe7989defe254e980078fb3e57ebcd929254fb43ec1c11c"
+      }
+    },
+    {
+      "name": "reverb-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .reverb()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "1e64b04c1caaf2b203fe110c261711c46bdd6dce2354a094dbddd3044410ec4d",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:25.466Z",
+      "completedAt": "2026-12-11T21:06:25.790Z",
+      "expect": "strict",
+      "reference": {
+        "image": "reverb-41x41.png",
+        "pngSha256": "e44ea7b9b98fcc0de7cc90c9f303b28435da3258d1b7a83d72bc832ee8e89413",
+        "rgbaSha256": "56e87c956cfa47c1de14d66748369ac8cbfcb1174b97cf5fa594da8ac2bf6e13"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "56e87c956cfa47c1de14d66748369ac8cbfcb1174b97cf5fa594da8ac2bf6e13",
+        "repeatSha256": "56e87c956cfa47c1de14d66748369ac8cbfcb1174b97cf5fa594da8ac2bf6e13",
+        "independentSha256": "56e87c956cfa47c1de14d66748369ac8cbfcb1174b97cf5fa594da8ac2bf6e13",
+        "independentRepeatSha256": "56e87c956cfa47c1de14d66748369ac8cbfcb1174b97cf5fa594da8ac2bf6e13"
+      }
+    },
+    {
+      "name": "seamless-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .seamless()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "6c23a0f672af548da326bebd8da0b7a0b7767d7e863e1cd31da76d8a702cb32c",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:25.820Z",
+      "completedAt": "2026-12-11T21:06:26.135Z",
+      "expect": "strict",
+      "reference": {
+        "image": "seamless-41x41.png",
+        "pngSha256": "a69260be3f591b9c847fc8f2ffaffb17f0bcce9b3e69c9b7b7115ad4610493f2",
+        "rgbaSha256": "5159e6d260427812aae206d8c075b1e7f2b397ad6e54f851c5c7b9e9cbd4aa31"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "5159e6d260427812aae206d8c075b1e7f2b397ad6e54f851c5c7b9e9cbd4aa31",
+        "repeatSha256": "5159e6d260427812aae206d8c075b1e7f2b397ad6e54f851c5c7b9e9cbd4aa31",
+        "independentSha256": "5159e6d260427812aae206d8c075b1e7f2b397ad6e54f851c5c7b9e9cbd4aa31",
+        "independentRepeatSha256": "5159e6d260427812aae206d8c075b1e7f2b397ad6e54f851c5c7b9e9cbd4aa31"
+      }
+    },
+    {
+      "name": "tunnel-41x41",
+      "width": 41,
+      "height": 41,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .tunnel()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "e118bf23f15d1fcacf4437ce669306295b6b8801246e3dee5178f2692954134e",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:26.163Z",
+      "completedAt": "2026-12-11T21:06:26.486Z",
+      "expect": "strict",
+      "reference": {
+        "image": "tunnel-41x41.png",
+        "pngSha256": "262c04049b8231b8089d83489549cc0f3028d40ec68d98751f6c9f0611d2681a",
+        "rgbaSha256": "aa344453785b8e04619e7ca51018551f550420b514c62da3c076aa6eb87f812a"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "aa344453785b8e04619e7ca51018551f550420b514c62da3c076aa6eb87f812a",
+        "repeatSha256": "aa344453785b8e04619e7ca51018551f550420b514c62da3c076aa6eb87f812a",
+        "independentSha256": "aa344453785b8e04619e7ca51018551f550420b514c62da3c076aa6eb87f812a",
+        "independentRepeatSha256": "aa344453785b8e04619e7ca51018551f550420b514c62da3c076aa6eb87f812a"
+      }
+    },
+    {
+      "name": "noise-snow-41x23",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .snow()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "8eccc8301db18807fce32ff8a4d80006d36504274b51b9cb9b7061abcb6d3980",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:26.519Z",
+      "completedAt": "2026-12-11T21:06:26.827Z",
+      "expect": "strict",
+      "reference": {
+        "image": "noise-snow-41x23.png",
+        "pngSha256": "ac76f621491fb35fab6852948f87e27e8756bc1c1937e7299165f0e7228cba47",
+        "rgbaSha256": "fb064fff5be6265e4deef0eca85d4847cda069a6db2fa5e3171b9a84cab4413c"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "fb064fff5be6265e4deef0eca85d4847cda069a6db2fa5e3171b9a84cab4413c",
+        "repeatSha256": "fb064fff5be6265e4deef0eca85d4847cda069a6db2fa5e3171b9a84cab4413c",
+        "independentSha256": "fb064fff5be6265e4deef0eca85d4847cda069a6db2fa5e3171b9a84cab4413c",
+        "independentRepeatSha256": "fb064fff5be6265e4deef0eca85d4847cda069a6db2fa5e3171b9a84cab4413c"
+      }
+    },
+    {
+      "name": "noise-snow-64x64-fixture-seeds",
+      "width": 64,
+      "height": 64,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .snow()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "bc7cda94cc581966687bfd20feca2f8bc7d66fbb61b554ed794cafc50a57c251",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:26.858Z",
+      "completedAt": "2026-12-11T21:06:27.217Z",
+      "expect": "strict",
+      "reference": {
+        "image": "noise-snow-64x64-fixture-seeds.png",
+        "pngSha256": "88f6e20ac3b2b130230071ce76a4b98cee58b4135356e6edc50a6761962f00fd",
+        "rgbaSha256": "2da27175fceff92806780647850a3afd43581b9a5be9da0a2fecfc5b49d0a94b"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "2da27175fceff92806780647850a3afd43581b9a5be9da0a2fecfc5b49d0a94b",
+        "repeatSha256": "2da27175fceff92806780647850a3afd43581b9a5be9da0a2fecfc5b49d0a94b",
+        "independentSha256": "2da27175fceff92806780647850a3afd43581b9a5be9da0a2fecfc5b49d0a94b",
+        "independentRepeatSha256": "2da27175fceff92806780647850a3afd43581b9a5be9da0a2fecfc5b49d0a94b"
+      }
+    },
+    {
+      "name": "noise-snow-8x8-default",
+      "width": 8,
+      "height": 8,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .snow()\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "bc7cda94cc581966687bfd20feca2f8bc7d66fbb61b554ed794cafc50a57c251",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:27.303Z",
+      "completedAt": "2026-12-11T21:06:27.589Z",
+      "expect": "exact",
+      "reference": {
+        "image": "noise-snow-8x8-default.png",
+        "pngSha256": "2e5897431ac250473c6adfd154ed42e401d17b9bfc17b61289e504ad7e1dec15",
+        "rgbaSha256": "c5388ac6c738b999d2ceefab076e914b2cca6f0827cd7b574e663137148c129f"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "c5388ac6c738b999d2ceefab076e914b2cca6f0827cd7b574e663137148c129f",
+        "repeatSha256": "c5388ac6c738b999d2ceefab076e914b2cca6f0827cd7b574e663137148c129f",
+        "independentSha256": "c5388ac6c738b999d2ceefab076e914b2cca6f0827cd7b574e663137148c129f",
+        "independentRepeatSha256": "c5388ac6c738b999d2ceefab076e914b2cca6f0827cd7b574e663137148c129f"
+      }
+    },
+    {
+      "name": "noise-scatter-41x23",
+      "width": 41,
+      "height": 23,
+      "time": 0.75,
+      "seed": 7,
+      "program": "search filter, synth\n\nnoise(seed: 7, ridges: true)\n  .scatter(seed: 7)\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "bf6832dcf99d9e920b696c7060001dfdec98297be7de690ab2d00cd4b1105c2d",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:27.591Z",
+      "completedAt": "2026-12-11T21:06:27.902Z",
+      "expect": "strict",
+      "reference": {
+        "image": "noise-scatter-41x23.png",
+        "pngSha256": "309681e4ddaca7a154ff5b37888a4be7bc5e4d6ab2aacfdf580a4c51d219698e",
+        "rgbaSha256": "954ed437f7e64df5df66fa864d94e9b6f79463eaf3d60594bc67340942c3895c"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "954ed437f7e64df5df66fa864d94e9b6f79463eaf3d60594bc67340942c3895c",
+        "repeatSha256": "954ed437f7e64df5df66fa864d94e9b6f79463eaf3d60594bc67340942c3895c",
+        "independentSha256": "954ed437f7e64df5df66fa864d94e9b6f79463eaf3d60594bc67340942c3895c",
+        "independentRepeatSha256": "954ed437f7e64df5df66fa864d94e9b6f79463eaf3d60594bc67340942c3895c"
+      }
+    },
+    {
+      "name": "noise-scatter-64x64-fixture-seeds",
+      "width": 64,
+      "height": 64,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .scatter(seed: 1)\n  .write(o0)\n\nrender(o0)\n",
+      "programSha256": "b3df29e42e3e35500e465abc4ec745f5abb4fa0aec65a587632471e0c9786670",
+      "programStateApplied": false,
+      "startedAt": "2026-12-11T21:06:27.923Z",
+      "completedAt": "2026-12-11T21:06:28.289Z",
+      "expect": "strict",
+      "reference": {
+        "image": "noise-scatter-64x64-fixture-seeds.png",
+        "pngSha256": "4f2718c90c3f8094e876780680ddb44d3fa00f62adbb6ea7da332247ab3dafe5",
+        "rgbaSha256": "9ee193a677e6afac3b85767ec06962bbafdd24301393888ef1f326d73161430f"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "9ee193a677e6afac3b85767ec06962bbafdd24301393888ef1f326d73161430f",
+        "repeatSha256": "9ee193a677e6afac3b85767ec06962bbafdd24301393888ef1f326d73161430f",
+        "independentSha256": "9ee193a677e6afac3b85767ec06962bbafdd24301393888ef1f326d73161430f",
+        "independentRepeatSha256": "9ee193a677e6afac3b85767ec06962bbafdd24301393888ef1f326d73161430f"
+      }
+    },
+    {
+      "name": "coalesce-colorBurn",
+      "width": 8,
+      "height": 8,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, mixer\n\nnoise(seed: 1, speed: 0).write(o1)\nnoise(seed: 7, speed: 0).write(o2)\nread(o1).coalesce(blendTex: read(o2), blendMode: colorBurn, mix: 0).write(o0)\nrender(o0)\n",
+      "programSha256": "6e66e13fb3995fca4eec604265534e3a37cce6dff5c820dc23d2b01a3378ff19",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T21:16:05.065Z",
+      "completedAt": "2026-12-11T21:16:05.384Z",
+      "expect": "strict",
+      "reference": {
+        "image": "coalesce-colorBurn.png",
+        "pngSha256": "ac85be7a0c52dfb9dc2e3a7a32d17d47d7464e7304c48df043baaafe8ea5b808",
+        "rgbaSha256": "76b6bbdc4bd187660284dc874c558e5dd76074de88588fd56d9105308cc3979d"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "76b6bbdc4bd187660284dc874c558e5dd76074de88588fd56d9105308cc3979d",
+        "repeatSha256": "76b6bbdc4bd187660284dc874c558e5dd76074de88588fd56d9105308cc3979d",
+        "independentSha256": "76b6bbdc4bd187660284dc874c558e5dd76074de88588fd56d9105308cc3979d",
+        "independentRepeatSha256": "76b6bbdc4bd187660284dc874c558e5dd76074de88588fd56d9105308cc3979d"
+      }
+    },
+    {
+      "name": "coalesce-colorDodge",
+      "width": 8,
+      "height": 8,
+      "time": 0.25,
+      "seed": 1,
+      "program": "search synth, mixer\n\nnoise(seed: 1, speed: 0).write(o1)\nnoise(seed: 7, speed: 0).write(o2)\nread(o1).coalesce(blendTex: read(o2), blendMode: colorDodge, mix: 0).write(o0)\nrender(o0)\n",
+      "programSha256": "cf7b89e04fb47ade5e1055713baff9bbb308f679b756d85301d1b4e24b515e0f",
+      "programStateApplied": true,
+      "startedAt": "2026-12-11T21:16:05.393Z",
+      "completedAt": "2026-12-11T21:16:05.696Z",
+      "expect": "strict",
+      "reference": {
+        "image": "coalesce-colorDodge.png",
+        "pngSha256": "94b38bcc0ade8ce0cc25a76b4c035b078708468698ece52524ea80b489c9ab8d",
+        "rgbaSha256": "7e9f5885897b58962ecafe96b6e3bd89e1fb430f9395d40d452ce0ac72c2f671"
+      },
+      "independentCaptures": {
+        "surface": "global_o0_write",
+        "writeSha256": "7e9f5885897b58962ecafe96b6e3bd89e1fb430f9395d40d452ce0ac72c2f671",
+        "repeatSha256": "7e9f5885897b58962ecafe96b6e3bd89e1fb430f9395d40d452ce0ac72c2f671",
+        "independentSha256": "7e9f5885897b58962ecafe96b6e3bd89e1fb430f9395d40d452ce0ac72c2f671",
+        "independentRepeatSha256": "7e9f5885897b58962ecafe96b6e3bd89e1fb430f9395d40d452ce0ac72c2f671"
+      }
+    }
+  ]
+}

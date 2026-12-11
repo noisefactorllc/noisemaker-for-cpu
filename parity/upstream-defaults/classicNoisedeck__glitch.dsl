@@ -1,6 +1,7 @@
 search classicNoisedeck
+migration 9
 
-noise(seed: 1, ridges: true)
+from(synth, noise(seed: 1, ridges: true, colorMode: hsv))
   .glitch(seed: 1)
   .write(o0)
 

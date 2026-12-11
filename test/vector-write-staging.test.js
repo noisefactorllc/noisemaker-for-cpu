@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { CpuRenderer, createDefaultRegistry, kernelFactories } from '../src/index.js'
+import { canonicalKernelFactories } from '../src/effects/generated/canonical-kernels.js'
 import { findComponentWrites, stageVectorComponentWrites } from '../scripts/upstream/vector-writes.js'
 
 const kernelsSource = () => readFile(new URL('../src/effects/generated/canonical-kernels.js', import.meta.url), 'utf8')
@@ -62,16 +63,17 @@ test('a reserved temporary prefix in the input is refused', () => {
   assert.throws(() => stageVectorComponentWrites('var cpu_vector_write_0_0 = 1;'), /reserved/)
 })
 
-// glsl-transpiler lowered five canonical whole-vector assignments to in-place
-// writes that read the target after writing it (filter/edge, filter/scatter,
-// mixer/shapeMask, synth/mandelbrot and synth/navierStokes). No committed kernel
-// may keep one.
+// No committed kernel may read a vector after writing one of its components.
 test('no compiled kernel reads a vector after an in-place component write', async () => {
   const source = await kernelsSource()
   const writes = findComponentWrites(source)
-  assert.equal(writes.length, 889, 'expected the complete corpus of in-place vector writes')
+  assert.equal(writes.length, 815, 'expected the complete corpus of in-place vector writes')
   assert.deepEqual(writes.filter((write) => write.hazard).map((write) => source.slice(write.index, write.end)), [])
-  assert.equal((source.match(/cpu_vector_write_\d+_0 = /g) ?? []).length, 5)
+  const staged = Object.entries(canonicalKernelFactories).flatMap(([key, factory]) =>
+    Array.from(factory.toString().matchAll(/cpu_vector_write_\d+_0 = /g), () => key))
+  assert.deepEqual(staged, [
+    'filter/edge:edge', 'filter/scatter:scatterJitter', 'mixer/shapeMask:shapeMask', 'synth/mandelbrot:mandelbrot',
+  ])
 })
 
 // Non-default programs captured from the Apple M4/Metal WebGL2 authority. Each
@@ -82,9 +84,22 @@ test('staged vector-write paths match the M4 authority', async () => {
   const fixture = JSON.parse(await readFile(new URL('./fixtures/authority/vector-writes-m4.json', import.meta.url), 'utf8'))
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
   assert.deepEqual(Object.keys(fixture.cases), ['edge-channel-luminance', 'shapeMask-triangle', 'mandelbrot-outputMode-distance'])
+  // The two noise inputs changed in 2.x. Retain the original captures on their
+  // edition and verify the current inputs against independent WebGL2 readbacks
+  // from 74aae7c5dd3a641a74131651a82104897d57e2dc on Apple M4.
+  const current = {
+    'edge-channel-luminance': 'a995343a5104a6f4683e130116a271cc214003ff8dae05d5ea09334466677dd9',
+    'shapeMask-triangle': 'd5056f86d94a030e1de037525d186281d1aae80fe03deb4ad8f653446b0996b3',
+  }
   for (const [name, { program, rgba8, rgba8Sha256 }] of Object.entries(fixture.cases)) {
     assert.equal(createHash('sha256').update(Uint8Array.from(rgba8)).digest('hex'), rgba8Sha256, name)
-    const actual = renderer.render(program, { width: 8, height: 8, time: 0.25, seed: 1 }).toRgba8()
+    const options = { width: 8, height: 8, time: 0.25, seed: 1 }
+    if (current[name]) {
+      const bytes = renderer.render(program.replace('tex: read', 'blendTex: read'), options).toRgba8()
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), current[name], name)
+    }
+    const original = current[name] ? program.replace('\n', '\nshaders 1\n') : program
+    const actual = renderer.render(original, options).toRgba8()
     let maxError = 0
     for (let index = 0; index < rgba8.length; index += 1) maxError = Math.max(maxError, Math.abs(actual[index] - rgba8[index]))
     assert.ok(maxError <= 2, `${name}: max error ${maxError} exceeds the ±2 contract`)

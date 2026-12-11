@@ -225,7 +225,7 @@ const directTextureChainCases = [
 for (const [name, body] of directTextureChainCases) {
   test(`a direct texture chain rejects ${name}`, () => {
     assert.throws(() => compile(`search synth, filter, mixer\nseed 3\n${body}\nrender(o0)`),
-      { code: 'S001', message: /Chain for argument 'tex' in blendMode\(\) may contain only effect calls/ })
+      { code: 'S001', message: /Chain for argument 'blendTex' in blendMode\(\) may contain only effect calls/ })
   })
 }
 
@@ -449,37 +449,37 @@ test('a texture argument refuses a non-effect chain selected by a random let whi
   for (const [source, param, effect] of [
     [
       'search synth, filter, mixer\nseed 3\nlet t = read(o1).tint()\nlet v = pick(t, noise())\nnoise().write(o1)\nsolid().blendMode(tex: v).write(o0)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
       'search synth, filter, mixer\nseed 3\nlet t = read(o1).tint()\nnoise().write(o1)\nsolid().blendMode(tex: t).write(o0)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
       'search synth, filter, mixer\nseed 3\nlet v = pick(read(o1).tint(), noise())\nnoise().write(o1)\nsolid().blendMode(tex: v).write(o0)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
       'search synth, filter, mixer\nseed 3\nlet t = read(o1).tint()\nlet v = pick(t, noise())\nnoise().write(o1)\nsolid().blendMode(v).write(o0)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
       'search synth, filter, mixer\nseed 3\npart p {\n  let t = read(o1).tint()\n  let v = pick(t, noise())\n  solid().blendMode(tex: v).write(o0)\n}\nnoise().write(o1)\nuse(p)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
       'search synth, filter, mixer\nseed 3\npart p { tint() }\nlet t = noise().use(p)\nlet v = pick(t, noise())\nsolid().blendMode(tex: v).write(o0)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
       'search synth, filter, mixer\nseed 3\nlet t = noise().subchain() { .tint() }\nlet v = pick(t, noise())\nsolid().blendMode(tex: v).write(o0)\nrender(o0)',
-      'tex',
+      'blendTex',
       'blendMode',
     ],
     [
@@ -515,7 +515,7 @@ test('ordinary calls accept mixed positional and named arguments and bind positi
   const mixerDraws = []
   const mixer = compile('search synth, filter, mixer\nseed 3\nsolid().blendMode(noise(), mix: 0.5).write(o0)\nrender(o0)', { onDraw: (draw) => mixerDraws.push(draw) })
   const blendStep = mixer.chains[0].steps[1]
-  assert.equal(blendStep.params.tex.kind, 'surface')
+  assert.equal(blendStep.params.blendTex.kind, 'surface')
   assert.equal(blendStep.params.mix, 0.5)
   assert.equal(blendStep.inlineChains.length, 1)
   assert.equal(blendStep.inlineChains[0].chain.steps[0].definition.id, 'synth/noise')
@@ -594,7 +594,7 @@ test('ordinary calls accept mixed positional and named arguments and bind positi
 test('mixed calls with excess positional arguments fail with S009', () => {
   for (const [source, effect, count] of [
     ['solid(#ff0000, alpha: 0.5, 0.7).write(o0)', 'solid', 2],
-    ['noise(1, 2, 75, 75, true, false, 300, 75, 25, 1, 99, seed: 3).write(o0)', 'noise', 11],
+    ['noise(1, 2, 75, 75, true, false, 300, 75, 25, 1, 99, 0, 1, seed: 3).write(o0)', 'noise', 13],
     ['let p = solid(alpha: 0.5)\np(#ff0000, 0.7, alpha: 0.5).write(o0)', 'solid', 2],
   ]) {
     assert.throws(
@@ -945,7 +945,7 @@ test('choices() excludes UI group header labels ending in :', () => {
     assert.equal(noiseParams(compiled).loopOffset, expected, `noise loopOffset value at seed ${seed}`)
   }
 
-  let headerParamCount = 0
+  const headerParamsTested = []
   for (const def of registry.list()) {
     const headerParams = Object.entries(def.params || {})
       .filter(([, spec]) => spec?.choices && Object.keys(spec.choices).some((key) => key.endsWith(':')))
@@ -955,10 +955,11 @@ test('choices() excludes UI group header labels ending in :', () => {
       (pass) => !Object.values(pass.inputs || {}).some((value) => value === 'inputTex' || value === 'inputTex3d'),
     )
     for (const [paramName, spec] of headerParams) {
-      headerParamCount += 1
+      headerParamsTested.push(`${def.id}.${paramName}`)
       const items = Object.entries(spec.choices).filter(([key]) => !key.endsWith(':'))
       const qualified = `${def.namespace}.${def.func}`
-      const target = `${qualified}@${def.func}_1/${paramName}`
+      const origin = qualified === 'filter.kaleido' ? 'classicNoisedeck.kaleido' : qualified
+      const target = `${origin}@${def.func}_1/${paramName}`
       for (const seed of [1, 4, 6, 13, 26]) {
         const chain = is3d
           ? `${def.func}(${paramName}: pick(choices(${qualified}, ${paramName}))).write3d(vol0, geo0)\nfrom(synth, solid()).write(o0)`
@@ -972,7 +973,16 @@ test('choices() excludes UI group header labels ending in :', () => {
       }
     }
   }
-  assert.ok(headerParamCount >= 11, `expected at least 11 header-bearing choice parameters, got ${headerParamCount}`)
+  assert.deepEqual(headerParamsTested.sort(), [
+    'classicNoisedeck/effects.flip',
+    'classicNoisedeck/shapeMixer.loopOffset',
+    'filter/kaleido.loopOffset',
+    'synth/noise.loopOffset',
+    'synth/shape.loopAOffset',
+    'synth/shape.loopBOffset',
+    'synth3d/shape3d.loopAOffset',
+    'synth3d/shape3d.loopBOffset',
+  ])
 
   const headerOnlyEffect = new EffectDefinition({
     namespace: 'synth',

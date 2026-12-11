@@ -30,18 +30,18 @@ const manifest = JSON.parse(await readFile(new URL('../scripts/upstream/pinned-s
 const PAIRS = [
   // A one-call chain.
   [
-    'search synth, mixer\nnoise(seed: 1).blendMode(tex: solid(color: #ff0000), mode: screen).write(o0)\nrender(o0)\n',
-    'search synth, mixer\nsolid(color: #ff0000).write(o1)\nnoise(seed: 1).blendMode(tex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nsolid(color: #ff0000).write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
   ],
   // A multi-call chain.
   [
-    'search synth, filter, mixer\nnoise(seed: 1).blendMode(tex: noise(seed: 2).invert(), mode: screen).write(o0)\nrender(o0)\n',
-    'search synth, filter, mixer\nnoise(seed: 2).invert().write(o1)\nnoise(seed: 1).blendMode(tex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nnoise(seed: 1).blendMode(blendTex: noise(seed: 2).invert(), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nnoise(seed: 2).invert().write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
   ],
   // Two inline arguments in one call.
   [
-    'search synth, mixer\nnoise(seed: 1).alphaMask(tex: solid(color: #ff0000), baseTex: solid(color: #0000ff, alpha: 0.25)).write(o0)\nrender(o0)\n',
-    'search synth, mixer\nsolid(color: #ff0000).write(o1)\nsolid(color: #0000ff, alpha: 0.25).write(o2)\nnoise(seed: 1).alphaMask(tex: read(o1), baseTex: read(o2)).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nnoise(seed: 1).alphaMask(blendTex: solid(color: #ff0000), baseTex: solid(color: #0000ff, alpha: 0.25)).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nsolid(color: #ff0000).write(o1)\nsolid(color: #0000ff, alpha: 0.25).write(o2)\nnoise(seed: 1).alphaMask(blendTex: read(o1), baseTex: read(o2)).write(o0)\nrender(o0)\n',
   ],
   // Positional arguments.
   [
@@ -50,18 +50,18 @@ const PAIRS = [
   ],
   // A chain inside a chain argument.
   [
-    'search synth, filter, mixer\nnoise(seed: 1).blendMode(tex: solid(color: #ff0000).blendMode(tex: noise(seed: 3), mode: multiply), mode: screen).write(o0)\nrender(o0)\n',
-    'search synth, filter, mixer\nnoise(seed: 3).write(o2)\nsolid(color: #ff0000).blendMode(tex: read(o2), mode: multiply).write(o1)\nnoise(seed: 1).blendMode(tex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).blendMode(blendTex: noise(seed: 3), mode: multiply), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nnoise(seed: 3).write(o2)\nsolid(color: #ff0000).blendMode(blendTex: read(o2), mode: multiply).write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
   ],
   // A partial binding called in a chain argument, and a partial that holds a
   // chain argument. A partial resolves its arguments where it is called.
   [
-    'search synth, mixer\nlet red = solid(color: #ff0000)\nnoise(seed: 1).blendMode(tex: red(), mode: screen).write(o0)\nrender(o0)\n',
-    'search synth, mixer\nsolid(color: #ff0000).write(o1)\nnoise(seed: 1).blendMode(tex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nlet red = solid(color: #ff0000)\nnoise(seed: 1).blendMode(blendTex: red(), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nsolid(color: #ff0000).write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
   ],
   [
-    'search synth, mixer\nlet tint = blendMode(tex: solid(color: #ff0000), mode: screen)\nnoise(seed: 1).tint().write(o0)\nnoise(seed: 2).tint().write(o1)\nrender(o0)\n',
-    'search synth, mixer\nsolid(color: #ff0000).write(o2)\nnoise(seed: 1).blendMode(tex: read(o2), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nlet tint = blendMode(blendTex: solid(color: #ff0000), mode: screen)\nnoise(seed: 1).tint().write(o0)\nnoise(seed: 2).tint().write(o1)\nrender(o0)\n',
+    'search synth, mixer\nsolid(color: #ff0000).write(o2)\nnoise(seed: 1).blendMode(blendTex: read(o2), mode: screen).write(o0)\nrender(o0)\n',
   ],
   // A partial that holds an automation value.
   [
@@ -77,15 +77,15 @@ const PAIRS = [
 
 const REJECTED = [
   // Upstream 9fed01d1 diagnoses non-effect elements in a chain argument.
-  ['search synth, filter, mixer\nnoise().write(o1).blendMode(tex: read(o1).invert()).write(o0)\n', /Chain for argument 'tex'/],
-  ['search synth, filter, mixer\nnoise().blendMode(tex: noise().subchain("x") { .invert() }).write(o0)\n', /Chain for argument 'tex'/],
+  ['search synth, filter, mixer\nnoise().write(o1).blendMode(blendTex: read(o1).invert()).write(o0)\n', /Chain for argument 'blendTex'/],
+  ['search synth, filter, mixer\nnoise().blendMode(blendTex: noise().subchain("x") { .invert() }).write(o0)\n', /Chain for argument 'blendTex'/],
   // write() is only allowed in statement context. The port reports it with the
   // existing message for a name that cannot be a chain element.
-  ['search synth, mixer\nnoise(seed: 1).blendMode(tex: solid(color: #ff0000).write(o1), mode: screen).write(o0)\nrender(o0)\n', /Expected effect or IO function name/],
+  ['search synth, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).write(o1), mode: screen).write(o0)\nrender(o0)\n', /Expected effect or IO function name/],
   // A chain argument must produce its own image.
-  ['search filter, mixer, synth\nnoise(seed: 1).blendMode(tex: invert(), mode: screen).write(o0)\nrender(o0)\n', /filter\/invert requires an input/],
+  ['search filter, mixer, synth\nnoise(seed: 1).blendMode(blendTex: invert(), mode: screen).write(o0)\nrender(o0)\n', /filter\/invert requires an input/],
   // An effect that the search order does not resolve.
-  ['search synth, mixer\nnoise(seed: 1).blendMode(tex: wobble(), mode: screen).write(o0)\nrender(o0)\n', /Unknown effect "wobble"/],
+  ['search synth, mixer\nnoise(seed: 1).blendMode(blendTex: wobble(), mode: screen).write(o0)\nrender(o0)\n', /Unknown effect "wobble"/],
 ]
 
 function renderBytes(source) {
@@ -96,7 +96,7 @@ function renderBytes(source) {
 test('the committed authority case programs are the parity-case.json files of the pinned manifest', () => {
   assert.equal(fixture.revision, PINNED_UPSTREAM_REVISION)
   const expected = manifest.entries.filter((entry) => entry.path.endsWith('/parity-case.json'))
-  assert.equal(expected.length, 210)
+  assert.equal(expected.length, 203)
   assert.deepEqual(fixture.cases.map(({ path }) => path), expected.map(({ path }) => path))
   for (const [index, { content }] of fixture.cases.entries()) {
     const bytes = Buffer.from(content, 'utf8')

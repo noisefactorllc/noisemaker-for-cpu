@@ -15,7 +15,7 @@ const compile = (body) => compileDsl(header + body, registry)
 test('authored ids stay on effect, subchain body, inline and I/O steps without becoming uniforms', () => {
   const plan = compile(`let n = noise(_id: "base_2", seed: 1)
 n().subchain(id: "block") { .invert(_id: 'flip') }.write(o1, _id: "w")
-read(o1, _id: "r").blendMode(tex: n(_id: "over")).write(o0)
+read(o1, _id: "r").blendMode(blendTex: n(_id: "over")).write(o0)
 read(_id: "again", surface: o1).write(o2)
 noise3d().write3d(vol0, geo0, _id: "w3")
 read3d(vol0, geo0, _id: "r3").render3d().write(o3)
@@ -103,17 +103,17 @@ test('a hex colour bound through let supplies r/g/b and preserves later position
 
 test('an invalid chain argument reports its parameter at the first element, including through a partial', () => {
   for (const [prefix, expr, suffix] of [
-    ['noise().blendMode(tex: ', 'read(o1).invert()', ').write(o0)'],
+    ['noise().blendMode(blendTex: ', 'read(o1).invert()', ').write(o0)'],
     ['noise().blendMode(', 'read(o1).invert()', ').write(o0)'],
-    ['noise().blendMode(tex: ', 'noise().subchain("s") { .invert() }', ').write(o0)'],
-    ['let mix = blendMode(tex: ', 'read(o1).invert()', ')\nnoise().mix().write(o0)'],
-    ['noise().blendMode(tex: ', 'read3d(vol0, geo0).render3d()', ').write(o0)'],
+    ['noise().blendMode(blendTex: ', 'noise().subchain("s") { .invert() }', ').write(o0)'],
+    ['let mix = blendMode(blendTex: ', 'read(o1).invert()', ')\nnoise().mix().write(o0)'],
+    ['noise().blendMode(blendTex: ', 'read3d(vol0, geo0).render3d()', ').write(o0)'],
   ]) {
     const body = 'noise().write(o1)\n' + prefix + expr + suffix
     assert.throws(() => compile(body), error => {
       assert.equal(error.name, 'DslError')
       assert.equal(error.code, 'S001')
-      assert.match(error.message, /Chain for argument 'tex' in blendMode\(\) may contain only effect calls/)
+      assert.match(error.message, /Chain for argument 'blendTex' in blendMode\(\) may contain only effect calls/)
       assert.equal(error.line, 3)
       assert.equal(error.column, prefix.length + 1)
       return true
@@ -142,7 +142,7 @@ test('read and read3d keep skip and id metadata and still read the named texture
 // On the current 2.x authority (31f2f5e5) a read passed as a value is not a
 // chain element, so it takes no `_id:` (S001), even with valid metadata.
 test('a bare read with id and skip metadata passed as a value is refused with S001', () => {
-  assert.throws(() => compile('noise().blendMode(tex: read(_id: "r", tex: o1, _skip: true)).write(o0)'), {
+  assert.throws(() => compile('noise().blendMode(blendTex: read(_id: "r", tex: o1, _skip: true)).write(o0)'), {
     name: 'DslError',
     code: 'S001',
     message: /_id: names a chain element, and a 'read\(\)' or 'read3d\(\)' passed as a value is not one/,
@@ -164,7 +164,7 @@ for (const [index, body] of RGB_REBINDINGS.entries()) {
 }
 
 const nestedColor = expression => `let base = #f00
-let t = blendMode(tex: ${expression})
+let t = blendMode(blendTex: ${expression})
 let base = #0f0
 noise().t(_id: "x").write(o0)`
 
@@ -201,12 +201,12 @@ test('CPU and pinned upstream agree on declaration-time RGB values', { skip: !pr
 })
 
 test('a let-bound read chain reports the use parameter at the stored read', () => {
-  assert.throws(() => compile('let layer = read(o1).invert()\nnoise().blendMode(tex: layer).write(o0)'), {
+  assert.throws(() => compile('let layer = read(o1).invert()\nnoise().blendMode(blendTex: layer).write(o0)'), {
     name: 'DslError',
     code: 'S001',
     line: 2,
     column: 13,
-    message: /Chain for argument 'tex' in blendMode\(\) may contain only effect calls/,
+    message: /Chain for argument 'blendTex' in blendMode\(\) may contain only effect calls/,
   })
 })
 
@@ -217,10 +217,10 @@ test('upstream-saved element ids and let expressions recompile to the same pixel
   const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
   const render = source => renderer.render(source, { width: 4, height: 4, time: 0.25 }).toRgba8()
   for (const body of [
-    'let t = blendMode(tex: solid(color: #ff0000), mix: 1 / 2)\nnoise().t().write(o0)',
-    'let amount = 0.25\nlet t = blendMode(tex: solid(color: #ff0000).invert(), mix: amount)\nnoise().t().write(o0)',
+    'let t = blendMode(blendTex: solid(color: #ff0000), mix: 1 / 2)\nnoise().t().write(o0)',
+    'let amount = 0.25\nlet t = blendMode(blendTex: solid(color: #ff0000).invert(), mix: amount)\nnoise().t().write(o0)',
     'noise(_id: "pond", octaves: 3).write(o1, _id: "w")\nread(o1, _id: "r").invert(_id: "flip").write(o0, _id: "out")',
-    'noise(_id: "base").blendMode(tex: noise(_id: "over", octaves: 5)).write(o0)',
+    'noise(_id: "base").blendMode(blendTex: noise(_id: "over", octaves: 5)).write(o0)',
   ]) {
     const source = header + body + '\nrender(o0)'
     const saved = reference.unparse(source)

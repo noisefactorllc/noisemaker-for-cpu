@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { programCoverage } from '../src/effects/generated/glsl-coverage.js'
+import { sourceEffectIds } from '../src/effects/generated/upstream-snapshot.js'
 
 // Program-key (`${effectId}:${program}`), not effect-id: dla/lenia/physarum/pointsRender/
 // pointsBillboardRender each have OTHER programs that are transpiled normally — only their
@@ -21,8 +22,8 @@ const ADAPTER_PROGRAMS = [
 ]
 
 test('every eligible canonical GLSL program is transpiled or assigned a parity adapter', () => {
-  assert.equal(programCoverage.length, 308)
-  assert.equal(programCoverage.filter((program) => program.status === 'generated').length, 298)
+  assert.equal(programCoverage.length, 302)
+  assert.equal(programCoverage.filter((program) => program.status === 'generated').length, 292)
   assert.equal(programCoverage.filter((program) => program.status === 'adapter').length, 10)
   assert.deepEqual(
     [...new Set(programCoverage.filter((program) => program.status === 'adapter').map((program) => `${program.effectId}:${program.program}`))].sort(),
@@ -33,7 +34,7 @@ test('every eligible canonical GLSL program is transpiled or assigned a parity a
   // normally; meshRender's triangle-draw `render` program is driven by the hand-written
   // CPU rasterizer in src/effects/cpu/mesh-render.js (its transpiled fragment body is
   // retained but not executed per-pixel).
-  assert.deepEqual([...new Set(programCoverage.map((program) => program.effectId))].length, 210)
+  assert.deepEqual([...new Set(programCoverage.map((program) => program.effectId))].sort(), sourceEffectIds)
   assert.ok(programCoverage.every((program) => program.sourceBytes > 0 && program.normalizedBytes > 0))
 })
 

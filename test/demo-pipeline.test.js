@@ -20,8 +20,8 @@ const solid = registry.get('synth', 'solid')
 test('namespaceOf / funcOf split the id', () => {
   assert.equal(namespaceOf('synth/noise'), 'synth')
   assert.equal(funcOf('synth/noise'), 'noise')
-  assert.equal(namespaceOf('classicNoisedeck/kaleido'), 'classicNoisedeck')
-  assert.equal(funcOf('classicNoisedeck/kaleido'), 'kaleido')
+  assert.equal(namespaceOf('classicNoisedeck/colorLab'), 'classicNoisedeck')
+  assert.equal(funcOf('classicNoisedeck/colorLab'), 'colorLab')
 })
 
 test('formatDslValue: numbers, bools, enum keys, colors', () => {
@@ -78,12 +78,12 @@ test('buildDsl: filter chain; search order = generator ns first, then filters by
     generator: { id: 'synth/noise', values: {} },
     filters: [
       { id: 'filter/posterize', values: { levels: 8 }, skipped: false },
-      { id: 'classicNoisedeck/kaleido', values: {}, skipped: false },
+      { id: 'classicNoisedeck/colorLab', values: {}, skipped: false },
     ],
   }
   const dsl = buildDsl(state, registry)
   assert.match(dsl, /^search synth, filter, classicNoisedeck\n/)
-  assert.match(dsl, /noise\(\)\.posterize\(levels: 8\)\.kaleido\(\)\.write\(o0\)/)
+  assert.match(dsl, /noise\(\)\.posterize\(levels: 8\)\.colorLab\(\)\.write\(o0\)/)
 })
 
 test('buildDsl: skipped filter is omitted from chain and search', () => {

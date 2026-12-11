@@ -121,16 +121,16 @@ test('reviewed NEAR evidence stays valid when the candidate pin moves past its r
 
 test('release gate accepts the reviewed NEAR evidence and rejects altered or absent evidence', async () => {
   const review = await compare()
-  const navier = (await runSummary({ requested: ['synth/navierStokes'] })).rendered[0].near
-  assert.equal(navier.accepted, true)
+  const dla = (await runSummary({ requested: ['points/dla'] })).rendered[0].near
+  assert.equal(dla.accepted, true)
   const lines = sourceEffectIds.map((caseId) => {
     if (caseId === id) return `NEAR ${id} review=${JSON.stringify(review)}`
-    if (caseId === 'synth/navierStokes') return `NEAR ${caseId} review=${JSON.stringify(navier)}`
+    if (caseId === 'points/dla') return `NEAR ${caseId} review=${JSON.stringify(dla)}`
     return `EXACT ${caseId}`
   })
   lines.push(`PARITY-SUMMARY ${JSON.stringify({
     sourceRevision: UPSTREAM_REVISION, ...meta,
-    expected: 210, executed: 210, exact: 208, strict: 0, near: 2,
+    expected: sourceEffectIds.length, executed: sourceEffectIds.length, exact: sourceEffectIds.length - 2, strict: 0, near: 2,
     defer: 0, skip: 0, fail: 0, missing: 0,
   })}`)
   const output = `${lines.join('\n')}\n`
@@ -140,12 +140,12 @@ test('release gate accepts the reviewed NEAR evidence and rejects altered or abs
   // A review bound to another authority than the pinned one never qualifies.
   assert.equal(evaluateReleaseGate(output.replace(`"authorityRevision":"${authorityRevision}"`, '"authorityRevision":"d0ed94ae19cca7328bc7d6b28902712a0838e1a9"'), policy).ok, false)
   assert.equal(evaluateReleaseGate(output.replace('"maxError":25', '"maxError":26'), policy).ok, false)
-  assert.equal(evaluateReleaseGate(output.replace('"maxError":6', '"maxError":5'), policy).ok, false)
-  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points.*$/m, `NEAR ${id}`), policy).ok, false)
-  assert.equal(evaluateReleaseGate(output.replace(/^NEAR synth.*$/m, 'NEAR synth/navierStokes'), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace('"maxError":40', '"maxError":39'), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/buddhabrot.*$/m, `NEAR ${id}`), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/dla.*$/m, 'NEAR points/dla'), policy).ok, false)
   assert.equal(evaluateReleaseGate(output.replace('"seed":1', '"seed":2'), policy).ok, false)
   // One case's review never qualifies another case.
-  assert.equal(evaluateReleaseGate(output.replace(/^NEAR synth\/navierStokes review=.*$/m, `NEAR synth/navierStokes review=${JSON.stringify(review)}`), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/dla review=.*$/m, `NEAR points/dla review=${JSON.stringify(review)}`), policy).ok, false)
 })
 
 test('buddhabrot summary renders the unchanged candidate and reports one reviewed NEAR case', async () => {
@@ -159,33 +159,29 @@ test('buddhabrot summary renders the unchanged candidate and reports one reviewe
   assert.match(result.lines[1], /^NEAR points\/buddhabrot max=12 .*channels>2=24 .*review=/)
 })
 
-test('navierStokes summary renders the reviewed candidate and reports one reviewed NEAR case', async () => {
+test('navierStokes integer vortex hashes match the reference exactly without a NEAR policy', async () => {
   const result = await runSummary({ requested: ['synth/navierStokes'] })
   assert.deepEqual([
     result.summary.expected, result.summary.executed, result.summary.exact,
     result.summary.strict, result.summary.near, result.summary.skip, result.summary.fail,
-  ], [1, 1, 0, 0, 1, 0, 0])
+  ], [1, 1, 1, 0, 0, 0, 0])
   const [rendered] = result.rendered
-  assert.equal(rendered.pass, false)
-  assert.equal(rendered.near.policy, '2026-10-17-m4-metal-webgl2-gap035-navierstokes')
-  assert.equal(rendered.near.candidateSha256, 'ecf1c94478b607be4eecca8371ca201a213d53a8a9fdeb54a024360570dd52a4')
-  assert.deepEqual(rendered.near.surfaces.map((surface) => [
-    surface.surface, surface.maxError, surface.meanError, surface.differingChannels,
-    surface.channelsOverTolerance, surface.differingPixels,
-  ]), [['global_o1_write', 6, 0.55078125, 75, 18, 25]])
-  assert.ok(validateNearReview('synth/navierStokes', rendered.near, { ...meta, sourceRevision: authorityRevision }))
-  assert.equal(validateNearReview('points/buddhabrot', rendered.near, { ...meta, sourceRevision: authorityRevision }), false)
-  assert.match(result.lines[1], /^NEAR synth\/navierStokes max=6 .*channels>2=18 .*review=/)
+  assert.equal(rendered.pass, true)
+  assert.equal(rendered.exact, true)
+  assert.equal(rendered.maxError, 0)
+  assert.equal(rendered.differingChannels, 0)
+  assert.equal(rendered.near, undefined)
+  assert.match(result.lines[1], /^EXACT synth\/navierStokes /)
 })
 
-test('navierStokes NEAR rejects a changed candidate byte or another reference', async () => {
+test('navierStokes cannot fall back to a NEAR policy for altered bytes or references', async () => {
   const source = await readFile(new URL('../parity/upstream-defaults/synth__navierStokes.dsl', import.meta.url), 'utf8')
   const goldenUrl = new URL('../parity/goldens/defaults/synth__navierStokes.golden.png', import.meta.url)
   const navierGolden = await readPng(goldenUrl)
   const navierReference = {
     image: 'parity/goldens/defaults/synth__navierStokes.golden.png',
     sha256: createHash('sha256').update(await readFile(goldenUrl)).digest('hex'),
-    captureRevision: '2026-10-17-m4-metal-webgl2-gap035-navierstokes',
+    captureRevision: '2026-12-11-m4-metal-webgl2-74aae7c5',
     provenance: 'recorded',
   }
   const blank = new Surface(8, 8)
@@ -194,13 +190,14 @@ test('navierStokes NEAR rejects a changed candidate byte or another reference', 
     width: 8, height: 8, time: 0.25, seed: 1, externalTextures: { imageTex: blank, textTex: blank }, oneShot: 'initial',
   }).toRgba8()
   const base = { id: 'synth/navierStokes', source, meta, reference: navierReference, authorityRevision }
-  assert.equal((await reviewedNearComparison({ ...base, actual })).accepted, true)
+  assert.equal(createHash('sha256').update(actual).digest('hex'), '26d0e58554fe9c7528b0786d3248c0d70dcbb13829f21d6251dbcae50c3a31b2')
+  assert.deepEqual([...actual], [...navierGolden.data])
+  assert.equal(await reviewedNearComparison({ ...base, actual }), null)
   for (const index of [0, 28, 31]) {
     const changed = Uint8Array.from(actual)
     changed[index] += 1
     assert.equal(await reviewedNearComparison({ ...base, actual: changed }), null)
   }
-  // The golden itself is not the reviewed candidate.
   assert.equal(await reviewedNearComparison({ ...base, actual: Uint8Array.from(navierGolden.data) }), null)
   assert.equal(await reviewedNearComparison({ ...base, actual, reference: { ...navierReference, provenance: 'unknown' } }), null)
   assert.equal(await reviewedNearComparison({ ...base, actual, source: `${source}\n` }), null)

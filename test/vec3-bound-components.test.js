@@ -194,9 +194,9 @@ test('catalog vec3 effects accept bound components and render across times', () 
   assert.notDeepEqual(Array.from(early.toRgba8()), Array.from(late.toRgba8()))
 
   const litPlan = compileDsl(
-    'search synth3d, render\nnoise3d().renderLit3d(cameraPosition: vec3(osc(type: oscKind.saw), 0.1425, 1)).write(o0)\nrender(o0)',
+    'search synth3d, render\nnoise3d().renderLit3d(translation: vec3(osc(type: oscKind.saw), 0.1425, 1)).write(o0)\nrender(o0)',
     registry,
   )
   assert.deepEqual(litPlan.diagnostics, [])
-  assert.equal(isAutomationValue(litPlan.chains[0].steps[1].params.cameraPosition[0]), true)
+  assert.equal(isAutomationValue(litPlan.chains[0].steps[1].params.translation[0]), true)
 })

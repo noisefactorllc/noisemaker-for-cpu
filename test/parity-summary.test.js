@@ -15,8 +15,8 @@ test('parity-summary entrypoint exists and is executable', () => {
   assert.match(source, /runSummary/)
 })
 
-test('authority manifest counts 210 expected cases including the five excluded effects', () => {
-  assert.equal(sourceEffectIds.length, 210)
+test('authority manifest includes the reactive and mesh effects', () => {
+  assert.equal(sourceEffectIds.length, 203)
   for (const excluded of ['synth/roll', 'synth/scope', 'synth/spectrum', 'render/meshLoader', 'render/meshRender']) {
     assert.ok(sourceEffectIds.includes(excluded), `${excluded} must stay an expected case`)
   }
@@ -24,8 +24,8 @@ test('authority manifest counts 210 expected cases including the five excluded e
 
 test('selectCases accepts both documented spellings and rejects unknown ids', () => {
   assert.deepEqual(selectCases(['filter/crt', 'filter__adjust']), ['filter/crt', 'filter/adjust'])
-  assert.throws(() => selectCases(['notAnEffect']), /not one of the 210 authority-manifest effect IDs/)
-  assert.throws(() => selectCases(['filter/bc']), /not one of the 210/)
+  assert.throws(() => selectCases(['notAnEffect']), /not one of the 203 authority-manifest effect IDs/)
+  assert.throws(() => selectCases(['filter/bc']), /not one of the 203/)
 })
 
 test('classifyCase maps the excluded effects, skip policy, and unexplained holes', () => {
@@ -105,8 +105,8 @@ test('no case is skipped, and the former skip synth/navierStokes renders against
   const stdout = execFileSync(process.execPath, [ENTRYPOINT, 'synth/navierStokes'], { encoding: 'utf8' })
   const lastLine = stdout.trimEnd().split('\n').pop()
   const summary = JSON.parse(lastLine.replace(/^PARITY-SUMMARY /, ''))
-  assert.deepEqual([summary.expected, summary.executed, summary.skip, summary.near, summary.fail], [1, 1, 0, 1, 0])
-  assert.match(stdout, /^NEAR synth\/navierStokes max=6 /m)
+  assert.deepEqual([summary.expected, summary.executed, summary.skip, summary.near, summary.fail, summary.exact], [1, 1, 0, 0, 0, 1])
+  assert.match(stdout, /^EXACT synth\/navierStokes /m)
 })
 
 test('entrypoint grades the default points/lenia fixture against its authority golden', () => {
@@ -117,7 +117,7 @@ test('entrypoint grades the default points/lenia fixture against its authority g
 })
 
 test('entrypoint fails loudly on an unknown case id', () => {
-  assert.throws(() => execFileSync(process.execPath, [ENTRYPOINT, 'filter/bc'], { encoding: 'utf8' }), /not one of the 210/)
+  assert.throws(() => execFileSync(process.execPath, [ENTRYPOINT, 'filter/bc'], { encoding: 'utf8' }), /not one of the 203/)
 })
 
 test('runSummary rejects non-contract tolerance values', async () => {

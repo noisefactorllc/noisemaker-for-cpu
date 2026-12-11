@@ -12,8 +12,8 @@
 //   - depth test LESS against a per-pass depth buffer cleared to 1.0, back-face
 //     culling with CCW = front, blending disabled;
 //   - the vertex stage is `render.vert` (mesh texture fetch, scale/offset, Rz*Ry*Rx
-//     rotation in degrees, orthographic projection with viewScale and aspect divide,
-//     z mapped to [0, 1] over nearZ -10 / farZ 10) and the fragment stage is
+//     rotation in degrees, orthographic framing through the view globals, and
+//     depth mapped to [0, 1] across the view range) and the fragment stage is
 //     `render.frag` (Blinn-Phong diffuse/specular, ambient, Fresnel rim, optional
 //     wireframe discard via screen-space normal derivatives, gamma 1/2.2).
 // Floating point follows GLSL f32 semantics via Math.fround on every elementary op.
@@ -21,6 +21,7 @@
 // behavior is implementation-defined on real GPUs, which is why meshRender parity is
 // graded rather than byte-exact.
 
+import { imageToClip } from './points-deposit.js'
 import { emptyMeshData } from '../../runtime/external-input.js'
 
 const f32 = Math.fround
@@ -38,8 +39,59 @@ export function resolveMeshAdapter(key) {
   return adapters.get(key)
 }
 
-// Vertex stage of render.vert for one mesh texel.
-function vertexStage(posData, normalData, uniforms) {
+// Match render.vert's range reduction and rounded polynomial intermediates.
+function sinCosDegrees(degrees) {
+  const q = Math.floor(f32(f32(degrees * f32(1 / 90)) + 0.5))
+  const x = f32(f32(degrees - f32(q * 90)) * f32(Math.PI / 180))
+  const z = f32(x * x)
+  let p = f32(f32(f32(-1.9515295891e-4) * z) + f32(8.3321608736e-3))
+  p = f32(f32(p * z) - f32(1.6666654611e-1))
+  const s = f32(f32(p * f32(z * x)) + x)
+  p = f32(f32(f32(2.443315711809948e-5) * z) - f32(1.388731625493765e-3))
+  p = f32(f32(p * z) + f32(4.166664568298827e-2))
+  const c = f32(f32(f32(p * f32(z * z)) - f32(0.5 * z)) + 1)
+  switch (q - 4 * Math.floor(q / 4)) {
+    case 1: return [c, -s]
+    case 2: return [-s, -c]
+    case 3: return [-c, s]
+    default: return [s, c]
+  }
+}
+
+function meshVertexStage(uniforms, globals) {
+  const { rotation, meshScale, meshOffset, translation, aspect, zoom } = uniforms
+  const view = { ...globals, aspect }
+  const { viewMatrix: m, viewOrthoHeight, viewNear, viewFar } = view
+  const [sx, cx] = sinCosDegrees(rotation[0])
+  const [sy, cy] = sinCosDegrees(rotation[1])
+  const [sz, cz] = sinCosDegrees(rotation[2])
+  function rotate([x, y, z]) {
+    const y1 = f32(f32(y * cx) - f32(z * sx))
+    const z1 = f32(f32(y * sx) + f32(z * cx))
+    const x2 = f32(f32(x * cy) + f32(z1 * sy))
+    const z2 = f32(f32(z1 * cy) - f32(x * sy))
+    return vec3(f32(x2 * cz) - f32(y1 * sz), f32(x2 * sz) + f32(y1 * cz), z2)
+  }
+  const height = Math.max(viewOrthoHeight, 0.0001)
+  const range = Math.max(f32(viewFar - viewNear), 0.0001)
+  return (position, normal) => {
+    const scaled = i => f32(f32(position[i] * meshScale) + meshOffset[i])
+    const rotatedPos = rotate([scaled(0), scaled(1), scaled(2)]).map((x, i) => f32(x + translation[i]))
+    const [x, y, z] = rotatedPos
+    const row = i => f32(f32(f32(f32(m[i] * x) + f32(m[i + 4] * y)) + f32(m[i + 8] * z)) + m[i + 12])
+    const ndcX = f32(f32(2 * row(0) / f32(height * aspect)) * zoom)
+    const ndcY = f32(f32(2 * row(1) / height) * zoom)
+    const clip = imageToClip(ndcX, ndcY, view)
+    const zGL = f32(f32(-2 * row(2) - f32(viewFar + viewNear)) / range)
+    return {
+      clipX: f32(clip.x / clip.w), clipY: f32(clip.y / clip.w), ndcZ: f32((zGL + 1) * 0.5),
+      rotatedNormal: rotate(normal), rotatedPos,
+    }
+  }
+}
+
+// Edition 1 uses independent scalar transforms and a fixed projection.
+function legacyVertexStage(posData, normalData, uniforms) {
   let position = vec3(posData[0], posData[1], posData[2])
   const normal = vec3(normalData[0], normalData[1], normalData[2])
   const meshScale = uniforms.meshScale
@@ -88,8 +140,7 @@ function vertexStage(posData, normalData, uniforms) {
 // Fragment stage of render.frag for one covered pixel.
 function fragmentStage(vNormal, vPosition, uniforms) {
   const normal = vec3Normalize(vNormal)
-  const lightDir = vec3Normalize(vec3(uniforms.lightDirection[0], uniforms.lightDirection[1], uniforms.lightDirection[2]))
-  const viewDir = vec3(0, 0, 1)
+  const { lightDir, viewDir, current } = uniforms
   const meshColor = vec3(uniforms.meshColor[0], uniforms.meshColor[1], uniforms.meshColor[2])
   const ambient = vec3(f32(uniforms.ambientColor[0] * meshColor[0]), f32(uniforms.ambientColor[1] * meshColor[1]), f32(uniforms.ambientColor[2] * meshColor[2]))
   const diffuseFactor = Math.max(f32(normal[0] * lightDir[0] + normal[1] * lightDir[1] + normal[2] * lightDir[2]), 0)
@@ -98,16 +149,16 @@ function fragmentStage(vNormal, vPosition, uniforms) {
     f32(f32(uniforms.diffuseColor[1] * diffuseFactor) * meshColor[1] * uniforms.diffuseIntensity),
     f32(f32(uniforms.diffuseColor[2] * diffuseFactor) * meshColor[2] * uniforms.diffuseIntensity),
   )
-  const halfDir = vec3Normalize(vec3(f32(lightDir[0] + viewDir[0]), f32(lightDir[1] + viewDir[1]), f32(lightDir[2] + viewDir[2])))
+  const halfDir = uniforms.halfDir
   const specAngle = Math.max(f32(halfDir[0] * normal[0] + halfDir[1] * normal[1] + halfDir[2] * normal[2]), 0)
-  const specularFactor = specAngle === 0 && uniforms.shininess === 0 ? 1 : Math.pow(specAngle, uniforms.shininess)
+  const specularFactor = current && specAngle <= 0 ? 0 : Math.pow(specAngle, uniforms.shininess)
   const specular = vec3(
     f32(f32(uniforms.specularColor[0] * f32(specularFactor)) * uniforms.specularIntensity),
     f32(f32(uniforms.specularColor[1] * f32(specularFactor)) * uniforms.specularIntensity),
     f32(f32(uniforms.specularColor[2] * f32(specularFactor)) * uniforms.specularIntensity),
   )
   const rimBase = f32(1 - Math.max(f32(normal[0] * viewDir[0] + normal[1] * viewDir[1] + normal[2] * viewDir[2]), 0))
-  const rim = rimBase === 0 && uniforms.rimPower === 0 ? 1 : Math.pow(rimBase, uniforms.rimPower)
+  const rim = current && rimBase <= 0 ? 0 : Math.pow(rimBase, uniforms.rimPower)
   const rimLight = vec3(f32(rim * uniforms.rimIntensity), f32(rim * uniforms.rimIntensity), f32(rim * uniforms.rimIntensity))
   let color = vec3(
     f32(f32(ambient[0] + diffuse[0]) + f32(specular[0] + rimLight[0])),
@@ -126,11 +177,15 @@ function fragmentStage(vNormal, vPosition, uniforms) {
   }
   // Gamma correction: pow(color, 1/2.2)
   const gamma = f32(1 / 2.2)
-  return vec3(f32(Math.pow(color[0], gamma)), f32(Math.pow(color[1], gamma)), f32(Math.pow(color[2], gamma)))
+  return color.map(channel => f32(Math.pow(current ? Math.max(0, channel) : channel, gamma)))
+}
+
+function lengthSquared(v) {
+  return f32(f32(f32(v[0] * v[0]) + f32(v[1] * v[1])) + f32(v[2] * v[2]))
 }
 
 function vec3Normalize(v) {
-  const lenSq = f32(f32(f32(v[0] * v[0]) + f32(v[1] * v[1])) + f32(v[2] * v[2]))
+  const lenSq = lengthSquared(v)
   if (lenSq === 0) return vec3(0, 0, 0)
   const invLen = f32(1 / Math.sqrt(lenSq))
   return vec3(f32(v[0] * invLen), f32(v[1] * invLen), f32(v[2] * invLen))
@@ -147,7 +202,15 @@ export function meshRenderTrianglesAdapter({ pass, uniforms, bindings, inputs, d
   const height = destination.height
   const data = destination.data
   const aspect = bindings.fullResolution ? f32(bindings.fullResolution[0] / bindings.fullResolution[1]) : f32(width / height)
-  const resolvedUniforms = { ...uniforms, aspect, wireframe: uniforms.wireframe ?? 0 }
+  const current = uniforms.meshOffset != null
+  const m = bindings.viewGlobals?.viewMatrix
+  const viewDir = current ? vec3Normalize(vec3(m[2], m[6], m[10])) : vec3(0, 0, 1)
+  const light = vec3(...uniforms.lightDirection)
+  const lightDir = current && lengthSquared(light) <= 0.000001 ? vec3(0, 1, 0) : vec3Normalize(light)
+  const half = lightDir.map((x, i) => f32(x + viewDir[i]))
+  const halfDir = current && lengthSquared(half) <= 0.000001 ? vec3(0, 0, 0) : vec3Normalize(half)
+  const resolvedUniforms = { ...uniforms, aspect, current, viewDir, lightDir, halfDir, wireframe: uniforms.wireframe ?? 0 }
+  const vertexStage = current ? meshVertexStage(resolvedUniforms, bindings.viewGlobals) : legacyVertexStage
   // Per-pixel depth buffer cleared to 1.0 (gl.clear(DEPTH_BUFFER_BIT) each pass).
   const depth = new Float32Array(width * height).fill(1)
   let covered = 0
@@ -205,13 +268,17 @@ export function meshRenderTrianglesAdapter({ pass, uniforms, bindings, inputs, d
       for (let pxGl = minX; pxGl <= maxX; pxGl++) {
         const cx = f32(pxGl + 0.5)
         // Barycentric coordinates via edge functions (CCW, positive area).
-        const b0 = f32(f32(f32(v1.px - v0.px) * f32(cy - v0.py)) - f32(f32(v1.py - v0.py) * f32(cx - v0.px))) / area
-        const b1 = f32(f32(f32(v2.px - v1.px) * f32(cy - v1.py)) - f32(f32(v2.py - v1.py) * f32(cx - v1.px))) / area
-        const b2 = 1 - f32(b0 + b1)
+        const edge01 = f32(f32(f32(v1.px - v0.px) * f32(cy - v0.py)) - f32(f32(v1.py - v0.py) * f32(cx - v0.px))) / area
+        const edge12 = f32(f32(f32(v2.px - v1.px) * f32(cy - v1.py)) - f32(f32(v2.py - v1.py) * f32(cx - v1.px))) / area
+        const edge20 = 1 - f32(edge01 + edge12)
+        // An edge's weight belongs to the opposite vertex. Keep edition 1's interpolation order.
+        const b0 = current ? edge12 : edge01
+        const b1 = current ? edge20 : edge12
+        const b2 = current ? edge01 : edge20
         if (!(b0 >= 0 && b1 >= 0 && b2 >= 0)) continue
         const z = f32(f32(f32(b0 * v0.z) + f32(b1 * v1.z)) + f32(b2 * v2.z))
         const depthIndex = row * width + pxGl
-        if (!(z < depth[depthIndex])) continue // depthFunc LESS
+        if ((current && z < 0) || !(z < depth[depthIndex])) continue // depthFunc LESS
         depth[depthIndex] = z
         const vNormal = [
           f32(f32(f32(b0 * v0.normal[0]) + f32(b1 * v1.normal[0])) + f32(b2 * v2.normal[0])),

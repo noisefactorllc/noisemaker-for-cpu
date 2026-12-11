@@ -74,17 +74,46 @@ test('parity report identifies reference-image provenance separately from the so
   assert.equal(summary.referenceProvenance.unknown + summary.referenceProvenance.recorded, summary.results.length)
 })
 
-test('current NEAR authority validation preserves each original capture and binds its exact pixels', async () => {
+function historicalCapture(id, record) {
+  return id === 'synth/navierStokes' ? record.replaces.captureRecord : record
+}
+
+test('the new WebGL2 captures bind their source, program, timing and repeated readbacks', async () => {
+  const manifest = JSON.parse(await readFile(join(projectRoot, 'parity/goldens/provenance.json'), 'utf8'))
+  const records = JSON.parse(await readFile(join(projectRoot, 'scripts/parity/capture-records.json'), 'utf8'))
+  const { readPng } = await import('../src/node/png.js')
+  const captured = Object.entries(records).filter(([, entry]) => entry.captureRevision === '2026-12-11-m4-metal-webgl2-74aae7c5')
+  assert.ok(captured.some(([key]) => key === 'defaults/synth__navierStokes.golden.png'))
+  for (const [key, { captureRecord: capture }] of captured) {
+    assert.deepEqual(manifest.goldens[key].captureRecord, capture, key)
+    assert.equal(capture.sourceRevision, '74aae7c5dd3a641a74131651a82104897d57e2dc')
+    const name = key.split('/').at(-1).replace('.golden.png', '')
+    assert.equal(capture.fixtureSha256, fixtureSha256(await readFile(join(projectRoot, `parity/upstream-defaults/${name}.dsl`))))
+    assert.equal(capture.programStateApplied, true)
+    assert.equal(capture.independentRenderers, 2)
+    assert.equal(capture.readsPerRenderer, 2)
+    assert.ok(Date.parse(capture.startedAt) <= Date.parse(capture.completedAt))
+    if (capture.frames > 1) assert.equal(capture.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
+    const png = await readPng(join(projectRoot, 'parity/goldens', key))
+    const hash = createHash('sha256').update(png.data).digest('hex')
+    assert.deepEqual(capture.readbacks, [{
+      surface: capture.surface.presented, sha256: hash, repeatSha256: hash,
+      independentSha256: hash, independentRepeatSha256: hash,
+    }], key)
+  }
+})
+
+test('historical NEAR authority validation preserves each original capture and binds its exact pixels', async () => {
   const manifest = JSON.parse(await readFile(join(projectRoot, 'parity/goldens/provenance.json'), 'utf8'))
   const records = JSON.parse(await readFile(join(projectRoot, 'scripts/parity/capture-records.json'), 'utf8'))
   const { UPSTREAM_REVISION } = await import('../src/effects/generated/upstream-snapshot.js')
   for (const id of ['points/buddhabrot', 'synth/navierStokes', 'points/hydraulic', 'points/dla', 'points/flock']) {
     const key = `defaults/${id.replace('/', '__')}.golden.png`
-    const capture = manifest.goldens[key].captureRecord
+    const capture = historicalCapture(id, manifest.goldens[key].captureRecord)
     assert.equal(capture.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d')
     const validation = capture.authorityValidation
     assert.equal(validation?.sourceRevision, 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8', id)
-    assert.deepEqual(records[key].captureRecord.authorityValidation, validation)
+    assert.deepEqual(historicalCapture(id, records[key].captureRecord).authorityValidation, validation)
     assert.equal(validation.independentRenderers, 2)
     assert.equal(validation.readsPerRenderer, 2)
     const fixture = await readFile(join(projectRoot, `parity/upstream-defaults/${id.replace('/', '__')}.dsl`))
@@ -107,7 +136,7 @@ test('NEAR authority validation records the actual current-source capture times 
     ['points/flock', '2026-10-21T23:25:29.360Z', '2026-10-21T23:25:29.556Z'],
   ]
   for (const [id, startedAt, completedAt] of times) {
-    const capture = manifest.goldens[`defaults/${id.replace('/', '__')}.golden.png`].captureRecord
+    const capture = historicalCapture(id, manifest.goldens[`defaults/${id.replace('/', '__')}.golden.png`].captureRecord)
     assert.equal(capture.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d')
     const validation = capture.authorityValidation
     assert.equal(validation.sourceRevision, 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8', id)
