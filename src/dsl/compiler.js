@@ -314,15 +314,19 @@ function boundExpression(value, bindings) {
   return value
 }
 
-function jsonCloneNumber(value) {
-  return JSON.parse(JSON.stringify(value))
+function clone(node) {
+  if (!node || typeof node !== 'object') return node
+  if (Array.isArray(node)) return node.map(clone)
+  const copy = {}
+  for (const [key, value] of Object.entries(node)) copy[key] = clone(value)
+  return copy
 }
 
 function resolveArgValue(node, bindings, value) {
   if (typeof value !== 'number') return value
   if (Number.isFinite(value) && !Object.is(value, -0)) return value
   if (node?.kind !== 'identifier') return value
-  return bindings.get(node.name)?.kind === 'value' ? jsonCloneNumber(value) : value
+  return bindings.get(node.name)?.kind === 'value' ? clone(value) : value
 }
 
 function resolveArgs(args, bindings, call, definition) {

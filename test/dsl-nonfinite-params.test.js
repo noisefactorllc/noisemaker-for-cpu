@@ -8,10 +8,11 @@ import { loadReferenceCompiler } from '../scripts/upstream/reference-compiler.js
 
 // GAP-097. The pinned reference compiler (noisemaker, as recorded in the issue
 // 74 evidence: REF ridges=true / channel=Infinity / channel=null / index=Infinity
-// lines) evaluates a bool parameter from a Number argument with `value !== 0`,
-// passes a direct non-finite Number through member/palette validation, and
-// resolves a `let`-bound non-finite Number to its JSON-serialized form (null,
-// with -0 becoming 0). The port matched float/int handling this way and must
+// lines) evaluates a bool parameter from a Number argument with `value !== 0`
+// and passes a direct non-finite Number through member/palette validation. Its
+// validator clones a `let`-bound value with a structural copy, so a let-bound
+// -0, NaN or infinity keeps its exact value (the earlier JSON round trip turned
+// -0 into 0 and non-finite values into null). The port matches this and must
 // not throw DslError on these arguments either.
 
 const registry = () => createDefaultRegistry()
@@ -66,34 +67,34 @@ test('bool parameters coerce non-finite Number arguments with value !== 0', () =
   assert.equal(portParam('search synth\nnoise(ridges: 2).write(o0)\nrender(o0)', 'synth/noise', 'ridges'), true)
 })
 
-test('member parameters pass non-finite Numbers through and JSON-clone let-bound ones', () => {
+test('member parameters pass non-finite Numbers through and keep let-bound ones', () => {
   for (const value of NON_FINITE) {
     for (const entry of CASES.filter((item) => item.type === 'member')) {
       const direct = portParam(entry.template.replace('V', value), entry.portId, entry.param)
       assert.ok(Object.is(direct, NUMBER_VALUES[value]), `${entry.label}: ${value}`)
       const boundSource = casePrograms({ bound: true, value }).find((item) => item.portId === entry.portId).source
-      assert.equal(portParam(boundSource, entry.portId, entry.param), null, `${entry.label}: let x = ${value}`)
+      assert.ok(Object.is(portParam(boundSource, entry.portId, entry.param), NUMBER_VALUES[value]),
+        `${entry.label}: let x = ${value}`)
     }
   }
   const boundZero = portParam(casePrograms({ bound: true, value: '-0' }).find((item) => item.portId === 'filter/channel').source,
     'filter/channel', 'channel')
-  assert.equal(boundZero, 0)
-  assert.ok(!Object.is(boundZero, -0))
+  assert.ok(Object.is(boundZero, -0))
 })
 
-test('palette parameters pass non-finite Numbers through and JSON-clone let-bound ones', () => {
+test('palette parameters pass non-finite Numbers through and keep let-bound ones', () => {
   for (const value of NON_FINITE) {
     for (const entry of CASES.filter((item) => item.type === 'palette')) {
       const direct = portParam(entry.template.replace('V', value), entry.portId, entry.param)
       assert.ok(Object.is(direct, NUMBER_VALUES[value]), `${entry.label}: ${value}`)
       const boundSource = casePrograms({ bound: true, value }).find((item) => item.portId === entry.portId).source
-      assert.equal(portParam(boundSource, entry.portId, entry.param), null, `${entry.label}: let x = ${value}`)
+      assert.ok(Object.is(portParam(boundSource, entry.portId, entry.param), NUMBER_VALUES[value]),
+        `${entry.label}: let x = ${value}`)
     }
   }
   const boundZero = portParam(casePrograms({ bound: true, value: '-0' }).find((item) => item.portId === 'filter/palette').source,
     'filter/palette', 'index')
-  assert.equal(boundZero, 0)
-  assert.ok(!Object.is(boundZero, -0))
+  assert.ok(Object.is(boundZero, -0))
 })
 
 test('compiling non-finite boolean and member arguments emits no diagnostics', () => {
