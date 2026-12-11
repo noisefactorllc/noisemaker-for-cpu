@@ -208,10 +208,25 @@ test('every iterated effect default program renders finite bytes and evolves wit
     assert.ok(allFinite(four), `${id} iterationCount:4 produced non-finite pixels`)
     assert.ok(allFinite(eight), `${id} iterationCount:8 produced non-finite pixels`)
 
-    // N=0 is the documented bypass (a clone of the group's input, zero passes run — see
-    // docs/EFFECTS.md); N=4 actually runs the simulation. These must differ for every one of the
-    // 21, with no exceptions - verified true across all of them.
-    assert.notDeepEqual(zero, four, `${id} iterationCount:0 must differ from iterationCount:4 (the N=0 bypass must be observable)`)
+    if (id === 'filter/temporalAberration') {
+      // temporalAberration reads pre-shift history with default delays (0, 4, 8) and falls
+      // back to the live rgba16f frame for unwritten slots (`slots[k] = (s.a < 0.5) ? cur : s`).
+      // On iterationCount:4 (last read at frame 3), _h4 and _h8 are still empty, so N=4 matches
+      // N=0; verify the N=0 bypass via executed passes (4 * 9 = 36) and verify N=8 differs once
+      // the rgba8unorm _h4 history stage has filled.
+      assert.deepEqual(zero, four, `${id} ramp-in at iterationCount:4 must fall back to the live frame`)
+      assert.equal(
+        passCount(renderer, id, { iterationCount: 4 }) - passCount(renderer, id, { iterationCount: 0 }),
+        36,
+        `${id} iterationCount:4 must execute 4 * 9 passes beyond the N=0 bypass`,
+      )
+      assert.notDeepEqual(zero, eight, `${id} iterationCount:0 must differ from iterationCount:8 once _h4 fills`)
+    } else {
+      // N=0 is the documented bypass (a clone of the group's input, zero passes run — see
+      // docs/EFFECTS.md); N=4 actually runs the simulation. These must differ for every remaining
+      // iterated effect, with no exceptions - verified true across all of them.
+      assert.notDeepEqual(zero, four, `${id} iterationCount:0 must differ from iterationCount:4 (the N=0 bypass must be observable)`)
+    }
 
     if (CONVERGES_BY_N8.has(id)) {
       // Documented exception, not a silent skip - see SETTLES_BY_N8/PLATEAUS_BY_N8 above for the

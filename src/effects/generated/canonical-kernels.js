@@ -1764,10 +1764,10 @@ function canonicalFactory4($bindings, $runtime) {
   	};
   	} else {
   	if (mode == 2) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 3) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 4) {
   	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
@@ -1779,7 +1779,7 @@ function canonicalFactory4($bindings, $runtime) {
   	(middle[0] = color1[0] + color2[0] - (2 * color1[0]) * color2[0], middle[1] = color1[1] + color2[1] - (2 * color1[1]) * color2[1], middle[2] = color1[2] + color2[2] - (2 * color1[2]) * color2[2], middle[3] = color1[3] + color2[3] - (2 * color1[3]) * color2[3], middle);
   	} else {
   	if (mode == 7) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 8) {
   	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
@@ -1803,7 +1803,7 @@ function canonicalFactory4($bindings, $runtime) {
   	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 15) {
-  	(all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 16) {
   	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
@@ -6326,10 +6326,10 @@ function canonicalFactory14($bindings, $runtime) {
   	min(new $runtime.PooledFloat32Array([color1[0] + color2[0], color1[1] + color2[1], color1[2] + color2[2], color1[3] + color2[3]]), 1).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (blendMode == 2) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (blendMode == 3) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (blendMode == 4) {
   	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
@@ -6341,7 +6341,7 @@ function canonicalFactory14($bindings, $runtime) {
   	(middle[0] = color1[0] + color2[0] - (2 * color1[0]) * color2[0], middle[1] = color1[1] + color2[1] - (2 * color1[1]) * color2[1], middle[2] = color1[2] + color2[2] - (2 * color1[2]) * color2[2], middle[3] = color1[3] + color2[3] - (2 * color1[3]) * color2[3], middle);
   	} else {
   	if (blendMode == 7) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (blendMode == 8) {
   	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
@@ -6365,7 +6365,7 @@ function canonicalFactory14($bindings, $runtime) {
   	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (blendMode == 15) {
-  	(all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (blendMode == 16) {
   	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
@@ -11627,10 +11627,10 @@ function canonicalFactory51($bindings, $runtime) {
   	min(new $runtime.PooledFloat32Array([color1[0] + color2[0], color1[1] + color2[1], color1[2] + color2[2], color1[3] + color2[3]]), 1).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 2) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([0, 0, 0, 0])))) ? color2 : max((new $runtime.PooledFloat32Array([1 - ((1 - color1[0]) / color2[0]), 1 - ((1 - color1[1]) / color2[1]), 1 - ((1 - color1[2]) / color2[2]), 1 - ((1 - color1[3]) / color2[3])])), new $runtime.PooledFloat32Array([0, 0, 0, 0]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 3) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([color1[0] / (1 - color2[0]), color1[1] / (1 - color2[1]), color1[2] / (1 - color2[2]), color1[3] / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 4) {
   	min(color1, color2).reduce((res,el,i)=>(res[i] = el, res), middle);
@@ -11644,7 +11644,7 @@ function canonicalFactory51($bindings, $runtime) {
   	middle[3] = max(color1[3], color2[3]);
   	} else {
   	if (mode == 7) {
-  	(all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color2, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color2 : min(new $runtime.PooledFloat32Array([(color1[0] * color1[0]) / (1 - color2[0]), (color1[1] * color1[1]) / (1 - color2[1]), (color1[2] * color1[2]) / (1 - color2[2]), (color1[3] * color1[3]) / (1 - color2[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 8) {
   	new $runtime.PooledFloat32Array([blendOverlay(color2[0], color1[0]), blendOverlay(color2[1], color1[1]), blendOverlay(color2[2], color1[2]), mix(color1[3], color2[3], 0.5)]).reduce((res,el,i)=>(res[i] = el, res), middle);
@@ -11669,7 +11669,7 @@ function canonicalFactory51($bindings, $runtime) {
   	vec4.add([], vec4.subtract([], min(color1, color2), max(color1, color2)), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 15) {
-  	(all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1])).reduce((res,el,i)=>(res[i] = el, res), middle);
+  	((all(equal(color1, new $runtime.PooledFloat32Array([1, 1, 1, 1])))) ? color1 : min(new $runtime.PooledFloat32Array([(color2[0] * color2[0]) / (1 - color1[0]), (color2[1] * color2[1]) / (1 - color1[1]), (color2[2] * color2[2]) / (1 - color1[2]), (color2[3] * color2[3]) / (1 - color1[3])]), new $runtime.PooledFloat32Array([1, 1, 1, 1]))).reduce((res,el,i)=>(res[i] = el, res), middle);
   	} else {
   	if (mode == 16) {
   	(middle[0] = 1 - ((1 - color1[0]) * (1 - color2[0])), middle[1] = 1 - ((1 - color1[1]) * (1 - color2[1])), middle[2] = 1 - ((1 - color1[2]) * (1 - color2[2])), middle[3] = 1 - ((1 - color1[3]) * (1 - color2[3])), middle);
@@ -20106,7 +20106,7 @@ function canonicalFactory149($bindings, $runtime) {
   	var l = lum16(new $runtime.PooledFloat32Array([src[0], src[1], src[2]]));
   	var amp = 78643 - ((cpu_umul(39322, l)) >>> 16);
   	var clumpNoise = ((fbm(center, g256, s)) * (amp >>> 2)) >>> 14;
-  	result = (inkStep(clumpNoise, l, d256)) > 0.5 ? new $runtime.PooledFloat32Array([0.9700000286102295, 0.9700000286102295, 0.9700000286102295]) : new $runtime.PooledFloat32Array([0.05000000074505806, 0.05000000074505806, 0.05000000074505806]).reduce((res,el,i)=>(res[i] = el, res), result);
+  	((inkStep(clumpNoise, l, d256)) > 0.5 ? new $runtime.PooledFloat32Array([0.9700000286102295, 0.9700000286102295, 0.9700000286102295]) : new $runtime.PooledFloat32Array([0.05000000074505806, 0.05000000074505806, 0.05000000074505806])).reduce((res,el,i)=>(res[i] = el, res), result);
   	};
   	};
   	(fragColor[0] = result[0], fragColor[1] = result[1], fragColor[2] = result[2], fragColor[3] = src[3], fragColor);
@@ -20466,21 +20466,21 @@ function canonicalFactory154($bindings, $runtime) {
   	(slots[0][0] = cur[0], slots[0][1] = cur[1], slots[0][2] = cur[2], slots[0][3] = cur[3], slots[0]);
   	var s = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
   	texture(h1, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[1]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[1]);
   	texture(h2, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[2]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[2]);
   	texture(h3, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[3]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[3]);
   	texture(h4, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[4]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[4]);
   	texture(h5, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[5]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[5]);
   	texture(h6, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[6]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[6]);
   	texture(h7, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[7]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[7]);
   	texture(h8, uv).reduce((res,el,i)=>(res[i] = el, res), s);
-  	(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[8]);
+  	((s[3] < 0.5) ? cur : s).reduce((res,el,i)=>(res[i] = el, res), slots[8]);
   	var dr = clamp(redDelay, 0, 8);
   	var ir0 = floor(dr)|0;
   	var ir1 = min(ir0 + 1, 8);
@@ -25270,7 +25270,7 @@ function canonicalFactory200($bindings, $runtime) {
   	pos[2] = (hash(initSeed + 2)) * 30 + 10;
   	(outXYZ[0] = pos[0], outXYZ[1] = pos[1], outXYZ[2] = pos[2], outXYZ[3] = 1, outXYZ);
   	(outVel[0] = vel[0], outVel[1] = vel[1], outVel[2] = vel[2], outVel[3] = vel[3], outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(fract(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]]))) : col.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(fract(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]]))) : col).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(col).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	return;
   	};
@@ -25292,7 +25292,7 @@ function canonicalFactory200($bindings, $runtime) {
   	var base = baseColor(coord, col);
   	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = newPos[2], outXYZ[3] = 1, outXYZ);
   	(outVel[0] = vel[0], outVel[1] = vel[1], outVel[2] = vel[2], outVel[3] = vel[3], outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(fract(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]]))) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(fract(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]]))) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -25461,7 +25461,7 @@ function canonicalFactory202($bindings, $runtime) {
   	var screen = complexToScreen(new $runtime.PooledFloat32Array([cRe, cIm]));
   	(outXYZ[0] = screen[0], outXYZ[1] = screen[1], outXYZ[2] = 0.5, outXYZ[3] = 1, outXYZ);
   	(outVel[0] = cRe, outVel[1] = cIm, outVel[2] = 1, outVel[3] = escapeStep, outVel);
-  	diffuseActive > 0.5 ? new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, selectedDiffuse(screen))).map(function (_) {return _ * brightness;}), 1]) : new $runtime.PooledFloat32Array([brightness, brightness, brightness, 1]).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, selectedDiffuse(screen))).map(function (_) {return _ * brightness;}), 1]) : new $runtime.PooledFloat32Array([brightness, brightness, brightness, 1])).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(new $runtime.PooledFloat32Array([brightness, brightness, brightness, 1])).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	return;
   	};
@@ -25496,7 +25496,7 @@ function canonicalFactory202($bindings, $runtime) {
   	(outXYZ[0] = screen[0], outXYZ[1] = screen[1], outXYZ[2] = 0.5, outXYZ[3] = 1, outXYZ);
   	(outVel[0] = cRe, outVel[1] = cIm, outVel[2] = step, outVel[3] = escapeStep, outVel);
   	var base = baseColor(coord, col);
-  	diffuseActive > 0.5 ? new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, selectedDiffuse(screen))).map(function (_) {return _ * 0.029999999329447746;}), 1]) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? new $runtime.PooledFloat32Array([...new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, selectedDiffuse(screen))).map(function (_) {return _ * 0.029999999329447746;}), 1]) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -25742,18 +25742,18 @@ function canonicalFactory205($bindings, $runtime) {
   	if (stuck) {
   	(outXYZ[0] = candidate[0], outXYZ[1] = candidate[1], outXYZ[2] = 0, outXYZ[3] = 0, outXYZ);
   	(outVel[0] = seed, outVel[1] = 1, outVel[2] = 0, outVel[3] = agentRand, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(candidate) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(candidate) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	} else {
   	if (needsRespawn) {
   	(outXYZ[0] = candidate[0], outXYZ[1] = candidate[1], outXYZ[2] = 0, outXYZ[3] = 0, outXYZ);
   	(outVel[0] = seed, outVel[1] = 0, outVel[2] = 0, outVel[3] = agentRand, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(candidate) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(candidate) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	} else {
   	(outXYZ[0] = candidate[0], outXYZ[1] = candidate[1], outXYZ[2] = 0, outXYZ[3] = 1, outXYZ);
   	(outVel[0] = seed, outVel[1] = 0, outVel[2] = 0, outVel[3] = agentRand, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(candidate) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(candidate) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	};
   	};
@@ -26145,7 +26145,7 @@ function canonicalFactory209($bindings, $runtime) {
   	var newPy = $runtime.fdiv(pos[1], resolution[1]);
   	(outXYZ[0] = newPx, outXYZ[1] = newPy, outXYZ[2] = xyz[2], outXYZ[3] = 1, outXYZ);
   	(outVel[0] = velocity[0], outVel[1] = velocity[1], outVel[2] = age, outVel[3] = seed, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -26369,7 +26369,7 @@ function canonicalFactory211($bindings, $runtime) {
   	newY = fract(newY);
   	(outXYZ[0] = newX, outXYZ[1] = newY, outXYZ[2] = pz, outXYZ[3] = 1, outXYZ);
   	(outVel[0] = 0, outVel[1] = 0, outVel[2] = rotRand, outVel[3] = strideRand, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -26668,7 +26668,7 @@ function canonicalFactory215($bindings, $runtime) {
   	var normVy = $runtime.fdiv(vy, resolution[1]);
   	(outXYZ[0] = newPx, outXYZ[1] = newPy, outXYZ[2] = xyz[2], outXYZ[3] = alive, outXYZ);
   	(outVel[0] = normVx, outVel[1] = normVy, outVel[2] = vz, outVel[3] = seed_f, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -26817,7 +26817,7 @@ function canonicalFactory217($bindings, $runtime) {
   	var age = vel[2] + 0.01600000075995922;
   	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = xyz[2], outXYZ[3] = 1, outXYZ);
   	(outVel[0] = velocity[0], outVel[1] = velocity[1], outVel[2] = age, outVel[3] = vel[3], outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -27413,7 +27413,7 @@ function canonicalFactory224($bindings, $runtime) {
   	var newAge = age + 0.01600000075995922;
   	(outXYZ[0] = newPos[0], outXYZ[1] = newPos[1], outXYZ[2] = newHeading, outXYZ[3] = 1, outXYZ);
   	(outVel[0] = 0, outVel[1] = 0, outVel[2] = newAge, outVel[3] = seed, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   };
   return function canonicalKernel(context, out) {
@@ -27618,7 +27618,7 @@ function canonicalFactory227($bindings, $runtime) {
   	} else {
   	(outXYZ[0] = px, outXYZ[1] = py, outXYZ[2] = pz, outXYZ[3] = 1, outXYZ);
   	(outVel[0] = vx, outVel[1] = vy, outVel[2] = vz, outVel[3] = seed_f, outVel);
-  	diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base.reduce((res,el,i)=>(res[i] = el, res), outRGBA);
+  	(diffuseActive > 0.5 ? selectedDiffuse(new $runtime.PooledFloat32Array([outXYZ[0], outXYZ[1]])) : base).reduce((res,el,i)=>(res[i] = el, res), outRGBA);
   	keptBaseColor(base).reduce((res,el,i)=>(res[i] = el, res), outBaseColor);
   	};
   };
@@ -36926,7 +36926,7 @@ function canonicalFactory294($bindings, $runtime) {
   	var color = new $runtime.PooledFloat32Array([0, 1, 2].map(function (x, i) { return this[x]}, texelFetch(tex, imageTexel(new $runtime.PooledFloat32Array([p[0], p[2]]), textureSize(tex, 0)), 0)));
   	(fragColor[0] = color[0], fragColor[1] = color[1], fragColor[2] = color[2], fragColor[3] = occupied, fragColor);
   	var normal = new $runtime.PooledFloat32Array([density(ivec3.subtract([], p, cpu_ivec3(1, 0, 0))) - density(ivec3.add([], p, cpu_ivec3(1, 0, 0))), density(ivec3.subtract([], p, cpu_ivec3(0, 1, 0))) - density(ivec3.add([], p, cpu_ivec3(0, 1, 0))), density(ivec3.subtract([], p, cpu_ivec3(0, 0, 1))) - density(ivec3.add([], p, cpu_ivec3(0, 0, 1)))]);
-  	(dot(normal, normal)) > 0 ? normalize(normal) : new $runtime.PooledFloat32Array([0, 1, 0]).reduce((res,el,i)=>(res[i] = el, res), normal);
+  	((dot(normal, normal)) > 0 ? normalize(normal) : new $runtime.PooledFloat32Array([0, 1, 0])).reduce((res,el,i)=>(res[i] = el, res), normal);
   	(geoOut[0] = normal[0] * 0.5 + 0.5, geoOut[1] = normal[1] * 0.5 + 0.5, geoOut[2] = normal[2] * 0.5 + 0.5, geoOut[3] = occupied, geoOut);
   };
   return function canonicalKernel(context, out) {
