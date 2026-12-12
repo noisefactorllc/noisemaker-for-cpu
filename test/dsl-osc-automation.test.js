@@ -352,6 +352,14 @@ test('osc() follows the authority for excess positionals, calls that are not osc
     (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: 'sine'"),
   )
   assert.throws(
+    () => compile('noise(scaleX: osc(type: "")).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": String literal not allowed for osc() type: '[String]'"),
+  )
+  assert.throws(
+    () => compile('noise(scaleX: osc(type: "type")).write(o0)'),
+    (error) => error.code === 'S001' && error.message.endsWith('String literal not allowed for osc() type'),
+  )
+  assert.throws(
     () => compile('noise(scaleX: osc(oscKind.sine, foo: 1)).write(o0)'),
     /unknown parameter 'foo'/,
   )
@@ -429,6 +437,7 @@ test('osc() compilation matches the pinned upstream compiler when NM_REFERENCE_R
     ['noise(scaleX: osc(type: 0 / 0)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
     ['noise(scaleX: osc(type: 1 / 0)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
     ['noise(scaleX: osc(type: "sine")).write(o0)', 'synth.noise', 'noise', 'scaleX'],
+    ['noise(scaleX: osc(type: "")).write(o0)', 'synth.noise', 'noise', 'scaleX'],
     ['let s = "sine"\nnoise(scaleX: osc(type: s)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
     ['let e = "oscType.sine"\nnoise(scaleX: osc(type: e)).write(o0)', 'synth.noise', 'noise', 'scaleX'],
     ['noise().text(text: osc(sine)).write(o0)', 'filter.text', 'text', 'text'],

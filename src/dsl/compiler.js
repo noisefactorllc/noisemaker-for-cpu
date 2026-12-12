@@ -134,7 +134,8 @@ function compileOscillator(call, bindings, depth, resolving = []) {
   const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, rawTypeMeta)
   if (typeof rawType === 'string' && rawTypeMeta.fromString) {
     const baseMessage = 'String literal not allowed for osc() type'
-    const message = rawType && !baseMessage.includes(rawType) ? `${baseMessage}: '${rawType}'` : baseMessage
+    const label = rawType || '[String]'
+    const message = baseMessage.includes(label) ? baseMessage : `${baseMessage}: '${label}'`
     throw new DslError(message, fields.type?.loc ?? call.loc, 'S001')
   }
   let oscType = oscTypeOf(rawType, bindings)
