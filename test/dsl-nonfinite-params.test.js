@@ -77,8 +77,7 @@ test('member parameters pass non-finite Numbers through and JSON-clone let-bound
   }
   const boundZero = portParam(casePrograms({ bound: true, value: '-0' }).find((item) => item.portId === 'filter/channel').source,
     'filter/channel', 'channel')
-  assert.equal(boundZero, 0)
-  assert.ok(!Object.is(boundZero, -0))
+  assert.ok(Object.is(boundZero, -0))
 })
 
 test('palette parameters pass non-finite Numbers through and JSON-clone let-bound ones', () => {
@@ -92,8 +91,7 @@ test('palette parameters pass non-finite Numbers through and JSON-clone let-boun
   }
   const boundZero = portParam(casePrograms({ bound: true, value: '-0' }).find((item) => item.portId === 'filter/palette').source,
     'filter/palette', 'index')
-  assert.equal(boundZero, 0)
-  assert.ok(!Object.is(boundZero, -0))
+  assert.ok(Object.is(boundZero, -0))
 })
 
 test('compiling non-finite boolean and member arguments emits no diagnostics', () => {

@@ -246,7 +246,7 @@ const EXPECTED_ITERATED = [
 ]
 
 test('upstream snapshot imports the exact wave F source tree with no exclusions', () => {
-  assert.equal(UPSTREAM_REVISION, '74aae7c5dd3a641a74131651a82104897d57e2dc')
+  assert.equal(UPSTREAM_REVISION, '50d8877f11a9870994274e0213eebb9b06729733')
   assert.deepEqual(eligibleEffectIds, EXPECTED_IDS)
   assert.deepEqual(
     Object.fromEntries(['classicNoisedeck', 'filter', 'filter3d', 'mixer', 'points', 'render', 'synth', 'synth3d'].map((namespace) => [

@@ -65,10 +65,13 @@ const CASES = [
   ['channel.channel let 1 / 0', 'let x = 1 / 0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
   ['channel.channel let -1 / 0', 'let x = -1 / 0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
   ['channel.channel let 0 / 0', 'let x = 0 / 0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
-  ['channel.channel let -0', 'let x = -0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', 0, [], 'synth, filter'],
+  ['channel.channel let -0', 'let x = -0\nnoise().channel(channel: x).write(o0)', 'filter/channel', 'channel', -0, [], 'synth, filter'],
   ['channel.channel partial-let 1 / 0', 'let ch = channel(channel: 1 / 0)\nnoise().ch().write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
   ['channel.channel chain-let 1 / 0', 'let c = noise().channel(channel: 1 / 0)\nnoise().blendMode(blendTex: c).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter, mixer'],
   ['channel.channel part override 0 / 0', 'part p {\n  let x = 1\n  noise().channel(channel: x)\n}\nuse(p, x: 0 / 0).write(o0)', 'filter/channel', 'channel', null, [], 'synth, filter'],
+
+  ['blur.radiusX direct -0', 'noise().blur(radiusX: -0).write(o0)', 'filter/blur', 'radiusX', 0, [], 'synth, filter'],
+  ['blur.radiusX let -0', 'let x = -0\nnoise().blur(radiusX: x).write(o0)', 'filter/blur', 'radiusX', 0, [], 'synth, filter'],
 
   ['osc2d.oscType direct 1 / 0', 'osc2d(oscType: 1 / 0).write(o0)', 'synth/osc2d', 'oscType', Infinity, [], 'synth'],
   ['osc2d.oscType direct -1 / 0', 'osc2d(oscType: -1 / 0).write(o0)', 'synth/osc2d', 'oscType', -Infinity, [], 'synth'],
@@ -76,7 +79,7 @@ const CASES = [
   ['osc2d.oscType direct -0', 'osc2d(oscType: -0).write(o0)', 'synth/osc2d', 'oscType', -0, [], 'synth'],
   ['osc2d.oscType let 1 / 0', 'let x = 1 / 0\nosc2d(oscType: x).write(o0)', 'synth/osc2d', 'oscType', null, [], 'synth'],
   ['osc2d.oscType let 0 / 0', 'let x = 0 / 0\nosc2d(oscType: x).write(o0)', 'synth/osc2d', 'oscType', null, [], 'synth'],
-  ['osc2d.oscType let -0', 'let x = -0\nosc2d(oscType: x).write(o0)', 'synth/osc2d', 'oscType', 0, [], 'synth'],
+  ['osc2d.oscType let -0', 'let x = -0\nosc2d(oscType: x).write(o0)', 'synth/osc2d', 'oscType', -0, [], 'synth'],
 
   ['palette.index direct 1 / 0', 'noise().palette(index: 1 / 0).write(o0)', 'filter/palette', 'index', Infinity, [], 'synth, filter'],
   ['palette.index direct -1 / 0', 'noise().palette(index: -1 / 0).write(o0)', 'filter/palette', 'index', -Infinity, [], 'synth, filter'],
@@ -84,14 +87,14 @@ const CASES = [
   ['palette.index direct -0', 'noise().palette(index: -0).write(o0)', 'filter/palette', 'index', -0, [], 'synth, filter'],
   ['palette.index let 1 / 0', 'let x = 1 / 0\nnoise().palette(index: x).write(o0)', 'filter/palette', 'index', null, [], 'synth, filter'],
   ['palette.index let 0 / 0', 'let x = 0 / 0\nnoise().palette(index: x).write(o0)', 'filter/palette', 'index', null, [], 'synth, filter'],
-  ['palette.index let -0', 'let x = -0\nnoise().palette(index: x).write(o0)', 'filter/palette', 'index', 0, [], 'synth, filter'],
+  ['palette.index let -0', 'let x = -0\nnoise().palette(index: x).write(o0)', 'filter/palette', 'index', -0, [], 'synth, filter'],
 
   ['palette3d.index direct 1 / 0', 'noise3d(volumeSize: 8).palette3d(index: 1 / 0).render3d().write(o0)', 'filter3d/palette3d', 'index', Infinity, [], 'synth3d, filter3d, render'],
   ['palette3d.index direct -1 / 0', 'noise3d(volumeSize: 8).palette3d(index: -1 / 0).render3d().write(o0)', 'filter3d/palette3d', 'index', -Infinity, [], 'synth3d, filter3d, render'],
   ['palette3d.index direct 0 / 0', 'noise3d(volumeSize: 8).palette3d(index: 0 / 0).render3d().write(o0)', 'filter3d/palette3d', 'index', NaN, [], 'synth3d, filter3d, render'],
   ['palette3d.index let 1 / 0', 'let x = 1 / 0\nnoise3d(volumeSize: 8).palette3d(index: x).render3d().write(o0)', 'filter3d/palette3d', 'index', null, [], 'synth3d, filter3d, render'],
   ['palette3d.index let 0 / 0', 'let x = 0 / 0\nnoise3d(volumeSize: 8).palette3d(index: x).render3d().write(o0)', 'filter3d/palette3d', 'index', null, [], 'synth3d, filter3d, render'],
-  ['palette3d.index let -0', 'let x = -0\nnoise3d(volumeSize: 8).palette3d(index: x).render3d().write(o0)', 'filter3d/palette3d', 'index', 0, [], 'synth3d, filter3d, render'],
+  ['palette3d.index let -0', 'let x = -0\nnoise3d(volumeSize: 8).palette3d(index: x).render3d().write(o0)', 'filter3d/palette3d', 'index', -0, [], 'synth3d, filter3d, render'],
 
   // Palette-typed parameters: classicNoisedeck/fractal.palette and classicNoisedeck/cellNoise.palette
   ['fractal.palette direct 1 / 0', 'fractal(palette: 1 / 0).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got Infinity, requires a finite number)"], 'classicNoisedeck'],
@@ -108,7 +111,7 @@ const CASES = [
   ['fractal.palette direct -0', 'fractal(palette: -0).write(o0)', 'classicNoisedeck/fractal', 'palette', -0, [], 'classicNoisedeck'],
   ['fractal.palette let 1 / 0', 'let x = 1 / 0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got null, requires a finite number)"], 'classicNoisedeck'],
   ['fractal.palette let 0 / 0', 'let x = 0 / 0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', 12, ["Argument out of range for 'palette' in fractal() (got null, requires a finite number)"], 'classicNoisedeck'],
-  ['fractal.palette let -0', 'let x = -0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', 0, [], 'classicNoisedeck'],
+  ['fractal.palette let -0', 'let x = -0\nfractal(palette: x).write(o0)', 'classicNoisedeck/fractal', 'palette', -0, [], 'classicNoisedeck'],
   ['cellNoise.palette direct -1 / 0', 'cellNoise(palette: -1 / 0).write(o0)', 'classicNoisedeck/cellNoise', 'palette', -Infinity, [], 'classicNoisedeck\nshaders 1'],
   ['cellNoise.palette let 0 / 0', 'let x = 0 / 0\ncellNoise(palette: x).write(o0)', 'classicNoisedeck/cellNoise', 'palette', null, [], 'classicNoisedeck\nshaders 1'],
 ]

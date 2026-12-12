@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+import { formatDslNumber } from '../src/dsl/number-format.js'
+
+const cli = resolve('bin/noisemaker-cpu.js')
+
+// Upstream unparser formatLosslessNumber (shaders/src/lang/unparser.js at the
+// pinned source): plain decimal digits, no rounding, and no exponent notation,
+// which the DSL numeric literal grammar does not accept.
+test('DSL number formatting keeps the value the parser folds back', () => {
+  assert.equal(formatDslNumber(12), '12')
+  assert.equal(formatDslNumber(-3.5), '-3.5')
+  assert.equal(formatDslNumber(0), '0')
+  assert.equal(formatDslNumber(0.1 + 0.2), '0.30000000000000004')
+})
+
+test('DSL number formatting keeps a negative zero sign', () => {
+  assert.equal(formatDslNumber(-0), '-0')
+})
+
+test('DSL number formatting expands exponent notation into plain decimals', () => {
+  assert.equal(formatDslNumber(1e-7), '0.0000001')
+  assert.equal(formatDslNumber(-1e-7), '-0.0000001')
+  assert.equal(formatDslNumber(1e21), '1000000000000000000000')
+  assert.equal(formatDslNumber(1.5e-8), '0.000000015')
+})
+
+test('DSL number formatting writes non-finite values as divisions', () => {
+  assert.equal(formatDslNumber(NaN), '0 / 0')
+  assert.equal(formatDslNumber(Infinity), '1 / 0')
+  assert.equal(formatDslNumber(-Infinity), '-1 / 0')
+})
+
+test('CLI effect programs write small parameters without exponent notation', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'noisemaker-cpu-number-'))
+  try {
+    const output = join(dir, 'small.png')
+    const result = spawnSync(process.execPath, [
+      cli, 'effect', 'noise', '--width=4', '--height=4',
+      '--param', 'scaleX=0.0000001', '--param', 'scaleY=4', '--output', output,
+    ], { encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    const negativeZero = spawnSync(process.execPath, [
+      cli, 'effect', 'noise', '--width=4', '--height=4',
+      '--param', 'scaleX=-0', '--param', 'scaleY=4', '--output', output,
+    ], { encoding: 'utf8' })
+    assert.equal(negativeZero.status, 0, negativeZero.stderr)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

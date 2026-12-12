@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import { compileCsl } from '../src/csl/compiler.js'
+import { formatDslNumber } from '../src/dsl/number-format.js'
 import { createDefaultRegistry, effectCatalog, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { runPass } from '../src/runtime/pass-runner.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
@@ -113,7 +114,8 @@ function parseAssignment(text) {
 }
 
 function dslValue(value) {
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (typeof value === 'number') return formatDslNumber(value)
+  if (typeof value === 'boolean') return String(value)
   return value
 }
 

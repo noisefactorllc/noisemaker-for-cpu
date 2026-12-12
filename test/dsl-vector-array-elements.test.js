@@ -205,7 +205,7 @@ for (const [effectId, parameter, , search, tail] of tupleCases.slice(0, 3)) {
 
   test(`GAP-091 ${effectId}.${parameter} clones each let-bound scalar component`, () => {
     const width = tail.length + 1
-    for (const [expression, expected] of [['1 / 0', null], ['-1 / 0', null], ['0 / 0', null], ['-0', 0]]) {
+    for (const [expression, expected] of [['1 / 0', null], ['-1 / 0', null], ['0 / 0', null], ['-0', -0]]) {
       const constructor = `vec${width}(${['value', ...tail].join(', ')})`
       const program = compileProgram(`let value = ${expression}\n${effect(constructor)}`, search)
       assert.deepEqual(stepParam(program, effectId, parameter), [expected, ...tail])

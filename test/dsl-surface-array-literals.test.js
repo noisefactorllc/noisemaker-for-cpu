@@ -107,7 +107,7 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['let [1 / 0] on blendMode.blendTex', 'let a = [1 / 0]\nnoise().blendMode(blendTex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null], 0, 'synth, mixer'],
   ['let [-1 / 0] on blendMode.blendTex', 'let a = [-1 / 0]\nnoise().blendMode(blendTex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null], 0, 'synth, mixer'],
   ['let [0 / 0] on blendMode.blendTex', 'let a = [0 / 0]\nnoise().blendMode(blendTex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null], 0, 'synth, mixer'],
-  ['let [1 / 0, -1 / 0, 0 / 0, -0] on blendMode.blendTex', 'let a = [1 / 0, -1 / 0, 0 / 0, -0]\nnoise().blendMode(blendTex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null, null, null, 0], 0, 'synth, mixer'],
+  ['let [1 / 0, -1 / 0, 0 / 0, -0] on blendMode.blendTex', 'let a = [1 / 0, -1 / 0, 0 / 0, -0]\nnoise().blendMode(blendTex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null, null, null, -0], 0, 'synth, mixer'],
   ['let mixed [1 / 0, true] on blendMode.blendTex', 'let a = [1 / 0, true]\nnoise().blendMode(blendTex: a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null, 0], 1, 'synth, mixer'],
   ['chained let alias [1 / 0] on blendMode.blendTex', 'let a = [1 / 0]\nlet b = a\nnoise().blendMode(blendTex: b).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null], 0, 'synth, mixer'],
   ['unary +let [1 / 0] on blendMode.blendTex', 'let a = [1 / 0]\nnoise().blendMode(blendTex: +a).write(o0)', 'mixer/blendMode', 'blendMode', 'blendTex', [null], 0, 'synth, mixer'],
@@ -130,7 +130,7 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['let [1 / 0] on lighting.heightTex', 'let a = [1 / 0]\nnoise().lighting(heightTex: a).write(o0)', 'filter/lighting', 'lighting', 'heightTex', [null], 0, 'synth, filter'],
   ['let [-1 / 0] on lighting.heightTex', 'let a = [-1 / 0]\nnoise().lighting(heightTex: a).write(o0)', 'filter/lighting', 'lighting', 'heightTex', [null], 0, 'synth, filter'],
   ['let [0 / 0] on lighting.heightTex', 'let a = [0 / 0]\nnoise().lighting(heightTex: a).write(o0)', 'filter/lighting', 'lighting', 'heightTex', [null], 0, 'synth, filter'],
-  ['let [-0] on lighting.heightTex', 'let a = [-0]\nnoise().lighting(heightTex: a).write(o0)', 'filter/lighting', 'lighting', 'heightTex', [0], 0, 'synth, filter'],
+  ['let [-0] on lighting.heightTex', 'let a = [-0]\nnoise().lighting(heightTex: a).write(o0)', 'filter/lighting', 'lighting', 'heightTex', [-0], 0, 'synth, filter'],
   ['let mixed [1 / 0, true] on lighting.heightTex', 'let a = [1 / 0, true]\nnoise().lighting(heightTex: a).write(o0)', 'filter/lighting', 'lighting', 'heightTex', [null, 0], 1, 'synth, filter'],
 
   // Authored element node kind preservation: scalar let identifiers inside surface arrays are Ident, not Number
@@ -290,7 +290,7 @@ test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, a
     letInlineNonFinite.chains[0].steps[1].inlineChains[0].chain.steps.find(
       (step) => step.definition?.id === 'mixer/blendMode',
     ).params.blendTex,
-    [null, null, null, 0],
+    [null, null, null, -0],
   )
   assert.deepEqual(letInlineNonFinite.diagnostics, [])
 

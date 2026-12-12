@@ -301,7 +301,7 @@ function nullOrUndefinedAssignment(name, loc) {
 function tupleNumber(value, fromLet) {
   if (!fromLet) return value
   if (!Number.isFinite(value)) return null
-  return Object.is(value, -0) ? 0 : value
+  return value
 }
 
 // `resolving` threads the chain of binding names currently being resolved so a
@@ -785,9 +785,10 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       } else {
         const allowNonFinite = param.type === 'float' || param.type === 'palette'
         if (typeof resolved === 'number' && (allowNonFinite || Number.isFinite(resolved))) {
-          if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg))) {
-            if (!Number.isFinite(resolved)) resolved = null
-            else if (Object.is(resolved, -0)) resolved = 0
+          // A value cloned through a let keeps its sign, including a negative
+          // zero (upstream validator clone), so only non-finite values become null.
+          if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg)) && !Number.isFinite(resolved)) {
+            resolved = null
           }
           if (!bindings.isLegacy1x && !Number.isFinite(resolved)) {
             bindings.diagnostics.push(Object.freeze({
@@ -822,9 +823,9 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       } else if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
       } else if (typeof resolved === 'number') {
-        if (valueMeta.fromLet || bindings.letClonedArgs.has(arg)) {
-          if (!Number.isFinite(resolved)) resolved = null
-          else if (Object.is(resolved, -0)) resolved = 0
+        // A value cloned through a let keeps its sign, including a negative zero.
+        if ((valueMeta.fromLet || bindings.letClonedArgs.has(arg)) && !Number.isFinite(resolved)) {
+          resolved = null
         }
       } else if (typeof resolved === 'string' && resolved.includes('.') &&
           (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {

@@ -1,5 +1,5 @@
 {
- "revision": "74aae7c5dd3a641a74131651a82104897d57e2dc",
+ "revision": "50d8877f11a9870994274e0213eebb9b06729733",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -28,7 +28,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/bitEffects/parity-attestation.json",
    "size": 800,
-   "sha256": "d928ae43e62e6d17bb0ddb856ad6305fdbdea7f4e3d4e241382fc9ce82c49bff"
+   "sha256": "e36e7abeacea9c2292651981d84b15ad6206b5310a58d539d1dadf7286965528"
   },
   {
    "path": "shaders/effects/classicNoisedeck/bitEffects/parity-case.json",
@@ -63,7 +63,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/colorLab/parity-attestation.json",
    "size": 800,
-   "sha256": "e14f838801bb46debca231bf9ee6fb81a80a4ff01cd9404dad3ca12ab1213193"
+   "sha256": "f6dd7b83fc8139ed5c827a3a53a36ee20ea5b2f7d26ec6c953ecc5dc45fcc38b"
   },
   {
    "path": "shaders/effects/classicNoisedeck/colorLab/parity-case.json",
@@ -98,7 +98,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/effects/parity-attestation.json",
    "size": 797,
-   "sha256": "f27cf9647a299d7adc82ed64c4373ece962cd9606ade9581509d0a72bab78c42"
+   "sha256": "a8a10c1e86621768492ba7db9e9ac0f0fbc53e83bf267ebc165f38fd41c8d610"
   },
   {
    "path": "shaders/effects/classicNoisedeck/effects/parity-case.json",
@@ -133,7 +133,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/fractal/parity-attestation.json",
    "size": 795,
-   "sha256": "30d13973e3028b53f2dc07955b2bb6ea6317589c820bf2883576fff64ce817d1"
+   "sha256": "603c22aac72edda6e18380a4a1bc7c46574a42134c6296b97d248d605fdae60a"
   },
   {
    "path": "shaders/effects/classicNoisedeck/fractal/parity-case.json",
@@ -168,7 +168,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/glitch/parity-attestation.json",
    "size": 810,
-   "sha256": "f02a02adcbfbcd6cef2febf8857fc5d8754343257180ed4f17db6ac9eb8aeabf"
+   "sha256": "a2fdca52b7c40102f194877792c30787dd798e5be4c4446cff3871b493cfbca2"
   },
   {
    "path": "shaders/effects/classicNoisedeck/glitch/parity-case.json",
@@ -203,7 +203,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/lensDistortion/parity-attestation.json",
    "size": 806,
-   "sha256": "ee23d3ea9d21f81edded0e555cb93038c31428c2e092bc1a1f64b985f6ae696e"
+   "sha256": "4a9506a03fccae7c4404c74e8de009fd742d1aa95bb9130c042024823900e8cd"
   },
   {
    "path": "shaders/effects/classicNoisedeck/lensDistortion/parity-case.json",
@@ -238,7 +238,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/shapeMixer/parity-attestation.json",
    "size": 800,
-   "sha256": "f263bc45c372fb9a4b3df2c72647b4b25372c121b13ad031d8ce5089123d7770"
+   "sha256": "1e52f62e7e27701ca64f748674786d5f5ca0b99d1a5a3aff46f0f965431d1b51"
   },
   {
    "path": "shaders/effects/classicNoisedeck/shapeMixer/parity-case.json",
@@ -273,7 +273,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/shapes3d/parity-attestation.json",
    "size": 794,
-   "sha256": "34625ba359cae6d5e7c13914c99f77e05a59d74d4e5103e8150082c3eb2dc9ab"
+   "sha256": "3cab182c6f0194bb8f114877a7bde8d4085f58f5f17487046f05d2e8aa3876b9"
   },
   {
    "path": "shaders/effects/classicNoisedeck/shapes3d/parity-case.json",
@@ -318,7 +318,7 @@
   {
    "path": "shaders/effects/filter/adjust/parity-attestation.json",
    "size": 782,
-   "sha256": "651789dff77b2702c40416e63b985dc10992121c1369f723e1e2680a9086ea98"
+   "sha256": "7c259fc8d0f093957932f759c3958918f7982776c84fa1ae0fdc6ace40684c79"
   },
   {
    "path": "shaders/effects/filter/adjust/parity-case.json",
@@ -363,7 +363,7 @@
   {
    "path": "shaders/effects/filter/bloom/parity-attestation.json",
    "size": 787,
-   "sha256": "2604fc16682b8a5810bda1488a0b111d79223d18055e7b67859b86b447774447"
+   "sha256": "32ab9c8c30b2db43b84d76893e0eec25a0451b382f9154b84c50deb998de84c6"
   },
   {
    "path": "shaders/effects/filter/bloom/parity-case.json",
@@ -413,7 +413,7 @@
   {
    "path": "shaders/effects/filter/blur/parity-attestation.json",
    "size": 786,
-   "sha256": "392580030e8bc9a5b9dcd4ecb4971b5171397cc79845ce497590ccccf24404cc"
+   "sha256": "1f778741fd22994d3779f2c44346d2fb4f8867729acb8bd6fbfaf8ecee45d2ee"
   },
   {
    "path": "shaders/effects/filter/blur/parity-case.json",
@@ -453,7 +453,7 @@
   {
    "path": "shaders/effects/filter/bulge/parity-attestation.json",
    "size": 783,
-   "sha256": "8b88b740e577c6b5e9285e6f34bb14b777d84c24ea36fa945cad43f93cc44002"
+   "sha256": "02d1beaaf29ccbe65c908ed1af338e6db177e0aa2edcbd3a10e85851645c02fc"
   },
   {
    "path": "shaders/effects/filter/bulge/parity-case.json",
@@ -488,7 +488,7 @@
   {
    "path": "shaders/effects/filter/cellRefract/parity-attestation.json",
    "size": 793,
-   "sha256": "632e38cc4c0dac99a8a7bdf651502e4f6f3699403de0f83425376edac1b4b6a0"
+   "sha256": "f53e31bfecb49c0dd0dd9e264bbe12ec95a97e45df04f69185396c789d28e13e"
   },
   {
    "path": "shaders/effects/filter/cellRefract/parity-case.json",
@@ -533,7 +533,7 @@
   {
    "path": "shaders/effects/filter/celShading/parity-attestation.json",
    "size": 788,
-   "sha256": "0ac2bc3c07b096d34dc22238c55a17a1d31f52605ef32079c84c233657c7acc0"
+   "sha256": "473d347938c18bde00466c1307ac00cbcffddb47f44433197ecdc9fe88d85d20"
   },
   {
    "path": "shaders/effects/filter/celShading/parity-case.json",
@@ -578,7 +578,7 @@
   {
    "path": "shaders/effects/filter/channel/parity-attestation.json",
    "size": 785,
-   "sha256": "3e608733e72caf5a2a4e000df30243b61ac02167a51944f72d85c9c2ac6968ac"
+   "sha256": "6c45fafaf9c09b2423d0d7920de41462839f1e4d9ddecff144ab2e79b85092e7"
   },
   {
    "path": "shaders/effects/filter/channel/parity-case.json",
@@ -613,7 +613,7 @@
   {
    "path": "shaders/effects/filter/chroma/parity-attestation.json",
    "size": 784,
-   "sha256": "b5b618611d40f16256f889d5be2ce977c7bb23a7e778da6a525e83aee867eb94"
+   "sha256": "0f1b136b2787d6e52e35568ed46170e342478ff68b6b50a5a555d17ccaae8fa8"
   },
   {
    "path": "shaders/effects/filter/chroma/parity-case.json",
@@ -648,7 +648,7 @@
   {
    "path": "shaders/effects/filter/chromaticAberration/parity-attestation.json",
    "size": 801,
-   "sha256": "5a029894cbaba77038e110a05f14af477cda8c3dce4da8f3937ba90e5c2348a5"
+   "sha256": "d3090a5716d153715c9abc1c5ecbb98b07aa61addacbd1d589ac13342761f87b"
   },
   {
    "path": "shaders/effects/filter/chromaticAberration/parity-case.json",
@@ -693,7 +693,7 @@
   {
    "path": "shaders/effects/filter/chrome/parity-attestation.json",
    "size": 794,
-   "sha256": "8533a18d05aebd4e430566085894e18b167e8fb51ae2bce701fe6eb10b2b566f"
+   "sha256": "d8d2705a22a96e06d09fa246b3043c43acd32cd5bdcddba70138683e5e65cf5a"
   },
   {
    "path": "shaders/effects/filter/chrome/parity-case.json",
@@ -738,7 +738,7 @@
   {
    "path": "shaders/effects/filter/clouds/parity-attestation.json",
    "size": 788,
-   "sha256": "15f4211758a3701534af11a24ba32316571c1509b538bf574cdeec06b046a671"
+   "sha256": "742bc544facbe0f99f793e75eb7da3ecfb480227d5f742bf535e20678c3eef07"
   },
   {
    "path": "shaders/effects/filter/clouds/parity-case.json",
@@ -773,7 +773,7 @@
   {
    "path": "shaders/effects/filter/colorReplace/parity-attestation.json",
    "size": 790,
-   "sha256": "796863aae6caf8e48ee6cd9ec90b220659edc2175b337bf9fe49f0a6f153d461"
+   "sha256": "584c497e1fbc314cf0260ec0e898fbcc1400bc6521a2399a16c6fdd2ed0c1b24"
   },
   {
    "path": "shaders/effects/filter/colorReplace/parity-case.json",
@@ -818,7 +818,7 @@
   {
    "path": "shaders/effects/filter/convolutionFeedback/parity-attestation.json",
    "size": 801,
-   "sha256": "92ccafdc405eb12bb2e5ef81f20ed431c5816eb4eb352ae738eeec31ef18cf40"
+   "sha256": "fc6ba436487dc83f155e91941ded4bf462edd9b8aa6c6601b230d784b9bac0c5"
   },
   {
    "path": "shaders/effects/filter/convolutionFeedback/parity-case.json",
@@ -863,7 +863,7 @@
   {
    "path": "shaders/effects/filter/corrupt/parity-attestation.json",
    "size": 789,
-   "sha256": "20f7d17f829b286bda750b103c6d4e1c73dbe82972b0e938c1cbad99a7b43d3b"
+   "sha256": "7f71cfaf9cb229dcfbf20c939c33df100e069cc55d8169ea379606398944466c"
   },
   {
    "path": "shaders/effects/filter/corrupt/parity-case.json",
@@ -898,7 +898,7 @@
   {
    "path": "shaders/effects/filter/craquelure/parity-attestation.json",
    "size": 804,
-   "sha256": "8124da5e5e8e69abf45926072c88c360d5692ac48d2a91f6728004b1aae69b7d"
+   "sha256": "403fcb01646fd58e2320c91e04cca663691ac2af807707c53c2a2ae406f8f966"
   },
   {
    "path": "shaders/effects/filter/craquelure/parity-case.json",
@@ -933,7 +933,7 @@
   {
    "path": "shaders/effects/filter/crt/parity-attestation.json",
    "size": 785,
-   "sha256": "49c467fb5eb83877acc0001af76538197b65d07c92b244f6fdeee493acc0fc30"
+   "sha256": "461eaf11842669ca2aa76d01ced9c517236f5b7eae76836f6c893dacff3f0345"
   },
   {
    "path": "shaders/effects/filter/crt/parity-case.json",
@@ -968,7 +968,7 @@
   {
    "path": "shaders/effects/filter/degauss/parity-attestation.json",
    "size": 787,
-   "sha256": "0fdcc3bede37a45f751e6acf3bb97408559572f50211c1eb0c7c7bdc50542b0d"
+   "sha256": "dcfde269bc7d461f989a28671a261e5c538aed89b0591bf75185ce9fb7fbf4cc"
   },
   {
    "path": "shaders/effects/filter/degauss/parity-case.json",
@@ -1003,7 +1003,7 @@
   {
    "path": "shaders/effects/filter/deriv/parity-attestation.json",
    "size": 787,
-   "sha256": "47efab5b81aa5542ed1ac73d9c1ce922eac0031db8aaedc694d140a19a049df1"
+   "sha256": "9daef1aa16b156f8f6ac0f3c63d00a73594946380dd13f68ab2522bfa4de9266"
   },
   {
    "path": "shaders/effects/filter/deriv/parity-case.json",
@@ -1038,7 +1038,7 @@
   {
    "path": "shaders/effects/filter/directionalBlur/parity-attestation.json",
    "size": 797,
-   "sha256": "871d0eb589f62513052d6c5ca8517514c5f9c852f0d07330c05f5d840e7c437f"
+   "sha256": "58acd888048ddd2e8df3a8abedb5f59a296e42d37e2c77987b235092afe9a667"
   },
   {
    "path": "shaders/effects/filter/directionalBlur/parity-case.json",
@@ -1073,7 +1073,7 @@
   {
    "path": "shaders/effects/filter/dither/parity-attestation.json",
    "size": 784,
-   "sha256": "d82834beab62853d209c36b0288569af50470581bf7616d1917e94ebded40818"
+   "sha256": "77ffbdee2c5a173728389776abe813a31ff48bc756d59a062f4f59bca7373415"
   },
   {
    "path": "shaders/effects/filter/dither/parity-case.json",
@@ -1108,7 +1108,7 @@
   {
    "path": "shaders/effects/filter/edge/parity-attestation.json",
    "size": 782,
-   "sha256": "8d9112c7dd04e774e79039ec07decb6678a7f1cb4d08b7e3a94cdb48fb3f60a0"
+   "sha256": "2f3ad235e7d2efd86a4a665551479cdbdb4b6261bbb6c0089e6ca0f2f013e81a"
   },
   {
    "path": "shaders/effects/filter/edge/parity-case.json",
@@ -1143,7 +1143,7 @@
   {
    "path": "shaders/effects/filter/emboss/parity-attestation.json",
    "size": 786,
-   "sha256": "1fb678c06baeb3465068fc27dbc5b6a34ee5a22d1b3d157621944c7f955e72cc"
+   "sha256": "aa03c615473daf720434d150dc8bda3e63b1457f374f14ae102f6bdd3c462a18"
   },
   {
    "path": "shaders/effects/filter/emboss/parity-case.json",
@@ -1178,7 +1178,7 @@
   {
    "path": "shaders/effects/filter/extrude/parity-attestation.json",
    "size": 787,
-   "sha256": "1da5668b80264b0325168db062a9d9c53e8c6ae51008555be54089acc4d922d2"
+   "sha256": "1a811b1aaf88df6552e610484c009de15c99bee3e27a0973207e07bf25462d37"
   },
   {
    "path": "shaders/effects/filter/extrude/parity-case.json",
@@ -1218,7 +1218,7 @@
   {
    "path": "shaders/effects/filter/feedback/parity-attestation.json",
    "size": 784,
-   "sha256": "faadebd8524eb311962b066f7ef15ac880bfe269b745cafd7dd6a3bf7fe9564e"
+   "sha256": "7e52c668ad4d74e7cc649f0357ef10c213c390e18b038cb4a01815f37898188b"
   },
   {
    "path": "shaders/effects/filter/feedback/parity-case.json",
@@ -1258,7 +1258,7 @@
   {
    "path": "shaders/effects/filter/fibers/parity-attestation.json",
    "size": 786,
-   "sha256": "7d1046feffe27fb4f0638833f7ce49b1fb5fa8522a80f543c50ed183df39d815"
+   "sha256": "ea72b71ea3dbb53fd46f2f6bce3c08c0ff821733de44c781d2147984531c2493"
   },
   {
    "path": "shaders/effects/filter/fibers/parity-case.json",
@@ -1293,7 +1293,7 @@
   {
    "path": "shaders/effects/filter/flipMirror/parity-attestation.json",
    "size": 792,
-   "sha256": "fb736289876424b2ba27dc3517b5520616b9aa28b8f20f7c1ac1d9a8f8d7aa11"
+   "sha256": "f97af94048e0c56679f8cc3be984febc444ec70751ce325f50e44d277c4834fd"
   },
   {
    "path": "shaders/effects/filter/flipMirror/parity-case.json",
@@ -1328,7 +1328,7 @@
   {
    "path": "shaders/effects/filter/fxaa/parity-attestation.json",
    "size": 782,
-   "sha256": "86e484ca3091397211b13151c19d9f9b6f52f1b5094d9f41730519416657f376"
+   "sha256": "ed9696714b71f8d1bf61150a810e21700eea6b8117dea97376a5de29b4644aef"
   },
   {
    "path": "shaders/effects/filter/fxaa/parity-case.json",
@@ -1363,7 +1363,7 @@
   {
    "path": "shaders/effects/filter/glowingEdge/parity-attestation.json",
    "size": 793,
-   "sha256": "8632b9141c2b3bda1a068c28f9d93d72af3831cbdc5899a5c041e5b18b892e59"
+   "sha256": "c5b202e4782d4f18ea127a1dfa40bbea569c2f5b90a50314b15830033c1d447b"
   },
   {
    "path": "shaders/effects/filter/glowingEdge/parity-case.json",
@@ -1398,7 +1398,7 @@
   {
    "path": "shaders/effects/filter/glyphMap/parity-attestation.json",
    "size": 784,
-   "sha256": "ac155dbe051d0b88e406eddfe9fe3edbe0d5dac60863b42d5095455e92ae1ee9"
+   "sha256": "e668557dbf003aa44d5457e53ce00cfb50bff8cd59ef25e22eb772b454041038"
   },
   {
    "path": "shaders/effects/filter/glyphMap/parity-case.json",
@@ -1458,7 +1458,7 @@
   {
    "path": "shaders/effects/filter/grade/parity-attestation.json",
    "size": 785,
-   "sha256": "0aa57dd7977a755f46de5df54e7027e74ab41414c5232bee906a195c80ba125e"
+   "sha256": "6deda666359d024579df676bcfef687a3994b6e308f941f389c1f75c19765a02"
   },
   {
    "path": "shaders/effects/filter/grade/parity-case.json",
@@ -1518,7 +1518,7 @@
   {
    "path": "shaders/effects/filter/grain/parity-attestation.json",
    "size": 787,
-   "sha256": "987bf0fea6625cb8235cad7a696182f68ed7b864f075e2f1a3be53dfc03ffdff"
+   "sha256": "179b0de50c51fb456ebf985dfc0c8d5468f5e0252d888f65ca191985f55222fa"
   },
   {
    "path": "shaders/effects/filter/grain/parity-case.json",
@@ -1553,7 +1553,7 @@
   {
    "path": "shaders/effects/filter/grime/parity-attestation.json",
    "size": 787,
-   "sha256": "ac5d122a3705d9024ae34a63c0e984c771e3ac3fe63d5100b30791175116b179"
+   "sha256": "a1e4d6b5b84dff8c1eaecacd2dabcf1b178dcbc1b8ce2fc150930b4da2fb1637"
   },
   {
    "path": "shaders/effects/filter/grime/parity-case.json",
@@ -1588,7 +1588,7 @@
   {
    "path": "shaders/effects/filter/halftone/parity-attestation.json",
    "size": 790,
-   "sha256": "1875bf7ffc29f3c83679f5fa047adc6e95e5f868b52cff32102d619610090218"
+   "sha256": "6661044402d9eb7b0e28395432bb4994eeb12b7883af59dd9e728755e6d4706e"
   },
   {
    "path": "shaders/effects/filter/halftone/parity-case.json",
@@ -1623,7 +1623,7 @@
   {
    "path": "shaders/effects/filter/hatch/parity-attestation.json",
    "size": 787,
-   "sha256": "47f8255010e76f0b930a27a5525d1e07d1a101a73afe37805cca7019c24bd944"
+   "sha256": "89a7f7dc050480e624da1172b2669a94cfa1d9cece38aa2607a782236940f2b8"
   },
   {
    "path": "shaders/effects/filter/hatch/parity-case.json",
@@ -1668,7 +1668,7 @@
   {
    "path": "shaders/effects/filter/highPass/parity-attestation.json",
    "size": 788,
-   "sha256": "d01a802381c10c73e03ff443479dcc6825bb62f85a1d4409f08c263a31638c35"
+   "sha256": "d5c146f473aa784844d8f752081abe43c7c4c010d5706ade56d6bd2b3e2e3fb8"
   },
   {
    "path": "shaders/effects/filter/highPass/parity-case.json",
@@ -1713,7 +1713,7 @@
   {
    "path": "shaders/effects/filter/historicPalette/parity-attestation.json",
    "size": 791,
-   "sha256": "0e1966afb3b0d779851ad6510510e793a9afab90f23f3ed76b73b83957252a2f"
+   "sha256": "fe3181044a3d889280e7642caa710171850651dde3ebbe56a505255e16a693f8"
   },
   {
    "path": "shaders/effects/filter/historicPalette/parity-case.json",
@@ -1748,7 +1748,7 @@
   {
    "path": "shaders/effects/filter/invert/parity-attestation.json",
    "size": 782,
-   "sha256": "15870606635ddd7ced8d51132acb81a614bb7ea701cba9b4b2fe4b005fd1d462"
+   "sha256": "72e0837617181277606328bcb3ba35b5a0517dbac35d939158ce38b25086514a"
   },
   {
    "path": "shaders/effects/filter/invert/parity-case.json",
@@ -1783,7 +1783,7 @@
   {
    "path": "shaders/effects/filter/kaleido/parity-attestation.json",
    "size": 787,
-   "sha256": "fa13d53e1dc657c7434dae5783b8d799b4b05a6f1f713019ebeafa7818408dc8"
+   "sha256": "b7036842dd8e326bcbe4ae3b23acd2b9ca022347c71118761155dc9dd4677ca9"
   },
   {
    "path": "shaders/effects/filter/kaleido/parity-case.json",
@@ -1818,7 +1818,7 @@
   {
    "path": "shaders/effects/filter/lens/parity-attestation.json",
    "size": 784,
-   "sha256": "c74c235530272374f88224c376685e8beac19627a61f5e134eaac93775871207"
+   "sha256": "c1eb68c612fab21887ea26307c9b4e906847cca249f0f95d3b8cf7abe90f14b8"
   },
   {
    "path": "shaders/effects/filter/lens/parity-case.json",
@@ -1853,7 +1853,7 @@
   {
    "path": "shaders/effects/filter/lensFlare/parity-attestation.json",
    "size": 789,
-   "sha256": "c86226400aa3379f999ff82dd7abb60b917f9170b05751aa1ea9f04faaef642f"
+   "sha256": "be4444e4bc68ebae7d74a9ce9dfe4799e7ad6fba06478c68a23592694aa580ce"
   },
   {
    "path": "shaders/effects/filter/lensFlare/parity-case.json",
@@ -1888,7 +1888,7 @@
   {
    "path": "shaders/effects/filter/lensWarp/parity-attestation.json",
    "size": 790,
-   "sha256": "7211b9f3412a64cf02c5cf6e2a06c9abc87a6e0143e93f13c2282b9a5241bb87"
+   "sha256": "22606af84bb3b62d3a2156ad0d625e7c65afb02e5e2511580cb38def994e69f5"
   },
   {
    "path": "shaders/effects/filter/lensWarp/parity-case.json",
@@ -1923,7 +1923,7 @@
   {
    "path": "shaders/effects/filter/lighting/parity-attestation.json",
    "size": 790,
-   "sha256": "e2ea3f42e97e6b755d0d6efcbdbacc6b90191b89fdb7edcfb3c40d1231b5f7e4"
+   "sha256": "7d08c11579e6534e1ab8d6bfddee3466b277967fa329dbdef718a70f97510306"
   },
   {
    "path": "shaders/effects/filter/lighting/parity-case.json",
@@ -1958,7 +1958,7 @@
   {
    "path": "shaders/effects/filter/lightLeak/parity-attestation.json",
    "size": 789,
-   "sha256": "65050f0a83d19373bcca55d28da515024706ed7c5665551a4cd0c66670633649"
+   "sha256": "a1ea14770b178ecfa8af2bc4d1c520b275bf312810214fe6d2a42a46f67c329c"
   },
   {
    "path": "shaders/effects/filter/lightLeak/parity-case.json",
@@ -1993,7 +1993,7 @@
   {
    "path": "shaders/effects/filter/lowPoly/parity-attestation.json",
    "size": 789,
-   "sha256": "63e15fcd9baf7980ea98ea874a6125ca6809a25304bebd23d27750ac841566ac"
+   "sha256": "148e186b977cca8b63e6d301cb9c59cb834fe9cf01c02f2db4b1982fcf06dcc2"
   },
   {
    "path": "shaders/effects/filter/lowPoly/parity-case.json",
@@ -2028,7 +2028,7 @@
   {
    "path": "shaders/effects/filter/median/parity-attestation.json",
    "size": 784,
-   "sha256": "da883569f74779a6669f31d66f7006db7eb14889840a272a807d551d446eafff"
+   "sha256": "45fb7fcbc89eca470723869c66547143d47068a7ceded8c2a461132b030d0292"
   },
   {
    "path": "shaders/effects/filter/median/parity-case.json",
@@ -2068,7 +2068,7 @@
   {
    "path": "shaders/effects/filter/morphology/parity-attestation.json",
    "size": 788,
-   "sha256": "ca0b0edae3657667e46133f75e6b91d3db8b45a0d8ced47fdcdf50dc0dff9ad9"
+   "sha256": "f4390531d820032047daff00cad893169921833e564139120941d1201e498ebf"
   },
   {
    "path": "shaders/effects/filter/morphology/parity-case.json",
@@ -2108,7 +2108,7 @@
   {
    "path": "shaders/effects/filter/mosaicTiles/parity-attestation.json",
    "size": 793,
-   "sha256": "8f5c0a6ccb4175b28d789aded6049e9379e955b4ce6b8f6b40097b2e02882203"
+   "sha256": "0810222f78af334d23e4f6d58f7d9608fb333015910eb02e4ca50482ae84c620"
   },
   {
    "path": "shaders/effects/filter/mosaicTiles/parity-case.json",
@@ -2148,7 +2148,7 @@
   {
    "path": "shaders/effects/filter/motionBlur/parity-attestation.json",
    "size": 1088,
-   "sha256": "cdb3fc653e47b81bf647e1e274d09d88d7b4dfcc9a7958c95d994167309757b9"
+   "sha256": "84c257493d0e551a207d6213a777f1ad90042aa0f54523738cf0642db80b982e"
   },
   {
    "path": "shaders/effects/filter/motionBlur/parity-case.json",
@@ -2203,7 +2203,7 @@
   {
    "path": "shaders/effects/filter/normalize/parity-attestation.json",
    "size": 787,
-   "sha256": "6040c312d34c8c3edef87ccca36c69277d11bfac98ba3d3f4d2b58c2422ac4b1"
+   "sha256": "90d97bf55ef6fbe934d0898f934c4235c684fa1f4b9a6d8ac92437bc21a8f5d9"
   },
   {
    "path": "shaders/effects/filter/normalize/parity-case.json",
@@ -2253,7 +2253,7 @@
   {
    "path": "shaders/effects/filter/normalMap/parity-attestation.json",
    "size": 791,
-   "sha256": "c4bf01532f5b25f17f5439caf3d3017b33e137945a28df82c4e5766c55c15bf0"
+   "sha256": "52336320fb3c8983704f58182dd450076154512613d5e20fec1461f3333d06a4"
   },
   {
    "path": "shaders/effects/filter/normalMap/parity-case.json",
@@ -2288,7 +2288,7 @@
   {
    "path": "shaders/effects/filter/octaveWarp/parity-attestation.json",
    "size": 790,
-   "sha256": "fd0146f1fc6b9e77b66e5812553b1c4f55d18f503e53b5660871e470d7e25c13"
+   "sha256": "8455f6e4eaa8ffe17646cba4e31674d7c1170c76829867d767b91ac2325ff6bd"
   },
   {
    "path": "shaders/effects/filter/octaveWarp/parity-case.json",
@@ -2328,7 +2328,7 @@
   {
    "path": "shaders/effects/filter/oilPaint/parity-attestation.json",
    "size": 790,
-   "sha256": "819f1491af2de9fc75c389e8d7a8ed8f8aab56d4dc8c2eb403a8c4a8c6742a92"
+   "sha256": "6facb176ecfba72b3187a6147c58b1713cdec47518b3720c4153bc395a8c2406"
   },
   {
    "path": "shaders/effects/filter/oilPaint/parity-case.json",
@@ -2368,7 +2368,7 @@
   {
    "path": "shaders/effects/filter/osd/parity-attestation.json",
    "size": 791,
-   "sha256": "5269577a0bcaddfd20ffff37d49849f66f9ec74580d4487a14d08fc8bb649a0e"
+   "sha256": "62bc5bf3de5a39c0643a2cfee298318f8263f0654bc5492f3811ff4e1f14ebaa"
   },
   {
    "path": "shaders/effects/filter/osd/parity-case.json",
@@ -2413,7 +2413,7 @@
   {
    "path": "shaders/effects/filter/outline/parity-attestation.json",
    "size": 785,
-   "sha256": "dab5076deeccd41b41c76c94a71d12086c5c2f1083d32ede40562fa2e649b511"
+   "sha256": "6935a2dfe9d05a45edeff97ef03b72b3a5c77004ff66f7f626f524aa892e65a9"
   },
   {
    "path": "shaders/effects/filter/outline/parity-case.json",
@@ -2458,7 +2458,7 @@
   {
    "path": "shaders/effects/filter/palette/parity-attestation.json",
    "size": 789,
-   "sha256": "c64684b669184addc1de490e286e978c9ce04028538787f01acb990d267cb9b0"
+   "sha256": "3026bef299423e20f4b97ca1bd3b42e13f5b0e55f0cc041379fc6d6613a77bc5"
   },
   {
    "path": "shaders/effects/filter/palette/parity-case.json",
@@ -2493,7 +2493,7 @@
   {
    "path": "shaders/effects/filter/parallax/parity-attestation.json",
    "size": 786,
-   "sha256": "399719cc1e09f0fb599c7f9f56479c206df3995dcc3bde5832792b199c359cbe"
+   "sha256": "c5cd05d4050db94fa57f83d7307c4d5771dec3b636b4ebdc781ee1087d9be588"
   },
   {
    "path": "shaders/effects/filter/parallax/parity-case.json",
@@ -2528,7 +2528,7 @@
   {
    "path": "shaders/effects/filter/patchwork/parity-attestation.json",
    "size": 789,
-   "sha256": "28658685540a2e31b77f59007fea4958b8b8946fa767d3c7f4ef43ee9f781959"
+   "sha256": "a2b9776ba927f607fcf5b2f13157eca31df404e3d443430862e52fdfafe26270"
   },
   {
    "path": "shaders/effects/filter/patchwork/parity-case.json",
@@ -2573,7 +2573,7 @@
   {
    "path": "shaders/effects/filter/photocopy/parity-attestation.json",
    "size": 789,
-   "sha256": "142417ad7ae2e146c5c8f0ca97b184473d52a7ac36eb5165d502bc870a6fa08d"
+   "sha256": "d056c70874393503a1d7b6f2b6ee266ccd360057e2345cf355941d68bb94cfbf"
   },
   {
    "path": "shaders/effects/filter/photocopy/parity-case.json",
@@ -2618,7 +2618,7 @@
   {
    "path": "shaders/effects/filter/pinch/parity-attestation.json",
    "size": 783,
-   "sha256": "5a995d7c5095b252d25f0e192452d6d496dd786ac25e08fd384fbe578c7e7dba"
+   "sha256": "284a5d2862eadda64a78318c9554bb9d1c7d195238265df6f089dc0b68279353"
   },
   {
    "path": "shaders/effects/filter/pinch/parity-case.json",
@@ -2653,7 +2653,7 @@
   {
    "path": "shaders/effects/filter/pixels/parity-attestation.json",
    "size": 784,
-   "sha256": "ca43ce948223ad72d17accfcb2df763c74d803efeb040760efb51ffb3b701ea6"
+   "sha256": "9e2ca294cf3b70e9b868beb3c77da9c835436c2cb746d8dcbf2791bf342b193f"
   },
   {
    "path": "shaders/effects/filter/pixels/parity-case.json",
@@ -2713,7 +2713,7 @@
   {
    "path": "shaders/effects/filter/pixelSort/parity-attestation.json",
    "size": 803,
-   "sha256": "808f1769dfeb8d18eb79c9443383fd6dba4e1bfe4cbffe48250d7d6a5340e181"
+   "sha256": "9999d2b7baad1700fd1343d417b9a5f9c889d0cad0ccb2f39414f4027080601b"
   },
   {
    "path": "shaders/effects/filter/pixelSort/parity-case.json",
@@ -2783,7 +2783,7 @@
   {
    "path": "shaders/effects/filter/plasticWrap/parity-attestation.json",
    "size": 793,
-   "sha256": "fe81bd72cac2538e1c738e10bcaf6b35be995bf0237f943b5ce7f2622cfc14bd"
+   "sha256": "554d942db18201e5f23ede2db5700c1e0613485a2a644bc18ad1072e40b82016"
   },
   {
    "path": "shaders/effects/filter/plasticWrap/parity-case.json",
@@ -2828,7 +2828,7 @@
   {
    "path": "shaders/effects/filter/polar/parity-attestation.json",
    "size": 787,
-   "sha256": "71835b90fd6d23a8df67dba4fb5425f2c7bdf1449bccb46559ec1c29cf342108"
+   "sha256": "58cf966c46fef16420703c4f536b9c402f96fb285a0cf82c029ec8424ab6ab5c"
   },
   {
    "path": "shaders/effects/filter/polar/parity-case.json",
@@ -2863,7 +2863,7 @@
   {
    "path": "shaders/effects/filter/pondRipples/parity-attestation.json",
    "size": 793,
-   "sha256": "b3320f3120c53fcc1e692301aa1f81f8e0f25b53fbfd58fac406b021c96ea6e8"
+   "sha256": "cca5f75aa9791db5b810f09a42085cc1d9b43752188d1bf0d85c62edd98a54d8"
   },
   {
    "path": "shaders/effects/filter/pondRipples/parity-case.json",
@@ -2898,7 +2898,7 @@
   {
    "path": "shaders/effects/filter/posterize/parity-attestation.json",
    "size": 789,
-   "sha256": "56c4b676f972bdec53efb1d4a8be45cb01a69361e91d65894ca4f403b27bc5c0"
+   "sha256": "6c5ba818a27fcc250294aab7e2ffa56519f9f02ecff0c007215843770f1b9a06"
   },
   {
    "path": "shaders/effects/filter/posterize/parity-case.json",
@@ -2933,7 +2933,7 @@
   {
    "path": "shaders/effects/filter/prismaticAberration/parity-attestation.json",
    "size": 801,
-   "sha256": "7221cb7c80b157195cac1b787a294abb2ac5b0833f3d12f04663e8378742b7e9"
+   "sha256": "0c6a50608d4cd153ee47fae531cb89883a92c523804db27ae65b3746d7d0a665"
   },
   {
    "path": "shaders/effects/filter/prismaticAberration/parity-case.json",
@@ -2968,7 +2968,7 @@
   {
    "path": "shaders/effects/filter/refract/parity-attestation.json",
    "size": 789,
-   "sha256": "11c52565bfa96f6afb321ae80963459dc66c75e171897efd826414e6861f5c51"
+   "sha256": "fc1f72af1468c355bd07dfee2609eb1c663b6b071931f62b59ba7cde0e3d2383"
   },
   {
    "path": "shaders/effects/filter/refract/parity-case.json",
@@ -3013,7 +3013,7 @@
   {
    "path": "shaders/effects/filter/reindex/parity-attestation.json",
    "size": 785,
-   "sha256": "900092752e877c3bbe4581fcf3464515769432ec7f3aee9e6d626b612fe848b1"
+   "sha256": "5712608d0c64f853e292325c2e1c540224190b06af21171353ab1745fbc45480"
   },
   {
    "path": "shaders/effects/filter/reindex/parity-case.json",
@@ -3068,7 +3068,7 @@
   {
    "path": "shaders/effects/filter/relief/parity-attestation.json",
    "size": 786,
-   "sha256": "70370680e30ca70d065ec1165d9d578b6d144d344b359100a40c5645c953f82c"
+   "sha256": "332fd1411606e4caa7930b16d7639abaa34568749e9f609f885050b8b4360c94"
   },
   {
    "path": "shaders/effects/filter/relief/parity-case.json",
@@ -3113,7 +3113,7 @@
   {
    "path": "shaders/effects/filter/repeat/parity-attestation.json",
    "size": 788,
-   "sha256": "06366805e46464f41445489722f674fdde2de194c23ec99d1a190f807e91cdb5"
+   "sha256": "d5ebbeb904a619915aed8aff6550889d79f93e670f153ce5d25f74a730c5adcf"
   },
   {
    "path": "shaders/effects/filter/repeat/parity-case.json",
@@ -3148,7 +3148,7 @@
   {
    "path": "shaders/effects/filter/reverb/parity-attestation.json",
    "size": 788,
-   "sha256": "e721aed8c3b1d44322f76cb8b76ebcecbe21886c3de3c1873d340778877852f4"
+   "sha256": "25295ac9a3ea4ff45742df0d42fef231b5c8e7e08787c91e2e7f6de6e041b709"
   },
   {
    "path": "shaders/effects/filter/reverb/parity-case.json",
@@ -3183,7 +3183,7 @@
   {
    "path": "shaders/effects/filter/ridge/parity-attestation.json",
    "size": 783,
-   "sha256": "abab9954bbd405c8b67be171372b217f1155e35f7e2e7378590234e656e4f6c7"
+   "sha256": "c6e693e70fcd55a45f7467316b35dcac2b0e3a959fabd1f293fa85a7eece30ee"
   },
   {
    "path": "shaders/effects/filter/ridge/parity-case.json",
@@ -3218,7 +3218,7 @@
   {
    "path": "shaders/effects/filter/rotate/parity-attestation.json",
    "size": 788,
-   "sha256": "a7dbfc6847555b5367b4d9d5664cedfcaa3bf999b8a2397c456c4a735252d3f2"
+   "sha256": "40cadda2d43925682a403e9527e9eb5556efc3d8d6d67a30cb69304587daf503"
   },
   {
    "path": "shaders/effects/filter/rotate/parity-case.json",
@@ -3258,7 +3258,7 @@
   {
    "path": "shaders/effects/filter/scale/parity-attestation.json",
    "size": 787,
-   "sha256": "8837a26709fbe177177819476b0309b368c05790c38e98e0a79b53d61faa38f4"
+   "sha256": "00786ddc0735e997a75eb278efdf99397e49e149b1c76f5f982ad918e8bcd5e9"
   },
   {
    "path": "shaders/effects/filter/scale/parity-case.json",
@@ -3293,7 +3293,7 @@
   {
    "path": "shaders/effects/filter/scanlineError/parity-attestation.json",
    "size": 795,
-   "sha256": "f5554e14bde85f9b30e16890a59aeb205ee4168fa3f06ea0e05a2f49b522e93a"
+   "sha256": "c13f6bfbac6d9b99a22ab68fc4483e19476040296fdede61a511713a8b4aceca"
   },
   {
    "path": "shaders/effects/filter/scanlineError/parity-case.json",
@@ -3333,7 +3333,7 @@
   {
    "path": "shaders/effects/filter/scatter/parity-attestation.json",
    "size": 799,
-   "sha256": "b06f35e3feb3787eb2c9b410d2ddafd6cd36d4b081dd8b4718eafc891c243147"
+   "sha256": "7deb07e31a46c32c6b25532edc163834facb20ef1ea8abfc58dde150d70e8fad"
   },
   {
    "path": "shaders/effects/filter/scatter/parity-case.json",
@@ -3373,7 +3373,7 @@
   {
    "path": "shaders/effects/filter/scratches/parity-attestation.json",
    "size": 787,
-   "sha256": "d42cc7bb64b48cee94573a859ac1d0ce781b6eed22a3c9998150bd777ba1a756"
+   "sha256": "87c95eae07a81bf7668761ea951be6f018fd9d9b5178a5b185f2ec3e5ae6b997"
   },
   {
    "path": "shaders/effects/filter/scratches/parity-case.json",
@@ -3408,7 +3408,7 @@
   {
    "path": "shaders/effects/filter/scroll/parity-attestation.json",
    "size": 782,
-   "sha256": "1afbaec0d5cdd76764a923d0b389d87d0cd94b951e9573d418296ed734656e8f"
+   "sha256": "b899f4fa3c904e718decfcd9b28cb04c1efcba2a62fc3d28220083850ac835e3"
   },
   {
    "path": "shaders/effects/filter/scroll/parity-case.json",
@@ -3443,7 +3443,7 @@
   {
    "path": "shaders/effects/filter/seamless/parity-attestation.json",
    "size": 790,
-   "sha256": "02aa4ac10e96ddd1cbf0f992c4642eff044a4b45614722d561cd9248aa0020e5"
+   "sha256": "819b7611d0049413f94ee7919975472e69af4b79258557153dabd9f209bf17c7"
   },
   {
    "path": "shaders/effects/filter/seamless/parity-case.json",
@@ -3478,7 +3478,7 @@
   {
    "path": "shaders/effects/filter/sharpen/parity-attestation.json",
    "size": 783,
-   "sha256": "3ce3c51bc30885868b9dd46f76e4ecba02a9fb0c95f3c7252b3518dadc99c2ad"
+   "sha256": "054f106ba8be17261c58f779dc92e1aa9683aafe2ee6db04c943c9e8b7561edd"
   },
   {
    "path": "shaders/effects/filter/sharpen/parity-case.json",
@@ -3513,7 +3513,7 @@
   {
    "path": "shaders/effects/filter/simpleAberration/parity-attestation.json",
    "size": 810,
-   "sha256": "2737d2007aec3f7f986862ae417e4ef31aab81c8aed58b1cd3dd938d1957c9fa"
+   "sha256": "dc890cb87c8bd65ce68908e04786130d76a6fc96825902f8137cd170c7d3e881"
   },
   {
    "path": "shaders/effects/filter/simpleAberration/parity-case.json",
@@ -3548,7 +3548,7 @@
   {
    "path": "shaders/effects/filter/sine/parity-attestation.json",
    "size": 782,
-   "sha256": "3b5a006c1fd9a48a01c7934b8ff761bea1fcba7f6110ce1824eb3fc095b36aba"
+   "sha256": "169e1149ea3bbf951686eb778798d3191d4319327dbc7509054d18486bd5ca89"
   },
   {
    "path": "shaders/effects/filter/sine/parity-case.json",
@@ -3583,7 +3583,7 @@
   {
    "path": "shaders/effects/filter/skew/parity-attestation.json",
    "size": 780,
-   "sha256": "f998858a2b6abf8a89987ab43c9cb1df50959627929cb2130cb12bf2a1456404"
+   "sha256": "1d98f42a3a639a0295a340be81913917039b5141794f7fdb5ee2c84d07df5fff"
   },
   {
    "path": "shaders/effects/filter/skew/parity-case.json",
@@ -3623,7 +3623,7 @@
   {
    "path": "shaders/effects/filter/smooth/parity-attestation.json",
    "size": 784,
-   "sha256": "f165aac8986022bce4cbddfb8be5d9165dacece1151a42a6eca5eb78c32c0899"
+   "sha256": "6217ecc9d1cc7aed659a713a0037e943b246765fc6a01de1ce91f722436873e6"
   },
   {
    "path": "shaders/effects/filter/smooth/parity-case.json",
@@ -3663,7 +3663,7 @@
   {
    "path": "shaders/effects/filter/smoothstep/parity-attestation.json",
    "size": 788,
-   "sha256": "987e253b87e670169885aa5e48ca2e04c3ccc676bf8b16e02a38b92cd92d7497"
+   "sha256": "a31d5d156c10fee0c2a48ccbe7598591697514eaa30696a7f6a2741166c10060"
   },
   {
    "path": "shaders/effects/filter/smoothstep/parity-case.json",
@@ -3698,7 +3698,7 @@
   {
    "path": "shaders/effects/filter/snow/parity-attestation.json",
    "size": 786,
-   "sha256": "15a96afd0daf31780330e05c794f872cdbb288a3b3a171d38ddd6289af74b1fb"
+   "sha256": "2feed150b8e67078292363b88bf939a62bea7797ab2bddb4c47264a89f436afb"
   },
   {
    "path": "shaders/effects/filter/snow/parity-case.json",
@@ -3733,7 +3733,7 @@
   {
    "path": "shaders/effects/filter/sobel/parity-attestation.json",
    "size": 787,
-   "sha256": "d7c359169de4552e2ff155c55aaee6ff8cad4e9c4f09ae4f751def590402f0ae"
+   "sha256": "70af40c4cba5ac128601dada7f1392dbab20750bc94d4f7a30ee1ef641390a5b"
   },
   {
    "path": "shaders/effects/filter/sobel/parity-case.json",
@@ -3768,7 +3768,7 @@
   {
    "path": "shaders/effects/filter/spatter/parity-attestation.json",
    "size": 785,
-   "sha256": "16d1af3bb18fd0a1dde06c7804bab7d1dfc1cb8e12bdb155214e5517e513c86c"
+   "sha256": "0e3a120d3546a217e234b7023e152b1c44eac865e63f37166eb763e0d261abb9"
   },
   {
    "path": "shaders/effects/filter/spatter/parity-case.json",
@@ -3803,7 +3803,7 @@
   {
    "path": "shaders/effects/filter/spinBlur/parity-attestation.json",
    "size": 790,
-   "sha256": "57ddc26303f552e7886b08a4064d4e5e93a8d776df50a0088a819ee3c5250e25"
+   "sha256": "020880998114ef6531851ffceef876dd5fb5c073661211469d7a766b9b03ada6"
   },
   {
    "path": "shaders/effects/filter/spinBlur/parity-case.json",
@@ -3838,7 +3838,7 @@
   {
    "path": "shaders/effects/filter/spiral/parity-attestation.json",
    "size": 784,
-   "sha256": "0edd38f79fd5665f369bd0df1734757200770eac5242e27c679372549d5cc46d"
+   "sha256": "7b6a2a0afe2a67414e9764b8bfa19b35cc8f3f885025cd637a630b0dcd61f41d"
   },
   {
    "path": "shaders/effects/filter/spiral/parity-case.json",
@@ -3873,7 +3873,7 @@
   {
    "path": "shaders/effects/filter/spookyTicker/parity-attestation.json",
    "size": 788,
-   "sha256": "418eff7808ed133e944ec5ce3cfba083feabfabe1d766cc5e29a4f54c047e857"
+   "sha256": "143cfeb5e217fec8dfbc7d2159cdea4dc6fc500a5869f7945bce8fc22414700f"
   },
   {
    "path": "shaders/effects/filter/spookyTicker/parity-case.json",
@@ -3918,7 +3918,7 @@
   {
    "path": "shaders/effects/filter/stamp/parity-attestation.json",
    "size": 785,
-   "sha256": "d596475ae20ba038ddc21fefb2cbd20a5d11b9ba3baa7cf290fee2e6dec7b0aa"
+   "sha256": "9e608dda2a48adaae46fec6a21e1ca07ac0e9e660a1c9471d628e972998fdc00"
   },
   {
    "path": "shaders/effects/filter/stamp/parity-case.json",
@@ -3963,7 +3963,7 @@
   {
    "path": "shaders/effects/filter/step/parity-attestation.json",
    "size": 780,
-   "sha256": "8a7d8c3972754d78412dfd77b58446b46a7803fb626a341afb460a4829b95bfb"
+   "sha256": "5c17a1d23627072eac77030b90f8bac5d737820fc533e2cb5d7357481141acf1"
   },
   {
    "path": "shaders/effects/filter/step/parity-case.json",
@@ -3998,7 +3998,7 @@
   {
    "path": "shaders/effects/filter/stipple/parity-attestation.json",
    "size": 799,
-   "sha256": "03946ff8dac3f09dd804d900594d097effd79400cfdecfb4c86517dc3ca4f4cd"
+   "sha256": "4f634ca6c658f67914cdb7a366ab4d002820633e046dddd17c07448d0d113849"
   },
   {
    "path": "shaders/effects/filter/stipple/parity-case.json",
@@ -4033,7 +4033,7 @@
   {
    "path": "shaders/effects/filter/strayHair/parity-attestation.json",
    "size": 787,
-   "sha256": "a6bf180773c369da3bb38b811a598028a2c91b59927a2e41a758e888013039fc"
+   "sha256": "9e8b450881ab27a3c004e731600ac72e1996539dc1aeff8f1f56ff381c4bdb70"
   },
   {
    "path": "shaders/effects/filter/strayHair/parity-case.json",
@@ -4073,7 +4073,7 @@
   {
    "path": "shaders/effects/filter/strokes/parity-attestation.json",
    "size": 789,
-   "sha256": "2473791abf26168a48df76ffc9c37d2cc22804c83923839b6f0f8c2065c97a2f"
+   "sha256": "37411445d2a0265d8faae1cfb8548dca80c68983f5f14c87067611b5652c4c33"
   },
   {
    "path": "shaders/effects/filter/strokes/parity-case.json",
@@ -4118,7 +4118,7 @@
   {
    "path": "shaders/effects/filter/temporalAberration/parity-attestation.json",
    "size": 1127,
-   "sha256": "ca81004abcb083f4ae68aa2aac29066902599a2d0c730217289100b654cf0095"
+   "sha256": "e64022d705749595673c1e3eab5e33f1bcd1b4558a85af0e85cdb791f697f23a"
   },
   {
    "path": "shaders/effects/filter/temporalAberration/parity-case.json",
@@ -4158,7 +4158,7 @@
   {
    "path": "shaders/effects/filter/tetraColorArray/parity-attestation.json",
    "size": 797,
-   "sha256": "d043d1f4f9cfd1250950675abb6380e91089ca1a39c508ea404c588d4e67aad8"
+   "sha256": "fda149b719032a6a9bcb769a58dd72ad7e8763718d5141e53ba2d799afeb87cd"
   },
   {
    "path": "shaders/effects/filter/tetraColorArray/parity-case.json",
@@ -4193,7 +4193,7 @@
   {
    "path": "shaders/effects/filter/tetraCosine/parity-attestation.json",
    "size": 789,
-   "sha256": "55ff335a3add57e2fb895ae7261b0704d44ece88288a9d1e7a64696a0d944c7b"
+   "sha256": "6fd7b4e0de5e624be6655ec5b459a318ef49eb53124a6153868f9bed394d5f26"
   },
   {
    "path": "shaders/effects/filter/tetraCosine/parity-case.json",
@@ -4228,7 +4228,7 @@
   {
    "path": "shaders/effects/filter/text/parity-attestation.json",
    "size": 786,
-   "sha256": "43dbad492b2c6f5be42bcd6c92054b19c2187107fe5d3175c93558baab9ecaa0"
+   "sha256": "d991fd8522136aaadcfc0c1c13c30a0138258eef28ba4a212da0522ac35a7653"
   },
   {
    "path": "shaders/effects/filter/text/parity-case.json",
@@ -4263,7 +4263,7 @@
   {
    "path": "shaders/effects/filter/texture/parity-attestation.json",
    "size": 789,
-   "sha256": "f385b95bd464b955a23b839e2997b40b8c6f627212f59f87b2f66d922c5f732f"
+   "sha256": "21aad43dff12bb05f1d3aea7dde4d043570929d0156d51d8a466f9f450c11059"
   },
   {
    "path": "shaders/effects/filter/texture/parity-case.json",
@@ -4298,7 +4298,7 @@
   {
    "path": "shaders/effects/filter/threshold/parity-attestation.json",
    "size": 789,
-   "sha256": "e7eefe5b4bfb09c302b73baac202a54694350a9cb65829ae2f6df2fe808c54da"
+   "sha256": "92467886562a64c749f15ecafc3fc3595d9b28467a838f94cf74785907097a1c"
   },
   {
    "path": "shaders/effects/filter/threshold/parity-case.json",
@@ -4333,7 +4333,7 @@
   {
    "path": "shaders/effects/filter/tile/parity-attestation.json",
    "size": 786,
-   "sha256": "288b84f85fd9248832e66cb05468c9eddd695b020812e612b637697928b916ef"
+   "sha256": "d925bb9179a7d5ba61e5e91b592bf54d6a77bc74ce75d942c1c33d70e4dd77ba"
   },
   {
    "path": "shaders/effects/filter/tile/parity-case.json",
@@ -4368,7 +4368,7 @@
   {
    "path": "shaders/effects/filter/tint/parity-attestation.json",
    "size": 780,
-   "sha256": "9bdea1d91fd2c98c753b3383b9177f9542bc92e3e19e0098d6e6b5e0dce1336a"
+   "sha256": "cdff0e371da79285b111585c79c8dc628f3e6a3bbb989302a4a2bb257b13cba8"
   },
   {
    "path": "shaders/effects/filter/tint/parity-case.json",
@@ -4403,7 +4403,7 @@
   {
    "path": "shaders/effects/filter/translate/parity-attestation.json",
    "size": 785,
-   "sha256": "6868acfadf82ac7621f0a3a7e27615bdb62e2f2fe9d2a48202d7bc5240fd8e97"
+   "sha256": "4c7e8a8e505f31a89ea5d197293fe63664bd4f5538443421a200d970bdfedb6d"
   },
   {
    "path": "shaders/effects/filter/translate/parity-case.json",
@@ -4438,7 +4438,7 @@
   {
    "path": "shaders/effects/filter/tunnel/parity-attestation.json",
    "size": 788,
-   "sha256": "043e3d47cae76bc88da2cf08a5fc63f6bab030192babe18578ae77fb5f19f2bc"
+   "sha256": "e651220e03bde6af593496c3add2c60b62bb37dac120c212baefd91114cf45d3"
   },
   {
    "path": "shaders/effects/filter/tunnel/parity-case.json",
@@ -4483,7 +4483,7 @@
   {
    "path": "shaders/effects/filter/unsharpMask/parity-attestation.json",
    "size": 793,
-   "sha256": "e6244d86ab3e545960566bdf1fc7def6f6520080560927ed29d4fb3ec75d6b7b"
+   "sha256": "1e680ba3b67097435df513c1cd49885bd2bd0523c218edaebd746388c13c03f1"
   },
   {
    "path": "shaders/effects/filter/unsharpMask/parity-case.json",
@@ -4528,7 +4528,7 @@
   {
    "path": "shaders/effects/filter/vaseline/parity-attestation.json",
    "size": 790,
-   "sha256": "75eb789bf0fcb5d5f41eef4b933018f2fdfe17df8f5593084d03157f5b380132"
+   "sha256": "bf3d5037b1d3b9f7e24f84c28525be41ebf17a56fdfcf1538da09b727787762d"
   },
   {
    "path": "shaders/effects/filter/vaseline/parity-case.json",
@@ -4563,7 +4563,7 @@
   {
    "path": "shaders/effects/filter/vignette/parity-attestation.json",
    "size": 790,
-   "sha256": "7f34f5948c97cea9148f8bbec2c3eefa8dab49e527254b5fef9321968e9769aa"
+   "sha256": "bb511533315af4d3b90ad57580d8c908bf0571e97a9d650fd0f711d177819ad4"
   },
   {
    "path": "shaders/effects/filter/vignette/parity-case.json",
@@ -4598,7 +4598,7 @@
   {
    "path": "shaders/effects/filter/warp/parity-attestation.json",
    "size": 786,
-   "sha256": "eeadfe252a610bf37d9c4f05324a5f1325dd4fb6f7d5e2cb9ffabd32c78e212e"
+   "sha256": "e1d472f2f4fb08de75b01f5e38f348523aef033a053ac24b80fd5e9b5c08ef6f"
   },
   {
    "path": "shaders/effects/filter/warp/parity-case.json",
@@ -4643,7 +4643,7 @@
   {
    "path": "shaders/effects/filter/watercolor/parity-attestation.json",
    "size": 792,
-   "sha256": "a4f1516d410b2182d0bccd5f0940bb4e9de4590a5f1b838cb1214f985e959f78"
+   "sha256": "c9ff019aff2c1899a1224f39ffc34d250b8b21495e8c9809e450ed0dedd2afe3"
   },
   {
    "path": "shaders/effects/filter/watercolor/parity-case.json",
@@ -4688,7 +4688,7 @@
   {
    "path": "shaders/effects/filter/waves/parity-attestation.json",
    "size": 783,
-   "sha256": "8240f15ae420bbb10a2eb9a9e0a4c5a499c18241e9e94a6451c6f15223016d57"
+   "sha256": "0412667cb8ca0a679ce6c16acd03a9d0b23fa621f4bfd8edc8a6e6e464bc4e2d"
   },
   {
    "path": "shaders/effects/filter/waves/parity-case.json",
@@ -4723,7 +4723,7 @@
   {
    "path": "shaders/effects/filter/wind/parity-attestation.json",
    "size": 784,
-   "sha256": "785038339e732388a608726858c8e681c7068c218ad61acb169206b0938583e6"
+   "sha256": "0a6b6c86bc1e6f547a5bd0e479d5a6d7cd83825253b51a33b12e392578b0dd01"
   },
   {
    "path": "shaders/effects/filter/wind/parity-case.json",
@@ -4758,7 +4758,7 @@
   {
    "path": "shaders/effects/filter/wobble/parity-attestation.json",
    "size": 788,
-   "sha256": "139d30a43c2e90a7410a354466afb6f9a81bdcd297d46c1723a4baaaa98cce8f"
+   "sha256": "ce5198cddb869f5a1913e4f2f16ffd2a0db18fcabfe065d259043bc1b4066af2"
   },
   {
    "path": "shaders/effects/filter/wobble/parity-case.json",
@@ -4808,7 +4808,7 @@
   {
    "path": "shaders/effects/filter/wormhole/parity-attestation.json",
    "size": 788,
-   "sha256": "7bde00ba038c716db0d39017560917fb14812b8283b3f82ff2d26dbdb37444e6"
+   "sha256": "dd04e2bf02cebf1756a67f0406972dd2bff5365c78cec55a0156b98a5effe18d"
   },
   {
    "path": "shaders/effects/filter/wormhole/parity-case.json",
@@ -4853,7 +4853,7 @@
   {
    "path": "shaders/effects/filter/zoomBlur/parity-attestation.json",
    "size": 790,
-   "sha256": "7938fe6d98a65faee3f2aa21980334f6be7ae7179876a9b11060a66666775e73"
+   "sha256": "ab04619ff5c32155005abb20ad180bf3f02265abb1ecb74e0f84d72e51f568b3"
   },
   {
    "path": "shaders/effects/filter/zoomBlur/parity-case.json",
@@ -4913,7 +4913,7 @@
   {
    "path": "shaders/effects/filter3d/flow3d/parity-attestation.json",
    "size": 786,
-   "sha256": "b7daf5cf76959be8f2ed9895e203651554cfcdb39c509b83bd475c4d60ac2e02"
+   "sha256": "1fe2228853167dedd4e86ad5354597ea174899d8380c4373d8dee0bfa8a46a7e"
   },
   {
    "path": "shaders/effects/filter3d/flow3d/parity-case.json",
@@ -4968,7 +4968,7 @@
   {
    "path": "shaders/effects/filter3d/palette3d/parity-attestation.json",
    "size": 791,
-   "sha256": "91fb45c17be24bb595f6534299ecf8f04fb0de4d60413993eac76c04707768b6"
+   "sha256": "fa48eff630fa1f50ee840367dde7b6b2e891ee6dd74fedb586a5ed0948603531"
   },
   {
    "path": "shaders/effects/filter3d/palette3d/parity-case.json",
@@ -5013,7 +5013,7 @@
   {
    "path": "shaders/effects/mixer/alphaMask/parity-attestation.json",
    "size": 784,
-   "sha256": "7d790313f9a47bb1b28f16c8642a2a452bf299bfd2771c7c472103e39f5240a3"
+   "sha256": "a1fcac2f8def97a1e162288ab6df8f45340e4e708b3d51a0b0e1f20d60808f39"
   },
   {
    "path": "shaders/effects/mixer/alphaMask/parity-case.json",
@@ -5048,7 +5048,7 @@
   {
    "path": "shaders/effects/mixer/applyMode/parity-attestation.json",
    "size": 784,
-   "sha256": "be73b6db634ae9726319e441f7d2306a6e07842e41c86715299dc6fe8aa635a5"
+   "sha256": "b47a7e1ba8634fdb2b65e457dd8254838e23c9c9b915cd4a0338e0e72310dfec"
   },
   {
    "path": "shaders/effects/mixer/applyMode/parity-case.json",
@@ -5083,7 +5083,7 @@
   {
    "path": "shaders/effects/mixer/blendMode/parity-attestation.json",
    "size": 784,
-   "sha256": "a4cb0d83e71bd57c0f41d37ce93c2e1363a548fe08b3685128523ccdab8adaa1"
+   "sha256": "100b4a68eebf8899fb2888c881b42036231b39801903f71b30f298f97d30c043"
   },
   {
    "path": "shaders/effects/mixer/blendMode/parity-case.json",
@@ -5118,7 +5118,7 @@
   {
    "path": "shaders/effects/mixer/cellSplit/parity-attestation.json",
    "size": 790,
-   "sha256": "c882eeb26783137c5d97b6363d9f5840f69e0b39f146176c76d1f5209b8771a1"
+   "sha256": "e2b3f98bd78b9c918291db302c1592070d79f86402c3d01849eaded30030dbce"
   },
   {
    "path": "shaders/effects/mixer/cellSplit/parity-case.json",
@@ -5153,7 +5153,7 @@
   {
    "path": "shaders/effects/mixer/centerMask/parity-attestation.json",
    "size": 791,
-   "sha256": "cf507529a89bcc9c4db6bf31ccc7173ca2acddf6553c841f85ac5cc0c7d90771"
+   "sha256": "29533e4fbf5ebfa99d20cf279d25a1ea87595576e84c97208ca2774c6b66f7a2"
   },
   {
    "path": "shaders/effects/mixer/centerMask/parity-case.json",
@@ -5188,7 +5188,7 @@
   {
    "path": "shaders/effects/mixer/channelCombine/parity-attestation.json",
    "size": 791,
-   "sha256": "d454d51787ff0dc7154aba89090caad3ba6c7b9c12b92184950cffb1763a0660"
+   "sha256": "b4d25bb9819b64619ba471ac11d5294123828c5aa35b3d82903e88965a7e2204"
   },
   {
    "path": "shaders/effects/mixer/channelCombine/parity-case.json",
@@ -5223,7 +5223,7 @@
   {
    "path": "shaders/effects/mixer/coalesce/parity-attestation.json",
    "size": 789,
-   "sha256": "72714f0dccdfd28fa3f46a10abf84d7b9c21a7af6aa7ac0b5084e65e2ae78d7b"
+   "sha256": "ff28b5c31b226d6a88bb6e916689ecf11254a6fc1dca563a0f442ed2c9589264"
   },
   {
    "path": "shaders/effects/mixer/coalesce/parity-case.json",
@@ -5258,7 +5258,7 @@
   {
    "path": "shaders/effects/mixer/composite/parity-attestation.json",
    "size": 790,
-   "sha256": "ebcdcda0371ca65b3f07b0b0dc6b68464d26464fbd9eef48d8ce9fe159db3b5e"
+   "sha256": "7cfa61f3e33d1d1359aef3a132203d63c6071e70cacbe778f8c1bf40f2cd6520"
   },
   {
    "path": "shaders/effects/mixer/composite/parity-case.json",
@@ -5293,7 +5293,7 @@
   {
    "path": "shaders/effects/mixer/distortion/parity-attestation.json",
    "size": 785,
-   "sha256": "9ae7f086267f61208e52706234b65d94e96cf1a76cdde8f636e98ab76e754873"
+   "sha256": "32dde3cac290f6a48b9c1ce6495ee1ec05f16c0b9585b1ff9dd820af8e716fd7"
   },
   {
    "path": "shaders/effects/mixer/distortion/parity-case.json",
@@ -5328,7 +5328,7 @@
   {
    "path": "shaders/effects/mixer/focusBlur/parity-attestation.json",
    "size": 790,
-   "sha256": "a8544363234d5fbf2f975b89dd901f2a3584a1a5f829afe167ec5fea1bf4b0f5"
+   "sha256": "551ca0b501e78333079b686ed80566b92c4ff86e2f29a4185f0dda523cc60eec"
   },
   {
    "path": "shaders/effects/mixer/focusBlur/parity-case.json",
@@ -5363,7 +5363,7 @@
   {
    "path": "shaders/effects/mixer/mashup/parity-attestation.json",
    "size": 783,
-   "sha256": "ab37cb81c8d7294d0db8b310a355a591bd8d425026254ee1293317c7a28eb1cb"
+   "sha256": "7bcb3919c4e1fbe33dbe1e70b6f7b205cb208cbbc570603e7aca958861757731"
   },
   {
    "path": "shaders/effects/mixer/mashup/parity-case.json",
@@ -5398,7 +5398,7 @@
   {
    "path": "shaders/effects/mixer/patternMix/parity-attestation.json",
    "size": 791,
-   "sha256": "6913fdc30b83e4e1138bddd60555395d3f12deab659dd1cac82f0adf8f6ebb3c"
+   "sha256": "19eeae70790fdacccbc9ca1ab9a3e779bbea66b095dc9687025689d6afa0fd0d"
   },
   {
    "path": "shaders/effects/mixer/patternMix/parity-case.json",
@@ -5433,7 +5433,7 @@
   {
    "path": "shaders/effects/mixer/shadow/parity-attestation.json",
    "size": 787,
-   "sha256": "6a1476a89382a4e0b372e03193a23008f87f9d88cc0aa35a532a850a273a9234"
+   "sha256": "787e92ec45715c097a276e88e75ff6802d8ec26d647cbfa341fea5dcd069407e"
   },
   {
    "path": "shaders/effects/mixer/shadow/parity-case.json",
@@ -5468,7 +5468,7 @@
   {
    "path": "shaders/effects/mixer/shapeMask/parity-attestation.json",
    "size": 786,
-   "sha256": "76f3e30fcc607b0755c2f6526dea0a4727c7ac1c596aa785cf5bf0711ddb7c76"
+   "sha256": "87168735adbdd8095020540d814abcc15e45f69361e01d28b8f5c57343cd0540"
   },
   {
    "path": "shaders/effects/mixer/shapeMask/parity-case.json",
@@ -5503,7 +5503,7 @@
   {
    "path": "shaders/effects/mixer/split/parity-attestation.json",
    "size": 784,
-   "sha256": "2cab1f2f0097d1e526f4e5d1e45d2230352e8ca3c1918c34e00013d587e23b1f"
+   "sha256": "b72132edb5b18543071eef750f6ae729f080bee6c3029f66b4b28b2d42a7b5eb"
   },
   {
    "path": "shaders/effects/mixer/split/parity-case.json",
@@ -5538,7 +5538,7 @@
   {
    "path": "shaders/effects/mixer/thresholdMix/parity-attestation.json",
    "size": 789,
-   "sha256": "5757e1827e742e7beedbcb0257e126a7a03918cb52bf5716259cbd33624684fa"
+   "sha256": "02c4706903401532134addde0935482e4e7430b1974a880d629bc3cbbf7cbed8"
   },
   {
    "path": "shaders/effects/mixer/thresholdMix/parity-case.json",
@@ -5573,7 +5573,7 @@
   {
    "path": "shaders/effects/mixer/uvRemap/parity-attestation.json",
    "size": 786,
-   "sha256": "8c1bd79e6ba19216303354328d50a9d1e13aa09fb02603b98ceab7f537ac627b"
+   "sha256": "9b36f46cc6b1ab961e94c7e57d99849184d27d7532907462bd6f38cb485ad662"
   },
   {
    "path": "shaders/effects/mixer/uvRemap/parity-case.json",
@@ -5613,7 +5613,7 @@
   {
    "path": "shaders/effects/points/attractor/parity-attestation.json",
    "size": 791,
-   "sha256": "192bac5de59e0277429119d9209d3c6ccc3e8291aee848e00a52f1112fff3ca8"
+   "sha256": "cbd900a09d78e618ffabe664357b2babc54796fc093dec150193c2dbd43977ad"
   },
   {
    "path": "shaders/effects/points/attractor/parity-case.json",
@@ -5663,7 +5663,7 @@
   {
    "path": "shaders/effects/points/buddhabrot/parity-attestation.json",
    "size": 792,
-   "sha256": "3b6bda11cdaf348120d245dd972a7311cf2a8fec73899f28b951e6c97756e394"
+   "sha256": "bd61c6bf7eb84e46ed182671f5adeff7179f21e5921e8912bde8a8ab784ece59"
   },
   {
    "path": "shaders/effects/points/buddhabrot/parity-case.json",
@@ -5733,7 +5733,7 @@
   {
    "path": "shaders/effects/points/dla/parity-attestation.json",
    "size": 785,
-   "sha256": "c8b6732c0e815a65bcc0b7de19d5b4c8c5af35b57439f8cd5eb9ae4d265d3007"
+   "sha256": "0895b4c4c88aef66e841ef06ffcc031188f4a1846ac8a0115f60e0308f96d892"
   },
   {
    "path": "shaders/effects/points/dla/parity-case.json",
@@ -5793,7 +5793,7 @@
   {
    "path": "shaders/effects/points/flock/parity-attestation.json",
    "size": 787,
-   "sha256": "9526b22f09ba56e6c7b19753307d878ad2cafe6553c8edc7938a15a71ab331d5"
+   "sha256": "bf0135a936118bd964ce21be3db907e63bc1cfbd3af9aeecb6461097a5df1394"
   },
   {
    "path": "shaders/effects/points/flock/parity-case.json",
@@ -5838,7 +5838,7 @@
   {
    "path": "shaders/effects/points/flow/parity-attestation.json",
    "size": 786,
-   "sha256": "7d06b01e2213b2af5c20db088386a54e31b55c7028309fe210368d45145e179f"
+   "sha256": "2c9d1925bc885cf2cce772aeb67baa544454bddddd09f3c23d9be754e45a72e4"
   },
   {
    "path": "shaders/effects/points/flow/parity-case.json",
@@ -5883,7 +5883,7 @@
   {
    "path": "shaders/effects/points/heightGrid/parity-attestation.json",
    "size": 792,
-   "sha256": "c7a2676771a9fb5a391157af2f75014ff9a5ed3d7e6c74f8bd56032ed6e7081c"
+   "sha256": "e18375b8f4147b5342cc45227e9e2a8dfa97a7c5b6cb77025aac2063eed6ac52"
   },
   {
    "path": "shaders/effects/points/heightGrid/parity-case.json",
@@ -5928,7 +5928,7 @@
   {
    "path": "shaders/effects/points/hydraulic/parity-attestation.json",
    "size": 791,
-   "sha256": "cd2374922f51a350c0964ef6b14f76030c0335a95286e0f6d5911348d0347730"
+   "sha256": "768afa7bb622229a606b2efe3fb08e9775c55067327ae1a11a3b1bc6698a56f7"
   },
   {
    "path": "shaders/effects/points/hydraulic/parity-case.json",
@@ -5993,7 +5993,7 @@
   {
    "path": "shaders/effects/points/lenia/parity-attestation.json",
    "size": 787,
-   "sha256": "9ac945825e690728eb4e43aa4af989374069319113e82417cafefd8c29bf4e5b"
+   "sha256": "b3dd3ceb37770298b2447dad6a1278f6c78664ed11c99ac2c998822b0beccbec"
   },
   {
    "path": "shaders/effects/points/lenia/parity-case.json",
@@ -6063,7 +6063,7 @@
   {
    "path": "shaders/effects/points/life/parity-attestation.json",
    "size": 786,
-   "sha256": "54741be8d8ff7d132d9c61c848cd356f2a7b804e486aca0f358ae1b99b07d14e"
+   "sha256": "2308465e573eab19632160925983c5335f3d518aa9a6b1268c01ef67be3bad71"
   },
   {
    "path": "shaders/effects/points/life/parity-case.json",
@@ -6133,7 +6133,7 @@
   {
    "path": "shaders/effects/points/physarum/parity-attestation.json",
    "size": 790,
-   "sha256": "211be3e98e0c2950ffb977c66eed44e9d11569de88ff199d2f952669ec290412"
+   "sha256": "c253d03ba9a1ba7b2212c46f76e008d2807093f954aaf3bfe4d14036009128fc"
   },
   {
    "path": "shaders/effects/points/physarum/parity-case.json",
@@ -6188,7 +6188,7 @@
   {
    "path": "shaders/effects/points/physical/parity-attestation.json",
    "size": 790,
-   "sha256": "616e3708a78714a9e3f0bd95e133bb9c278d10fb84103aa63580cd78a6ef4a24"
+   "sha256": "20fba1b5171f3202d810744025c937b8604ac633e1cbf1a661ef2d1cacd0ad58"
   },
   {
    "path": "shaders/effects/points/physical/parity-case.json",
@@ -6228,7 +6228,7 @@
   {
    "path": "shaders/effects/render/loopBegin/parity-attestation.json",
    "size": 785,
-   "sha256": "e8a834604874fda07cfc1cc26ef724830336b8d62c8fa4428dce6eede0c47d98"
+   "sha256": "6811cd7263e73b0ad7a1bd0af9983302c0e5a68144efed9c8aec08b40cd1d1fc"
   },
   {
    "path": "shaders/effects/render/loopBegin/parity-case.json",
@@ -6263,7 +6263,7 @@
   {
    "path": "shaders/effects/render/loopEnd/parity-attestation.json",
    "size": 783,
-   "sha256": "cdc7830d4056727d163e1b0ca0e7580afdb2fe411e85eaee40abc35b29182eeb"
+   "sha256": "8272775f749a245cf59cfb4e393b2d5964800dd0c77a23f2bea9b9ed7c1110c5"
   },
   {
    "path": "shaders/effects/render/loopEnd/parity-case.json",
@@ -6298,7 +6298,7 @@
   {
    "path": "shaders/effects/render/meshLoader/parity-attestation.json",
    "size": 940,
-   "sha256": "67aaafe34a2c906d530594965fb1d08c1debdbe33039d0640c8495580b43d42e"
+   "sha256": "8161b635164c75ab69d633eb21e71f7f51ea9c4631b03a40fe3e97a9e74b4260"
   },
   {
    "path": "shaders/effects/render/meshLoader/parity-case.json",
@@ -6343,7 +6343,7 @@
   {
    "path": "shaders/effects/render/meshRender/parity-attestation.json",
    "size": 786,
-   "sha256": "7847771b05f2c381ab6b69eaea4ab6880b2194fe302e258e90bdb61bab233cf9"
+   "sha256": "3b2982c93e2ecd5aeea3d1ddc3ff4bae1f1b6f5e940cfb4d7d01fefa09915882"
   },
   {
    "path": "shaders/effects/render/meshRender/parity-case.json",
@@ -6428,7 +6428,7 @@
   {
    "path": "shaders/effects/render/pointsBillboardRender/parity-attestation.json",
    "size": 803,
-   "sha256": "158e912fec01cecac75d3fe7e2ffc528ea60c8b41ab9879a6e3ebb784077114f"
+   "sha256": "8190118b4d94d1247506230e8ce1bb318411e190ad0acf63bb375a2ab1f15c64"
   },
   {
    "path": "shaders/effects/render/pointsBillboardRender/parity-case.json",
@@ -6508,7 +6508,7 @@
   {
    "path": "shaders/effects/render/pointsEmit/parity-attestation.json",
    "size": 792,
-   "sha256": "825e2d30bc6655c6657ebc8b6f6248658323ac055bdf68ed1c5b50549e4c7226"
+   "sha256": "abe1bfc3daaa8b03898f0482ce8c2f3c4141cba6a6aef559b02599453784f632"
   },
   {
    "path": "shaders/effects/render/pointsEmit/parity-case.json",
@@ -6568,7 +6568,7 @@
   {
    "path": "shaders/effects/render/pointsRender/parity-attestation.json",
    "size": 794,
-   "sha256": "b7dc642e43ed0226551b270f38629a08361c83d317ffa4b76474016eaf3ac557"
+   "sha256": "cf0b09ffc455c8e271df21f1c34a783b40a78baaa201d01133267b35967f48b9"
   },
   {
    "path": "shaders/effects/render/pointsRender/parity-case.json",
@@ -6618,7 +6618,7 @@
   {
    "path": "shaders/effects/render/render3d/parity-attestation.json",
    "size": 784,
-   "sha256": "0ec11345a853354d4b9a0b7032679b1e255f8c299db82e30896a8908abf74d76"
+   "sha256": "754eec2065600d3a6373f0d48f7f341bb27a9b835e103db984ec53e0fc316ced"
   },
   {
    "path": "shaders/effects/render/render3d/parity-case.json",
@@ -6653,7 +6653,7 @@
   {
    "path": "shaders/effects/render/renderCubemap3d/parity-attestation.json",
    "size": 803,
-   "sha256": "02614c4344c6b9e75664d62a9dfee3ce4e31bcddf26f3024896e2c1abe421402"
+   "sha256": "0fed53614334c4cc272f754f615671cf6c612ac325fa3a9c02c1c243d405af98"
   },
   {
    "path": "shaders/effects/render/renderCubemap3d/parity-case.json",
@@ -6688,7 +6688,7 @@
   {
    "path": "shaders/effects/render/renderCubemapSurface/parity-attestation.json",
    "size": 808,
-   "sha256": "700acfca3aaa21dad0a23df0908e53ad5f22e028883298892a2f3f2b5f06cc69"
+   "sha256": "81693d368e99364cda7547acc17e503c58d899d77309619555b17829f5a55790"
   },
   {
    "path": "shaders/effects/render/renderCubemapSurface/parity-case.json",
@@ -6723,7 +6723,7 @@
   {
    "path": "shaders/effects/render/renderLandscape3d/parity-attestation.json",
    "size": 797,
-   "sha256": "1985df97cbf8d028fa6e31cafc619c16f8f552cb6508b132d7d9436832e11aa9"
+   "sha256": "b569cc9d397375ea693003948bd0d24c46d22f92b7b94ce23b7da20e3e1ec3ef"
   },
   {
    "path": "shaders/effects/render/renderLandscape3d/parity-case.json",
@@ -6758,7 +6758,7 @@
   {
    "path": "shaders/effects/render/renderLit3d/parity-attestation.json",
    "size": 791,
-   "sha256": "07a283d2298bee494aa6ae3e5b410497c863aa74a46a0faefbc1a33332b1c939"
+   "sha256": "5546c6e0c4095b3bd1ec66eea538a4a3ae649a7b31d1a50e9519198121bbaaca"
   },
   {
    "path": "shaders/effects/render/renderLit3d/parity-case.json",
@@ -6828,7 +6828,7 @@
   {
    "path": "shaders/effects/synth/bitwise/parity-attestation.json",
    "size": 784,
-   "sha256": "3dd3c60352cdce3e033e612f644fae4d8e516b7155a0381921f5571bb30d8846"
+   "sha256": "41ef8b82c59d201920d9e1bcd572d98d4b1be62c9df6bf2aab0fb0531783fbb7"
   },
   {
    "path": "shaders/effects/synth/bitwise/parity-case.json",
@@ -6863,7 +6863,7 @@
   {
    "path": "shaders/effects/synth/cell/parity-attestation.json",
    "size": 783,
-   "sha256": "f34ac35ca43ca6417db6bec86d2b3fa10d248775e96cf453f2de9419394465f0"
+   "sha256": "808dec921cee5eeecdbd76717d25dce6391519cf3c0707dcb030f2c2e291e688"
   },
   {
    "path": "shaders/effects/synth/cell/parity-case.json",
@@ -6903,7 +6903,7 @@
   {
    "path": "shaders/effects/synth/cellularAutomata/parity-attestation.json",
    "size": 803,
-   "sha256": "c30fa6234a133310adf72bc9ec3065be8fd21b61354337c0e8716589f817e090"
+   "sha256": "dd3b0115de10cd75997a7fee6450446abdd36670e1f8385856ba575c018b46e0"
   },
   {
    "path": "shaders/effects/synth/cellularAutomata/parity-case.json",
@@ -6943,7 +6943,7 @@
   {
    "path": "shaders/effects/synth/curl/parity-attestation.json",
    "size": 785,
-   "sha256": "b03bfd9b9da5cb16053cc9c3efe6cdd3323fb6b703dd641d9f0a2980c2a605c1"
+   "sha256": "250198d2d3a64a1a190db37bfeba29cfe2a89b3a38fb1072e394f633432fd3e7"
   },
   {
    "path": "shaders/effects/synth/curl/parity-case.json",
@@ -6978,7 +6978,7 @@
   {
    "path": "shaders/effects/synth/gabor/parity-attestation.json",
    "size": 784,
-   "sha256": "0597aebb9e61062724551e8d38ebec832352187bc501f1a32448a412f28046e4"
+   "sha256": "6304996ce18f9123c862b23ce83263406972c21daf2672a682c3cf94e2425c51"
   },
   {
    "path": "shaders/effects/synth/gabor/parity-case.json",
@@ -7013,7 +7013,7 @@
   {
    "path": "shaders/effects/synth/gradient/parity-attestation.json",
    "size": 789,
-   "sha256": "2f453d09ff298e031ef422fdbc10709e381b1f550c31bdbddb3dcb6551798c5b"
+   "sha256": "dccf10ba671db3a5e473e403fa439cc6c09161e6e1d22c7a152cccc9ad76a202"
   },
   {
    "path": "shaders/effects/synth/gradient/parity-case.json",
@@ -7048,7 +7048,7 @@
   {
    "path": "shaders/effects/synth/julia/parity-attestation.json",
    "size": 784,
-   "sha256": "9a267bdc37feb8ae2d9aae466d9514c88381255ec6f00c650bdec3a7e6d1f7c2"
+   "sha256": "fc493000eabd25b17f7601f35ae16eb93d1085bd1ccdea778dd3971f13f5d315"
   },
   {
    "path": "shaders/effects/synth/julia/parity-case.json",
@@ -7083,7 +7083,7 @@
   {
    "path": "shaders/effects/synth/mandala/parity-attestation.json",
    "size": 780,
-   "sha256": "c89567d6f2a3ac178a6aaa0fda60c06aea5bbf61b7c1febde6ca8ce366056797"
+   "sha256": "343f2edaa326557987c81107573d9458213fe013a8c394ea802aae199943982b"
   },
   {
    "path": "shaders/effects/synth/mandala/parity-case.json",
@@ -7118,7 +7118,7 @@
   {
    "path": "shaders/effects/synth/mandelbrot/parity-attestation.json",
    "size": 789,
-   "sha256": "62f6a13067829ac443df0a4230ef579c21e062c2db28c286e057612e7aafe50f"
+   "sha256": "b55d8e24e5537a821f9affa6b6140aa2635a18c1b76e71b3a031ebc49b269873"
   },
   {
    "path": "shaders/effects/synth/mandelbrot/parity-case.json",
@@ -7153,7 +7153,7 @@
   {
    "path": "shaders/effects/synth/media/parity-attestation.json",
    "size": 784,
-   "sha256": "68b72bd8789c3b8223327252ced9f7366a3f1de615bb5efe705a54674803a51c"
+   "sha256": "5515d8134a8f94ffb467276016cdbf968151ea7076166e71d495fc59586dc15f"
   },
   {
    "path": "shaders/effects/synth/media/parity-case.json",
@@ -7193,7 +7193,7 @@
   {
    "path": "shaders/effects/synth/mnca/parity-attestation.json",
    "size": 783,
-   "sha256": "49bd8cad202973727a138b997fe02f58a61b87d0be39247f7c0deaf8f114dbac"
+   "sha256": "7c4af18161c52b48eae2cd2166c497ffff011a74232230be04935e3e0559a297"
   },
   {
    "path": "shaders/effects/synth/mnca/parity-case.json",
@@ -7233,7 +7233,7 @@
   {
    "path": "shaders/effects/synth/modPattern/parity-attestation.json",
    "size": 789,
-   "sha256": "55244e0d748868e9155feaeff1ac9d77c756d51035a9720d629934e0e7896498"
+   "sha256": "3004ccaf7940157f90b1074ae0c02573cb7eb62ff846341bf240dbaae3d69bca"
   },
   {
    "path": "shaders/effects/synth/modPattern/parity-case.json",
@@ -7298,7 +7298,7 @@
   {
    "path": "shaders/effects/synth/navierStokes/parity-attestation.json",
    "size": 791,
-   "sha256": "a84d7286d9432e71ce8e515a5313874e92b99f6e7b7a6135bf0f4af9f1167ec4"
+   "sha256": "5fe72c9bf71dad4e9c57437dc866cea4956e1122cab5f7ac8225a02933e243fe"
   },
   {
    "path": "shaders/effects/synth/navierStokes/parity-case.json",
@@ -7363,7 +7363,7 @@
   {
    "path": "shaders/effects/synth/newton/parity-attestation.json",
    "size": 785,
-   "sha256": "ec5c459de95ff45fdc4cd73c4052ca2006f2017e21ee3a40d1627db61d0798ff"
+   "sha256": "1435b6122ab08c4aac32773baa9d52bff446aea03c4a42befe787a4430d20257"
   },
   {
    "path": "shaders/effects/synth/newton/parity-case.json",
@@ -7398,7 +7398,7 @@
   {
    "path": "shaders/effects/synth/noise/parity-attestation.json",
    "size": 786,
-   "sha256": "1d6d9478baecf1cc43d14a4fb33cc9366f51d9f2a156e970363e9317564b892f"
+   "sha256": "9703524e1e79b720865873b54db5895869f86ec440ccb7016a13f125e37dd987"
   },
   {
    "path": "shaders/effects/synth/noise/parity-case.json",
@@ -7433,7 +7433,7 @@
   {
    "path": "shaders/effects/synth/osc2d/parity-attestation.json",
    "size": 784,
-   "sha256": "6a6fd16c6ece0b4850d6c1bcf3e743bf0aac8dde7febfbccc70404ba96c05704"
+   "sha256": "c3ae45744875b51feeda11baf5d54b3ea7d73a7ee2d0218655dfd89ee8404607"
   },
   {
    "path": "shaders/effects/synth/osc2d/parity-case.json",
@@ -7468,7 +7468,7 @@
   {
    "path": "shaders/effects/synth/pattern/parity-attestation.json",
    "size": 782,
-   "sha256": "22a582701a6f79956accaec31b5d344bac342387074b63c1988ac63db96b309e"
+   "sha256": "858339a04c9f1d071694c2fb705e8118240dbecc2d1ae11d091263a42031ee3a"
   },
   {
    "path": "shaders/effects/synth/pattern/parity-case.json",
@@ -7503,7 +7503,7 @@
   {
    "path": "shaders/effects/synth/perlin/parity-attestation.json",
    "size": 787,
-   "sha256": "1b8385372f8b92825cc4a2c99ddf5b7e0d9276835ce943f68f0771f1e8728ee1"
+   "sha256": "9061a9d12065c7b676b4b9c37230332e2ba28ed334a93fc617c567b611ceb3c3"
   },
   {
    "path": "shaders/effects/synth/perlin/parity-case.json",
@@ -7538,7 +7538,7 @@
   {
    "path": "shaders/effects/synth/polygon/parity-attestation.json",
    "size": 780,
-   "sha256": "fa122d2f80162039445fc966cacb0fbb7e7303435ca3f46b92b2de66455c846d"
+   "sha256": "feccda8d9dbe5853b2fead69318c5e84746b7ae2373597ff8af52eee4d6b2543"
   },
   {
    "path": "shaders/effects/synth/polygon/parity-case.json",
@@ -7578,7 +7578,7 @@
   {
    "path": "shaders/effects/synth/reactionDiffusion/parity-attestation.json",
    "size": 796,
-   "sha256": "8cc4a16411a7cf79fa7c64f48e9e547cb05d5a5dfe92cf9f606aaa3bc5406374"
+   "sha256": "e6ba87873de5410eaba4a05f3b476747753220ebcbd65d35f1c2769344426b54"
   },
   {
    "path": "shaders/effects/synth/reactionDiffusion/parity-case.json",
@@ -7618,7 +7618,7 @@
   {
    "path": "shaders/effects/synth/remap/parity-attestation.json",
    "size": 794,
-   "sha256": "17efc90761d2e7ac96ea347307a6ca55c13cd4455a9b31cff47fb6776509e46c"
+   "sha256": "106975e7b3ae90f5f8a8582c94517e36a99d70d456e4b06a54d61145ee36cc87"
   },
   {
    "path": "shaders/effects/synth/remap/parity-case.json",
@@ -7658,7 +7658,7 @@
   {
    "path": "shaders/effects/synth/roll/parity-attestation.json",
    "size": 1200,
-   "sha256": "6ffc986fef2a39bc608a1867f4c7599c72a5790735d72c02999f747371e34ecb"
+   "sha256": "9079de6aaffbe671e117535cd4bd4c990e60ecad428487a6505d93e36ef32070"
   },
   {
    "path": "shaders/effects/synth/roll/parity-case.json",
@@ -7698,7 +7698,7 @@
   {
    "path": "shaders/effects/synth/sacredGeometry/parity-attestation.json",
    "size": 789,
-   "sha256": "2f352fcf5c72f69e9cb5b740c7fd3466b86c88cbc62fa4b0a9005c3c305944cb"
+   "sha256": "1162288fd1d8bfe44e1086ea42f2e0ec7188544308e9a2f6c0ef7a7d095f44b4"
   },
   {
    "path": "shaders/effects/synth/sacredGeometry/parity-case.json",
@@ -7733,7 +7733,7 @@
   {
    "path": "shaders/effects/synth/scope/parity-attestation.json",
    "size": 776,
-   "sha256": "2eaf72c4e8fcc85831b1f93cf38828b030db01ac40a0b6d31355ea8cf0e103e8"
+   "sha256": "1d8f991687eec671141d5733ee91c45c7be221ada8cac9e05d74db901b4dbfe1"
   },
   {
    "path": "shaders/effects/synth/scope/parity-case.json",
@@ -7768,7 +7768,7 @@
   {
    "path": "shaders/effects/synth/shape/parity-attestation.json",
    "size": 784,
-   "sha256": "4a8c5369a2a329f1b89a901913e5c62ae012474aeed416ac613075bb637ef027"
+   "sha256": "e08c7d16b2bb5e1ebc9744b96c6ddb24ee24723cc7028299c839914e43982ac0"
   },
   {
    "path": "shaders/effects/synth/shape/parity-case.json",
@@ -7803,7 +7803,7 @@
   {
    "path": "shaders/effects/synth/solid/parity-attestation.json",
    "size": 784,
-   "sha256": "62d6025c5199173684a446221b474994cb12f14990fdf8a9fddd2ffc3a25804e"
+   "sha256": "644d8d016c2f68e837ac7438aa436a4303bd1903829290399772dab867fb6913"
   },
   {
    "path": "shaders/effects/synth/solid/parity-case.json",
@@ -7838,7 +7838,7 @@
   {
    "path": "shaders/effects/synth/spectrum/parity-attestation.json",
    "size": 779,
-   "sha256": "a38f13a037161edc965c3ec2cf0c674996aa72fd14092e33229cf020f04c7a8d"
+   "sha256": "d47dcd1ced744f240b1729c054258613c721219faccf8156c3e0042809fa1240"
   },
   {
    "path": "shaders/effects/synth/spectrum/parity-case.json",
@@ -7873,7 +7873,7 @@
   {
    "path": "shaders/effects/synth/subdivide/parity-attestation.json",
    "size": 792,
-   "sha256": "e9a82e6d3cb5b93abee222ce5ab38814c465d65f17e026e207e1c478fa711c32"
+   "sha256": "257f5253fd4925169cd90b36d7ec09402da4908a62961dcd618ab06ab6f43d4a"
   },
   {
    "path": "shaders/effects/synth/subdivide/parity-case.json",
@@ -7908,7 +7908,7 @@
   {
    "path": "shaders/effects/synth/testPattern/parity-attestation.json",
    "size": 786,
-   "sha256": "935952d8045984bd88dfe367369f46a04cdf1d507082884c981f09ce1aa0947f"
+   "sha256": "dcc6ff773aab7378ab0cfa2f59ff5ba0181a10307f5f66060e4c53005dda06db"
   },
   {
    "path": "shaders/effects/synth/testPattern/parity-case.json",
@@ -7943,7 +7943,7 @@
   {
    "path": "shaders/effects/synth3d/cell3d/parity-attestation.json",
    "size": 789,
-   "sha256": "4ccc5a29ff4a6e28021a9f700fb36eedd28fe52edb1895a87ae010e0f5d5c139"
+   "sha256": "7d5e1250be6c22421541753c680f7f44e6abcc8773ee4c38a67a05efb730b906"
   },
   {
    "path": "shaders/effects/synth3d/cell3d/parity-case.json",
@@ -7978,7 +7978,7 @@
   {
    "path": "shaders/effects/synth3d/cellularAutomata3d/parity-attestation.json",
    "size": 799,
-   "sha256": "434f4828518cb5ad80fb1287385c585d715e174903adc3b44120d6886a0e1768"
+   "sha256": "8d5b738cc8e7b2773b17fe2e6137e51ae0f921336b64b897f3a5c21e558961b9"
   },
   {
    "path": "shaders/effects/synth3d/cellularAutomata3d/parity-case.json",
@@ -8013,7 +8013,7 @@
   {
    "path": "shaders/effects/synth3d/flythrough3d/parity-attestation.json",
    "size": 795,
-   "sha256": "962555a7a5f693c564b5c6519c6ea896a61fe56e01eb56002ed40598cc1ad0bb"
+   "sha256": "c96b23796f334669078f0c4ca90de0d969806089e1bef81fe3e5e78bd795ae36"
   },
   {
    "path": "shaders/effects/synth3d/flythrough3d/parity-case.json",
@@ -8048,7 +8048,7 @@
   {
    "path": "shaders/effects/synth3d/fractal3d/parity-attestation.json",
    "size": 788,
-   "sha256": "2ea36e2666c52ddacbf773ac9b69f16559e80f46a2a3b51e14ef2aa9351aa369"
+   "sha256": "4e3a5e0244d49bb6d1e8be330ccc0ddc0b65d81db8d2008a08c6373ea13e6d86"
   },
   {
    "path": "shaders/effects/synth3d/fractal3d/parity-case.json",
@@ -8083,7 +8083,7 @@
   {
    "path": "shaders/effects/synth3d/heightmap3d/parity-attestation.json",
    "size": 790,
-   "sha256": "b12b6e12b4c6a87e2d80884331203951fc0c92d04eaacfb82953394c6a4eac19"
+   "sha256": "91cd6159f4f8c8c6453eb27bc6f27da928a3f8611b4189497e80cd3b65f8d647"
   },
   {
    "path": "shaders/effects/synth3d/heightmap3d/parity-case.json",
@@ -8118,7 +8118,7 @@
   {
    "path": "shaders/effects/synth3d/noise3d/parity-attestation.json",
    "size": 788,
-   "sha256": "10064f45bd0ac2dbd4a35735b0512d10ab2ce97b8e9c8d7fa536bdf49c7e64b0"
+   "sha256": "2ea50e816155e8f4d740c1f09d615ad4ba5006b37e83db971c885af2273aff44"
   },
   {
    "path": "shaders/effects/synth3d/noise3d/parity-case.json",
@@ -8153,7 +8153,7 @@
   {
    "path": "shaders/effects/synth3d/reactionDiffusion3d/parity-attestation.json",
    "size": 796,
-   "sha256": "36845154d6729af193215e0774dd749aa8f0889d99f12d7fe060e754d4a1c1ee"
+   "sha256": "94f33a1e50fbc83de1dd47ed3d48ea8c440f4c860a639d7649197c9a6ebf4e35"
   },
   {
    "path": "shaders/effects/synth3d/reactionDiffusion3d/parity-case.json",
@@ -8188,7 +8188,7 @@
   {
    "path": "shaders/effects/synth3d/shape3d/parity-attestation.json",
    "size": 788,
-   "sha256": "6256c5f905d37b54b2abb5e5da34097fa332225d95e9824333aaf6ea03813aca"
+   "sha256": "0888e27a8579675de90c2b225c201ddacc300145295cd32db13b2de3c563b3ee"
   },
   {
    "path": "shaders/effects/synth3d/shape3d/parity-case.json",
@@ -8252,8 +8252,8 @@
   },
   {
    "path": "shaders/src/lang/discrete-int.js",
-   "size": 2195,
-   "sha256": "34400dc2b87332f156f7e045e4eb55b1df3c7e7fd541dd2fb0b6bf2f9745f16d"
+   "size": 2364,
+   "sha256": "c2186c76ef9b4c5cc4f56618e58691ccd9ce32316e17f0d80370d32ab7367cc3"
   },
   {
    "path": "shaders/src/lang/draws.js",
@@ -8342,13 +8342,13 @@
   },
   {
    "path": "shaders/src/lang/unparser.js",
-   "size": 113791,
-   "sha256": "5eed60b2477b0aa16a2de6d8946b2c2b13a79d1b9e9dba157118e3d34399dd48"
+   "size": 112462,
+   "sha256": "5149a22ce262bec646ce64d42661d3b47f41543758f3cb36ffdebcfd094c8274"
   },
   {
    "path": "shaders/src/lang/validator.js",
-   "size": 196013,
-   "sha256": "f6e4f00c19eb1dd7e8a5e2392da2c32fa7b1e09342509a2cc188a8b57050337c"
+   "size": 197431,
+   "sha256": "00db788820ad7ac3335a47f2de21fd5d4cc678f9d54645343ccfd827923f26d0"
   },
   {
    "path": "shaders/src/palettes.js",
@@ -8417,8 +8417,8 @@
   },
   {
    "path": "shaders/src/renderer/canvas.js",
-   "size": 203859,
-   "sha256": "81ee092f142f046f366f5fdfd238264b2cddb504ad6b3daa58de8c3b9a0cf894"
+   "size": 204101,
+   "sha256": "5f24581b421e6299fdf084b5a4678367876510e38c6cd90a24c0bf2e87766454"
   },
   {
    "path": "shaders/src/renderer/cubeCamera.js",
@@ -8567,8 +8567,8 @@
   },
   {
    "path": "shaders/src/runtime/pipeline.js",
-   "size": 224318,
-   "sha256": "b4943bdcb03bd24803acbf6da4f7304f4c031d1091f1bf92ff13ec77ce82fc00"
+   "size": 225308,
+   "sha256": "29a337c850ad0f7f7c47043863c7c008af700304c3c9199c8af586cee5bf3ec6"
   },
   {
    "path": "shaders/src/runtime/preflight.js",

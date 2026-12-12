@@ -269,6 +269,25 @@ test('authored integer functions cannot resize allocated particle or volume text
   }
 })
 
+test('a per-frame integer uniform resolves each frame while a sizing integer function keeps the texture size', () => {
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const plan = compileDsl(
+    'search synth, synth3d, render\nnoise3d(volumeSize: () => 8).render3d().write(o0)\nnoise(octaves: () => frame + 2).write(o1)\nrender(o0)',
+    registry,
+  )
+  const steps = plan.chains.flatMap((chain) => chain.steps)
+  const sizing = steps.find((step) => step.definition?.id === 'synth3d/noise3d')
+  const perFrame = steps.find((step) => step.definition?.id === 'synth/noise')
+  const defaultSize = sizing.definition.params.volumeSize.default
+  for (const [frame, octaves] of [[1, 3], [4, 6]]) {
+    const sizingValues = renderer.effectParams(sizing, { frame, time: 0, seed: 1 })
+    const frameValues = renderer.effectParams(perFrame, { frame, time: 0, seed: 1 })
+    assert.equal(sizingValues.volumeSize, defaultSize)
+    assert.equal(typeof sizing.params.volumeSize, 'object')
+    assert.equal(frameValues.octaves, octaves)
+  }
+})
+
 test('seamless repeat uses the authored call seed and the current frame on every evaluation', () => {
   const renderer = new CpuRenderer({ registry, kernelFactories })
   for (const [expression, first, next] of [
