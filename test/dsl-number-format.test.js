@@ -5,13 +5,14 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
+import { compileDsl } from '../src/dsl/compiler.js'
+import { createDefaultRegistry } from '../src/effects/catalog.js'
 import { formatDslNumber } from '../src/dsl/number-format.js'
+
+const registry = createDefaultRegistry()
 
 const cli = resolve('bin/noisemaker-cpu.js')
 
-// Upstream unparser formatLosslessNumber (shaders/src/lang/unparser.js at the
-// pinned source): plain decimal digits, no rounding, and no exponent notation,
-// which the DSL numeric literal grammar does not accept.
 test('DSL number formatting keeps the value the parser folds back', () => {
   assert.equal(formatDslNumber(12), '12')
   assert.equal(formatDslNumber(-3.5), '-3.5')
@@ -28,6 +29,17 @@ test('DSL number formatting expands exponent notation into plain decimals', () =
   assert.equal(formatDslNumber(-1e-7), '-0.0000001')
   assert.equal(formatDslNumber(1e21), '1000000000000000000000')
   assert.equal(formatDslNumber(1.5e-8), '0.000000015')
+})
+
+test('formatted numbers reparse to the same value through the DSL compiler', () => {
+  for (const value of [1e-7, -0, 1.5e-8, 0.1 + 0.2]) {
+    const source = `search synth\nsolid(color: vec3(${formatDslNumber(value)}, 0.5, 0.5)).write(o0)\nrender(o0)`
+    const compiled = compileDsl(source, registry)
+    const step = compiled.chains.flatMap((chain) => chain.steps).find((item) => item.definition?.id === 'synth/solid')
+    const actual = step.params.color[0]
+    assert.ok(Object.is(actual, value), `${formatDslNumber(value)} reparsed to ${actual}`)
+    assert.deepEqual(compiled.diagnostics, [])
+  }
 })
 
 test('DSL number formatting writes non-finite values as divisions', () => {

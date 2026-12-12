@@ -785,8 +785,6 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       } else {
         const allowNonFinite = param.type === 'float' || param.type === 'palette'
         if (typeof resolved === 'number' && (allowNonFinite || Number.isFinite(resolved))) {
-          // A value cloned through a let keeps its sign, including a negative
-          // zero (upstream validator clone), so only non-finite values become null.
           if (allowNonFinite && (valueMeta.fromLet || bindings.letClonedArgs.has(arg)) && !Number.isFinite(resolved)) {
             resolved = null
           }
@@ -823,7 +821,6 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       } else if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
       } else if (typeof resolved === 'number') {
-        // A value cloned through a let keeps its sign, including a negative zero.
         if ((valueMeta.fromLet || bindings.letClonedArgs.has(arg)) && !Number.isFinite(resolved)) {
           resolved = null
         }

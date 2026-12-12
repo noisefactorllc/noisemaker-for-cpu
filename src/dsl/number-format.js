@@ -1,11 +1,3 @@
-/**
- * Format a number without rounding and without exponent notation, which is
- * not part of the DSL's numeric literal grammar. A value that is not finite
- * has no literal, so it is written as the division that the parser folds
- * back to the same value.
- *
- * Port of noisemaker shaders/src/lang/unparser.js `formatLosslessNumber`.
- */
 export function formatDslNumber(value) {
   if (Number.isNaN(value)) return '0 / 0'
   if (value === Infinity) return '1 / 0'
