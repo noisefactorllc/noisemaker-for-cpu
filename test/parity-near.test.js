@@ -12,14 +12,14 @@ import { evaluateReleaseGate } from '../scripts/parity/release-gate.js'
 
 const id = 'points/buddhabrot'
 const meta = { size: 8, time: 0.25, seed: 1, tolerance: 2 }
-const authorityRevision = 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8'
+const authorityRevision = '50d8877f11a9870994274e0213eebb9b06729733'
 const fixture = await readFile(new URL('../parity/upstream-defaults/points__buddhabrot.dsl', import.meta.url), 'utf8')
 const goldenPath = new URL('../parity/goldens/defaults/points__buddhabrot.golden.png', import.meta.url)
 const golden = await readPng(goldenPath)
 const reference = {
   image: 'parity/goldens/defaults/points__buddhabrot.golden.png',
   sha256: createHash('sha256').update(await readFile(goldenPath)).digest('hex'),
-  captureRevision: '2026-10-16-m4-metal-webgl2-gap035-buddhabrot',
+  captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
   provenance: 'recorded',
 }
 
@@ -43,7 +43,13 @@ test('NEAR acceptance binds the current physical authority proof and rejects alt
   assert.equal(review.authorityCapture.independentRenderers, 2)
   assert.equal(review.authorityCapture.readsPerRenderer, 2)
   const manifest = JSON.parse(await readFile(new URL('../parity/goldens/provenance.json', import.meta.url), 'utf8'))
-  assert.deepEqual(review.authorityCapture, manifest.goldens['defaults/points__buddhabrot.golden.png'].captureRecord.authorityValidation)
+  const recorded = manifest.goldens['defaults/points__buddhabrot.golden.png'].captureRecord
+  assert.equal(review.authorityCapture.sourceRevision, recorded.sourceRevision)
+  assert.equal(review.authorityCapture.fixtureSha256, recorded.fixtureSha256)
+  assert.equal(review.authorityCapture.startedAt, recorded.startedAt)
+  assert.equal(review.authorityCapture.completedAt, recorded.completedAt)
+  assert.equal(review.authorityCapture.sourceFilesVerified, recorded.sourceFilesVerified)
+  assert.deepEqual(review.authorityCapture.readbacks[0], recorded.readbacks[0])
   const changed = structuredClone(review)
   changed.authorityCapture.readbacks[0].independentSha256 = '0'.repeat(64)
   assert.equal(validateNearReview(id, changed, { ...meta, sourceRevision: authorityRevision }), false)

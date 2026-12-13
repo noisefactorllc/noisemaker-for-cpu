@@ -75,32 +75,52 @@ test('parity report identifies reference-image provenance separately from the so
 })
 
 function historicalCapture(id, record) {
-  return id === 'synth/navierStokes' ? record.replaces.captureRecord : record
+  if (record?.replaces?.captureRecord && (
+    record.sourceRevision === '74aae7c5dd3a641a74131651a82104897d57e2dc' ||
+    record.sourceRevision === '50d8877f11a9870994274e0213eebb9b06729733'
+  )) {
+    return record.replaces.captureRecord
+  }
+  return record
 }
 
 test('the new WebGL2 captures bind their source, program, timing and repeated readbacks', async () => {
   const manifest = JSON.parse(await readFile(join(projectRoot, 'parity/goldens/provenance.json'), 'utf8'))
   const records = JSON.parse(await readFile(join(projectRoot, 'scripts/parity/capture-records.json'), 'utf8'))
   const { readPng } = await import('../src/node/png.js')
-  const captured = Object.entries(records).filter(([, entry]) => entry.captureRevision === '2026-12-11-m4-metal-webgl2-74aae7c5')
-  assert.ok(captured.some(([key]) => key === 'defaults/synth__navierStokes.golden.png'))
-  for (const [key, { captureRecord: capture }] of captured) {
-    assert.deepEqual(manifest.goldens[key].captureRecord, capture, key)
-    assert.equal(capture.sourceRevision, '74aae7c5dd3a641a74131651a82104897d57e2dc')
-    const name = key.split('/').at(-1).replace('.golden.png', '')
-    assert.equal(capture.fixtureSha256, fixtureSha256(await readFile(join(projectRoot, `parity/upstream-defaults/${name}.dsl`))))
-    assert.equal(capture.programStateApplied, true)
-    assert.equal(capture.independentRenderers, 2)
-    assert.equal(capture.readsPerRenderer, 2)
-    assert.ok(Date.parse(capture.startedAt) <= Date.parse(capture.completedAt))
-    if (capture.frames > 1) assert.equal(capture.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
-    const png = await readPng(join(projectRoot, 'parity/goldens', key))
-    const hash = createHash('sha256').update(png.data).digest('hex')
-    assert.deepEqual(capture.readbacks, [{
-      surface: capture.surface.presented, sha256: hash, repeatSha256: hash,
-      independentSha256: hash, independentRepeatSha256: hash,
-    }], key)
+  const batches = [
+    ['2026-12-11-m4-metal-webgl2-74aae7c5', '74aae7c5dd3a641a74131651a82104897d57e2dc'],
+    ['2026-12-13-m4-metal-webgl2-50d8877f', '50d8877f11a9870994274e0213eebb9b06729733'],
+  ]
+  const leniaDensityFixture = (await readFile(join(projectRoot, 'parity/upstream-defaults/points__lenia.dsl'), 'utf8'))
+    .replace('.pointsRender()', '.pointsRender(density: 0.1)')
+  for (const [captureRev, sourceRev] of batches) {
+    const captured = Object.entries(records).filter(([, entry]) => entry.captureRevision === captureRev)
+    assert.ok(captured.length > 0, `${captureRev}: no records found`)
+    for (const [key, { captureRecord: capture }] of captured) {
+      assert.deepEqual(manifest.goldens[key].captureRecord, capture, key)
+      assert.equal(capture.sourceRevision, sourceRev, key)
+      const name = key.split('/').at(-1).replace('.golden.png', '')
+      const expectedFixture = key === 'variants/points__lenia_density01.golden.png'
+        ? fixtureSha256(leniaDensityFixture)
+        : fixtureSha256(await readFile(join(projectRoot, `parity/upstream-defaults/${name}.dsl`)))
+      assert.equal(capture.fixtureSha256, expectedFixture, key)
+      assert.equal(capture.programStateApplied, true, key)
+      assert.equal(capture.independentRenderers, 2, key)
+      assert.equal(capture.readsPerRenderer, 2, key)
+      assert.ok(Date.parse(capture.startedAt) <= Date.parse(capture.completedAt), key)
+      if (capture.frames > 1) assert.equal(capture.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)', key)
+      const png = await readPng(join(projectRoot, 'parity/goldens', key))
+      const hash = createHash('sha256').update(png.data).digest('hex')
+      assert.deepEqual(capture.readbacks, [{
+        surface: capture.surface.presented, sha256: hash, repeatSha256: hash,
+        independentSha256: hash, independentRepeatSha256: hash,
+      }], key)
+    }
   }
+  assert.equal(records['defaults/synth__navierStokes.golden.png'].captureRevision, '2026-12-11-m4-metal-webgl2-74aae7c5')
+  const captured50 = Object.entries(records).filter(([, entry]) => entry.captureRevision === '2026-12-13-m4-metal-webgl2-50d8877f')
+  assert.equal(captured50.length, 33)
 })
 
 test('historical NEAR authority validation preserves each original capture and binds its exact pixels', async () => {
@@ -181,7 +201,8 @@ test('the scatter capture re-minted with the current pin records its own authori
 
 test('text capture records the measured unchanged pixels and its actual fixture', async () => {
   const manifest = JSON.parse(await readFile(join(projectRoot, 'parity/goldens/provenance.json'), 'utf8'))
-  const capture = manifest.goldens['defaults/filter__text.golden.png'].captureRecord
+  const current = manifest.goldens['defaults/filter__text.golden.png'].captureRecord
+  const capture = historicalCapture('filter/text', current)
   const { decodePng } = await import('../src/node/png.js')
   const image = decodePng(await readFile(join(projectRoot, 'parity/goldens/defaults/filter__text.golden.png')))
   const raw = createHash('sha256').update(image.data).digest('hex')
@@ -189,6 +210,8 @@ test('text capture records the measured unchanged pixels and its actual fixture'
   assert.equal(capture.pixelComparison.previousRawSha256, raw)
   assert.equal(capture.pixelComparison.identicalPixels, true)
   assert.equal(capture.fixtureSha256, fixtureSha256(await readFile(join(projectRoot, 'parity/upstream-defaults/filter__text.dsl'))))
+  assert.equal(current.fixtureSha256, capture.fixtureSha256)
+  assert.equal(current.readbacks[0].sha256, raw)
 })
 
 test('fixture provenance hashes ignore checkout newlines but retain source changes', async () => {

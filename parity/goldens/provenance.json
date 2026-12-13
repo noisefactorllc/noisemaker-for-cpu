@@ -775,68 +775,165 @@
       }
     },
     "defaults/filter3d__flow3d.golden.png": {
-      "sha256": "0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da",
+      "sha256": "23f8cf0800aa9b22ac2192364c3cbd0d9c924c4899a0b4553b0cb86efb9b1418",
       "bytes": 178,
       "introducedIn": "a39f94f24fd9550a74384867334fbd55cf173a84",
-      "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-flow3d-timed60",
-      "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The noise3d, flow3d, render3d, runtime pipeline, and shader demo files have no diff through the current CPU source pin 6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d. The default 8x8 fixture has noise seed 0, renderer seed 1, and final time 0.25. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at times 0.1516666667 through 0.25 in steps of 1/600, with the preceding animated noise3d generator rerun each frame. Two independent captures produced identical PNG bytes (SHA-256 0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da). The CPU oneShot initial output recomputes noise3d per flow3d tick and matches all 256 RGBA channels. A two-frame capture at final time 0.1533333333 also matches byte-for-byte."
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "a8635585fea3e0cd5cac7c388f68b939daa58fd4187126fc4ee8ae6bfd039ece",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:34:29.940Z",
+        "completedAt": "2026-12-13T11:34:30.087Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_read"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_read",
+            "sha256": "13f7e7b3fde7a04fd871dacecb855d33389c966a1a7506b5c6828980f4b404f4",
+            "repeatSha256": "13f7e7b3fde7a04fd871dacecb855d33389c966a1a7506b5c6828980f4b404f4",
+            "independentSha256": "13f7e7b3fde7a04fd871dacecb855d33389c966a1a7506b5c6828980f4b404f4",
+            "independentRepeatSha256": "13f7e7b3fde7a04fd871dacecb855d33389c966a1a7506b5c6828980f4b404f4"
+          }
+        ],
+        "replaces": {
+          "sha256": "0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da",
+          "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-flow3d-timed60",
+          "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The noise3d, flow3d, render3d, runtime pipeline, and shader demo files have no diff through the current CPU source pin 6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d. The default 8x8 fixture has noise seed 0, renderer seed 1, and final time 0.25. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at times 0.1516666667 through 0.25 in steps of 1/600, with the preceding animated noise3d generator rerun each frame. Two independent captures produced identical PNG bytes (SHA-256 0e25ec0cab45888569a74411b55bb36855f48674e0bd4abf52155f10007fa1da). The CPU oneShot initial output recomputes noise3d per flow3d tick and matches all 256 RGBA channels. A two-frame capture at final time 0.1533333333 also matches byte-for-byte."
+        }
+      }
     },
     "defaults/filter3d__palette3d.golden.png": {
       "sha256": "f18f20c161467f82b227e753e7a73717e3cb0c882ad713268dfd523fd6281ab0",
       "bytes": 137,
       "introducedIn": "a146f22839dc33f5998db47ec9188050ebd3177f",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "f470e4037963d1112288701d109dc406b930376cfbb6ec12d954da1f3e195c0b",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:31.765Z",
+        "completedAt": "2026-12-13T11:35:31.825Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893",
-            "repeatSha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893"
+            "repeatSha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893",
+            "independentSha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893",
+            "independentRepeatSha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 77
+        "replaces": {
+          "sha256": "f18f20c161467f82b227e753e7a73717e3cb0c882ad713268dfd523fd6281ab0",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "f470e4037963d1112288701d109dc406b930376cfbb6ec12d954da1f3e195c0b",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893",
+                "repeatSha256": "b515b3f51c8e2e3d3380ac030804dc1d96dd7daba86dd90403c82d4316578893"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 77
+          }
+        }
       }
     },
     "defaults/filter__adjust.golden.png": {
-      "sha256": "e5daf99d76a42a7c7459ecd75baeafab74ba6407469acdb29f60c3f3c25c949c",
+      "sha256": "f0d5fe9e4a63ad9b63ae002bee94fb0d5def403ebef16c1b68516dac0f974721",
       "bytes": 319,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "0d79d6fbd9ff3454c979f7af73e7f5393f9011c5bb9b10dedc873b8aec1b265c",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:31.674Z",
+        "completedAt": "2026-12-13T11:35:31.717Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db",
-            "repeatSha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db"
+            "repeatSha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db",
+            "independentSha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db",
+            "independentRepeatSha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 69
+        "replaces": {
+          "sha256": "e5daf99d76a42a7c7459ecd75baeafab74ba6407469acdb29f60c3f3c25c949c",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "0d79d6fbd9ff3454c979f7af73e7f5393f9011c5bb9b10dedc873b8aec1b265c",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db",
+                "repeatSha256": "0c07f2755e82d9eab09d7b301b8b212af029133c39f3ff7408ece4bf3240e2db"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 69
+          }
+        }
       }
     },
     "defaults/filter__bc.golden.png": {
@@ -6625,89 +6722,153 @@
       "sha256": "638ff0edfe4a1a428a1151837ad5dbf871860c03da538c8682303d759d09084b",
       "bytes": 316,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-20-m4-metal-webgl2-pin-advance-text-default",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "f6b196dc42568576dfc40794040675fde42d2dc1",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "98537773d541033f76a748b2b33eff5264f31008b397d3ffc71076aecefbfb02",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "chrome-headless-shell 1243",
-        "size": 8,
-        "time": 0.25,
-        "frames": 1,
-        "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
-          "presented": "global_o0_write"
-        },
-        "protocol": "Upstream CanvasRenderer from the exact source archive rendered the recorded default fixture once at time 0.25 through WebGL2 on Apple M4 Metal. Each text media step received a transparent 256x256 canvas. Three global_o0_write readbacks from each of two independent renderers have the recorded raw hash. The retained prior PNG and this PNG encode identical nonblack RGBA pixels.",
-        "readbacks": [
-          {
-            "id": "global_o0_write",
-            "sha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
-            "repeatSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
-            "independentSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266"
-          }
-        ],
-        "startedAt": "2026-10-20T16:16:45.443485Z",
-        "completedAt": "2026-10-20T16:16:47.931806Z",
-        "independentRenderers": 2,
-        "readsPerRenderer": 3,
-        "pixelComparison": {
-          "previousPngSha256": "6624f33d8078372bd43bd4f074ad21b5c04c167df82b6bb70a1707aeae91f632",
-          "previousRawSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
-          "identicalPixels": true
-        },
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "98537773d541033f76a748b2b33eff5264f31008b397d3ffc71076aecefbfb02",
-          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "size": 8,
-          "time": 0.25,
-          "seed": 1,
-          "frames": 1,
-          "programStateApplied": true,
-          "independentRenderers": 1,
-          "readsPerRenderer": 2,
-          "readbacks": [
-            {
-              "surface": "global_o0_write",
-              "sha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
-              "repeatSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266"
-            }
-          ],
-          "startedAt": "2026-10-21T23:23:05.089Z",
-          "completedAt": "2026-10-21T23:23:21.530Z",
-          "sourceFilesVerified": 1600
-        }
-      }
-    },
-    "defaults/filter__texture.golden.png": {
-      "sha256": "2f7b82603054ae0776ac2e9be8f580e0a8145d87e5ceb79dd5c7a4842329ae74",
-      "bytes": 179,
-      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
-      "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-        "fixtureSha256": "8153fecb4d970446533d526449a756ee8fee774518bdf83decdd47b137de5eaa",
-        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:56.094Z",
+        "completedAt": "2026-12-13T11:35:56.134Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+            "repeatSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+            "independentSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+            "independentRepeatSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266"
+          }
+        ],
+        "replaces": {
+          "sha256": "638ff0edfe4a1a428a1151837ad5dbf871860c03da538c8682303d759d09084b",
+          "captureRevision": "2026-10-20-m4-metal-webgl2-pin-advance-text-default",
+          "captureRecord": {
+            "sourceRevision": "f6b196dc42568576dfc40794040675fde42d2dc1",
+            "fixtureSha256": "98537773d541033f76a748b2b33eff5264f31008b397d3ffc71076aecefbfb02",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "chrome-headless-shell 1243",
+            "size": 8,
+            "time": 0.25,
+            "frames": 1,
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_write"
+            },
+            "protocol": "Upstream CanvasRenderer from the exact source archive rendered the recorded default fixture once at time 0.25 through WebGL2 on Apple M4 Metal. Each text media step received a transparent 256x256 canvas. Three global_o0_write readbacks from each of two independent renderers have the recorded raw hash. The retained prior PNG and this PNG encode identical nonblack RGBA pixels.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+                "repeatSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+                "independentSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266"
+              }
+            ],
+            "startedAt": "2026-10-20T16:16:45.443485Z",
+            "completedAt": "2026-10-20T16:16:47.931806Z",
+            "independentRenderers": 2,
+            "readsPerRenderer": 3,
+            "pixelComparison": {
+              "previousPngSha256": "6624f33d8078372bd43bd4f074ad21b5c04c167df82b6bb70a1707aeae91f632",
+              "previousRawSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+              "identicalPixels": true
+            },
+            "authorityValidation": {
+              "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+              "fixtureSha256": "98537773d541033f76a748b2b33eff5264f31008b397d3ffc71076aecefbfb02",
+              "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+              "size": 8,
+              "time": 0.25,
+              "seed": 1,
+              "frames": 1,
+              "programStateApplied": true,
+              "independentRenderers": 1,
+              "readsPerRenderer": 2,
+              "readbacks": [
+                {
+                  "surface": "global_o0_write",
+                  "sha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266",
+                  "repeatSha256": "98e9749791496c87f4445e8f162ca83a265331bbbaf6d3885d634444ee1ac266"
+                }
+              ],
+              "startedAt": "2026-10-21T23:23:05.089Z",
+              "completedAt": "2026-10-21T23:23:21.530Z",
+              "sourceFilesVerified": 1600
+            }
+          }
+        }
+      }
+    },
+    "defaults/filter__texture.golden.png": {
+      "sha256": "d2161d14954e70f13adaaa27ef67d3574b4518552d5e343961f9f3700e3080c8",
+      "bytes": 179,
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "8153fecb4d970446533d526449a756ee8fee774518bdf83decdd47b137de5eaa",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:31.721Z",
+        "completedAt": "2026-12-13T11:35:31.761Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50",
-            "repeatSha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50"
+            "repeatSha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50",
+            "independentSha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50",
+            "independentRepeatSha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 68
+        "replaces": {
+          "sha256": "2f7b82603054ae0776ac2e9be8f580e0a8145d87e5ceb79dd5c7a4842329ae74",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "8153fecb4d970446533d526449a756ee8fee774518bdf83decdd47b137de5eaa",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50",
+                "repeatSha256": "672b97d8d3e830c872a0060bd41dec483788caf3da7f7da55df9746b0bfe3a50"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 68
+          }
+        }
       }
     },
     "defaults/filter__threshold.golden.png": {
@@ -8576,81 +8737,146 @@
       }
     },
     "defaults/mixer__uvRemap.golden.png": {
-      "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
+      "sha256": "02aea643711b59b7f35a7bb1a5719fa741fc052bff92b5e78a085c327169f9f8",
       "bytes": 75,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "912892000ff5428d16ce4f0207f94cf78c70a070ddfe19107643b848960b0571",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:42.572Z",
+        "completedAt": "2026-12-13T11:35:42.628Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o1_write"
+          "presented": "global_o1_write"
         },
         "readbacks": [
           {
             "surface": "global_o1_write",
             "sha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
-            "repeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7"
+            "repeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
+            "independentSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
+            "independentRepeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 74
+        "replaces": {
+          "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "912892000ff5428d16ce4f0207f94cf78c70a070ddfe19107643b848960b0571",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o1_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o1_write",
+                "sha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
+                "repeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 74
+          }
+        }
       }
     },
     "defaults/points__attractor.golden.png": {
       "sha256": "e8f4ab8c00fea3116f6227e8ca727a65af6cfd7e37ba3acd9dec11574dbeb85a",
       "bytes": 199,
       "introducedIn": "0c4e4f0df1068deb78f4f45cc1af80d8ec4da5ea",
-      "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate-60frame",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "historicalRecord": "2026-10-02 M4/Metal authority capture (60-frame protocol): authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, blank imageTex/textTex, 60 render(0.25) calls before the readback (the settled-state span the CPU iterates per render; protocol validated by reproducing the committed filter/temporalAberration golden exactly), readPixels('global_{output}_write') twice with identical bytes, {output} parsed from the fixture DSL; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1, evidence archive gap003 (skips-recapture-60f.json, skips-compare-60f.txt)",
-        "authorityValidation": {
-          "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
-          "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
-          "fixtureSha256": "40f0d773504b5b909462972c9df8e4f49cdbd6d14e465ace774258da5315c79d",
-          "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
-          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
-          "size": 8,
-          "time": 0.25,
-          "seed": 1,
-          "frames": 60,
-          "programStateApplied": true,
-          "surface": {
-            "read": "global_o0_read",
-            "write": "global_o0_write",
-            "presented": "global_o0_read"
-          },
-          "readbacks": [
-            {
-              "surface": "global_o0_write",
-              "sha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
-              "repeatSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
-              "independentPageSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519"
-            },
-            {
-              "surface": "global_o0_read",
-              "sha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
-              "repeatSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
-              "independentPageSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a"
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "40f0d773504b5b909462972c9df8e4f49cdbd6d14e465ace774258da5315c79d",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:21.741Z",
+        "completedAt": "2026-12-13T11:35:22.019Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_read"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_read",
+            "sha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+            "repeatSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+            "independentSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+            "independentRepeatSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a"
+          }
+        ],
+        "replaces": {
+          "sha256": "e8f4ab8c00fea3116f6227e8ca727a65af6cfd7e37ba3acd9dec11574dbeb85a",
+          "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate-60frame",
+          "captureRecord": {
+            "historicalRecord": "2026-10-02 M4/Metal authority capture (60-frame protocol): authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, blank imageTex/textTex, 60 render(0.25) calls before the readback (the settled-state span the CPU iterates per render; protocol validated by reproducing the committed filter/temporalAberration golden exactly), readPixels('global_{output}_write') twice with identical bytes, {output} parsed from the fixture DSL; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1, evidence archive gap003 (skips-recapture-60f.json, skips-compare-60f.txt)",
+            "authorityValidation": {
+              "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+              "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+              "fixtureSha256": "40f0d773504b5b909462972c9df8e4f49cdbd6d14e465ace774258da5315c79d",
+              "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+              "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+              "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+              "size": 8,
+              "time": 0.25,
+              "seed": 1,
+              "frames": 60,
+              "programStateApplied": true,
+              "surface": {
+                "read": "global_o0_read",
+                "write": "global_o0_write",
+                "presented": "global_o0_read"
+              },
+              "readbacks": [
+                {
+                  "surface": "global_o0_write",
+                  "sha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
+                  "repeatSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519",
+                  "independentPageSha256": "4019231bf91a49d6948c191b42c117b53489a2eacbe638eace10aa5df9e3b519"
+                },
+                {
+                  "surface": "global_o0_read",
+                  "sha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+                  "repeatSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a",
+                  "independentPageSha256": "1ea61db3161a9a53bd7d650a6174fc861f86d501c29cc8977068bc8f84feb15a"
+                }
+              ],
+              "capturedAt": "2026-12-06T01:23:30.959Z",
+              "maxError": 0,
+              "differingChannels": 0,
+              "reason": "Renders through render/pointsRender(viewMode: 1) updated by 71aeb041",
+              "frameTimes": {
+                "first": 0.15166666666666662,
+                "last": 0.25,
+                "step": "1/600",
+                "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+              }
             }
-          ],
-          "capturedAt": "2026-12-06T01:23:30.959Z",
-          "maxError": 0,
-          "differingChannels": 0,
-          "reason": "Renders through render/pointsRender(viewMode: 1) updated by 71aeb041",
-          "frameTimes": {
-            "first": 0.15166666666666662,
-            "last": 0.25,
-            "step": "1/600",
-            "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
           }
         }
       }
@@ -8659,57 +8885,90 @@
       "sha256": "d5f2d4316afeb89d1cc3fc92295ae6b2dc4a9d912f91f1308eb19a90deb130df",
       "bytes": 128,
       "introducedIn": "662eec0932d8548bde1494ef38eafed03834639c",
-      "captureRevision": "2026-10-16-m4-metal-webgl2-gap035-buddhabrot",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimeStep": 0.0016666666666666668,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:56.138Z",
+        "completedAt": "2026-12-13T11:35:56.419Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write"
+          "presented": "global_o0_read"
         },
         "readbacks": [
           {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-            "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
-          },
-          {
-            "id": "global_o0_write",
-            "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-            "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+            "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+            "independentSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+            "independentRepeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
           }
         ],
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
-          "independentRenderers": 2,
-          "readsPerRenderer": 2,
-          "programStateApplied": true,
-          "readbacks": [
-            {
-              "surface": "global_o0_read",
-              "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-              "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-              "independentSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-              "independentRepeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
+        "replaces": {
+          "sha256": "d5f2d4316afeb89d1cc3fc92295ae6b2dc4a9d912f91f1308eb19a90deb130df",
+          "captureRevision": "2026-10-16-m4-metal-webgl2-gap035-buddhabrot",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimeStep": 0.0016666666666666668,
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write"
             },
-            {
-              "surface": "global_o0_write",
-              "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-              "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-              "independentSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-              "independentRepeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+            "readbacks": [
+              {
+                "id": "global_o0_read",
+                "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+                "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
+              },
+              {
+                "id": "global_o0_write",
+                "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+                "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+              }
+            ],
+            "authorityValidation": {
+              "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+              "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
+              "independentRenderers": 2,
+              "readsPerRenderer": 2,
+              "programStateApplied": true,
+              "readbacks": [
+                {
+                  "surface": "global_o0_read",
+                  "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+                  "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+                  "independentSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
+                  "independentRepeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
+                },
+                {
+                  "surface": "global_o0_write",
+                  "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+                  "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+                  "independentSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
+                  "independentRepeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+                }
+              ],
+              "startedAt": "2026-10-21T23:25:28.431Z",
+              "completedAt": "2026-10-21T23:25:28.803Z",
+              "sourceFilesVerified": 1600
             }
-          ],
-          "startedAt": "2026-10-21T23:25:28.431Z",
-          "completedAt": "2026-10-21T23:25:28.803Z",
-          "sourceFilesVerified": 1600
+          }
         }
       }
     },
@@ -8717,66 +8976,99 @@
       "sha256": "7ab91c13ee526db34321aef75c38756043899eb804f0c464f19cb161d81fe129",
       "bytes": 170,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-dla-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:11.561Z",
+        "completedAt": "2026-12-13T11:36:11.926Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
         "readbacks": [
           {
-            "id": "global_o0_write",
-            "sha256": "ce33af03da641fdd0e7aa520d16b1edbe4775155c155f2022c66c83d191005ad",
-            "repeatSha256": "ce33af03da641fdd0e7aa520d16b1edbe4775155c155f2022c66c83d191005ad",
-            "independentSha256": "ce33af03da641fdd0e7aa520d16b1edbe4775155c155f2022c66c83d191005ad"
-          },
-          {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-            "independentSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1"
+            "repeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
+            "independentSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
+            "independentRepeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1"
           }
         ],
-        "distinctRgba": 22,
         "replaces": {
-          "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
-          "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-          "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
-        },
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
-          "independentRenderers": 2,
-          "readsPerRenderer": 2,
-          "programStateApplied": true,
-          "readbacks": [
-            {
-              "surface": "global_o0_read",
-              "sha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-              "repeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-              "independentSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-              "independentRepeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1"
+          "sha256": "7ab91c13ee526db34321aef75c38756043899eb804f0c464f19cb161d81fe129",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-dla-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "ce33af03da641fdd0e7aa520d16b1edbe4775155c155f2022c66c83d191005ad",
+                "repeatSha256": "ce33af03da641fdd0e7aa520d16b1edbe4775155c155f2022c66c83d191005ad",
+                "independentSha256": "ce33af03da641fdd0e7aa520d16b1edbe4775155c155f2022c66c83d191005ad"
+              },
+              {
+                "id": "global_o0_read",
+                "sha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
+                "independentSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1"
+              }
+            ],
+            "distinctRgba": 22,
+            "replaces": {
+              "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+              "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+              "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            },
+            "authorityValidation": {
+              "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+              "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
+              "independentRenderers": 2,
+              "readsPerRenderer": 2,
+              "programStateApplied": true,
+              "readbacks": [
+                {
+                  "surface": "global_o0_read",
+                  "sha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
+                  "repeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
+                  "independentSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
+                  "independentRepeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1"
+                }
+              ],
+              "startedAt": "2026-10-21T23:25:29.117Z",
+              "completedAt": "2026-10-21T23:25:29.335Z",
+              "sourceFilesVerified": 1600
             }
-          ],
-          "startedAt": "2026-10-21T23:25:29.117Z",
-          "completedAt": "2026-10-21T23:25:29.335Z",
-          "sourceFilesVerified": 1600
+          }
         }
       }
     },
@@ -8784,66 +9076,99 @@
       "sha256": "f675b6088cf64e87eb6bfdc3624a71fb49c7fa09f5bd355bac35bbe1064158bc",
       "bytes": 240,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-flock-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:13.089Z",
+        "completedAt": "2026-12-13T11:36:13.342Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
         "readbacks": [
           {
-            "id": "global_o0_write",
-            "sha256": "773f732dc62bbd6a7afd279528a5648c24df3f22691f2a69c4a835df607e753c",
-            "repeatSha256": "773f732dc62bbd6a7afd279528a5648c24df3f22691f2a69c4a835df607e753c",
-            "independentSha256": "773f732dc62bbd6a7afd279528a5648c24df3f22691f2a69c4a835df607e753c"
-          },
-          {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-            "independentSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d"
+            "repeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
+            "independentSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
+            "independentRepeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d"
           }
         ],
-        "distinctRgba": 42,
         "replaces": {
-          "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
-          "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-          "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
-        },
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
-          "independentRenderers": 2,
-          "readsPerRenderer": 2,
-          "programStateApplied": true,
-          "readbacks": [
-            {
-              "surface": "global_o0_read",
-              "sha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-              "repeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-              "independentSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-              "independentRepeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d"
+          "sha256": "f675b6088cf64e87eb6bfdc3624a71fb49c7fa09f5bd355bac35bbe1064158bc",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-flock-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "773f732dc62bbd6a7afd279528a5648c24df3f22691f2a69c4a835df607e753c",
+                "repeatSha256": "773f732dc62bbd6a7afd279528a5648c24df3f22691f2a69c4a835df607e753c",
+                "independentSha256": "773f732dc62bbd6a7afd279528a5648c24df3f22691f2a69c4a835df607e753c"
+              },
+              {
+                "id": "global_o0_read",
+                "sha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
+                "independentSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d"
+              }
+            ],
+            "distinctRgba": 42,
+            "replaces": {
+              "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+              "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+              "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            },
+            "authorityValidation": {
+              "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+              "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
+              "independentRenderers": 2,
+              "readsPerRenderer": 2,
+              "programStateApplied": true,
+              "readbacks": [
+                {
+                  "surface": "global_o0_read",
+                  "sha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
+                  "repeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
+                  "independentSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
+                  "independentRepeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d"
+                }
+              ],
+              "startedAt": "2026-10-21T23:25:29.360Z",
+              "completedAt": "2026-10-21T23:25:29.556Z",
+              "sourceFilesVerified": 1600
             }
-          ],
-          "startedAt": "2026-10-21T23:25:29.360Z",
-          "completedAt": "2026-10-21T23:25:29.556Z",
-          "sourceFilesVerified": 1600
+          }
         }
       }
     },
@@ -8851,47 +9176,80 @@
       "sha256": "d1051d3ebcbe3fcf0812e23ef5e99f54dc9a1ada88a439750aa65855c0bf3246",
       "bytes": 273,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-flow-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "422e0a4b55c600da118152418c899324891264a3bcc390260e497cb331d61e15",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:22.879Z",
+        "completedAt": "2026-12-13T11:36:23.102Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
         "readbacks": [
           {
-            "id": "global_o0_write",
-            "sha256": "794bff1069d80ad3ad2646aa46ee386b4442e91a9b4de406d23111f2450aff15",
-            "repeatSha256": "794bff1069d80ad3ad2646aa46ee386b4442e91a9b4de406d23111f2450aff15",
-            "independentSha256": "794bff1069d80ad3ad2646aa46ee386b4442e91a9b4de406d23111f2450aff15"
-          },
-          {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7",
-            "independentSha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7"
+            "repeatSha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7",
+            "independentSha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7",
+            "independentRepeatSha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7"
           }
         ],
-        "distinctRgba": 47,
         "replaces": {
-          "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
-          "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-          "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+          "sha256": "d1051d3ebcbe3fcf0812e23ef5e99f54dc9a1ada88a439750aa65855c0bf3246",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-flow-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "422e0a4b55c600da118152418c899324891264a3bcc390260e497cb331d61e15",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "794bff1069d80ad3ad2646aa46ee386b4442e91a9b4de406d23111f2450aff15",
+                "repeatSha256": "794bff1069d80ad3ad2646aa46ee386b4442e91a9b4de406d23111f2450aff15",
+                "independentSha256": "794bff1069d80ad3ad2646aa46ee386b4442e91a9b4de406d23111f2450aff15"
+              },
+              {
+                "id": "global_o0_read",
+                "sha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7",
+                "independentSha256": "c8144740c50043e8028f4e82db7ea9ef93feb9c6c4c6113a855a51fa8a0c05f7"
+              }
+            ],
+            "distinctRgba": 47,
+            "replaces": {
+              "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+              "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+              "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            }
+          }
         }
       }
     },
@@ -8899,56 +9257,89 @@
       "sha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
       "bytes": 74,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-12-06-m4-metal-webgl2-pin-15e79dca-2x",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
-        "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "307acb377ff316f96a859c976981b100feb86efc7cce78ac6b870b5c9a673a4a",
-        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:35.086Z",
+        "completedAt": "2026-12-13T11:36:36.056Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
-          "presented": "global_o0_write"
+          "presented": "global_o0_read"
         },
         "readbacks": [
-          {
-            "surface": "global_o0_write",
-            "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
-            "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
-            "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
-          },
           {
             "surface": "global_o0_read",
             "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
             "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
-            "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+            "independentSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+            "independentRepeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
           }
         ],
-        "capturedAt": "2026-12-06T01:23:24.513Z",
-        "maxError": 0,
-        "differingChannels": 0,
-        "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl",
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
-        "protocol": "Upstream CanvasRenderer from an exact archive of pinned source 15e79dca902a194f26ce4fd2f2fc78da602f5c1b (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render 60 frames at times wrap01(0.25 - (59 - i) / 600) for i = 0..59 at 8x8 seed 1, and read read/write surfaces twice on one page and once on an independent fresh page through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
-        "pixelComparison": {
-          "previousCaptureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
-          "previousPngSha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
-          "previousRawSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
-          "maxError": 0,
-          "differingChannels": 0,
-          "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl"
+        "replaces": {
+          "sha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
+          "captureRevision": "2026-12-06-m4-metal-webgl2-pin-15e79dca-2x",
+          "captureRecord": {
+            "sourceRevision": "15e79dca902a194f26ce4fd2f2fc78da602f5c1b",
+            "sourceDigest": "e02cbc8d5ec55a0ce0266d5f3e60251db55a3f777300da47f703ad0ed3db60db",
+            "fixtureSha256": "307acb377ff316f96a859c976981b100feb86efc7cce78ac6b870b5c9a673a4a",
+            "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/159.0.0.0 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "programStateApplied": true,
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+                "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+                "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+              },
+              {
+                "surface": "global_o0_read",
+                "sha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+                "repeatSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+                "independentPageSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e"
+              }
+            ],
+            "capturedAt": "2026-12-06T01:23:24.513Z",
+            "maxError": 0,
+            "differingChannels": 0,
+            "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl",
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of pinned source 15e79dca902a194f26ce4fd2f2fc78da602f5c1b (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render 60 frames at times wrap01(0.25 - (59 - i) / 600) for i = 0..59 at 8x8 seed 1, and read read/write surfaces twice on one page and once on an independent fresh page through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+            "pixelComparison": {
+              "previousCaptureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+              "previousPngSha256": "1af9919ce17fb0934da031df49fe4dc8ef384496807d947f3e546ba598cbcb29",
+              "previousRawSha256": "4cae390b9391dd1022f76ab499973835a0ae48a8e3164168fa8d6ee1a7df794e",
+              "maxError": 0,
+              "differingChannels": 0,
+              "reason": "GAP-121 heightGrid agent rgba8 diffuse quantization, 71aeb041 particle camera migration, and upstream migrate() of points__heightGrid.dsl"
+            }
+          }
         }
       }
     },
@@ -8956,67 +9347,100 @@
       "sha256": "0b1c6f1283c7efb43e57e7cb6cd16d25640060f711fe1567e3ee3e0409ce09df",
       "bytes": 184,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-hydraulic-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666667,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:23.503Z",
+        "completedAt": "2026-12-13T11:36:23.803Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, upload a transparent canvas to every media step, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures twice each as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures. The golden holds the authority read texture; no candidate output entered it.",
         "readbacks": [
           {
-            "id": "global_o0_write",
-            "sha256": "b2fe11dfa1a85251f428e515f633cc985d57dd9cf7cdcbfd6ce833907c76a8c6",
-            "repeatSha256": "b2fe11dfa1a85251f428e515f633cc985d57dd9cf7cdcbfd6ce833907c76a8c6",
-            "independentSha256": "b2fe11dfa1a85251f428e515f633cc985d57dd9cf7cdcbfd6ce833907c76a8c6"
-          },
-          {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
             "repeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-            "independentSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634"
+            "independentSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
+            "independentRepeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634"
           }
         ],
-        "distinctRgba": 25,
         "replaces": {
-          "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
-          "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-          "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
-          "reason": "GAP-039: the replaced capture was a single authority frame, one uniform RGBA value, which cannot detect a wrong simulation. The CPU gate runs iterationCount 60, the schedule of 60 authority frames, and the authority output after 60 frames is not uniform."
-        },
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
-          "independentRenderers": 2,
-          "readsPerRenderer": 2,
-          "programStateApplied": true,
-          "readbacks": [
-            {
-              "surface": "global_o0_read",
-              "sha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-              "repeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-              "independentSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-              "independentRepeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634"
+          "sha256": "0b1c6f1283c7efb43e57e7cb6cd16d25640060f711fe1567e3ee3e0409ce09df",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-hydraulic-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666667,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, upload a transparent canvas to every media step, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures twice each as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures. The golden holds the authority read texture; no candidate output entered it.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "b2fe11dfa1a85251f428e515f633cc985d57dd9cf7cdcbfd6ce833907c76a8c6",
+                "repeatSha256": "b2fe11dfa1a85251f428e515f633cc985d57dd9cf7cdcbfd6ce833907c76a8c6",
+                "independentSha256": "b2fe11dfa1a85251f428e515f633cc985d57dd9cf7cdcbfd6ce833907c76a8c6"
+              },
+              {
+                "id": "global_o0_read",
+                "sha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
+                "repeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
+                "independentSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634"
+              }
+            ],
+            "distinctRgba": 25,
+            "replaces": {
+              "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+              "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+              "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
+              "reason": "GAP-039: the replaced capture was a single authority frame, one uniform RGBA value, which cannot detect a wrong simulation. The CPU gate runs iterationCount 60, the schedule of 60 authority frames, and the authority output after 60 frames is not uniform."
+            },
+            "authorityValidation": {
+              "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+              "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
+              "independentRenderers": 2,
+              "readsPerRenderer": 2,
+              "programStateApplied": true,
+              "readbacks": [
+                {
+                  "surface": "global_o0_read",
+                  "sha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
+                  "repeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
+                  "independentSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
+                  "independentRepeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634"
+                }
+              ],
+              "startedAt": "2026-10-21T23:25:28.832Z",
+              "completedAt": "2026-10-21T23:25:29.091Z",
+              "sourceFilesVerified": 1600
             }
-          ],
-          "startedAt": "2026-10-21T23:25:28.832Z",
-          "completedAt": "2026-10-21T23:25:29.091Z",
-          "sourceFilesVerified": 1600
+          }
         }
       }
     },
@@ -9024,30 +9448,63 @@
       "sha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
       "bytes": 72,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "97937dd58b9a815302f29489c16e7b6a11b0ae8e52e502799f802be1838853fd",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:42.634Z",
+        "completedAt": "2026-12-13T11:35:43.045Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_read"
         },
         "readbacks": [
           {
-            "surface": "global_o0_write",
+            "surface": "global_o0_read",
             "sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-            "repeatSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546"
+            "repeatSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+            "independentSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+            "independentRepeatSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 209,
-        "frameTimes": "60 times from 0.15166666666666662 through 0.25 in steps of 1/600 (the retained reference protocol)"
+        "replaces": {
+          "sha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "97937dd58b9a815302f29489c16e7b6a11b0ae8e52e502799f802be1838853fd",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+                "repeatSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 209,
+            "frameTimes": "60 times from 0.15166666666666662 through 0.25 in steps of 1/600 (the retained reference protocol)"
+          }
+        }
       }
     },
     "defaults/points__life.golden.png": {
@@ -9135,47 +9592,80 @@
       "sha256": "aa527cda5fc026ce84c4f2f7e45e0d9ba903f25e9791d7ec48f9d415f3a9a6a9",
       "bytes": 205,
       "introducedIn": "9e202113c4fa1830c5cbdc697c8363b92259515d",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-physarum-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "2efd19fdbf13bdec52d3a6bf67746e9fcb2978b7e50daa73fb667bf52bf0842a",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:33.961Z",
+        "completedAt": "2026-12-13T11:36:34.223Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
         "readbacks": [
           {
-            "id": "global_o0_write",
-            "sha256": "060ce8b1afdf7b161557f5779e37c9d1511564b685fd7bc05f253648cf1d2eb4",
-            "repeatSha256": "060ce8b1afdf7b161557f5779e37c9d1511564b685fd7bc05f253648cf1d2eb4",
-            "independentSha256": "060ce8b1afdf7b161557f5779e37c9d1511564b685fd7bc05f253648cf1d2eb4"
-          },
-          {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723",
-            "independentSha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723"
+            "repeatSha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723",
+            "independentSha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723",
+            "independentRepeatSha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723"
           }
         ],
-        "distinctRgba": 36,
         "replaces": {
-          "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
-          "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
-          "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+          "sha256": "aa527cda5fc026ce84c4f2f7e45e0d9ba903f25e9791d7ec48f9d415f3a9a6a9",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-physarum-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "2efd19fdbf13bdec52d3a6bf67746e9fcb2978b7e50daa73fb667bf52bf0842a",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "060ce8b1afdf7b161557f5779e37c9d1511564b685fd7bc05f253648cf1d2eb4",
+                "repeatSha256": "060ce8b1afdf7b161557f5779e37c9d1511564b685fd7bc05f253648cf1d2eb4",
+                "independentSha256": "060ce8b1afdf7b161557f5779e37c9d1511564b685fd7bc05f253648cf1d2eb4"
+              },
+              {
+                "id": "global_o0_read",
+                "sha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723",
+                "independentSha256": "f2402bb4896000db6f09fe5929adc758a3dfcfe3aefe1e29f5a12c22426d0723"
+              }
+            ],
+            "distinctRgba": 36,
+            "replaces": {
+              "pngSha256": "f0e1c8ef3bdc28093427b22e79dbc84a53ff22d74eb0756bfccfb50d12282cda",
+              "rgbaSha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+              "captureRevision": "2026-10-01-m4-metal-webgl2-automated-job-3be6cc6a",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            }
+          }
         }
       }
     },
@@ -9344,15 +9834,79 @@
       "sha256": "ffaf764868498300e5d22b120d1d491cd3e6170380a76fbb478068e79ff647e3",
       "bytes": 97,
       "introducedIn": "796ec92f7ab82e5f8f289f63f52345ef71fcdc19",
-      "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-reactive-mesh",
-      "captureRecord": "2026-10-02 M4/Metal authority capture: authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, deterministic external-input fixtures (synth/roll+scope+spectrum: MIDI channel 1 noteOn 60/64/67 velocities 100/80/90, channel 2 noteOn 48 velocity 64, 24 clock pulses, audio waveform[i]=0.5+0.5*sin(2*pi*3*i/128) and spectrum[i]=(1-i/127)^2; render/meshLoader+meshRender: 12-triangle cube OBJ loaded via loadOBJFromString 'mesh0'; the meshLoader case runs its faithful standalone 'meshLoader().write(o0)' chain, not the meshRender-chained program), readPixels('global_o0_write') twice with identical bytes; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1"
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "4a7a8c181d531016fcd67fd146aa298cb0363a203caa76fa3f253c80ae27ec2e",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:25.555Z",
+        "completedAt": "2026-12-13T11:35:25.598Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "c58783bed8dc82583f3c4201b387242ea0d88c8e1d334cb02f77cbde1873e2ac",
+            "repeatSha256": "c58783bed8dc82583f3c4201b387242ea0d88c8e1d334cb02f77cbde1873e2ac",
+            "independentSha256": "c58783bed8dc82583f3c4201b387242ea0d88c8e1d334cb02f77cbde1873e2ac",
+            "independentRepeatSha256": "c58783bed8dc82583f3c4201b387242ea0d88c8e1d334cb02f77cbde1873e2ac"
+          }
+        ],
+        "replaces": {
+          "sha256": "ffaf764868498300e5d22b120d1d491cd3e6170380a76fbb478068e79ff647e3",
+          "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-reactive-mesh",
+          "captureRecord": "2026-10-02 M4/Metal authority capture: authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, deterministic external-input fixtures (synth/roll+scope+spectrum: MIDI channel 1 noteOn 60/64/67 velocities 100/80/90, channel 2 noteOn 48 velocity 64, 24 clock pulses, audio waveform[i]=0.5+0.5*sin(2*pi*3*i/128) and spectrum[i]=(1-i/127)^2; render/meshLoader+meshRender: 12-triangle cube OBJ loaded via loadOBJFromString 'mesh0'; the meshLoader case runs its faithful standalone 'meshLoader().write(o0)' chain, not the meshRender-chained program), readPixels('global_o0_write') twice with identical bytes; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1"
+        }
+      }
     },
     "defaults/render__meshRender.golden.png": {
       "sha256": "e83481ab9a87953c5850b6d816132786927f8b8c675f7ce903b4579c6d6bc49e",
       "bytes": 84,
       "introducedIn": "796ec92f7ab82e5f8f289f63f52345ef71fcdc19",
-      "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-reactive-mesh",
-      "captureRecord": "2026-10-02 M4/Metal authority capture: authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, deterministic external-input fixtures (synth/roll+scope+spectrum: MIDI channel 1 noteOn 60/64/67 velocities 100/80/90, channel 2 noteOn 48 velocity 64, 24 clock pulses, audio waveform[i]=0.5+0.5*sin(2*pi*3*i/128) and spectrum[i]=(1-i/127)^2; render/meshLoader+meshRender: 12-triangle cube OBJ loaded via loadOBJFromString 'mesh0'; the meshLoader case runs its faithful standalone 'meshLoader().write(o0)' chain, not the meshRender-chained program), readPixels('global_o0_write') twice with identical bytes; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1"
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "aafea7659263968491281d23b6de7fc87e0697e55b56dd61f431bce571ff22e5",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:25.604Z",
+        "completedAt": "2026-12-13T11:35:25.773Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "a2fa9de8bb960217a38c2e9577bb8cee4ac19dcae8711521a5b05eeac20423b4",
+            "repeatSha256": "a2fa9de8bb960217a38c2e9577bb8cee4ac19dcae8711521a5b05eeac20423b4",
+            "independentSha256": "a2fa9de8bb960217a38c2e9577bb8cee4ac19dcae8711521a5b05eeac20423b4",
+            "independentRepeatSha256": "a2fa9de8bb960217a38c2e9577bb8cee4ac19dcae8711521a5b05eeac20423b4"
+          }
+        ],
+        "replaces": {
+          "sha256": "e83481ab9a87953c5850b6d816132786927f8b8c675f7ce903b4579c6d6bc49e",
+          "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-reactive-mesh",
+          "captureRecord": "2026-10-02 M4/Metal authority capture: authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, deterministic external-input fixtures (synth/roll+scope+spectrum: MIDI channel 1 noteOn 60/64/67 velocities 100/80/90, channel 2 noteOn 48 velocity 64, 24 clock pulses, audio waveform[i]=0.5+0.5*sin(2*pi*3*i/128) and spectrum[i]=(1-i/127)^2; render/meshLoader+meshRender: 12-triangle cube OBJ loaded via loadOBJFromString 'mesh0'; the meshLoader case runs its faithful standalone 'meshLoader().write(o0)' chain, not the meshRender-chained program), readPixels('global_o0_write') twice with identical bytes; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1"
+        }
+      }
     },
     "defaults/render__pointsBillboardRender.golden.png": {
       "sha256": "8868ca6788685971ec86efc5b17eab101e086d8908e5decfa29946b7e5bf5211",
@@ -9869,29 +10423,61 @@
       "sha256": "d044e5f3cdd2a1ecd2dfccf7f5658cc89629cdf2e0e311ce34c3fc137ce73164",
       "bytes": 164,
       "introducedIn": "a146f22839dc33f5998db47ec9188050ebd3177f",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "8f6ad03e618e5acb40946decc8fd5af121bbae330b0b25776fc7cb5e09dfa9ff",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:49.775Z",
+        "completedAt": "2026-12-13T11:35:49.962Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3",
-            "repeatSha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3"
+            "repeatSha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3",
+            "independentSha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3",
+            "independentRepeatSha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 74
+        "replaces": {
+          "sha256": "d044e5f3cdd2a1ecd2dfccf7f5658cc89629cdf2e0e311ce34c3fc137ce73164",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "8f6ad03e618e5acb40946decc8fd5af121bbae330b0b25776fc7cb5e09dfa9ff",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3",
+                "repeatSha256": "e91ce5ba0918bda69322be67e129c7239c6c589092b4d49f259675901096e0a3"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 74
+          }
+        }
       }
     },
     "defaults/synth3d__cell3d.golden.png": {
@@ -9924,11 +10510,44 @@
       }
     },
     "defaults/synth3d__cellularAutomata3d.golden.png": {
-      "sha256": "36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1",
+      "sha256": "9c3225cce65898ff31b06202a9355b741b34abf2d04f2816f2169c458c46a43a",
       "bytes": 180,
       "introducedIn": "acab424fb72a18f13873e3cde61c11a59dc413d8",
-      "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-cellularAutomata3d-60f",
-      "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The source files for cellularAutomata3d, render3d, runtime pipeline, and shader demo match that revision byte-for-byte. The CPU fixture at 8x8 and time 0.25 has DSL effect seed 1. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at fixed time 0.25. A second 60-frame capture with time advancing from 0.1516666667 to 0.25 in 1/600 steps produced identical RGBA bytes, confirming that these two time sequences have the same output for this fixture and its CPU default iterationCount 60. Two independent captures produced identical PNG bytes (SHA-256 36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1). The CPU oneShot initial output, called with renderer seed 1, differs in three RGBA channels by at most 1 and passes the published tolerance of 2."
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "c9d179ff85a4f710f0af7416b0af2275547efc9db1e6642566d726b1160e34fd",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:25.802Z",
+        "completedAt": "2026-12-13T11:35:25.875Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_read"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_read",
+            "sha256": "339a662558d6f50c1485109c3308fa959e0c7c6126b01cf40e13d4550df1d689",
+            "repeatSha256": "339a662558d6f50c1485109c3308fa959e0c7c6126b01cf40e13d4550df1d689",
+            "independentSha256": "339a662558d6f50c1485109c3308fa959e0c7c6126b01cf40e13d4550df1d689",
+            "independentRepeatSha256": "339a662558d6f50c1485109c3308fa959e0c7c6126b01cf40e13d4550df1d689"
+          }
+        ],
+        "replaces": {
+          "sha256": "36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1",
+          "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-cellularAutomata3d-60f",
+          "captureRecord": "2026-10-14 Apple M4/Metal WebGL2 authority capture from source revision a1a3fa2a84223dfc1f5ec2c7a54a6f4269139c15. The source files for cellularAutomata3d, render3d, runtime pipeline, and shader demo match that revision byte-for-byte. The CPU fixture at 8x8 and time 0.25 has DSL effect seed 1. After resetting textures and ping-pong surfaces, the authority pipeline rendered 60 frames at fixed time 0.25. A second 60-frame capture with time advancing from 0.1516666667 to 0.25 in 1/600 steps produced identical RGBA bytes, confirming that these two time sequences have the same output for this fixture and its CPU default iterationCount 60. Two independent captures produced identical PNG bytes (SHA-256 36c4fc8d1152588a4db0335572117be0f87eb560ee93f015ffe9be0f2453f1d1). The CPU oneShot initial output, called with renderer seed 1, differs in three RGBA channels by at most 1 and passes the published tolerance of 2."
+        }
+      }
     },
     "defaults/synth3d__flythrough3d.golden.png": {
       "sha256": "57ad324735faaccc20350b9dc4a7fd5a34fdbdffd995ef6326ce2a3cf7cfc044",
@@ -10118,36 +10737,100 @@
       "sha256": "225dd65393ef570a40dd5afef18b3fe82d857ec9c63db4f79381765f2d22240b",
       "bytes": 131,
       "introducedIn": "ea4abf3f12215e8c884d364b764342bd42ac5c01",
-      "captureRevision": "2026-10-09-m4-metal-webgl2-automated-job-4907b00c-rd3d",
-      "captureRecord": "2026-10-09 M4/Metal authority re-capture: authority CanvasRenderer at source revision 700ac32e8b4f80a221754e62302e63ac76f5ecc5 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4, Chromium headless-shell 1243), 8x8 gate fixture, time 0.25, blank imageTex/textTex, single render(0.25) then readPixels('global_o0_write') twice with identical bytes; Automated job 4907b00c-b544-482e-880d-f20f5dcaee70, evidence archive cpu-sync-700ac32-capture (parity/upstream-defaults/synth3d__reactionDiffusion3d.dsl: reactionDiffusion3d(seed: 1, volumeSize: x32).render3d(volumeSize: v32).write(o0); render(o0); each pass executes its repeat-count per frame, no group-level multiplier, matching upstream pipeline.js render()/resolveRepeatCount). Residual: the CPU port's evolved sim state matches this capture's authority volume atlas at 99.3% of bytes and the port's render3d reproduces the authority output byte-exact given the authority volume, but the port's sim (hash3 seed threshold straddlers plus 8-iteration fp drift, the docs/CRT-PARITY.md capture-backend transcendental-provenance class) renders one pixel of 64 at level 163 versus the authority's 177, outside the port's +/-2 contract; diagnostics archived with the job evidence (gpu-rd-frames, cpu-r3d-isolate, hash variants)"
-    },
-    "defaults/synth3d__shape3d.golden.png": {
-      "sha256": "439777d3b5a406385660f37b7e36e7a68110afba8b0f7be6fe7efa6b41e67375",
-      "bytes": 191,
-      "introducedIn": "ddf8b1931b3fbf65b60294112c5cc9dbd442faf0",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-        "fixtureSha256": "43a470da19e4908f0c998df9050e358e54ba04ebb2ec7fbec027e091b6dbb89a",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "1fdb50d6a1d5894f0d49b40ba0e5346f7c6f69ad769b5a088a1d269d40dc9588",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:31.306Z",
+        "completedAt": "2026-12-13T11:35:31.441Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o0_write",
+            "sha256": "66df0baa9a4a31fe110d807290cef90e9d2995c53191d4a4fc1a8e88a2d6901e",
+            "repeatSha256": "66df0baa9a4a31fe110d807290cef90e9d2995c53191d4a4fc1a8e88a2d6901e",
+            "independentSha256": "66df0baa9a4a31fe110d807290cef90e9d2995c53191d4a4fc1a8e88a2d6901e",
+            "independentRepeatSha256": "66df0baa9a4a31fe110d807290cef90e9d2995c53191d4a4fc1a8e88a2d6901e"
+          }
+        ],
+        "replaces": {
+          "sha256": "225dd65393ef570a40dd5afef18b3fe82d857ec9c63db4f79381765f2d22240b",
+          "captureRevision": "2026-10-09-m4-metal-webgl2-automated-job-4907b00c-rd3d",
+          "captureRecord": "2026-10-09 M4/Metal authority re-capture: authority CanvasRenderer at source revision 700ac32e8b4f80a221754e62302e63ac76f5ecc5 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4, Chromium headless-shell 1243), 8x8 gate fixture, time 0.25, blank imageTex/textTex, single render(0.25) then readPixels('global_o0_write') twice with identical bytes; Automated job 4907b00c-b544-482e-880d-f20f5dcaee70, evidence archive cpu-sync-700ac32-capture (parity/upstream-defaults/synth3d__reactionDiffusion3d.dsl: reactionDiffusion3d(seed: 1, volumeSize: x32).render3d(volumeSize: v32).write(o0); render(o0); each pass executes its repeat-count per frame, no group-level multiplier, matching upstream pipeline.js render()/resolveRepeatCount). Residual: the CPU port's evolved sim state matches this capture's authority volume atlas at 99.3% of bytes and the port's render3d reproduces the authority output byte-exact given the authority volume, but the port's sim (hash3 seed threshold straddlers plus 8-iteration fp drift, the docs/CRT-PARITY.md capture-backend transcendental-provenance class) renders one pixel of 64 at level 163 versus the authority's 177, outside the port's +/-2 contract; diagnostics archived with the job evidence (gpu-rd-frames, cpu-r3d-isolate, hash variants)"
+        }
+      }
+    },
+    "defaults/synth3d__shape3d.golden.png": {
+      "sha256": "439777d3b5a406385660f37b7e36e7a68110afba8b0f7be6fe7efa6b41e67375",
+      "bytes": 191,
+      "introducedIn": "ddf8b1931b3fbf65b60294112c5cc9dbd442faf0",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "43a470da19e4908f0c998df9050e358e54ba04ebb2ec7fbec027e091b6dbb89a",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.908Z",
+        "completedAt": "2026-12-13T11:35:54.951Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a",
-            "repeatSha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a"
+            "repeatSha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a",
+            "independentSha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a",
+            "independentRepeatSha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 72
+        "replaces": {
+          "sha256": "439777d3b5a406385660f37b7e36e7a68110afba8b0f7be6fe7efa6b41e67375",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "43a470da19e4908f0c998df9050e358e54ba04ebb2ec7fbec027e091b6dbb89a",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a",
+                "repeatSha256": "01fb221fa5614f2bb7aa0ea504c334d3fb8e0c5ee464113b1d711b0f8c2ccd6a"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 72
+          }
+        }
       }
     },
     "defaults/synth__bitwise.golden.png": {
@@ -10212,47 +10895,80 @@
       "sha256": "94ddd537f2bcc7caf095f5838e3ab04555fc5bd93270b8dbd00ed5ecc882e55f",
       "bytes": 91,
       "introducedIn": "0c4e4f0df1068deb78f4f45cc1af80d8ec4da5ea",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-cellularAutomata-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "f3873ba8a383747860df980bf526db4eb8bf7ce1c2b58df033be1758ba25c60c",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:34.820Z",
+        "completedAt": "2026-12-13T11:36:34.907Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o1_read",
-          "write": "global_o1_write",
           "presented": "global_o1_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
         "readbacks": [
           {
-            "id": "global_o1_write",
-            "sha256": "cb5938bd3075b4c19c10010b94210435504ba4169d155cff7518112c000842d6",
-            "repeatSha256": "cb5938bd3075b4c19c10010b94210435504ba4169d155cff7518112c000842d6",
-            "independentSha256": "cb5938bd3075b4c19c10010b94210435504ba4169d155cff7518112c000842d6"
-          },
-          {
-            "id": "global_o1_read",
+            "surface": "global_o1_read",
             "sha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8",
-            "independentSha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8"
+            "repeatSha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8",
+            "independentSha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8",
+            "independentRepeatSha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8"
           }
         ],
-        "distinctRgba": 2,
         "replaces": {
-          "pngSha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
-          "rgbaSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
-          "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+          "sha256": "94ddd537f2bcc7caf095f5838e3ab04555fc5bd93270b8dbd00ed5ecc882e55f",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-cellularAutomata-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "f3873ba8a383747860df980bf526db4eb8bf7ce1c2b58df033be1758ba25c60c",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o1_read",
+              "write": "global_o1_write",
+              "presented": "global_o1_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
+            "readbacks": [
+              {
+                "id": "global_o1_write",
+                "sha256": "cb5938bd3075b4c19c10010b94210435504ba4169d155cff7518112c000842d6",
+                "repeatSha256": "cb5938bd3075b4c19c10010b94210435504ba4169d155cff7518112c000842d6",
+                "independentSha256": "cb5938bd3075b4c19c10010b94210435504ba4169d155cff7518112c000842d6"
+              },
+              {
+                "id": "global_o1_read",
+                "sha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8",
+                "independentSha256": "e56eb65b583e3cf42e898b470e74380ac36635001833ce696f3b4d9f5b475df8"
+              }
+            ],
+            "distinctRgba": 2,
+            "replaces": {
+              "pngSha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
+              "rgbaSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
+              "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            }
+          }
         }
       }
     },
@@ -10364,32 +11080,64 @@
       }
     },
     "defaults/synth__julia.golden.png": {
-      "sha256": "7a01170c1636d1837790f5da8ab8f3b270b687c48d2575591bfd3477b4ebf537",
+      "sha256": "96efa0d2acc08866e1889a701882cf35ef5a63005cadda40ced164169024b972",
       "bytes": 185,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "add6b2efe295a3cb733deb1a884da02d330adaf505e3b9851a8c7888dc539136",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.580Z",
+        "completedAt": "2026-12-13T11:35:54.623Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90",
-            "repeatSha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90"
+            "repeatSha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90",
+            "independentSha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90",
+            "independentRepeatSha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 68
+        "replaces": {
+          "sha256": "7a01170c1636d1837790f5da8ab8f3b270b687c48d2575591bfd3477b4ebf537",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "add6b2efe295a3cb733deb1a884da02d330adaf505e3b9851a8c7888dc539136",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90",
+                "repeatSha256": "55cf6cd77ec6aa0c1ffed61c7f57477e92c9ea2b7425fee5ee4c9671a94ace90"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 68
+          }
+        }
       }
     },
     "defaults/synth__mandala.golden.png": {
@@ -10422,108 +11170,205 @@
       }
     },
     "defaults/synth__mandelbrot.golden.png": {
-      "sha256": "35a71af5dce9800c5be16325c16deae0b9f5a945cbf29b648fb5cbd3fe2aeff6",
+      "sha256": "fc3ad4980ed07a316093e9dbea6d4a0fb2892163a19f80b06993685e5ff58254",
       "bytes": 123,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "bd6c2563b31526dae193504b72b569e633928010739669ddd1f47bde1f3c9fa1",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.628Z",
+        "completedAt": "2026-12-13T11:35:54.670Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87",
-            "repeatSha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87"
+            "repeatSha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87",
+            "independentSha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87",
+            "independentRepeatSha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 69
+        "replaces": {
+          "sha256": "35a71af5dce9800c5be16325c16deae0b9f5a945cbf29b648fb5cbd3fe2aeff6",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "bd6c2563b31526dae193504b72b569e633928010739669ddd1f47bde1f3c9fa1",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87",
+                "repeatSha256": "e177195ba045bb481908b96415107db3ce3830e85b16bb24e57be58b23b04b87"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 69
+          }
+        }
       }
     },
     "defaults/synth__media.golden.png": {
-      "sha256": "f7384f4a77fcb038a8e41d555cb28cdb5170d0427a11932d3e8c5c7e66df71f3",
+      "sha256": "f066331a1679ee36f8fbec91ab2cf026616bb66e0d458c80dd3a7f837b2f4263",
       "bytes": 70,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "e983a8160fe59e73d91700ffb48b564d3a4e5cb72a1fa6b77501ac3f0a439a65",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.676Z",
+        "completedAt": "2026-12-13T11:35:54.717Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
-            "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+            "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "independentSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+            "independentRepeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 69
+        "replaces": {
+          "sha256": "f7384f4a77fcb038a8e41d555cb28cdb5170d0427a11932d3e8c5c7e66df71f3",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "e983a8160fe59e73d91700ffb48b564d3a4e5cb72a1fa6b77501ac3f0a439a65",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+                "repeatSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 69
+          }
+        }
       }
     },
     "defaults/synth__mnca.golden.png": {
       "sha256": "5e2c0aa28be9933d8d14432f12657eefa72c45b3b4e343386acfb9456328c0dc",
       "bytes": 84,
       "introducedIn": "0c4e4f0df1068deb78f4f45cc1af80d8ec4da5ea",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-mnca-timed60",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "b5f190dd910f7fab78798b13f87c8922437c0ca12b8dde8fabc7148aaa5c2aad",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666662,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:34.917Z",
+        "completedAt": "2026-12-13T11:36:35.003Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o1_read",
-          "write": "global_o1_write",
           "presented": "global_o1_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
         "readbacks": [
           {
-            "id": "global_o1_write",
-            "sha256": "e1ce4d9990023d21002d43c44f0c2149da870171a8f061d2fd0f5bdd27ccc9b3",
-            "repeatSha256": "e1ce4d9990023d21002d43c44f0c2149da870171a8f061d2fd0f5bdd27ccc9b3",
-            "independentSha256": "e1ce4d9990023d21002d43c44f0c2149da870171a8f061d2fd0f5bdd27ccc9b3"
-          },
-          {
-            "id": "global_o1_read",
+            "surface": "global_o1_read",
             "sha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0",
-            "independentSha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0"
+            "repeatSha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0",
+            "independentSha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0",
+            "independentRepeatSha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0"
           }
         ],
-        "distinctRgba": 2,
         "replaces": {
-          "pngSha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
-          "rgbaSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
-          "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+          "sha256": "5e2c0aa28be9933d8d14432f12657eefa72c45b3b4e343386acfb9456328c0dc",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-mnca-timed60",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "b5f190dd910f7fab78798b13f87c8922437c0ca12b8dde8fabc7148aaa5c2aad",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666662,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o1_read",
+              "write": "global_o1_write",
+              "presented": "global_o1_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures.",
+            "readbacks": [
+              {
+                "id": "global_o1_write",
+                "sha256": "e1ce4d9990023d21002d43c44f0c2149da870171a8f061d2fd0f5bdd27ccc9b3",
+                "repeatSha256": "e1ce4d9990023d21002d43c44f0c2149da870171a8f061d2fd0f5bdd27ccc9b3",
+                "independentSha256": "e1ce4d9990023d21002d43c44f0c2149da870171a8f061d2fd0f5bdd27ccc9b3"
+              },
+              {
+                "id": "global_o1_read",
+                "sha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0",
+                "independentSha256": "fc0c559754ee566a785fe659f56f0461acd5f1e522db155813bda26682e3fdb0"
+              }
+            ],
+            "distinctRgba": 2,
+            "replaces": {
+              "pngSha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
+              "rgbaSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
+              "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            }
+          }
         }
       }
     },
@@ -10799,61 +11644,125 @@
       }
     },
     "defaults/synth__osc2d.golden.png": {
-      "sha256": "a75eef610ce1d234c2b7390a79387613fc281f25c47b01438e541549ded0c5e0",
+      "sha256": "d56bd34d392d0f2ac024694b253f522066191fc35268e62828f51f740604ed7d",
       "bytes": 102,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "e5a619d100161809c94afa5f0effe3b0cf68751239cea2bf17fdb8f415e0a31c",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.720Z",
+        "completedAt": "2026-12-13T11:35:54.754Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea",
-            "repeatSha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea"
+            "repeatSha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea",
+            "independentSha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea",
+            "independentRepeatSha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 65
+        "replaces": {
+          "sha256": "a75eef610ce1d234c2b7390a79387613fc281f25c47b01438e541549ded0c5e0",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "e5a619d100161809c94afa5f0effe3b0cf68751239cea2bf17fdb8f415e0a31c",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea",
+                "repeatSha256": "80a8b7dfe416e8a1e78aa01338f9db427a6ab23c2fe466737160eabe11fb42ea"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 65
+          }
+        }
       }
     },
     "defaults/synth__pattern.golden.png": {
-      "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
+      "sha256": "02aea643711b59b7f35a7bb1a5719fa741fc052bff92b5e78a085c327169f9f8",
       "bytes": 75,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "73461d9f69b4339048277bd32f5e595c937aed162a97db415b749e385e0514f4",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.757Z",
+        "completedAt": "2026-12-13T11:35:54.794Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
-            "repeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7"
+            "repeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
+            "independentSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
+            "independentRepeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 67
+        "replaces": {
+          "sha256": "3521c7e8e4c2bcc71594aa4e4468d5931d47568f510acf40f06a4a725bbf5059",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "73461d9f69b4339048277bd32f5e595c937aed162a97db415b749e385e0514f4",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7",
+                "repeatSha256": "eec68212ac4794baa76cf2d4520d0401aeb7156ee1ee28dabbc0bf0fdec54cb7"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 67
+          }
+        }
       }
     },
     "defaults/synth__perlin.golden.png": {
@@ -10918,93 +11827,157 @@
       "sha256": "bf80a2394d21cb6a5e47dd6b0177a7d64ccb0eab0d3827d3ef2b9e7310d29ccd",
       "bytes": 213,
       "introducedIn": "0c4e4f0df1068deb78f4f45cc1af80d8ec4da5ea",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-reactionDiffusion",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "a4af1eef27fa4c0c050d98299533c2a056075b64646519505d451cc7240fa9d3",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
-        "size": 8,
-        "time": 0.25,
-        "seed": 1,
-        "frames": 1,
-        "surface": {
-          "read": "global_o1_read",
-          "write": "global_o1_write",
-          "presented": "global_o1_write"
-        },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, and call render(0.25) once. reactionDiffusion repeats its update pass `iterations` times inside that frame. Read the write texture twice and the read texture once as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes.",
-        "readbacks": [
-          {
-            "id": "global_o1_write",
-            "sha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
-            "repeatSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
-            "independentSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96"
-          },
-          {
-            "id": "global_o1_read",
-            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
-            "independentSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
-          }
-        ],
-        "distinctRgba": 28,
-        "replaces": {
-          "pngSha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
-          "rgbaSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
-          "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
-          "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
-        },
-        "authorityValidation": {
-          "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-          "fixtureSha256": "a4af1eef27fa4c0c050d98299533c2a056075b64646519505d451cc7240fa9d3",
-          "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "size": 8,
-          "time": 0.25,
-          "seed": 1,
-          "frames": 1,
-          "independentRenderers": 1,
-          "readsPerRenderer": 2,
-          "programStateApplied": true,
-          "readbacks": [
-            {
-              "surface": "global_o1_write",
-              "sha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
-              "repeatSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96"
-            }
-          ],
-          "startedAt": "2026-10-21T23:23:05.089Z",
-          "completedAt": "2026-10-21T23:23:21.530Z",
-          "sourceFilesVerified": 1600
-        }
-      }
-    },
-    "defaults/synth__remap.golden.png": {
-      "sha256": "9dc681968c63ee057c802937fc0a6ea19ce3e6c582db817567a88d93e6e686f8",
-      "bytes": 75,
-      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
-      "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
-        "fixtureSha256": "c9efef54155834bef2d37b793953bb7c81ef58528bec20d96edeb757b059f5ab",
-        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:35.025Z",
+        "completedAt": "2026-12-13T11:36:35.078Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o0_write"
+          "presented": "global_o1_write"
+        },
+        "readbacks": [
+          {
+            "surface": "global_o1_write",
+            "sha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
+            "repeatSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
+            "independentSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
+            "independentRepeatSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96"
+          }
+        ],
+        "replaces": {
+          "sha256": "bf80a2394d21cb6a5e47dd6b0177a7d64ccb0eab0d3827d3ef2b9e7310d29ccd",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-gap039-reactionDiffusion",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "a4af1eef27fa4c0c050d98299533c2a056075b64646519505d451cc7240fa9d3",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "surface": {
+              "read": "global_o1_read",
+              "write": "global_o1_write",
+              "presented": "global_o1_write"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. Load the manifest and the fixture effects, compile the fixture, apply the demo ProgramState step values, and call render(0.25) once. reactionDiffusion repeats its update pass `iterations` times inside that frame. Read the write texture twice and the read texture once as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes.",
+            "readbacks": [
+              {
+                "id": "global_o1_write",
+                "sha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
+                "repeatSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
+                "independentSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96"
+              },
+              {
+                "id": "global_o1_read",
+                "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1",
+                "independentSha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+              }
+            ],
+            "distinctRgba": 28,
+            "replaces": {
+              "pngSha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
+              "rgbaSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
+              "captureRevision": "2026-10-02-m4-metal-webgl2-automated-job-3be6cc6a-skip-graduate5",
+              "reason": "GAP-039: the replaced capture was one uniform RGBA value, which cannot detect a wrong simulation. The fixture now uses parameters whose authority output is not uniform."
+            },
+            "authorityValidation": {
+              "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+              "fixtureSha256": "a4af1eef27fa4c0c050d98299533c2a056075b64646519505d451cc7240fa9d3",
+              "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+              "size": 8,
+              "time": 0.25,
+              "seed": 1,
+              "frames": 1,
+              "independentRenderers": 1,
+              "readsPerRenderer": 2,
+              "programStateApplied": true,
+              "readbacks": [
+                {
+                  "surface": "global_o1_write",
+                  "sha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96",
+                  "repeatSha256": "2ba5441bb4196c0aea1e43feaa1d3d5649cb6b9c92ec3262bb2910109004fd96"
+                }
+              ],
+              "startedAt": "2026-10-21T23:23:05.089Z",
+              "completedAt": "2026-10-21T23:23:21.530Z",
+              "sourceFilesVerified": 1600
+            }
+          }
+        }
+      }
+    },
+    "defaults/synth__remap.golden.png": {
+      "sha256": "860126f5e47f51c5df7ded895fb2511a13d8b10b2294efe45cbf1cd296e7cf09",
+      "bytes": 75,
+      "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
+      "captureRecord": {
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+        "fixtureSha256": "c9efef54155834bef2d37b793953bb7c81ef58528bec20d96edeb757b059f5ab",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
+        "size": 8,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 1,
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.796Z",
+        "completedAt": "2026-12-13T11:35:54.851Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "surface": {
+          "presented": "global_o0_write"
         },
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d",
-            "repeatSha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d"
+            "repeatSha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d",
+            "independentSha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d",
+            "independentRepeatSha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 72
+        "replaces": {
+          "sha256": "9dc681968c63ee057c802937fc0a6ea19ce3e6c582db817567a88d93e6e686f8",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "c9efef54155834bef2d37b793953bb7c81ef58528bec20d96edeb757b059f5ab",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o0_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d",
+                "repeatSha256": "ef356de2eb50ecf32fe80d9e864d65bb083acf6fa0396eaddb2041956760891d"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 72
+          }
+        }
       }
     },
     "defaults/synth__roll.golden.png": {
@@ -11054,47 +12027,79 @@
       "sha256": "be5d13d7ffd9242d7a5d985f2d3b46311e6765801acc09f0b78009925eedb1ad",
       "bytes": 137,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
-        "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "190a348d172e665875ce986b748486ad74f30c9e8972234d29d112849dce4b98",
-        "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:36.419Z",
+        "completedAt": "2026-12-13T11:36:36.467Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_write"
         },
-        "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
-        "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
         "readbacks": [
           {
             "surface": "global_o0_write",
             "sha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
             "repeatSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
-            "independentPageSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891"
-          },
-          {
-            "surface": "global_o0_read",
-            "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+            "independentSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
+            "independentRepeatSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891"
           }
         ],
-        "capturedAt": "2026-12-04T11:32:46Z",
         "replaces": {
-          "pngSha256": "6f2c48e14ae2d5cccb2289a0b65b563612f70a7f1ba233983ab11a1535fe2799",
-          "rgbaSha256": "0dba281344ab9e92666e0b1711d1a7cd4897a6a0f736875f0c4444b97f518cda",
-          "provenance": "unknown",
-          "freshCaptureDifference": {
-            "maxError": 1,
-            "channelsOverTolerance": 0,
-            "tolerance": 2
+          "sha256": "be5d13d7ffd9242d7a5d985f2d3b46311e6765801acc09f0b78009925eedb1ad",
+          "captureRevision": "2026-12-04-m4-metal-webgl2-pin-fbe0ff3f-gap050",
+          "captureRecord": {
+            "sourceRevision": "fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+            "sourceDigest": "ce17ee97dd5d4ec741851a6a3919719a7822757bc3c90d0042059e23e7f7cb5d",
+            "fixtureSha256": "190a348d172e665875ce986b748486ad74f30c9e8972234d29d112849dce4b98",
+            "hostClass": "Apple M4 Mac, macOS 26.6.2 (25G83)",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/153.0.8010.12 (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_write"
+            },
+            "command": "Chromium headless --use-angle=metal --enable-gpu --ignore-gpu-blocklist serving exact pinned upstream archive fbe0ff3f41dc78cb8956fb2003f870f50a083fa9",
+            "protocol": "Upstream CanvasRenderer from an exact archive of pinned source fbe0ff3f41dc78cb8956fb2003f870f50a083fa9 (verified against PINNED_SOURCE_DIGEST), served to headless Chromium with ANGLE Metal on an Apple M4 Mac (macOS 26.6.2). Load manifest and fixture effects, compile the fixture, apply demo ProgramState step values, render(0.25) once at 8x8 seed 1, and read the written surface twice per page across separate fresh browser pages through WebGL2Backend.readPixels. Calibration controls filter/snow and synth/noise reproduced their recorded Apple M4 goldens byte-for-byte.",
+            "readbacks": [
+              {
+                "surface": "global_o0_write",
+                "sha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
+                "repeatSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891",
+                "independentPageSha256": "5920c0653c81a0334fafac989d6f12d6a5d4d7c3a08402010517faeb878cf891"
+              },
+              {
+                "surface": "global_o0_read",
+                "sha256": "5341e6b2646979a70e57653007a1f310169421ec9bdd9f1a5648f75ade005af1"
+              }
+            ],
+            "capturedAt": "2026-12-04T11:32:46Z",
+            "replaces": {
+              "pngSha256": "6f2c48e14ae2d5cccb2289a0b65b563612f70a7f1ba233983ab11a1535fe2799",
+              "rgbaSha256": "0dba281344ab9e92666e0b1711d1a7cd4897a6a0f736875f0c4444b97f518cda",
+              "provenance": "unknown",
+              "freshCaptureDifference": {
+                "maxError": 1,
+                "channelsOverTolerance": 0,
+                "tolerance": 2
+              }
+            }
           }
         }
       }
@@ -11136,32 +12141,64 @@
       "captureRecord": "2026-10-02 M4/Metal authority capture: authority CanvasRenderer at source revision e24c844f8dada85551ab084f41db8944fbc176c8 (pinned upstream), rendered by upstream CanvasRenderer on WebGL2 (ANGLE Metal Renderer: Apple M4), 8x8 gate fixture, time 0.25, deterministic external-input fixtures (synth/roll+scope+spectrum: MIDI channel 1 noteOn 60/64/67 velocities 100/80/90, channel 2 noteOn 48 velocity 64, 24 clock pulses, audio waveform[i]=0.5+0.5*sin(2*pi*3*i/128) and spectrum[i]=(1-i/127)^2; render/meshLoader+meshRender: 12-triangle cube OBJ loaded via loadOBJFromString 'mesh0'; the meshLoader case runs its faithful standalone 'meshLoader().write(o0)' chain, not the meshRender-chained program), readPixels('global_o0_write') twice with identical bytes; Automated job 3be6cc6a-a9cf-4c7c-9b47-26adef52c9f1"
     },
     "defaults/synth__subdivide.golden.png": {
-      "sha256": "17f43b975a40d97983f28db4594404c2a3d499b43d4ff19f2659f1dcb965b517",
+      "sha256": "30160553fec73b75e7b8948d5428297344cd48e60c534725b9c7b035469e14bd",
       "bytes": 74,
       "introducedIn": "cd0bad0ba00b68c29e15e21dd17ba6a9f9125f19",
-      "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "81421b2a68151f0fc3ff690d5c19a4889d900ea62b743d28c878de487ef74e7f",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 1,
         "programStateApplied": true,
+        "startedAt": "2026-12-13T11:35:54.857Z",
+        "completedAt": "2026-12-13T11:35:54.902Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "write": "global_o1_write"
+          "presented": "global_o1_write"
         },
         "readbacks": [
           {
             "surface": "global_o1_write",
             "sha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
-            "repeatSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6"
+            "repeatSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
+            "independentSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
+            "independentRepeatSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6"
           }
         ],
-        "startedAt": "2026-10-21T23:23:05.089Z",
-        "completedAt": "2026-10-21T23:23:21.530Z",
-        "durationMs": 72
+        "replaces": {
+          "sha256": "17f43b975a40d97983f28db4594404c2a3d499b43d4ff19f2659f1dcb965b517",
+          "captureRevision": "2026-10-21-m4-metal-webgl2-pin-c4f7cdd7-sweep",
+          "captureRecord": {
+            "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+            "fixtureSha256": "81421b2a68151f0fc3ff690d5c19a4889d900ea62b743d28c878de487ef74e7f",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 1,
+            "programStateApplied": true,
+            "surface": {
+              "write": "global_o1_write"
+            },
+            "readbacks": [
+              {
+                "surface": "global_o1_write",
+                "sha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6",
+                "repeatSha256": "2c893cd47b6757133987906e00c55e6dcce3c567b9df9e7f91ffecd3604cc6a6"
+              }
+            ],
+            "startedAt": "2026-10-21T23:23:05.089Z",
+            "completedAt": "2026-10-21T23:23:21.530Z",
+            "durationMs": 72
+          }
+        }
       }
     },
     "defaults/synth__testPattern.golden.png": {
@@ -11232,48 +12269,81 @@
       "sha256": "21e1e428bf6382c92dd4b51b7b35ce1d90c21b708771ca7ca69e76079d2c0b33",
       "bytes": 113,
       "introducedIn": "9d8fc85e7468c21bde6acbb2c54971924c925a85",
-      "captureRevision": "2026-10-18-m4-metal-webgl2-lenia-density01-timed60-read",
+      "captureRevision": "2026-12-13-m4-metal-webgl2-50d8877f",
       "captureRecord": {
-        "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "47a429cbcbd86a1ac624a24f4527ca07ce47c5de37c3cd63d13bced748cbe96f",
         "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "browser": "HeadlessChrome/156.0.8078.4",
+        "browser": "156.0.8078.4",
         "size": 8,
         "time": 0.25,
         "seed": 1,
         "frames": 60,
-        "frameTimes": {
-          "first": 0.15166666666666667,
-          "last": 0.25,
-          "step": "1/600",
-          "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
-        },
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-13T11:36:36.470Z",
+        "completedAt": "2026-12-13T11:36:36.779Z",
+        "sourceFilesVerified": 1734,
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
         "surface": {
-          "read": "global_o0_read",
-          "write": "global_o0_write",
           "presented": "global_o0_read"
         },
-        "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. The program is the default points/lenia fixture with pointsRender(density: 0.1); fixtureSha256 is the hash of that program. Load the manifest and the fixture effects, compile the program, apply the demo ProgramState step values, upload a transparent canvas to every media step, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures twice each as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures. The golden holds the authority read texture; no candidate output entered it.",
         "readbacks": [
           {
-            "id": "global_o0_write",
-            "sha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
-            "repeatSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
-            "independentSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a"
-          },
-          {
-            "id": "global_o0_read",
+            "surface": "global_o0_read",
             "sha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d",
             "repeatSha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d",
-            "independentSha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d"
+            "independentSha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d",
+            "independentRepeatSha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d"
           }
         ],
-        "distinctRgba": 9,
         "replaces": {
-          "pngSha256": "69d87be57f63ba9327bbc1b48349ac82fab7981a4dc4c5debc7b71b7283f4142",
-          "rgbaSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
-          "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-lenia-density01-timed60",
-          "reason": "The replaced capture held the authority write texture, frame 59 of 60. After 60 frames the presented surface is the read texture, which every other iterated gate golden holds."
+          "sha256": "21e1e428bf6382c92dd4b51b7b35ce1d90c21b708771ca7ca69e76079d2c0b33",
+          "captureRevision": "2026-10-18-m4-metal-webgl2-lenia-density01-timed60-read",
+          "captureRecord": {
+            "sourceRevision": "6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d",
+            "fixtureSha256": "47a429cbcbd86a1ac624a24f4527ca07ce47c5de37c3cd63d13bced748cbe96f",
+            "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+            "browser": "HeadlessChrome/156.0.8078.4",
+            "size": 8,
+            "time": 0.25,
+            "seed": 1,
+            "frames": 60,
+            "frameTimes": {
+              "first": 0.15166666666666667,
+              "last": 0.25,
+              "step": "1/600",
+              "rule": "wrap01(0.25 - (59 - i) / 600) for frame i = 0..59"
+            },
+            "surface": {
+              "read": "global_o0_read",
+              "write": "global_o0_write",
+              "presented": "global_o0_read"
+            },
+            "protocol": "Upstream CanvasRenderer from an exact archive of the pinned source (1588 files under shaders, share and demo), served to headless Chromium with ANGLE Metal on an Apple M4. The program is the default points/lenia fixture with pointsRender(density: 0.1); fixtureSha256 is the hash of that program. Load the manifest and the fixture effects, compile the program, apply the demo ProgramState step values, upload a transparent canvas to every media step, then call render(t) for the 60 frame times on one renderer, as the CPU iterationCount 60 schedule does. After 60 frames the presented surface is the read texture. Read the read and write textures twice each as top-down RGBA8 through WebGL2Backend.readPixels. A second renderer returned the same bytes for both textures. The golden holds the authority read texture; no candidate output entered it.",
+            "readbacks": [
+              {
+                "id": "global_o0_write",
+                "sha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
+                "repeatSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
+                "independentSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a"
+              },
+              {
+                "id": "global_o0_read",
+                "sha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d",
+                "repeatSha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d",
+                "independentSha256": "dd6fa096be9b23fa796b6d3c45707c576a70786898c3eca4acd413d31e5e900d"
+              }
+            ],
+            "distinctRgba": 9,
+            "replaces": {
+              "pngSha256": "69d87be57f63ba9327bbc1b48349ac82fab7981a4dc4c5debc7b71b7283f4142",
+              "rgbaSha256": "f8fff3dd74ae41c57c22b48f7e60faf810479704a98ae518dcb1ffe532d7f69a",
+              "captureRevision": "2026-10-14-m4-metal-webgl2-cpu-gap003-lenia-density01-timed60",
+              "reason": "The replaced capture held the authority write texture, frame 59 of 60. After 60 frames the presented surface is the read texture, which every other iterated gate golden holds."
+            }
+          }
         }
       }
     }

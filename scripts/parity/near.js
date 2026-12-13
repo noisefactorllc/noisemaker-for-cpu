@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 // The reviewed NEAR evidence stays bound to the authority revision it was captured
 // at. It remains valid until a real validation at a later pin replaces it; the
 // candidate pin may move independently.
-export const NEAR_AUTHORITY_REVISION = 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8'
+export const NEAR_AUTHORITY_REVISION = '50d8877f11a9870994274e0213eebb9b06729733'
 const authorityRevision = NEAR_AUTHORITY_REVISION
 const renderer = 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)'
 
@@ -30,11 +30,11 @@ const PARTICLE_VISUAL_MATCH = 'particle visual match (operator 2026-10-17: passa
 const POLICIES = new Map([
   ['points/buddhabrot', {
     authorityCapture: {
-      "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
       "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
-      "startedAt": "2026-10-21T23:25:28.431Z",
-      "completedAt": "2026-10-21T23:25:28.803Z",
-      "sourceFilesVerified": 1600,
+      "startedAt": "2026-12-13T11:35:56.138Z",
+      "completedAt": "2026-12-13T11:35:56.419Z",
+      "sourceFilesVerified": 1734,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
       "programStateApplied": true,
@@ -55,7 +55,7 @@ const POLICIES = new Map([
         }
       ]
     },
-    captureRevision: '2026-10-16-m4-metal-webgl2-gap035-buddhabrot',
+    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
     reviewedCandidateRevision: '5e93c23c6cd8c2b3f777bedc40142798be185ba8',
     candidateSha256: '6a61efff531cc10845fb436d51ae96ce97470c3f7c5c316be4e3151ff02f0f99',
     fixtureSha256: '553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a',
@@ -89,11 +89,11 @@ const POLICIES = new Map([
   // which changes 6 of 64 pixels after 60 frames. A one-iteration run still fails.
   ['points/hydraulic', {
     authorityCapture: {
-      "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
       "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
-      "startedAt": "2026-10-21T23:25:28.832Z",
-      "completedAt": "2026-10-21T23:25:29.091Z",
-      "sourceFilesVerified": 1600,
+      "startedAt": "2026-12-13T11:36:23.503Z",
+      "completedAt": "2026-12-13T11:36:23.803Z",
+      "sourceFilesVerified": 1734,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
       "programStateApplied": true,
@@ -107,7 +107,7 @@ const POLICIES = new Map([
         }
       ]
     },
-    captureRevision: '2026-10-18-m4-metal-webgl2-gap039-hydraulic-timed60',
+    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
     reviewedCandidateRevision: '518dd693293c8d2a57a1b631fef7cb5b616c939b',
     candidateSha256: 'fb9970c5f600e93af53d97a5e1320307f4c5034130fbfaa9635ab234bbbc0a25',
     fixtureSha256: '829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590',
@@ -115,30 +115,30 @@ const POLICIES = new Map([
       size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial',
       frames: 60, frameTimeStep: 1 / 600, renderer,
     },
-    visualVerdict: 'same at the 128x128 review size: the same eroded channel structure, palette and coverage; mean difference 0.151199',
+    visualVerdict: 'same at the 128x128 review size: the same eroded channel structure, palette and coverage; mean difference 0.143677',
     mechanism: PARTICLE_VISUAL_MATCH,
     review: {
       authorityCapture: {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
-        "startedAt": "2026-11-28T18:36:59.307Z",
-        "completedAt": "2026-11-28T18:36:59.564Z",
-        "sourceFilesVerified": 1600,
+        "startedAt": "2026-12-13T11:39:28.826Z",
+        "completedAt": "2026-12-13T11:39:29.026Z",
+        "sourceFilesVerified": 1734,
         "independentRenderers": 2,
         "readsPerRenderer": 2,
         "programStateApplied": true,
         "readbacks": [
           {
             "surface": "global_o0_read",
-            "sha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4",
-            "repeatSha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4",
-            "independentSha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4",
-            "independentRepeatSha256": "2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4"
+            "sha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
+            "repeatSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
+            "independentSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
+            "independentRepeatSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930"
           }
         ]
       },
       size: 128, frames: 60,
-      authority: { surface: 'global_o0_read', rawSha256: '2edc0f24f645e6bcda803b5469061e66cc06d3aaf2247633dfaab8a4ccbb6ac4', pngSha256: '2aeaf5049e93ac9290470d995a4e096bb190815c7fafa96f9f9436e0a65f8e8c' },
+      authority: { surface: 'global_o0_read', rawSha256: '2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930', pngSha256: '68cf31260eb6db16a17903f2095df912791b5988883cd287968e854dea1a9387' },
       candidate: { rawSha256: '2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e' },
       candidateCapture: {
         "sourceRevision": "bd970bd115491222c7c293e95f734e77d36d9fdb",
@@ -165,9 +165,9 @@ const POLICIES = new Map([
           }
         ]
       },
-      sheetSha256: 'd93b0e6fc859e78fcf7e71dd7be95311f871e858f987daa1a0ccd908e5d962f1',
-      maxError: 201, meanError: 0.1511993408203125, channelsOverTolerance: 297,
-      bounds: { maxError: 201, meanError: 0.1511993408203125, channelsOverTolerance: 297 },
+      sheetSha256: 'ae2e668b0b481a99cabbe4a9b0df91b08aaca200b8ae0255e85efe77c3ac0f7a',
+      maxError: 201, meanError: 0.1436767578125, channelsOverTolerance: 269,
+      bounds: { maxError: 201, meanError: 0.1436767578125, channelsOverTolerance: 269 },
     },
     captures: [
       {
@@ -184,11 +184,11 @@ const POLICIES = new Map([
   // Particle visual match: at 8x8 two pixels differ (max 40) after 60 frames.
   ['points/dla', {
     authorityCapture: {
-      "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
       "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
-      "startedAt": "2026-10-21T23:25:29.117Z",
-      "completedAt": "2026-10-21T23:25:29.335Z",
-      "sourceFilesVerified": 1600,
+      "startedAt": "2026-12-13T11:36:11.561Z",
+      "completedAt": "2026-12-13T11:36:11.926Z",
+      "sourceFilesVerified": 1734,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
       "programStateApplied": true,
@@ -202,7 +202,7 @@ const POLICIES = new Map([
         }
       ]
     },
-    captureRevision: '2026-10-18-m4-metal-webgl2-gap039-dla-timed60',
+    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
     reviewedCandidateRevision: 'fc746e13a4b317b9edf459e9eb04e9b8e97aa8f0',
     candidateSha256: 'e6f72ed48a555e9d707770e2c360b4c3ca90c96c92a6efb5bd973d6c9efad222',
     fixtureSha256: 'c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a',
@@ -214,11 +214,11 @@ const POLICIES = new Map([
     mechanism: PARTICLE_VISUAL_MATCH,
     review: {
       authorityCapture: {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
-        "startedAt": "2026-10-21T00:20:50.935Z",
-        "completedAt": "2026-10-21T00:20:51.899Z",
-        "sourceFilesVerified": 1600,
+        "startedAt": "2026-12-13T11:39:29.188Z",
+        "completedAt": "2026-12-13T11:39:29.344Z",
+        "sourceFilesVerified": 1734,
         "independentRenderers": 2,
         "readsPerRenderer": 2,
         "programStateApplied": true,
@@ -254,11 +254,11 @@ const POLICIES = new Map([
   // 64 pixels differ at 8x8 while the 128x128 review frames have the same character.
   ['points/flock', {
     authorityCapture: {
-      "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
       "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
-      "startedAt": "2026-10-21T23:25:29.360Z",
-      "completedAt": "2026-10-21T23:25:29.556Z",
-      "sourceFilesVerified": 1600,
+      "startedAt": "2026-12-13T11:36:13.089Z",
+      "completedAt": "2026-12-13T11:36:13.342Z",
+      "sourceFilesVerified": 1734,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
       "programStateApplied": true,
@@ -272,7 +272,7 @@ const POLICIES = new Map([
         }
       ]
     },
-    captureRevision: '2026-10-18-m4-metal-webgl2-gap039-flock-timed60',
+    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
     reviewedCandidateRevision: 'fc746e13a4b317b9edf459e9eb04e9b8e97aa8f0',
     candidateSha256: '8339c3884c17cce21363ad1cc9ba0af560f89e82ec3b074bb3eeb1c344156121',
     fixtureSha256: '486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024',
@@ -284,11 +284,11 @@ const POLICIES = new Map([
     mechanism: PARTICLE_VISUAL_MATCH,
     review: {
       authorityCapture: {
-        "sourceRevision": "c4f7cdd7656eb3e3ca8ced6624f19d6474607de8",
+        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
         "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
-        "startedAt": "2026-10-21T00:20:53.543Z",
-        "completedAt": "2026-10-21T00:20:54.491Z",
-        "sourceFilesVerified": 1600,
+        "startedAt": "2026-12-13T11:39:29.470Z",
+        "completedAt": "2026-12-13T11:39:29.617Z",
+        "sourceFilesVerified": 1734,
         "independentRenderers": 2,
         "readsPerRenderer": 2,
         "programStateApplied": true,

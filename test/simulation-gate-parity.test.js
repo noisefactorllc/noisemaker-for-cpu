@@ -48,8 +48,12 @@ for (const [id, oneStep] of CASES) {
       assert.equal(record.sourceRevision, '74aae7c5dd3a641a74131651a82104897d57e2dc', key)
       assert.equal(record.frames, 60)
       assert.equal(record.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
+    } else {
+      assert.equal(record.sourceRevision, '50d8877f11a9870994274e0213eebb9b06729733', key)
+      assert.equal(record.frames, id === 'synth/reactionDiffusion' ? 1 : 60)
+      if (record.frames > 1) assert.equal(record.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
     }
-    const previous = fixedStep ? record.replaces.captureRecord : record
+    const previous = record.replaces.captureRecord
     assert.equal(previous.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d', key)
     assert.equal(record.fixtureSha256, createHash('sha256').update(fixture.replace(/\r\n/g, '\n')).digest('hex'), key)
 
@@ -74,7 +78,8 @@ test('points/hydraulic gate golden is a non-uniform 60-frame authority capture, 
   assert.equal(golden.height, 8)
   assert.ok(distinctRgba(golden.data) >= 2, `${key} holds one RGBA value`)
   const record = records[key]?.captureRecord
-  assert.equal(record?.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d')
+  assert.equal(record?.sourceRevision, '50d8877f11a9870994274e0213eebb9b06729733')
+  assert.equal(record?.replaces?.captureRecord?.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d')
   assert.equal(record.fixtureSha256, createHash('sha256').update(fixture.replace(/\r\n/g, '\n')).digest('hex'))
   assert.equal(record.frames, 60)
   assert.equal(record.surface.presented, 'global_o0_read')
@@ -99,7 +104,7 @@ test('points/hydraulic gate golden is a non-uniform 60-frame authority capture, 
 // 128x128 review captures. A one-step run is neither within ±2 nor a reviewed match.
 for (const id of ['points/dla', 'points/flock']) {
   test(`${id} gate golden is non-uniform and passes only as its reviewed visual match`, async () => {
-    const { reviewedNearComparison } = await import('../scripts/parity/near.js')
+    const { reviewedNearComparison, NEAR_AUTHORITY_REVISION } = await import('../scripts/parity/near.js')
     const name = id.replace('/', '__')
     const fixture = readFileSync(resolve(root, `parity/upstream-defaults/${name}.dsl`), 'utf8')
     const key = `defaults/${name}.golden.png`
@@ -122,7 +127,7 @@ for (const id of ['points/dla', 'points/flock']) {
     const one = renderer.render(stepped, options).toRgba8()
     assert.equal(compareRgba8(one, golden.data, 2).pass, false)
     const reference = { ...result.rendered[0].reference }
-    assert.equal(await reviewedNearComparison({ id, actual: one, source: stepped, meta: { size: 8, time: 0.25, seed: 1, tolerance: 2 }, reference, authorityRevision: 'c4f7cdd7656eb3e3ca8ced6624f19d6474607de8' }), null)
+    assert.equal(await reviewedNearComparison({ id, actual: one, source: stepped, meta: { size: 8, time: 0.25, seed: 1, tolerance: 2 }, reference, authorityRevision: NEAR_AUTHORITY_REVISION }), null)
 
     // The reviewed 128x128 candidate is reproducible from this source.
     const reviewBlank = new Surface(128, 128)
