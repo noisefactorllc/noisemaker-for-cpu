@@ -550,9 +550,16 @@ function compileChain(chain, bindings, { inline = false } = {}) {
     const partial = bindings.get(call.name)
     if (partial?.kind === 'alias') {
       call = { ...call, name: partial.name }
-    } else if (partial) {
-      if (partial.kind !== 'partial') throw new DslError(`Binding "${call.name}" is not callable`, call.loc)
+    } else if (partial?.kind === 'partial') {
       call = mergePartial(partial.call, call)
+    } else if (partial) {
+      // Upstream resolveCall leaves a call alone when the name's symbol holds a
+      // value: the call resolves as an ordinary effect call, and the value is
+      // substituted only in value positions. A name no effect answers still
+      // refuses the call.
+      if (!registry.resolve(call.name, call.namespace ? [call.namespace] : search)) {
+        throw new DslError(`Binding "${call.name}" is not callable`, call.loc)
+      }
     }
     const isRead = call.name === 'read' || call.name === 'read3d'
     const metadata = {}
