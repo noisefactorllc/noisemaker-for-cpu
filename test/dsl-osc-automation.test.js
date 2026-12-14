@@ -448,7 +448,16 @@ test('osc() compilation matches the pinned upstream compiler when NM_REFERENCE_R
     const source = `search synth, filter, mixer\n${body}\nrender(o0)`
     const refOutcome = reference.compile(source)
     if (!refOutcome.accepted) {
-      assert.throws(() => compileDsl(source, registry), Error, `expected rejection: ${body}`)
+      const refErrors = (refOutcome.result?.diagnostics ?? []).filter((diagnostic) => diagnostic.severity === 'error')
+      if (refErrors.length === 0) {
+        assert.throws(() => compileDsl(source, registry), Error, `expected rejection: ${body}`)
+        continue
+      }
+      assert.throws(
+        () => compileDsl(source, registry),
+        (error) => error.code === refErrors[0].code && String(error.message).endsWith(refErrors[0].message),
+        `diagnostic mismatch: ${body}`,
+      )
       continue
     }
     const refStep = refOutcome.result.plans.flatMap((plan) => plan.chain).find((step) => step.op === op)
