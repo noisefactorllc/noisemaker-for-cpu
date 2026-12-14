@@ -6,6 +6,11 @@ import { cslRuntime } from './runtime.js'
 const cache = new Map()
 const EMPTY = Object.freeze({})
 const MAX_LOOP_LIMIT = 10_000_000
+// A compiled entry keeps its source, AST, generated source and closure. Without
+// a bound, a host that compiles many distinct sources retains all of them for the
+// life of the process, so keep only the most recently used entries and release
+// the oldest. Entries stay identity-stable while they are resident.
+export const CSL_CACHE_ENTRY_LIMIT = 256
 
 function normalizeOptions(options) {
   const maxLoopIterations = options.maxLoopIterations ?? 4096
@@ -23,7 +28,13 @@ export function compileCsl(source, options = {}) {
   options = normalizeOptions(options)
   const key = cacheKey(source, options)
   const cached = cache.get(key)
-  if (cached) return cached
+  if (cached) {
+    // Refresh recency: Map iteration order is insertion order, so the first key
+    // is always the least recently used entry to evict below.
+    cache.delete(key)
+    cache.set(key, cached)
+    return cached
+  }
 
   const ast = checkCsl(parseCsl(source, options))
   const generatedSource = generateKernelSource(ast, options)
@@ -32,6 +43,9 @@ export function compileCsl(source, options = {}) {
   const uniforms = Object.freeze(ast.uniforms.map((uniform) => Object.freeze({ name: uniform.name, type: uniform.type })))
   const compiled = Object.freeze({ ast, uniforms, sourceName: options.sourceName ?? '<csl>', generatedSource, runPixel })
   cache.set(key, compiled)
+  if (cache.size > CSL_CACHE_ENTRY_LIMIT) {
+    cache.delete(cache.keys().next().value)
+  }
   return compiled
 }
 
