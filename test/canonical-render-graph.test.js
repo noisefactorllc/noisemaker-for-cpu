@@ -140,6 +140,35 @@ function copyFactory($bindings, runtime) {
   }
 }
 
+// Synthetic constant kernels for the blend/clear/viewport attachment fixtures.
+function constantFactory(red, green) {
+  return function constantKernelFactory() {
+    return function constantKernel(context, out) {
+      out[0] = red
+      out[1] = green
+      out[2] = 0
+      out[3] = 1
+    }
+  }
+}
+
+// Two-chunk MRT writer; `outputNames` names each chunk's GLSL output variable.
+function chunkFactory(first, second) {
+  const factory = function chunkKernelFactory() {
+    return function chunkKernel(context, out) {
+      out.set(first, 0)
+      out.set(second, 4)
+    }
+  }
+  factory.outputNames = ['out0', 'out1']
+  return factory
+}
+
+function pixelAt(surface, x, y) {
+  const base = (y * surface.width + x) * 4
+  return [...surface.data.slice(base, base + 4)]
+}
+
 function fixture() {
   const definitions = [
     new EffectDefinition({
@@ -292,6 +321,67 @@ function fixture() {
         { name: 'inset', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: null, y: null, w: 16, h: 16 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
       ],
     }),
+    // Additive pass that also declares `clear`: the attachment starts transparent black,
+    // so the prior contents must not survive into the blend.
+    new EffectDefinition({
+      id: 'test/blendClear', namespace: 'test', func: 'blendClear', kind: 'generator', starter: true, params: {},
+      textures: { outputTex: { width: 'screen', height: 'screen', format: 'rgba16f' } },
+      passes: [
+        { name: 'seed', program: 'red', inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'draw', program: 'green', clear: true, blend: ['one', 'one'], inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+      outputTex: 'outputTex',
+    }),
+    // Additive pass confined to a viewport box: texels outside it stay untouched instead of
+    // blending with themselves a second time.
+    new EffectDefinition({
+      id: 'test/blendViewport', namespace: 'test', func: 'blendViewport', kind: 'generator', starter: true, params: {},
+      textures: { outputTex: { width: 'screen', height: 'screen', format: 'rgba16f' } },
+      passes: [
+        { name: 'seed', program: 'halfRed', inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'draw', program: 'halfGreen', blend: ['one', 'one'], viewport: { x: 0, y: 0, w: 4, h: 4 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+      outputTex: 'outputTex',
+    }),
+    // Same blend/viewport contract on an MRT pass, rendered once per attachment so both
+    // attachments' blend bounds are observable.
+    new EffectDefinition({
+      id: 'test/mrtBlendViewportFirst', namespace: 'test', func: 'mrtBlendViewportFirst', kind: 'generator', starter: true, params: {},
+      textures: {
+        outputTex: { width: 'screen', height: 'screen', format: 'rgba16f' },
+        texB: { width: 'screen', height: 'screen', format: 'rgba16f' },
+      },
+      passes: [
+        { name: 'seed', program: 'mrtSeed', drawBuffers: 2, inputs: {}, outputs: { out0: 'outputTex', out1: 'texB' } },
+        { name: 'draw', program: 'mrtDraw', drawBuffers: 2, blend: ['one', 'one'], viewport: { x: 0, y: 0, w: 4, h: 4 }, inputs: {}, outputs: { out0: 'outputTex', out1: 'texB' } },
+      ],
+      outputTex: 'outputTex',
+    }),
+    new EffectDefinition({
+      id: 'test/mrtBlendViewportSecond', namespace: 'test', func: 'mrtBlendViewportSecond', kind: 'generator', starter: true, params: {},
+      textures: {
+        texA: { width: 'screen', height: 'screen', format: 'rgba16f' },
+        outputTex: { width: 'screen', height: 'screen', format: 'rgba16f' },
+      },
+      passes: [
+        { name: 'seed', program: 'mrtSeed', drawBuffers: 2, inputs: {}, outputs: { out0: 'texA', out1: 'outputTex' } },
+        { name: 'draw', program: 'mrtDraw', drawBuffers: 2, blend: ['one', 'one'], viewport: { x: 0, y: 0, w: 4, h: 4 }, inputs: {}, outputs: { out0: 'texA', out1: 'outputTex' } },
+      ],
+      outputTex: 'outputTex',
+    }),
+    // Iterated group whose second iteration patches `global_accum` inside a viewport box; the
+    // outside texels must come from the group's stored copy of the attachment, not a zeroed
+    // per-step scratch surface.
+    new EffectDefinition({
+      id: 'test/groupAccumViewport', namespace: 'test', func: 'groupAccumViewport', kind: 'generator', starter: true, iterated: true,
+      params: { iterationCount: { type: 'int', default: 2 } },
+      textures: { global_accum: { width: 'screen', height: 'screen', format: 'rgba16f' } },
+      passes: [
+        { name: 'seed', program: 'red', conditions: { runIf: [{ uniform: 'frame', equals: 0 }] }, inputs: {}, outputs: { fragColor: 'global_accum' } },
+        { name: 'patch', program: 'green', conditions: { runIf: [{ uniform: 'frame', equals: 1 }] }, viewport: { x: 0, y: 0, w: 4, h: 4 }, inputs: {}, outputs: { fragColor: 'global_accum' } },
+      ],
+      outputTex: 'global_accum',
+    }),
   ]
   return new CpuRenderer({
     registry: new EffectRegistry(definitions),
@@ -315,6 +405,16 @@ function fixture() {
       ['filter/viewportScale:copy', copyFactory],
       ['filter/viewportBox:fill', fillFactory],
       ['filter/viewportNullOrigin:fill', fillFactory],
+      ['test/blendClear:red', constantFactory(1, 0)],
+      ['test/blendClear:green', constantFactory(0, 1)],
+      ['test/blendViewport:halfRed', constantFactory(0.5, 0)],
+      ['test/blendViewport:halfGreen', constantFactory(0, 0.5)],
+      ['test/mrtBlendViewportFirst:mrtSeed', chunkFactory([0.25, 0, 0, 1], [0.5, 0, 0, 1])],
+      ['test/mrtBlendViewportFirst:mrtDraw', chunkFactory([0, 0.25, 0, 1], [0, 0.5, 0, 1])],
+      ['test/mrtBlendViewportSecond:mrtSeed', chunkFactory([0.25, 0, 0, 1], [0.5, 0, 0, 1])],
+      ['test/mrtBlendViewportSecond:mrtDraw', chunkFactory([0, 0.25, 0, 1], [0, 0.5, 0, 1])],
+      ['test/groupAccumViewport:red', constantFactory(1, 0)],
+      ['test/groupAccumViewport:green', constantFactory(0, 1)],
     ]),
     tileRows: 2,
   })
@@ -465,4 +565,65 @@ test('a null viewport origin resolves to 0,0', () => {
   assert.deepEqual(at(16, 63), [0, 0, 0, 1])
   assert.deepEqual(at(0, 47), [0, 0, 0, 1])
   assert.deepEqual(at(0, 0), [0, 0, 0, 1])
+})
+
+test('a clearing additive pass blends against transparent black on sync and async renders', async () => {
+  const program = 'search test\nblendClear().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(program, { width: 8, height: 8 }),
+    await fixture().renderAsync(program, { width: 8, height: 8 }),
+  ]) {
+    // The seed pass wrote [1, 0, 0, 1]; the clearing additive pass replaces it with [0, 1, 0, 1].
+    assert.deepEqual(pixelAt(result.surface, 0, 0), [0, 1, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 7, 7), [0, 1, 0, 1])
+  }
+})
+
+test('an additive viewport pass blends inside the box and leaves outside texels untouched', async () => {
+  const program = 'search test\nblendViewport().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(program, { width: 8, height: 8 }),
+    await fixture().renderAsync(program, { width: 8, height: 8 }),
+  ]) {
+    // Box { x: 0, y: 0, w: 4, h: 4 } covers presented rows 4..7, columns 0..3.
+    assert.deepEqual(pixelAt(result.surface, 1, 7), [0.5, 0.5, 0, 2])
+    assert.deepEqual(pixelAt(result.surface, 3, 4), [0.5, 0.5, 0, 2])
+    // Outside the box the seed value survives; it is not blended with itself a second time.
+    assert.deepEqual(pixelAt(result.surface, 6, 0), [0.5, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 1, 3), [0.5, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 4, 7), [0.5, 0, 0, 1])
+  }
+})
+
+test('an additive viewport pass blends inside the box on every MRT attachment', async () => {
+  const first = 'search test\nmrtBlendViewportFirst().write(o0)\nrender(o0)'
+  const second = 'search test\nmrtBlendViewportSecond().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(first, { width: 8, height: 8 }),
+    await fixture().renderAsync(first, { width: 8, height: 8 }),
+  ]) {
+    assert.deepEqual(pixelAt(result.surface, 1, 7), [0.25, 0.25, 0, 2])
+    assert.deepEqual(pixelAt(result.surface, 6, 0), [0.25, 0, 0, 1])
+  }
+  for (const result of [
+    fixture().render(second, { width: 8, height: 8 }),
+    await fixture().renderAsync(second, { width: 8, height: 8 }),
+  ]) {
+    assert.deepEqual(pixelAt(result.surface, 1, 7), [0.5, 0.5, 0, 2])
+    assert.deepEqual(pixelAt(result.surface, 6, 0), [0.5, 0, 0, 1])
+  }
+})
+
+test('an iterated-group viewport pass restores global_accum outside the box from group state', async () => {
+  const program = 'search test\ngroupAccumViewport().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(program, { width: 8, height: 8 }),
+    await fixture().renderAsync(program, { width: 8, height: 8 }),
+  ]) {
+    // Iteration 0 paints red into global_accum; iteration 1 patches green inside the box.
+    assert.deepEqual(pixelAt(result.surface, 1, 7), [0, 1, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 6, 0), [1, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 1, 3), [1, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 4, 7), [1, 0, 0, 1])
+  }
 })

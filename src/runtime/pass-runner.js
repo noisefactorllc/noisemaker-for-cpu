@@ -16,20 +16,33 @@ function resolveBlendFactor(factor) {
 
 // Canonical passes render into fresh surfaces. Blend the fragment output with
 // the previous contents of this attachment before rounding to its format.
-export function blendPassOutput(blend, destination, previous) {
+// `viewport` restricts blending to the rectangle a GL viewport would rasterize:
+// texels outside it keep the destination's existing contents, matching the
+// authority's untouched-fragment behavior. Rows are measured from the top of
+// the surface, so the box is flipped exactly as `runPass` flips it.
+export function blendPassOutput(blend, destination, previous, viewport = null) {
   const [srcFactor, dstFactor] = Array.isArray(blend) ? blend : ['one', 'one']
   const sourceWeight = resolveBlendFactor(srcFactor)
   const destinationWeight = resolveBlendFactor(dstFactor)
   const output = destination.data
   const backdrop = previous?.width === destination.width && previous.height === destination.height ? previous.data : null
-  for (let pixel = 0; pixel < output.length; pixel += 4) {
-    const srcAlpha = output[pixel + 3]
-    const dstAlpha = backdrop?.[pixel + 3] ?? 0
-    for (let channel = 0; channel < 4; channel++) {
-      const index = pixel + channel
-      const src = output[index]
-      const dst = backdrop?.[index] ?? 0
-      output[index] = src * sourceWeight(src, dst, srcAlpha, dstAlpha) + dst * destinationWeight(src, dst, srcAlpha, dstAlpha)
+  const height = destination.height
+  const width = destination.width
+  const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
+  const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
+  const colStart = viewport ? Math.max(0, viewport.x) : 0
+  const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+  for (let y = rowStart; y < rowEnd; y += 1) {
+    for (let x = colStart; x < colEnd; x += 1) {
+      const pixel = (y * width + x) * 4
+      const srcAlpha = output[pixel + 3]
+      const dstAlpha = backdrop?.[pixel + 3] ?? 0
+      for (let channel = 0; channel < 4; channel++) {
+        const index = pixel + channel
+        const src = output[index]
+        const dst = backdrop?.[index] ?? 0
+        output[index] = src * sourceWeight(src, dst, srcAlpha, dstAlpha) + dst * destinationWeight(src, dst, srcAlpha, dstAlpha)
+      }
     }
   }
 }

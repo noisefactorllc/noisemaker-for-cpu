@@ -410,8 +410,13 @@ function canonicalStepOutput(definition, params, current, resources, lastOutput,
   return isChainBundle(current) || isVolumeDomain || hasAgentState || image instanceof TextureBinding ? result : image
 }
 
-function finishPixelAttachment(pass, name, surface, resources, groupResources) {
-  if (pass.blend) blendPassOutput(pass.blend, surface, textureSurface(groupResources?.get(name) ?? resources.get(name)))
+function finishPixelAttachment(pass, name, surface, resources, viewport = null, groupResources = undefined) {
+  if (pass.blend) {
+    // `clear` discards the attachment's prior contents (the authority's colour
+    // loadOp), so the blend's destination term reads transparent black.
+    const previous = pass.clear ? null : textureSurface(groupResources?.get(name) ?? resources.get(name))
+    blendPassOutput(pass.blend, surface, previous, viewport)
+  }
   quantizeTexture(surface, surface.format)
 }
 
@@ -1619,7 +1624,7 @@ export class CpuRenderer {
           const destinations = this.groupMrtDestinations(definition, pass, factory, state, stepStates, iterationOptions, owned)
           const surfaceList = destinations.map((entry) => entry.surface)
           const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, state.params, iterationOptions)
-          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(state.resources.get(name)))
+          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(groupResources?.get(name) ?? state.resources.get(name)))
           const kernel = bindCanonicalKernel(factory, {
             // Upstream binds the canvas size as `resolution` to every pass; the pixel loop
             // still covers the state-sized MRT destinations.
@@ -1645,7 +1650,7 @@ export class CpuRenderer {
             viewport,
           })
           for (const { name, surface } of destinations) {
-            finishPixelAttachment(pass, name, surface, state.resources, groupResources)
+            finishPixelAttachment(pass, name, surface, state.resources, viewport, groupResources)
             this.storeGroupOutput(name, surface, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
           }
           stats.passes += 1
@@ -1660,7 +1665,7 @@ export class CpuRenderer {
       const viewport = passViewportBox(pass, iterationOptions.width, iterationOptions.height, state.params, iterationOptions)
       for (let iteration = 0; iteration < repeat; iteration += 1) {
         const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
-        if (viewport) restorePassBackdrop(pass, destination, textureSurface(state.resources.get(outputName)))
+        if (viewport) restorePassBackdrop(pass, destination, textureSurface(groupResources?.get(outputName) ?? state.resources.get(outputName)))
         const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
         const kernel = bindCanonicalKernel(factory, {
           width: destination.width,
@@ -1675,7 +1680,7 @@ export class CpuRenderer {
           viewGlobals: iterationOptions.viewGlobals,
         })
         const passStats = runPass({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, viewport })
-        finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
+        finishPixelAttachment(pass, outputName, destination, state.resources, viewport, groupResources)
         stats.passes += 1
         stats.pixels += passStats.pixels
         this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
@@ -1743,7 +1748,7 @@ export class CpuRenderer {
           const destinations = this.groupMrtDestinations(definition, pass, factory, state, stepStates, iterationOptions, owned)
           const surfaceList = destinations.map((entry) => entry.surface)
           const viewport = passViewportBox(pass, surfaceList[0].width, surfaceList[0].height, state.params, iterationOptions)
-          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(state.resources.get(name)))
+          if (viewport) for (const { name, surface } of destinations) restorePassBackdrop(pass, surface, textureSurface(groupResources?.get(name) ?? state.resources.get(name)))
           const kernel = bindCanonicalKernel(factory, {
             // Upstream binds the canvas size as `resolution` to every pass; the pixel loop
             // still covers the state-sized MRT destinations.
@@ -1770,7 +1775,7 @@ export class CpuRenderer {
             viewport,
           })
           for (const { name, surface } of destinations) {
-            finishPixelAttachment(pass, name, surface, state.resources, groupResources)
+            finishPixelAttachment(pass, name, surface, state.resources, viewport, groupResources)
             this.storeGroupOutput(name, surface, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
           }
           stats.passes += 1
@@ -1785,7 +1790,7 @@ export class CpuRenderer {
       const viewport = passViewportBox(pass, iterationOptions.width, iterationOptions.height, state.params, iterationOptions)
       for (let iteration = 0; iteration < repeat; iteration += 1) {
         const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
-        if (viewport) restorePassBackdrop(pass, destination, textureSurface(state.resources.get(outputName)))
+        if (viewport) restorePassBackdrop(pass, destination, textureSurface(groupResources?.get(outputName) ?? state.resources.get(outputName)))
         const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
         const kernel = bindCanonicalKernel(factory, {
           width: destination.width,
@@ -1800,7 +1805,7 @@ export class CpuRenderer {
           viewGlobals: iterationOptions.viewGlobals,
         })
         const passStats = await runPassAsync({ kernel, destination, time: iterationOptions.time, seed: iterationOptions.seed, tileRows: this.tileRows, scheduler, viewport })
-        finishPixelAttachment(pass, outputName, destination, state.resources, groupResources)
+        finishPixelAttachment(pass, outputName, destination, state.resources, viewport, groupResources)
         stats.passes += 1
         stats.pixels += passStats.pixels
         this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
@@ -1921,7 +1926,7 @@ export class CpuRenderer {
             viewport,
           })
           for (const { name, surface } of destinations) {
-            finishPixelAttachment(pass, name, surface, resources)
+            finishPixelAttachment(pass, name, surface, resources, viewport)
             this.replaceCanonicalResource(name, surface, resources, surfaces, owned)
           }
           stats.passes += 1
@@ -1952,7 +1957,7 @@ export class CpuRenderer {
           viewGlobals: renderOptions.viewGlobals,
         })
         const passStats = runPass({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, viewport })
-        finishPixelAttachment(pass, outputName, destination, resources)
+        finishPixelAttachment(pass, outputName, destination, resources, viewport)
         stats.passes += 1
         stats.pixels += passStats.pixels
         this.replaceCanonicalResource(outputName, destination, resources, surfaces, owned)
@@ -2082,7 +2087,7 @@ export class CpuRenderer {
             viewport,
           })
           for (const { name, surface } of destinations) {
-            finishPixelAttachment(pass, name, surface, resources)
+            finishPixelAttachment(pass, name, surface, resources, viewport)
             this.replaceCanonicalResource(name, surface, resources, surfaces, owned)
           }
           stats.passes += 1
@@ -2113,7 +2118,7 @@ export class CpuRenderer {
           viewGlobals: renderOptions.viewGlobals,
         })
         const passStats = await runPassAsync({ kernel, destination, time: renderOptions.time, seed: renderOptions.seed, tileRows: this.tileRows, scheduler, viewport })
-        finishPixelAttachment(pass, outputName, destination, resources)
+        finishPixelAttachment(pass, outputName, destination, resources, viewport)
         stats.passes += 1
         stats.pixels += passStats.pixels
         this.replaceCanonicalResource(outputName, destination, resources, surfaces, owned)
