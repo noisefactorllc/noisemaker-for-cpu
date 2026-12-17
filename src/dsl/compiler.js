@@ -862,7 +862,7 @@ function resolveConditionEnum(segments, scope, seen) {
     const binding = scope.get(head)
     if (binding.kind !== 'value' || seen.has(head)) return undefined
     const expr = binding.expr
-    if (expr?.kind === 'identifier' && expr.name.includes('.')) {
+    if (expr?.kind === 'identifier') {
       return resolveConditionEnum([...expr.name.split('.'), ...rest], scope, new Set([...seen, head]))
     }
     return undefined

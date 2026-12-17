@@ -15,6 +15,8 @@ const UNARY_PLUS_CHANCE = 'search synth, filter\nnoise().write(o0)\nif (+chance(
 
 // Programs the authority accepts, with the kinds of the compiled top-level plans.
 const ACCEPTED = [
+  ['search synth\nlet x = synth.noise\nlet y = x\nif (y.type.simplex) {}\nrender(o0)', ['branch']],
+  ['search synth\nlet x = synth.noise.type\nlet y = x\nif (y.simplex) {}\nrender(o0)', ['branch']],
   [UNARY_PLUS_CHANCE, ['chain', 'branch']],
   ['search synth\nnoise().write(o0)\nif (chance(0.5)) {\n  noise().write(o1)\n}\nrender(o0)', ['chain', 'branch']],
   ['search synth\nnoise().write(o0)\nif (1) {\n  let x = 2\n  noise(scaleX: x).write(o1)\n} elif (0) {\n  break\n} else {\n  return\n}\nrender(o0)', ['chain', 'branch']],
@@ -38,6 +40,7 @@ const ACCEPTED = [
 const SURFACELESS = ['if (true) {}', 'return', 'continue', 'break']
 
 const REFUSED = [
+  ['search synth\nlet a = noise\nif (a.type.simplex) {}\nrender(o0)', 'S001', /Unknown enum path: 'a.type.simplex'/],
   ['search synth\nlet x = noise\nlet y = x\nif (y) {}\nrender(o0)', 'S003', /Variable used before assignment: 'noise'/],
   ['search synth\nif (noise(scaleX: t)) {}\nlet t = 4\nrender(o0)', 'S003', /Variable used before assignment: 't'/],
   ['search synth\nif (1) { let x = 5 } elif (x) {}\nrender(o0)', 'S003', /Variable used before assignment: 'x'/],
