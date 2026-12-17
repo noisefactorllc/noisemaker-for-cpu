@@ -1616,6 +1616,29 @@ export class CpuRenderer {
         continue
       }
 
+      if (pass.drawMode === 'triangles') {
+        const outputName = Object.values(pass.outputs ?? {})[0]
+        if (!outputName) throw new Error(`${definition.id} pass "${pass.name}" has no fragment output`)
+        const meshKey = `${definition.id}:${pass.program}`
+        const adapter = resolveMeshAdapter(meshKey)
+        if (typeof adapter !== 'function') throw new Error(`Missing CPU mesh adapter "${meshKey}"`)
+        for (let iteration = 0; iteration < repeat; iteration += 1) {
+          const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
+          const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
+          const previous = textureSurface(groupResources?.get(outputName) ?? state.resources.get(outputName))
+          restorePassBackdrop(pass, destination, previous)
+          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
+          const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
+          const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params, externalInputs: iterationOptions.externalInputs })
+          quantizeTexture(destination, destination.format)
+          stats.passes += 1
+          stats.pixels += passStats.pixels
+          this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
+          lastOutput = destination
+        }
+        continue
+      }
+
       const factory = this.resolveCanonicalFactory(definition, pass)
       if (pass.drawBuffers >= 2 && Array.isArray(factory.outputNames)) {
         for (let iteration = 0; iteration < repeat; iteration += 1) {
@@ -1731,6 +1754,29 @@ export class CpuRenderer {
           const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
           const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
           const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params })
+          quantizeTexture(destination, destination.format)
+          stats.passes += 1
+          stats.pixels += passStats.pixels
+          this.storeGroupOutput(outputName, destination, state, groupResources, surfaces, owned, Boolean(iterationOptions?.legacy1x))
+          lastOutput = destination
+        }
+        continue
+      }
+
+      if (pass.drawMode === 'triangles') {
+        const outputName = Object.values(pass.outputs ?? {})[0]
+        if (!outputName) throw new Error(`${definition.id} pass "${pass.name}" has no fragment output`)
+        const meshKey = `${definition.id}:${pass.program}`
+        const adapter = resolveMeshAdapter(meshKey)
+        if (typeof adapter !== 'function') throw new Error(`Missing CPU mesh adapter "${meshKey}"`)
+        for (let iteration = 0; iteration < repeat; iteration += 1) {
+          const destination = this.groupOutputDestination(outputName, state, stepStates, iterationOptions, owned, pass)
+          const inputs = this.groupInputTextures(definition, pass, state, stepStates, groupResources, iterationOptions, owned)
+          const previous = textureSurface(groupResources?.get(outputName) ?? state.resources.get(outputName))
+          restorePassBackdrop(pass, destination, previous)
+          const passUniformValues = this.passUniforms(pass, state.params, bindings.uniforms, definition.id)
+          const scatterBindings = this.buildScatterBindings(destination, iterationOptions)
+          const passStats = adapter({ pass, uniforms: passUniformValues, bindings: scatterBindings, inputs, destination, params: state.params, externalInputs: iterationOptions.externalInputs })
           quantizeTexture(destination, destination.format)
           stats.passes += 1
           stats.pixels += passStats.pixels
