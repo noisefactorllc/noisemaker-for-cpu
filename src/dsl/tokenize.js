@@ -1,8 +1,12 @@
 import { DslError } from './error.js'
 
 // `subchain` is reserved as in upstream's lexer (RESERVED_KEYWORDS), so it can
-// only open a subchain block after a '.' in a chain.
-const KEYWORDS = new Set(['search', 'let', 'render', 'true', 'false', 'subchain'])
+// only open a subchain block after a '.' in a chain. The control-flow words are
+// reserved too: they start statements and never name an effect or a binding.
+const KEYWORDS = new Set([
+  'search', 'let', 'render', 'true', 'false', 'subchain',
+  'if', 'elif', 'else', 'break', 'continue', 'return',
+])
 const PUNCTUATION = new Set(['(', ')', '[', ']', '{', '}', ',', '.', ':', '=', ';'])
 const OPERATORS = new Set(['+', '-', '*', '/'])
 

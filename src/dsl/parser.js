@@ -5,6 +5,10 @@ function location(token) {
   return { sourceName: token.sourceName, line: token.line, column: token.column, index: token.index }
 }
 
+// The keywords that start a control-flow statement. `elif` and `else` only
+// continue an `if`.
+const CONTROL_KEYWORDS = new Set(['if', 'break', 'continue', 'return'])
+
 // Upstream's parser evaluates arithmetic at parse time and requires numeric
 // operands (toNumber in shaders/src/lang/parser.js).
 function toNumber(node, loc) {
@@ -93,11 +97,65 @@ class Parser {
         this.consume(')')
         this.match(';')
       } else {
-        ast.chains.push(this.parseChain())
+        ast.chains.push(this.parseStatement())
         this.match(';')
       }
     }
     return ast
+  }
+
+  parseStatement() {
+    const token = this.peek()
+    return token.type === 'keyword' && CONTROL_KEYWORDS.has(token.lexeme) ? this.parseControl() : this.parseChain()
+  }
+
+  parseControl() {
+    const start = this.tokens[this.current++]
+    const loc = location(start)
+    if (start.lexeme === 'if') {
+      this.consume('(')
+      const condition = this.parseValueExpression()
+      this.consume(')')
+      const then = this.parseBlock()
+      const elif = []
+      while (this.match('elif')) {
+        const branchLoc = location(this.previous())
+        this.consume('(')
+        const branchCondition = this.parseValueExpression()
+        this.consume(')')
+        elif.push({ condition: branchCondition, then: this.parseBlock(), loc: branchLoc })
+      }
+      const otherwise = this.match('else') ? this.parseBlock() : null
+      return { kind: 'If', condition, then, elif, else: otherwise, loc }
+    }
+    if (start.lexeme === 'break') return { kind: 'Break', loc }
+    if (start.lexeme === 'continue') return { kind: 'Continue', loc }
+    if (this.atExpressionStart()) return { kind: 'Return', value: this.parseValueExpression(), loc }
+    return { kind: 'Return', loc }
+  }
+
+  // Upstream's Block ::= '{' ( Statement ';'* )* '}'. A block holds lets, chains
+  // and control flow, and no render directive.
+  parseBlock() {
+    this.consume('{')
+    const body = []
+    while (!this.check('}')) {
+      if (this.atEnd()) throw new DslError("Expected '}'", location(this.peek()))
+      if (this.match('let')) body.push(this.parseBinding(this.previous()))
+      else body.push(this.parseStatement())
+      while (this.match(';')) { /* trailing separators */ }
+    }
+    this.consume('}')
+    return body
+  }
+
+  // The tokens that can begin an expression (upstream exprStartTokens), so a
+  // bare `return` takes no value.
+  atExpressionStart() {
+    const token = this.peek()
+    if (['number', 'string', 'color', 'surface', 'identifier'].includes(token.type)) return true
+    if (token.type === 'keyword') return token.lexeme === 'true' || token.lexeme === 'false'
+    return ['(', '[', '+', '-'].includes(token.lexeme)
   }
 
   parseBinding(start) {
@@ -381,10 +439,22 @@ class Parser {
         return this.parseExpressionChain(this.parseCall())
       }
       let path = name
-      while (this.match('.')) path += `.${this.identifier('Expected enum member').lexeme}`
+      while (this.match('.')) path += `.${this.enumSegment().lexeme}`
       return { kind: 'identifier', name: path, loc: location(token) }
     }
     throw new DslError('Expected DSL value', location(token))
+  }
+
+  // Upstream's Segment ::= Ident | SurfaceRef | ( Keyword - 'search' ): a member
+  // path may name a keyword, so reserving the control-flow words leaves
+  // `x.return` a path.
+  enumSegment() {
+    const token = this.peek()
+    if (token.type === 'surface' || (token.type === 'keyword' && token.lexeme !== 'search')) {
+      this.current += 1
+      return token
+    }
+    return this.identifier('Expected enum member')
   }
 
   parseSurface() {

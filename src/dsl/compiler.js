@@ -847,6 +847,106 @@ function declareBinding(binding, bindings) {
   bindings.set(binding.name, { kind: 'value', expr: captureHexColors(binding.value, bindings), resolved: false, value: null, unboundRefs })
 }
 
+// Upstream validator.js stateValues: names a condition reads from the runtime
+// state when no let binds them.
+const CONDITION_STATE_NAMES = new Set([
+  'time', 'frame', 'mouse', 'resolution', 'seed', 'a', 'u1', 'u2', 'u3', 'u4',
+  's1', 's2', 'b1', 'b2', 'a1', 'a2', 'deltaTime',
+])
+
+// Upstream resolveEnum for a condition's member path. A path headed by a value
+// binding follows the binding's own expression.
+function resolveConditionEnum(segments, scope, seen) {
+  const [head, ...rest] = segments
+  if (scope.has(head)) {
+    const binding = scope.get(head)
+    if (binding.kind !== 'value' || seen.has(head)) return undefined
+    const expr = binding.expr
+    if (expr?.kind === 'identifier' && expr.name.includes('.')) {
+      return resolveConditionEnum([...expr.name.split('.'), ...rest], scope, new Set([...seen, head]))
+    }
+    return undefined
+  }
+  return resolveEnumPath(segments, scope)
+}
+
+// Upstream reportReadsBeforeLet: a condition or return value that reads a name
+// a later let declares reports S003.
+function checkPendingReads(value, scope) {
+  if (!scope.pendingNames?.size || !value || typeof value !== 'object') return
+  if (value.kind === 'identifier' && !scope.has(value.name) && scope.pendingNames.has(value.name)) {
+    throw new DslError(`Variable used before assignment: '${value.name}'`, value.loc, 'S003')
+  }
+  for (const child of Object.values(value)) checkPendingReads(child, scope)
+}
+
+// Upstream evalCondition's checks. A number, a boolean, a string, a chain or a
+// call is a condition without a diagnostic. A bare name must be a let or a
+// runtime state name (S003), and a member path must resolve as an enum (S001).
+function checkCondition(value, scope, seen = new Set()) {
+  if (value?.kind !== 'identifier') return
+  if (value.name.includes('.')) {
+    if (resolveConditionEnum(value.name.split('.'), scope, seen) === undefined) {
+      throw new DslError(`Unknown enum path: '${value.name}'`, value.loc, 'S001')
+    }
+    return
+  }
+  if (scope.has(value.name)) {
+    const binding = scope.get(value.name)
+    if (seen.has(value.name)) return
+    seen.add(value.name)
+    if (binding.kind === 'alias') checkCondition({ ...value, name: binding.name }, scope, seen)
+    if (binding.kind === 'value') checkCondition(binding.expr, scope, seen)
+    return
+  }
+  if (CONDITION_STATE_NAMES.has(value.name)) return
+  throw new DslError(`Variable used before assignment: '${value.name}'`, value.loc, 'S003')
+}
+
+// Upstream compileBlock: a let inside a block applies to the rest of that block
+// only, so a block cannot change how statements outside it compile.
+function compileBlock(body, scope) {
+  const shadowed = new Map()
+  const result = []
+  for (const statement of body ?? []) {
+    if (statement.kind === 'Binding') {
+      if (!shadowed.has(statement.name)) {
+        shadowed.set(statement.name, scope.has(statement.name) ? { value: scope.get(statement.name) } : null)
+      }
+      declareBinding(statement, scope)
+      continue
+    }
+    result.push(compileStatement(statement, scope))
+  }
+  for (const [name, previous] of shadowed) {
+    if (previous) scope.set(name, previous.value)
+    else scope.delete(name)
+  }
+  return Object.freeze(result)
+}
+
+// Upstream compileStmt for control flow. The plans keep their conditions and
+// return values as written: the runtime does not execute control flow.
+function compileStatement(statement, scope) {
+  if (statement.kind === 'Chain') return compileChain(statement, scope)
+  if (statement.kind === 'If') {
+    const branch = (condition, body, loc) => {
+      checkPendingReads(condition, scope)
+      checkCondition(condition, scope)
+      return { condition, then: compileBlock(body, scope), loc }
+    }
+    const first = branch(statement.condition, statement.then, statement.loc)
+    const elif = statement.elif.map((entry) => Object.freeze(branch(entry.condition, entry.then, entry.loc)))
+    const otherwise = compileBlock(statement.else, scope)
+    return Object.freeze({ kind: 'branch', ...first, elif: Object.freeze(elif), else: otherwise })
+  }
+  if (statement.kind === 'Return') {
+    if (statement.value !== undefined) checkPendingReads(statement.value, scope)
+    return Object.freeze({ kind: 'return', value: statement.value, loc: statement.loc })
+  }
+  return Object.freeze({ kind: statement.kind === 'Break' ? 'break' : 'continue', loc: statement.loc })
+}
+
 export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
   if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc)
@@ -865,7 +965,7 @@ export function compileDsl(source, registry, options = {}) {
     // every argument position reports a pending read, as upstream does.
     bindings.pendingNames = new Set(ast.bindings.slice(nextBinding).map((binding) => binding.name))
     try {
-      return compileChain(chain, bindings)
+      return compileStatement(chain, bindings)
     } finally {
       bindings.pendingNames = null
     }
@@ -873,11 +973,23 @@ export function compileDsl(source, registry, options = {}) {
   declareThrough(Infinity)
 
   let lastWrittenSurface = null
-  for (const chain of chains) {
-    for (const step of chain.steps) if (step.kind === 'write') lastWrittenSurface = step.surface
+  const visit = (entries) => {
+    for (const entry of entries) {
+      if (entry.kind === 'branch') {
+        visit(entry.then)
+        for (const alternative of entry.elif) visit(alternative.then)
+        visit(entry.else)
+      } else if (entry.steps) {
+        for (const step of entry.steps) if (step.kind === 'write') lastWrittenSurface = step.surface
+      }
+    }
   }
+  visit(chains)
   const renderSurface = ast.render?.name ?? lastWrittenSurface
-  if (!renderSurface) throw new DslError('No render surface specified and no write() found - add render(oN) or write(oN)', ast.loc)
+  // Control flow reaches the expander's refusal even without an output.
+  if (!renderSurface && !chains.some(entry => entry.kind)) {
+    throw new DslError('No render surface specified and no write() found - add render(oN) or write(oN)', ast.loc)
+  }
 
   return Object.freeze({ search: Object.freeze(ast.search.slice()), chains: Object.freeze(chains), renderSurface, diagnostics: Object.freeze(bindings.diagnostics.slice()), ast })
 }

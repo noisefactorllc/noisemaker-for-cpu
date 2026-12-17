@@ -17,6 +17,15 @@ import { isAutomationValue, resolveAutomationUniform } from './automation.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
 import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
 
+// The reference expander refuses control flow before any passes execute.
+function refuseControlFlow(plan) {
+  for (const entry of plan.chains) {
+    if (!entry.kind) continue
+    const keyword = entry.kind === 'branch' ? 'if' : entry.kind
+    throw new Error(`The runtime does not yet execute control flow ('${keyword}')`)
+  }
+}
+
 // Pass an isolated sink failure to the sink that threw it. A sink opts in
 // with an optional onError(error) method, for example to end an output whose
 // new size it cannot send. Rendering and the other sinks continue either way.
@@ -2072,6 +2081,7 @@ export class CpuRenderer {
     const renderOptions = assertRenderOptions(options)
     this._configureSinks(renderOptions.width, renderOptions.height)
     const plan = compileDsl(source, this.registry, options)
+    refuseControlFlow(plan)
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
@@ -2090,6 +2100,7 @@ export class CpuRenderer {
     const renderOptions = assertRenderOptions(options)
     this._configureSinks(renderOptions.width, renderOptions.height)
     const plan = compileDsl(source, this.registry, options)
+    refuseControlFlow(plan)
     const surfaces = new Map(renderOptions.seedSurfaces ? Object.entries(renderOptions.seedSurfaces) : [])
     const owned = new Set()
     const stats = { passes: 0, pixels: 0 }
