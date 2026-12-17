@@ -358,6 +358,28 @@ test('physarum deposit scales agent color by the deposit uniform and skips dead 
   )
 })
 
+test('half-float trails round each additive write and resolve subpixel boundaries', () => {
+  const xyzTex = makeAgentSurface(2, 1)
+  const rgbaTex = makeAgentSurface(2, 1)
+  for (let i = 0; i < 2; i += 1) {
+    pokeAgent(xyzTex, i, 0, [0.5001, 0.5001, 0, 1])
+    pokeAgent(rgbaTex, i, 0, [0.0006, 0, 0, 1])
+  }
+  const uniforms = { ...FLAT_VIEW_UNIFORMS, deposit: 1 }
+  for (const adapter of [physarumDepositAdapter, pointsRenderDepositAdapter]) {
+    const destination = new Surface(4, 4)
+    destination.format = 'rgba16f'
+    const pixel = (2 * 4 + 1) * 4
+    destination.data[pixel] = 1
+    const inputs = { xyzTex, rgbaTex }
+    adapter({ uniforms, inputs, destination })
+    assert.equal(destination.data[pixel], 1)
+    assert.equal(destination.data[pixel + 3], 2)
+    adapter({ uniforms, inputs, destination, bindings: { legacy1x: true } })
+    assert.equal(destination.data[(1 * 4 + 2) * 4 + 3], 2)
+  }
+})
+
 test('physarum deposit discards a NaN clip position instead of writing a NaN offset', () => {
   const xyzTex = makeAgentSurface(1, 1)
   const rgbaTex = makeAgentSurface(1, 1)

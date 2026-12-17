@@ -29,10 +29,10 @@ test('snow uses its float32 semantic adapter for GPU operation boundaries', () =
   )
   // The first four pixels of the Apple M4 gate capture
   // (parity/goldens/defaults/filter__snow.golden.png, capture revision
-  // 2026-12-11-m4-metal-webgl2-74aae7c5).
+  // 2026-12-17-m4-metal-webgl2-0bd35aa1).
   assert.deepEqual(
     [...result.toRgba8().slice(0, 16)],
-    [107, 176, 109, 255, 30, 118, 98, 255, 52, 24, 157, 255, 114, 95, 20, 255],
+    [115, 201, 118, 255, 120, 208, 188, 255, 72, 44, 173, 255, 141, 121, 41, 255],
   )
 })
 
@@ -144,15 +144,25 @@ test('shaders 1 retains the Apple M2 Metal CRT reference', async () => {
 test('CRT matches the pinned M4 WebGL2 readbacks across seeds and times', async () => {
   const { createHash } = await import('node:crypto')
   const cases = [
-    ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.25, '4d26aff5c24e6e75bcf1302c13e5d6535a76967d6027f7bd3a64af45cc1c8d0e'],
-    ['noise(seed: 1, ridges: true).crt(seed: 2)', 0.25, 'c637a8143cab4f4f9c11d3df3d1e27bdf373c2a2cc8dbcd1a8caa431963c3e97'],
-    ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.6, 'cd467c2c1f8a293643feb110306c77fc161449240bc0273fce36127ac5a5bf68'],
-    ['noise(seed: 2).crt(seed: 9, alpha: 1)', 0.25, '82df223247afe258bafd9394152deb10fd45e191db3a55ff5071b9a16ad24b6d'],
-    ['noise(seed: 1, ridges: true).crt(seed: 5, speed: 2.5)', 0.4, '234b8c4e4109764659203a358bcf99f0aeee66b0f4a9b8696465a9bb441ad088'],
+    ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.25, '1d1a3549c0abf18e11266d27b5f864f82c254a87a1829cb491f9ca5c108614ac'],
+    ['noise(seed: 1, ridges: true).crt(seed: 2)', 0.25, '7dcbf1636c3a03ea79c89f1d159efdaebc4340355c4eda72aa63c9d264ada8d8'],
+    ['noise(seed: 1, ridges: true).crt(seed: 1)', 0.6, 'fa620d1abffa79df96ff7633f2ec1cf6e4bb4d5236644902a14a6253dc3002d0'],
+    ['noise(seed: 2).crt(seed: 9, alpha: 1)', 0.25, '474c15b82814eb77e52ff028d59d9c4d81f7f6095e5691f99c1fafbaac20cebf'],
+    ['noise(seed: 1, ridges: true).crt(seed: 5, speed: 2.5)', 0.4, '89448666a9e844e6f4e32df4af70486638465ed04f4e8e66df83d26fade5860f'],
   ]
   for (const [program, time, sha256] of cases) {
     const source = `search filter, synth\n\n\n${program}\n  .write(o0)\n\nrender(o0)\n`
     const rgba = renderer().render(source, { width: 8, height: 8, time, seed: 1, oneShot: 'initial' }).toRgba8()
+    if (time === 0.4) {
+      // The M4 noise input at (2, 7).G differs by 2^-22. Feeding the recorded
+      // input to CRT reproduces the capture exactly. Check the whole chain.
+      const { data } = await readPng(new URL('./fixtures/authority/crt-seed5-speed2.5-m4.png', import.meta.url))
+      assert.equal(createHash('sha256').update(data).digest('hex'), sha256, program)
+      assert.equal(rgba.length, data.length)
+      const differences = Array.from(rgba).flatMap((value, i) => value === data[i] ? [] : [[i, value, data[i]]])
+      assert.deepEqual(differences, [[233, 35, 34]], program)
+      continue
+    }
     assert.equal(createHash('sha256').update(rgba).digest('hex'), sha256, program)
   }
   const fixture = 'search filter, synth\n\nnoise(seed: 1, ridges: true)\n  .crt(seed: 1)\n  .write(o0)\n\nrender(o0)\n'

@@ -32,6 +32,14 @@ test('a whole-vector read after a component write is staged', () => {
   assert.deepEqual(findComponentWrites(staged).filter((write) => write.hazard), [])
 })
 
+test('compound vector assignments read the original components', () => {
+  const source = 'function run (p) { return (p[0] += p[1] * 2, p[1] += p[0] * 3, p); }'
+  assert.equal(findComponentWrites(source, { compound: true })[0].hazard, true)
+  const staged = stageVectorComponentWrites(source, { compound: true })
+  assert.deepEqual(evaluate(staged, new Float32Array([2, 5])), new Float32Array([12, 11]))
+  assert.deepEqual(findComponentWrites(staged, { compound: true }).filter(write => write.hazard), [])
+})
+
 test('a read of an earlier written component is staged', () => {
   // GLSL: p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
   const source = 'function run (p, k) {\n\t(p[0] = (p[0] - k * p[1]) / 2, p[1] = (-k * p[0] - p[1]) / 2, p);\n\treturn p;\n}'
@@ -67,13 +75,25 @@ test('a reserved temporary prefix in the input is refused', () => {
 test('no compiled kernel reads a vector after an in-place component write', async () => {
   const source = await kernelsSource()
   const writes = findComponentWrites(source)
-  assert.equal(writes.length, 815, 'expected the complete corpus of in-place vector writes')
+  assert.equal(writes.length, 1493, 'expected the complete corpus of in-place vector writes')
   assert.deepEqual(writes.filter((write) => write.hazard).map((write) => source.slice(write.index, write.end)), [])
   const staged = Object.entries(canonicalKernelFactories).flatMap(([key, factory]) =>
     Array.from(factory.toString().matchAll(/cpu_vector_write_\d+_0 = /g), () => key))
   assert.deepEqual(staged, [
     'filter/edge:edge', 'filter/scatter:scatterJitter', 'mixer/shapeMask:shapeMask', 'synth/mandelbrot:mandelbrot',
+    'tiles/cairoFan:tileCairoFan', 'tiles/columnarTide:tileColumnarTide', 'tiles/dragonflyGlass:tileDragonflyGlass',
+    'tiles/kiteQuartet:tileKiteQuartet', 'tiles/kiteQuartet:tileKiteQuartet', 'tiles/kiteQuartet:tileKiteQuartet',
+    'tiles/pinwheelSplit:tilePinwheelSplit', 'tiles/saltPans:tileSaltPans', 'tiles/stippleWaves:tileStippleWaves',
+    'vj/chromaticHarp:vjChromaticHarp', 'vj/clearInterval:vjClearInterval', 'vj/departureBoard:vjDepartureBoard',
+    'vj/dreamRay:vjDreamRay', 'vj/foldingGem:vjFoldingGem', 'vj/foldingGem:vjFoldingGem', 'vj/foldingGem:vjFoldingGem',
+    'vj/horizonBloom:vjHorizonBloom', 'vj/jellyShepherd:vjJellyShepherd', 'vj/lastMeridian:vjLastMeridian',
+    'vj/solarFloe:vjSolarFloe', 'vj/squidChoir:vjSquidChoir', 'vj/trinaryRising:vjTrinaryRising',
+    'vj/vanishingCity:vjVanishingCity', 'vj/veiledGiant:vjVeiledGiant',
   ])
+  for (const [key, factory] of Object.entries(canonicalKernelFactories)) {
+    if (!/^(tiles|vj)\//.test(key)) continue
+    assert.deepEqual(findComponentWrites(factory.toString(), { compound: true }).filter((write) => write.hazard), [], key)
+  }
 })
 
 // Non-default programs captured from the Apple M4/Metal WebGL2 authority. Each

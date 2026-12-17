@@ -6,24 +6,25 @@ import { createDefaultRegistry } from '../src/effects/catalog.js'
 
 const registry = createDefaultRegistry()
 
-// Values and diagnostics verified against noisemaker 2.x at
-// 9a33fc9c3166a80b11c34afa7aa770c02480948e with the full effect catalog.
 const cases = [
-  ['filter/palette', 'index', 'synth, filter', 'noise().palette(index: %).write(o0)', 7, 'seventiesShirt', 1],
-  ['filter/channel', 'channel', 'synth, filter', 'noise().channel(channel: %).write(o0)', 0, 'g', 1],
-  ['synth/osc2d', 'oscType', 'synth, filter', 'osc2d(oscType: %).write(o0)', 0, 'square', 4],
-  ['filter3d/palette3d', 'index', 'synth3d, filter3d, render', 'noise3d(volumeSize: 8).palette3d(index: %).render3d().write(o0)', 7, 'seventiesShirt', 1],
+  ['filter/palette', 'index', 'synth, filter', 'noise().palette(index: %).write(o0)', 'seventiesShirt', 1],
+  ['filter/channel', 'channel', 'synth, filter', 'noise().channel(channel: %).write(o0)', 'g', 1],
+  ['synth/osc2d', 'oscType', 'synth, filter', 'osc2d(oscType: %).write(o0)', 'square', 4],
+  ['filter3d/palette3d', 'index', 'synth3d, filter3d, render', 'noise3d(volumeSize: 8).palette3d(index: %).render3d().write(o0)', 'seventiesShirt', 1],
 ]
 
-for (const [id, parameter, search, body, fallback, choice, choiceValue] of cases) {
+for (const [id, parameter, search, body, choice, choiceValue] of cases) {
   const source = (value, tail = '') => `search ${search}\nseed 3\n${body.replace('%', value)}\n${tail}\nrender(o0)`
   const result = (value) => compileDsl(source(value), registry)
   const param = (compiled) => compiled.chains.flatMap(chain => chain.steps).find(step => step.definition?.id === id).params[parameter]
 
-  test(`${id} resolves an unknown bare member name to its authority default without diagnostics`, () => {
-    const compiled = result('zzz')
-    assert.equal(param(compiled), fallback)
-    assert.deepEqual(compiled.diagnostics, [])
+  test(`${id} reports unknown members with the parameter's valid choices`, () => {
+    assert.throws(() => result('zzz'), error => {
+      assert.equal(error.code, 'S003')
+      assert.ok(error.message.includes(`Unknown value 'zzz' for '${parameter}'. Valid values: `))
+      assert.ok(error.message.split('Valid values: ')[1].split(', ').includes(choice))
+      return true
+    })
   })
 
   test(`${id} keeps valid member choices`, () => {

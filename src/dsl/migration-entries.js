@@ -93,6 +93,7 @@ export const MIGRATION_ENTRIES = Object.freeze([
   Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'cyclePalette', toOp: 'filter.palette', toParam: 'rotation' }),
   Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'rotatePalette', toOp: 'filter.palette', toParam: 'offset' }),
   Object.freeze({ revision: 9, kind: 'splitParam', fromOp: 'classicNoisedeck.cellNoise', fromParam: 'repeatPalette', toOp: 'filter.palette', toParam: 'repeat' }),
+  Object.freeze({ revision: 10, kind: 'rule', name: 'bareEnumMembers' }),
 ])
 
 export function revisionOf(entries) {

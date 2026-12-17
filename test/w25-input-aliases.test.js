@@ -52,7 +52,8 @@ function createRenamedSurfaceRegistry() {
 
 test('MIGRATION_ENTRIES and drawKey helpers match upstream F7 rename chains and ALIAS_EOL_DATE', () => {
   assert.equal(ALIAS_EOL_DATE, '2028-06-01')
-  assert.equal(MIGRATION_REVISION, 9)
+  assert.equal(MIGRATION_REVISION, 10)
+  assert.deepEqual(MIGRATION_ENTRIES.at(-1), { revision: 10, kind: 'rule', name: 'bareEnumMembers' })
   assert.equal(MIGRATION_ENTRIES.filter((e) => e.kind === 'renameParam').length, 48)
   assert.equal(drawKeyEffectName('mixer.coalesce'), 'classicNoisedeck.coalesce')
   assert.equal(drawKeyParamName('mixer.coalesce', 'blendTex'), 'tex')

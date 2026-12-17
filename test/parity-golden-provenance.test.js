@@ -75,6 +75,9 @@ test('parity report identifies reference-image provenance separately from the so
 })
 
 function historicalCapture(id, record) {
+  if (record?.sourceRevision === '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c') {
+    return historicalCapture(id, record.replaces.captureRecord)
+  }
   if (record?.replaces?.captureRecord && (
     record.sourceRevision === '74aae7c5dd3a641a74131651a82104897d57e2dc' ||
     record.sourceRevision === '50d8877f11a9870994274e0213eebb9b06729733'
@@ -91,6 +94,7 @@ test('the new WebGL2 captures bind their source, program, timing and repeated re
   const batches = [
     ['2026-12-11-m4-metal-webgl2-74aae7c5', '74aae7c5dd3a641a74131651a82104897d57e2dc'],
     ['2026-12-13-m4-metal-webgl2-50d8877f', '50d8877f11a9870994274e0213eebb9b06729733'],
+    ['2026-12-17-m4-metal-webgl2-0bd35aa1', '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c'],
   ]
   const leniaDensityFixture = (await readFile(join(projectRoot, 'parity/upstream-defaults/points__lenia.dsl'), 'utf8'))
     .replace('.pointsRender()', '.pointsRender(density: 0.1)')
@@ -119,7 +123,15 @@ test('the new WebGL2 captures bind their source, program, timing and repeated re
     }
   }
   assert.equal(records['defaults/synth__navierStokes.golden.png'].captureRevision, '2026-12-11-m4-metal-webgl2-74aae7c5')
-  const captured50 = Object.entries(records).filter(([, entry]) => entry.captureRevision === '2026-12-13-m4-metal-webgl2-50d8877f')
+  const newest = Object.values(records).filter(entry => entry.captureRevision === '2026-12-17-m4-metal-webgl2-0bd35aa1')
+  assert.equal(newest.length, 283)
+  assert.equal(newest.filter(entry => entry.captureRecord.replaces).length, 83)
+  for (const { captureRecord } of newest) {
+    assert.equal(captureRecord.sourceFilesVerified, 3558)
+    assert.match(captureRecord.renderer, /ANGLE Metal Renderer: Apple M4/)
+  }
+  const captured50 = Object.values(records).filter(entry =>
+    [entry, entry.captureRecord.replaces].some(batch => batch?.captureRevision === '2026-12-13-m4-metal-webgl2-50d8877f'))
   assert.equal(captured50.length, 33)
 })
 
@@ -180,7 +192,13 @@ test('current source revalidation does not relabel historical renderer protocols
     const cases = directory === 'posterize-97x43' ? [fixture] : [...fixture.cases, ...(fixture.volumes ?? [])]
     assert.equal(fixture.validation.readbacks.length, cases.length)
     for (let index = 0; index < cases.length; index++) {
-      assert.equal(fixture.validation.readbacks[index].sha256, cases[index].reference?.rgbaSha256 ?? cases[index].rgbaSha256)
+      const item = cases[index]
+      const current = item.reference?.rgbaSha256 ?? item.rgbaSha256
+      if (item.captureRecord) {
+        assert.equal(item.captureRecord.sourceRevision, UPSTREAM_REVISION, item.name)
+        assert.equal(item.captureRecord.readbacks[0].sha256, current, item.name)
+      }
+      assert.equal(fixture.validation.readbacks[index].sha256, item.captureRecord?.replaces.rgbaSha256 ?? current)
     }
   }
 })
@@ -207,7 +225,9 @@ test('text capture records the measured unchanged pixels and its actual fixture'
   const image = decodePng(await readFile(join(projectRoot, 'parity/goldens/defaults/filter__text.golden.png')))
   const raw = createHash('sha256').update(image.data).digest('hex')
   assert.equal(capture.pixelComparison?.previousPngSha256, '6624f33d8078372bd43bd4f074ad21b5c04c167df82b6bb70a1707aeae91f632')
-  assert.equal(capture.pixelComparison.previousRawSha256, raw)
+  assert.equal(capture.pixelComparison.previousRawSha256, current.replaces.captureRecord.readbacks[0].sha256)
+  assert.equal(capture.readbacks[0].sha256, current.replaces.captureRecord.readbacks[0].sha256)
+  assert.notEqual(capture.readbacks[0].sha256, raw)
   assert.equal(capture.pixelComparison.identicalPixels, true)
   assert.equal(capture.fixtureSha256, fixtureSha256(await readFile(join(projectRoot, 'parity/upstream-defaults/filter__text.dsl'))))
   assert.equal(current.fixtureSha256, capture.fixtureSha256)

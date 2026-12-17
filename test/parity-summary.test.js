@@ -16,7 +16,7 @@ test('parity-summary entrypoint exists and is executable', () => {
 })
 
 test('authority manifest includes the reactive and mesh effects', () => {
-  assert.equal(sourceEffectIds.length, 203)
+  assert.equal(sourceEffectIds.length, 403)
   for (const excluded of ['synth/roll', 'synth/scope', 'synth/spectrum', 'render/meshLoader', 'render/meshRender']) {
     assert.ok(sourceEffectIds.includes(excluded), `${excluded} must stay an expected case`)
   }
@@ -24,8 +24,8 @@ test('authority manifest includes the reactive and mesh effects', () => {
 
 test('selectCases accepts both documented spellings and rejects unknown ids', () => {
   assert.deepEqual(selectCases(['filter/crt', 'filter__adjust']), ['filter/crt', 'filter/adjust'])
-  assert.throws(() => selectCases(['notAnEffect']), /not one of the 203 authority-manifest effect IDs/)
-  assert.throws(() => selectCases(['filter/bc']), /not one of the 203/)
+  assert.throws(() => selectCases(['notAnEffect']), /not one of the 403 authority-manifest effect IDs/)
+  assert.throws(() => selectCases(['filter/bc']), /not one of the 403/)
 })
 
 test('classifyCase maps the excluded effects, skip policy, and unexplained holes', () => {
@@ -117,7 +117,7 @@ test('entrypoint grades the default points/lenia fixture against its authority g
 })
 
 test('entrypoint fails loudly on an unknown case id', () => {
-  assert.throws(() => execFileSync(process.execPath, [ENTRYPOINT, 'filter/bc'], { encoding: 'utf8' }), /not one of the 203/)
+  assert.throws(() => execFileSync(process.execPath, [ENTRYPOINT, 'filter/bc'], { encoding: 'utf8' }), /not one of the 403/)
 })
 
 test('runSummary rejects non-contract tolerance values', async () => {

@@ -187,12 +187,12 @@ test('generated kernels lower GLSL decimal literals to float32 constants', () =>
   assert.match(source, /new \$runtime\.PooledFloat32Array\(\[0\.9700000286102295, 0\.9700000286102295, 0\.9700000286102295\]\)/)
 })
 
-test('snow hash keeps scalar float32 register writes before fract', () => {
+test('snow hashes the folded cell and the exact float32 phase bits', () => {
   const source = canonicalKernelFactories['filter/snow:snow'].toString()
-  assert.match(source, /var combined = cpu_float\(/)
+  assert.match(source, /nm_hash_to_unorm\(nm_pcg3d\(folded\)\[0\]\)/)
   assert.match(source, /var scaled_time = cpu_float\(/)
-  assert.match(source, /abs\(cos\(angle\)\) < 1\.0000000116860974e-7/)
-  assert.match(source, /var dot_val = cpu_float\(cpu_float\(scaled\[0\]/)
+  assert.match(source, /var z_base = cpu_float\(cos\(angle\) \* speed\)/)
+  assert.match(source, /floatBitsToUint\(z_base \+ seed\[2\]\)/)
 })
 
 test('texture helpers use canonical nearest surfaces and linear external sampling', () => {

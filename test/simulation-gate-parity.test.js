@@ -41,20 +41,25 @@ for (const [id, oneStep] of CASES) {
     const golden = await readPng(resolve(root, 'parity/goldens', key))
     assert.equal(golden.width, 8)
     assert.equal(golden.height, 8)
-    assert.ok(distinctRgba(golden.data) >= 2, `${key} holds one RGBA value`)
+    // The pinned 8x8 reactionDiffusion output is black at both step counts.
+    // Keep its exact gate and distinguish the iterations at 16x16.
+    const reaction = id === 'synth/reactionDiffusion'
+    const control = reaction
+      ? await readPng(resolve(root, 'test/fixtures/authority/reactionDiffusion-16x16-m4.png'))
+      : golden
+    if (reaction) {
+      assert.deepEqual([control.width, control.height], [16, 16])
+      assert.equal(createHash('sha256').update(control.data).digest('hex'), '0f1c3b2336eb533323c0c593de48b44de679cbf2222abd8df41177c9a02d06a6')
+    }
+    assert.ok(distinctRgba(control.data) >= 2, `${key} holds one RGBA value`)
     const record = records[key]?.captureRecord
     const fixedStep = ['points/physical', 'render/pointsEmit', 'render/pointsRender', 'render/pointsBillboardRender'].includes(id)
-    if (fixedStep) {
-      assert.equal(record.sourceRevision, '74aae7c5dd3a641a74131651a82104897d57e2dc', key)
-      assert.equal(record.frames, 60)
-      assert.equal(record.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
-    } else {
-      assert.equal(record.sourceRevision, '50d8877f11a9870994274e0213eebb9b06729733', key)
-      assert.equal(record.frames, id === 'synth/reactionDiffusion' ? 1 : 60)
-      if (record.frames > 1) assert.equal(record.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
-    }
+    assert.equal(record.sourceRevision, '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c', key)
+    assert.equal(record.frames, id === 'synth/reactionDiffusion' ? 1 : 60)
+    if (record.frames > 1) assert.equal(record.frameTimes, 'wrap01(time - (frames - 1 - i) / 600)')
     const previous = record.replaces.captureRecord
-    assert.equal(previous.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d', key)
+    assert.equal(previous.sourceRevision, fixedStep ? '74aae7c5dd3a641a74131651a82104897d57e2dc' : '50d8877f11a9870994274e0213eebb9b06729733', key)
+    assert.equal(previous.replaces.captureRecord.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d', key)
     assert.equal(record.fixtureSha256, createHash('sha256').update(fixture.replace(/\r\n/g, '\n')).digest('hex'), key)
 
     const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
@@ -63,13 +68,15 @@ for (const [id, oneStep] of CASES) {
     const options = { width: 8, height: 8, seed: 1, time: 0.25, oneShot: 'initial', externalTextures: { imageTex: blank, textTex: blank } }
     const stepped = oneStep(fixture)
     assert.notEqual(stepped, fixture)
-    assert.equal(compareRgba8(renderer.render(fixture, options).toRgba8(), golden.data, 2).pass, true)
-    assert.equal(compareRgba8(renderer.render(stepped, options).toRgba8(), golden.data, 2).pass, false)
+    if (reaction) {
+      assert.deepEqual([...renderer.render(fixture, options).toRgba8()], [...golden.data])
+      options.width = options.height = 16
+    }
+    assert.equal(compareRgba8(renderer.render(fixture, options).toRgba8(), control.data, 2).pass, true)
+    assert.equal(compareRgba8(renderer.render(stepped, options).toRgba8(), control.data, 2).pass, false)
   })
 }
 
-// points/hydraulic is a particle simulation: after 60 frames the CPU differs from its
-// authority capture in 6 of 64 pixels, which a reviewed NEAR policy bounds (near.js).
 test('points/hydraulic gate golden is a non-uniform 60-frame authority capture, a reviewed NEAR that one step cannot reach', async () => {
   const fixture = readFileSync(resolve(root, 'parity/upstream-defaults/points__hydraulic.dsl'), 'utf8')
   const key = 'defaults/points__hydraulic.golden.png'
@@ -78,8 +85,9 @@ test('points/hydraulic gate golden is a non-uniform 60-frame authority capture, 
   assert.equal(golden.height, 8)
   assert.ok(distinctRgba(golden.data) >= 2, `${key} holds one RGBA value`)
   const record = records[key]?.captureRecord
-  assert.equal(record?.sourceRevision, '50d8877f11a9870994274e0213eebb9b06729733')
-  assert.equal(record?.replaces?.captureRecord?.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d')
+  assert.equal(record?.sourceRevision, '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c')
+  assert.equal(record.replaces.captureRecord.sourceRevision, '50d8877f11a9870994274e0213eebb9b06729733')
+  assert.equal(record.replaces.captureRecord.replaces.captureRecord.sourceRevision, '6cb1a3c3e21010db956d41e7a6d57a02b0be1e7d')
   assert.equal(record.fixtureSha256, createHash('sha256').update(fixture.replace(/\r\n/g, '\n')).digest('hex'))
   assert.equal(record.frames, 60)
   assert.equal(record.surface.presented, 'global_o0_read')
@@ -98,12 +106,9 @@ test('points/hydraulic gate golden is a non-uniform 60-frame authority capture, 
   assert.equal(compareRgba8(one, golden.data, 2).pass, false)
 })
 
-// Particle cases whose CPU output is not within ±2 of their non-uniform authority capture.
-// They pass only as reviewed visual matches under the operator's 2026-10-17 particle
-// direction (scripts/parity/near.js), bound to these exact candidate bytes and to their
-// 128x128 review captures. A one-step run is neither within ±2 nor a reviewed match.
 for (const id of ['points/dla', 'points/flock']) {
-  test(`${id} gate golden is non-uniform and passes only as its reviewed visual match`, async () => {
+  const exact = id === 'points/dla'
+  test(`${id} matches its non-uniform gate golden ${exact ? 'exactly' : 'by visual review'}`, async () => {
     const { reviewedNearComparison, NEAR_AUTHORITY_REVISION } = await import('../scripts/parity/near.js')
     const name = id.replace('/', '__')
     const fixture = readFileSync(resolve(root, `parity/upstream-defaults/${name}.dsl`), 'utf8')
@@ -112,11 +117,16 @@ for (const id of ['points/dla', 'points/flock']) {
     assert.ok(distinctRgba(golden.data) >= 2, `${key} holds one RGBA value`)
 
     const result = await runSummary({ requested: [id] })
-    assert.deepEqual([result.summary.executed, result.summary.exact, result.summary.strict, result.summary.near, result.summary.fail], [1, 0, 0, 1, 0])
+    assert.deepEqual([result.summary.executed, result.summary.exact, result.summary.strict, result.summary.near, result.summary.fail],
+      exact ? [1, 1, 0, 0, 0] : [1, 0, 0, 1, 0])
     const review = result.rendered[0].near
-    assert.equal(review.accepted, true)
-    assert.match(review.mechanism, /operator 2026-10-17/)
-    assert.equal(review.review.size, 128)
+    if (exact) {
+      assert.equal(review, undefined)
+    } else {
+      assert.equal(review.accepted, true)
+      assert.match(review.mechanism, /operator 2026-10-17/)
+      assert.equal(review.review.size, 128)
+    }
 
     const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
     const blank = new Surface(8, 8)
@@ -133,7 +143,8 @@ for (const id of ['points/dla', 'points/flock']) {
     const reviewBlank = new Surface(128, 128)
     reviewBlank.format = 'rgba16f'
     const large = renderer.render(fixture, { ...options, width: 128, height: 128, externalTextures: { imageTex: reviewBlank, textTex: reviewBlank } }).toRgba8()
-    assert.equal(createHash('sha256').update(large).digest('hex'), review.review.candidate.rawSha256)
+    const candidateHash = exact ? '832f3026e6817862f7e2869ebad9d8fed42658a4c1577ddf7716668e1bc3f727' : review.review.candidate.rawSha256
+    assert.equal(createHash('sha256').update(large).digest('hex'), candidateHash)
   })
 }
 

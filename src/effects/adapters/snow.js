@@ -36,17 +36,17 @@ function snowHash(x, y, z) {
   return clamp01(fract(mul(add(add(sx, sy), 2 * dot), add(sz, dot))))
 }
 
-function snowNoise(x, y, time, speed, seed) {
+function snowNoise(x, y, time, speed, seed, hash, cos) {
   const angle = mul(time, TAU)
-  const cosineValue = cosine(angle)
+  const cosineValue = cos(angle)
   const zBase = mul(cosineValue, speed)
-  const baseValue = snowHash(add(x, seed[0]), add(y, seed[1]), add(zBase, seed[2]))
+  const baseValue = hash(add(x, seed[0]), add(y, seed[1]), add(zBase, seed[2]))
   if (speed === 0 || time === 0) return baseValue
 
   const timeSeedX = add(seed[0], TIME_SEED_OFFSETS[0])
   const timeSeedY = add(seed[1], TIME_SEED_OFFSETS[1])
   const timeSeedZ = add(seed[2], TIME_SEED_OFFSETS[2])
-  const timeValue = snowHash(add(x, timeSeedX), add(y, timeSeedY), add(1, timeSeedZ))
+  const timeValue = hash(add(x, timeSeedX), add(y, timeSeedY), add(1, timeSeedZ))
   const scaledTime = mul(periodicValue(time, timeValue), speed)
   return clamp01(periodicValue(scaledTime, baseValue))
 }
@@ -58,6 +58,17 @@ function texelOffset(surface, shaderX, shaderY) {
 }
 
 export function snowFactory($bindings, $runtime) {
+  const { floatBitsToUint, nm_hash_to_unorm, nm_pcg3d } = $runtime.stdlib
+  const fold = value => value >= 0 ? Math.trunc(value) * 2 : -Math.trunc(value) * 2 + 1
+  const hash = (x, y, z) => nm_hash_to_unorm(nm_pcg3d([fold(x), fold(y), floatBitsToUint(z)])[0])
+  return createSnowKernel($bindings, $runtime, hash, $runtime.metalCos, false)
+}
+
+export function legacySnowFactory($bindings, $runtime) {
+  return createSnowKernel($bindings, $runtime, snowHash, cosine, true)
+}
+
+function createSnowKernel($bindings, $runtime, hash, cos, legacy) {
   return function snowKernel(context, out) {
     $runtime.beginPixel(context)
     const x = context.fragCoord[0]
@@ -70,10 +81,12 @@ export function snowFactory($bindings, $runtime) {
       return
     }
 
-    const time = $bindings.pause > 0.5 ? 0 : $bindings.time
+    const time = $bindings.pause > 0.5 ? 0 : legacy ? $bindings.time : fract($bindings.time)
+    const px = legacy ? x : add(x, $bindings.tileOffset[0])
+    const py = legacy ? y : add(y, $bindings.tileOffset[1])
     const speed = F32(100)
-    const staticValue = snowNoise(x, y, time, speed, STATIC_SEED)
-    const limiterValue = snowNoise(x, y, time, speed, LIMITER_SEED)
+    const staticValue = snowNoise(px, py, time, speed, STATIC_SEED, hash, cos)
+    const limiterValue = snowNoise(px, py, time, speed, LIMITER_SEED, hash, cos)
     const density = Math.max(mul($bindings.density, F32(0.01)), F32(0.0001))
     const exponent = div(sub(1, density), density)
     const limiterMask = mul(F32(Math.pow(Math.min(limiterValue, F32(0.99)), exponent)), alpha)

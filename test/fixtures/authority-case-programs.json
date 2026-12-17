@@ -1,5 +1,5 @@
 {
-  "revision": "50d8877f11a9870994274e0213eebb9b06729733",
+  "revision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
   "cases": [
     {
       "path": "shaders/effects/classicNoisedeck/bitEffects/parity-case.json",
@@ -595,7 +595,7 @@
     },
     {
       "path": "shaders/effects/points/heightGrid/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 10\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/points/hydraulic/parity-case.json",
@@ -631,11 +631,11 @@
     },
     {
       "path": "shaders/effects/render/meshRender/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"render/meshLoader\",\n    \"render/meshRender\"\n  ],\n  \"dsl\": \"search render\\nmigration 9\\ncamera(pos: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\n\\nmeshLoader().meshRender(offset: vec3(0.4, -0.3, 0.5), rotation: vec3(-40, -30, 0), translation: vec3(0, 0, 0), zoom: 1).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"settleMs\": 2000,\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"meshInputs\": [\n    {\n      \"mesh\": \"mesh0\",\n      \"path\": \"share/meshes/cube.obj\"\n    }\n  ]\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"effects\": [\n    \"render/meshLoader\",\n    \"render/meshRender\"\n  ],\n  \"dsl\": \"search render\\nmigration 10\\ncamera(pos: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\n\\nmeshLoader().meshRender(offset: vec3(0.4, -0.3, 0.5), rotation: vec3(-40, -30, 0), translation: vec3(0, 0, 0), zoom: 1).write(o0)\\nrender(o0)\",\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"settleMs\": 2000,\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"meshInputs\": [\n    {\n      \"mesh\": \"mesh0\",\n      \"path\": \"share/meshes/cube.obj\"\n    }\n  ]\n}\n"
     },
     {
       "path": "shaders/effects/render/pointsBillboardRender/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(blendMode: alpha, depositOpacity: 100, viewMode: ortho, shapeMode: star, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsBillboardRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 10\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 80, heightScale: 25).pointsBillboardRender(blendMode: alpha, depositOpacity: 100, viewMode: ortho, shapeMode: star, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.25), zoom: 0.8, focalDistance: 2, sizeDistance: 4, brightnessDistance: 5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, aperture: 0.5).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/render/pointsEmit/parity-case.json",
@@ -643,7 +643,7 @@
     },
     {
       "path": "shaders/effects/render/pointsRender/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    160,\n    144\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 75, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 64, heightScale: 18).pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.25, 0.3), zoom: 0.8, density: 100, intensity: 0, inputIntensity: 0, matteOpacity: 0).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    160,\n    144\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth/solid\",\n    \"render/pointsEmit\",\n    \"points/heightGrid\",\n    \"render/pointsRender\"\n  ],\n  \"dsl\": \"search synth, points, render\\nmigration 10\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 75, height: 2)\\ntestPattern(pattern: gradient).write(o1)\\ntestPattern(pattern: colorBars).write(o2)\\nsolid().pointsEmit(stateSize: x64).heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 64, heightScale: 18).pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.25, 0.3), zoom: 0.8, density: 100, intensity: 0, inputIntensity: 0, matteOpacity: 0).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/render/render3d/parity-case.json",
@@ -659,7 +659,7 @@
     },
     {
       "path": "shaders/effects/render/renderLandscape3d/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), colorTex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(filtering: isosurface, viewMode: perspective, rotation: vec3(35.523383, 28.64789, 0), translation: vec3(0, 0.3, 0), zoom: 0.8, lightDirection: vec3(-0.4, 0.85, 0.6)).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 10\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), colorTex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(filtering: isosurface, viewMode: perspective, rotation: vec3(35.523383, 28.64789, 0), translation: vec3(0, 0.3, 0), zoom: 0.8, lightDirection: vec3(-0.4, 0.85, 0.6)).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/render/renderLit3d/parity-case.json",
@@ -743,7 +743,7 @@
     },
     {
       "path": "shaders/effects/synth/reactionDiffusion/parity-case.json",
-      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/reactionDiffusion\"\n    ],\n    \"dsl\": \"search synth\\nnoise(seed: 3, scaleX: 30, scaleY: 30).write(o1)\\nreactionDiffusion(seedTex: read(o1)).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
+      "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth/noise\",\n        \"synth/reactionDiffusion\"\n    ],\n    \"dsl\": \"search synth\\nnoise(seed: 3, scaleX: 30, scaleY: 30).write(o1)\\nreactionDiffusion(seedTex: read(o1), zoom: 1).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true,\n    \"tiles\": {\n        \"size\": [\n            32,\n            32\n        ],\n        \"renderScale\": 2\n    }\n}\n"
     },
     {
       "path": "shaders/effects/synth/remap/parity-case.json",
@@ -799,7 +799,7 @@
     },
     {
       "path": "shaders/effects/synth3d/heightmap3d/parity-case.json",
-      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 9\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), colorTex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(panY: -0.1, rotation: vec3(45, 324.73561, 330), translation: vec3(0, 0, 0), zoom: 0.623713, lightDirection: vec3(-0.634361, 0.549373, 0.543852)).write(o0)\\nrender(o0)\"\n}\n"
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    96,\n    80\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/testPattern\",\n    \"synth3d/heightmap3d\",\n    \"render/renderLandscape3d\"\n  ],\n  \"dsl\": \"search synth, synth3d, render\\nmigration 10\\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\\nheightmap3d(heightTex: testPattern(pattern: gradient), colorTex: testPattern(pattern: colorBars), volumeSize: x32, heightScale: 0.6, baseHeight: 0.1).renderLandscape3d(panY: -0.1, rotation: vec3(45, 324.73561, 330), translation: vec3(0, 0, 0), zoom: 0.623713, lightDirection: vec3(-0.634361, 0.549373, 0.543852)).write(o0)\\nrender(o0)\"\n}\n"
     },
     {
       "path": "shaders/effects/synth3d/noise3d/parity-case.json",
@@ -812,6 +812,806 @@
     {
       "path": "shaders/effects/synth3d/shape3d/parity-case.json",
       "content": "{\n    \"schemaVersion\": 1,\n    \"effects\": [\n        \"synth3d/shape3d\",\n        \"render/render3d\"\n    ],\n    \"dsl\": \"search synth3d, render\\n\\nshape3d(volumeSize: x32).render3d(threshold: 0.75).write(o0)\\nrender(o0)\",\n    \"surface\": \"o0\",\n    \"resolution\": [\n        64,\n        64\n    ],\n    \"epsilon\": 0,\n    \"requireColorVariation\": true\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/abaloneSteps/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/abaloneSteps\"\n  ],\n  \"dsl\": \"search tiles\\n\\nabaloneSteps().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/bullseyeBrick/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/bullseyeBrick\"\n  ],\n  \"dsl\": \"search tiles\\n\\nbullseyeBrick().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/cairoFan/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/cairoFan\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncairoFan().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/caneSeat/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/caneSeat\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncaneSeat().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/cedarHemp/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/cedarHemp\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncedarHemp().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/chairInflation/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/chairInflation\"\n  ],\n  \"dsl\": \"search tiles\\n\\nchairInflation().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/chevronFolds/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/chevronFolds\"\n  ],\n  \"dsl\": \"search tiles\\n\\nchevronFolds().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/columnarTide/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/columnarTide\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncolumnarTide().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/compoundEye/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/compoundEye\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncompoundEye().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/coolingFins/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/coolingFins\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncoolingFins().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/copperCross/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/copperCross\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncopperCross().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/corrugatedTiles/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/corrugatedTiles\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncorrugatedTiles().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/crossStitch/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/crossStitch\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncrossStitch().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/cubicBores/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/cubicBores\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncubicBores().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/cutworkGrid/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/cutworkGrid\"\n  ],\n  \"dsl\": \"search tiles\\n\\ncutworkGrid().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/dovetailDance/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/dovetailDance\"\n  ],\n  \"dsl\": \"search tiles\\n\\ndovetailDance().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/dragonflyGlass/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/dragonflyGlass\"\n  ],\n  \"dsl\": \"search tiles\\n\\ndragonflyGlass().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/duneRidges/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/duneRidges\"\n  ],\n  \"dsl\": \"search tiles\\n\\nduneRidges().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/elongatedCells/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/elongatedCells\"\n  ],\n  \"dsl\": \"search tiles\\n\\nelongatedCells().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/fibonacciRain/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/fibonacciRain\"\n  ],\n  \"dsl\": \"search tiles\\n\\nfibonacciRain().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/foldedIslands/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/foldedIslands\"\n  ],\n  \"dsl\": \"search tiles\\n\\nfoldedIslands().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/fourfoldCrease/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/fourfoldCrease\"\n  ],\n  \"dsl\": \"search tiles\\n\\nfourfoldCrease().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/goldenKiln/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/goldenKiln\"\n  ],\n  \"dsl\": \"search tiles\\n\\ngoldenKiln().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/granadaBraid/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/granadaBraid\"\n  ],\n  \"dsl\": \"search tiles\\n\\ngranadaBraid().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/greatCircles/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/greatCircles\"\n  ],\n  \"dsl\": \"search tiles\\n\\ngreatCircles().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/gyroidFolds/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/gyroidFolds\"\n  ],\n  \"dsl\": \"search tiles\\n\\ngyroidFolds().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/hexagonalCrystals/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/hexagonalCrystals\"\n  ],\n  \"dsl\": \"search tiles\\n\\nhexagonalCrystals().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/hexagonalWells/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/hexagonalWells\"\n  ],\n  \"dsl\": \"search tiles\\n\\nhexagonalWells().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/hexRelay/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/hexRelay\"\n  ],\n  \"dsl\": \"search tiles\\n\\nhexRelay().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/honeyArmour/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/honeyArmour\"\n  ],\n  \"dsl\": \"search tiles\\n\\nhoneyArmour().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/ikatFlight/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/ikatFlight\"\n  ],\n  \"dsl\": \"search tiles\\n\\nikatFlight().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/interferenceGrille/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/interferenceGrille\"\n  ],\n  \"dsl\": \"search tiles\\n\\ninterferenceGrille().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/irisBank/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/irisBank\"\n  ],\n  \"dsl\": \"search tiles\\n\\nirisBank().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/janusArcade/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/janusArcade\"\n  ],\n  \"dsl\": \"search tiles\\n\\njanusArcade().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/kelvinCells/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/kelvinCells\"\n  ],\n  \"dsl\": \"search tiles\\n\\nkelvinCells().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/kilimHorns/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/kilimHorns\"\n  ],\n  \"dsl\": \"search tiles\\n\\nkilimHorns().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/kiteQuartet/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/kiteQuartet\"\n  ],\n  \"dsl\": \"search tiles\\n\\nkiteQuartet().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/linkedTori/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/linkedTori\"\n  ],\n  \"dsl\": \"search tiles\\n\\nlinkedTori().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/lotusPods/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/lotusPods\"\n  ],\n  \"dsl\": \"search tiles\\n\\nlotusPods().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/mengerVoids/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/mengerVoids\"\n  ],\n  \"dsl\": \"search tiles\\n\\nmengerVoids().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/mirrorDisk/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/mirrorDisk\"\n  ],\n  \"dsl\": \"search tiles\\n\\nmirrorDisk().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/moonHareTriad/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/moonHareTriad\"\n  ],\n  \"dsl\": \"search tiles\\n\\nmoonHareTriad().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/morphoVeil/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/morphoVeil\"\n  ],\n  \"dsl\": \"search tiles\\n\\nmorphoVeil().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/nestedCages/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/nestedCages\"\n  ],\n  \"dsl\": \"search tiles\\n\\nnestedCages().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/oakHerringbone/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/oakHerringbone\"\n  ],\n  \"dsl\": \"search tiles\\n\\noakHerringbone().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/obliqueBlocks/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/obliqueBlocks\"\n  ],\n  \"dsl\": \"search tiles\\n\\nobliqueBlocks().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/octahedralShells/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/octahedralShells\"\n  ],\n  \"dsl\": \"search tiles\\n\\noctahedralShells().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/octaveLock/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/octaveLock\"\n  ],\n  \"dsl\": \"search tiles\\n\\noctaveLock().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/octetTruss/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/octetTruss\"\n  ],\n  \"dsl\": \"search tiles\\n\\noctetTruss().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/opalFoam/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/opalFoam\"\n  ],\n  \"dsl\": \"search tiles\\n\\nopalFoam().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/owlParliament/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/owlParliament\"\n  ],\n  \"dsl\": \"search tiles\\n\\nowlParliament().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/paddyTerraces/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/paddyTerraces\"\n  ],\n  \"dsl\": \"search tiles\\n\\npaddyTerraces().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pantiles/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pantiles\"\n  ],\n  \"dsl\": \"search tiles\\n\\npantiles().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/peacockMail/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/peacockMail\"\n  ],\n  \"dsl\": \"search tiles\\n\\npeacockMail().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/piercedDuodecagon/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/piercedDuodecagon\"\n  ],\n  \"dsl\": \"search tiles\\n\\npiercedDuodecagon().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pinwheelSplit/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pinwheelSplit\"\n  ],\n  \"dsl\": \"search tiles\\n\\npinwheelSplit().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pistonGrid/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pistonGrid\"\n  ],\n  \"dsl\": \"search tiles\\n\\npistonGrid().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pivotCountry/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pivotCountry\"\n  ],\n  \"dsl\": \"search tiles\\n\\npivotCountry().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pivotSquares/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pivotSquares\"\n  ],\n  \"dsl\": \"search tiles\\n\\npivotSquares().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pleatedDrums/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pleatedDrums\"\n  ],\n  \"dsl\": \"search tiles\\n\\npleatedDrums().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/porcelainFret/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/porcelainFret\"\n  ],\n  \"dsl\": \"search tiles\\n\\nporcelainFret().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/powerDiagram/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/powerDiagram\"\n  ],\n  \"dsl\": \"search tiles\\n\\npowerDiagram().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/prismNet/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/prismNet\"\n  ],\n  \"dsl\": \"search tiles\\n\\nprismNet().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pulseGrid/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pulseGrid\"\n  ],\n  \"dsl\": \"search tiles\\n\\npulseGrid().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/pythagoras/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/pythagoras\"\n  ],\n  \"dsl\": \"search tiles\\n\\npythagoras().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/quarterTurns/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/quarterTurns\"\n  ],\n  \"dsl\": \"search tiles\\n\\nquarterTurns().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/radialPress/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/radialPress\"\n  ],\n  \"dsl\": \"search tiles\\n\\nradialPress().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/reciprocalOgee/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/reciprocalOgee\"\n  ],\n  \"dsl\": \"search tiles\\n\\nreciprocalOgee().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/reefKnot/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/reefKnot\"\n  ],\n  \"dsl\": \"search tiles\\n\\nreefKnot().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/rhombicTransit/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/rhombicTransit\"\n  ],\n  \"dsl\": \"search tiles\\n\\nrhombicTransit().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/ribbedBond/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/ribbedBond\"\n  ],\n  \"dsl\": \"search tiles\\n\\nribbedBond().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/rookery/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/rookery\"\n  ],\n  \"dsl\": \"search tiles\\n\\nrookery().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/saddleStack/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/saddleStack\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsaddleStack().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/saltPans/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/saltPans\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsaltPans().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/shellExchange/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/shellExchange\"\n  ],\n  \"dsl\": \"search tiles\\n\\nshellExchange().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/shoalCut/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/shoalCut\"\n  ],\n  \"dsl\": \"search tiles\\n\\nshoalCut().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/silicaWheel/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/silicaWheel\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsilicaWheel().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/silverWindow/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/silverWindow\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsilverWindow().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/smithFold/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/smithFold\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsmithFold().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/sphereStrings/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/sphereStrings\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsphereStrings().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/spiralTreads/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/spiralTreads\"\n  ],\n  \"dsl\": \"search tiles\\n\\nspiralTreads().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/steppedGables/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/steppedGables\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsteppedGables().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/steppedPyramids/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/steppedPyramids\"\n  ],\n  \"dsl\": \"search tiles\\n\\nsteppedPyramids().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/stippleWaves/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/stippleWaves\"\n  ],\n  \"dsl\": \"search tiles\\n\\nstippleWaves().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/stomata/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/stomata\"\n  ],\n  \"dsl\": \"search tiles\\n\\nstomata().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/tetrahedralHoneycomb/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/tetrahedralHoneycomb\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntetrahedralHoneycomb().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/tidalFans/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/tidalFans\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntidalFans().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/triadCourt/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/triadCourt\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntriadCourt().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/triadicRift/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/triadicRift\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntriadicRift().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/triangularPrisms/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/triangularPrisms\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntriangularPrisms().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/triskelionInlay/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/triskelionInlay\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntriskelionInlay().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/truchetPipes/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/truchetPipes\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntruchetPipes().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/tulipVault/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/tulipVault\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntulipVault().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/turquoiseFault/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/turquoiseFault\"\n  ],\n  \"dsl\": \"search tiles\\n\\nturquoiseFault().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/twelveChimes/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/twelveChimes\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntwelveChimes().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/twillShift/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/twillShift\"\n  ],\n  \"dsl\": \"search tiles\\n\\ntwillShift().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/vaultedGrid/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/vaultedGrid\"\n  ],\n  \"dsl\": \"search tiles\\n\\nvaultedGrid().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/vaultGlass/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/vaultGlass\"\n  ],\n  \"dsl\": \"search tiles\\n\\nvaultGlass().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/velvetPaws/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/velvetPaws\"\n  ],\n  \"dsl\": \"search tiles\\n\\nvelvetPaws().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/tiles/vesperCuts/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"tiles/vesperCuts\"\n  ],\n  \"dsl\": \"search tiles\\n\\nvesperCuts().write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/afterimageCourt/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/afterimageCourt\"\n  ],\n  \"dsl\": \"search vj\\n\\nafterimageCourt(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/amberFault/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/amberFault\"\n  ],\n  \"dsl\": \"search vj\\n\\namberFault(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/asterion/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/asterion\"\n  ],\n  \"dsl\": \"search vj\\n\\nasterion(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/axonCloud/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/axonCloud\"\n  ],\n  \"dsl\": \"search vj\\n\\naxonCloud(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/binaryReef/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/binaryReef\"\n  ],\n  \"dsl\": \"search vj\\n\\nbinaryReef(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/blackIce/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/blackIce\"\n  ],\n  \"dsl\": \"search vj\\n\\nblackIce(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/cardioidRelay/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/cardioidRelay\"\n  ],\n  \"dsl\": \"search vj\\n\\ncardioidRelay(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/cathedralLung/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/cathedralLung\"\n  ],\n  \"dsl\": \"search vj\\n\\ncathedralLung(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/causticCrown/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/causticCrown\"\n  ],\n  \"dsl\": \"search vj\\n\\ncausticCrown(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/chlorophyll/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/chlorophyll\"\n  ],\n  \"dsl\": \"search vj\\n\\nchlorophyll(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/chromaticHarp/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/chromaticHarp\"\n  ],\n  \"dsl\": \"search vj\\n\\nchromaticHarp(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/chrysalisPassage/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/chrysalisPassage\"\n  ],\n  \"dsl\": \"search vj\\n\\nchrysalisPassage(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/clearInterval/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/clearInterval\"\n  ],\n  \"dsl\": \"search vj\\n\\nclearInterval(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/coilExchange/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/coilExchange\"\n  ],\n  \"dsl\": \"search vj\\n\\ncoilExchange(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/crownOfEyes/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/crownOfEyes\"\n  ],\n  \"dsl\": \"search vj\\n\\ncrownOfEyes(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/crystalEngine/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/crystalEngine\"\n  ],\n  \"dsl\": \"search vj\\n\\ncrystalEngine(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/cubicOracle/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/cubicOracle\"\n  ],\n  \"dsl\": \"search vj\\n\\ncubicOracle(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/deepSignal/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/deepSignal\"\n  ],\n  \"dsl\": \"search vj\\n\\ndeepSignal(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/deltaGate/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/deltaGate\"\n  ],\n  \"dsl\": \"search vj\\n\\ndeltaGate(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/departureBoard/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/departureBoard\"\n  ],\n  \"dsl\": \"search vj\\n\\ndepartureBoard(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/doubleHorizon/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/doubleHorizon\"\n  ],\n  \"dsl\": \"search vj\\n\\ndoubleHorizon(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/dreamRay/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/dreamRay\"\n  ],\n  \"dsl\": \"search vj\\n\\ndreamRay(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/dreamViaduct/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/dreamViaduct\"\n  ],\n  \"dsl\": \"search vj\\n\\ndreamViaduct(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/drosteArcade/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/drosteArcade\"\n  ],\n  \"dsl\": \"search vj\\n\\ndrosteArcade(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/drownedFresco/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/drownedFresco\"\n  ],\n  \"dsl\": \"search vj\\n\\ndrownedFresco(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/endlessOssuary/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/endlessOssuary\"\n  ],\n  \"dsl\": \"search vj\\n\\nendlessOssuary(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/endlessPrint/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/endlessPrint\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 94, scaleY: 95, octaves: 4, ridges: true, speed: 0, seed: 43, colorMode: oklab, hueRotation: 113)\\n    .endlessPrint(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/eventHorizon/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/eventHorizon\"\n  ],\n  \"dsl\": \"search vj\\n\\neventHorizon(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/fernCrown/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/fernCrown\"\n  ],\n  \"dsl\": \"search vj\\n\\nfernCrown(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/foldingGem/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/foldingGem\"\n  ],\n  \"dsl\": \"search vj\\n\\nfoldingGem(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/frostVault/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/frostVault\"\n  ],\n  \"dsl\": \"search vj\\n\\nfrostVault(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/glassHive/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/glassHive\"\n  ],\n  \"dsl\": \"search vj\\n\\nglassHive(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/glassRain/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/glassRain\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 96, scaleY: 91, octaves: 3, type: catmullRom3x3, speed: 0, seed: 37, colorMode: hsv, hueRotation: 127, hueRange: 18)\\n    .glassRain(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/gordianCurrent/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/gordianCurrent\"\n  ],\n  \"dsl\": \"search vj\\n\\ngordianCurrent(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/gyroidLantern/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/gyroidLantern\"\n  ],\n  \"dsl\": \"search vj\\n\\ngyroidLantern(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/helixLadder/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/helixLadder\"\n  ],\n  \"dsl\": \"search vj\\n\\nhelixLadder(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/horizonBloom/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/horizonBloom\"\n  ],\n  \"dsl\": \"search vj\\n\\nhorizonBloom(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/hornedSentinel/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/hornedSentinel\"\n  ],\n  \"dsl\": \"search vj\\n\\nhornedSentinel(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/infiniteAbacus/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/infiniteAbacus\"\n  ],\n  \"dsl\": \"search vj\\n\\ninfiniteAbacus(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/infinityEngine/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/infinityEngine\"\n  ],\n  \"dsl\": \"search vj\\n\\ninfinityEngine(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/ionNautilus/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/ionNautilus\"\n  ],\n  \"dsl\": \"search vj\\n\\nionNautilus(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/irisRelay/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/irisRelay\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 82, scaleY: 97, octaves: 3, speed: 0, seed: 25, colorMode: oklab, hueRotation: 62)\\n    .irisRelay(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/jadeThroat/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/jadeThroat\"\n  ],\n  \"dsl\": \"search vj\\n\\njadeThroat(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/jellyCircuit/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/jellyCircuit\"\n  ],\n  \"dsl\": \"search vj\\n\\njellyCircuit(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/jellyShepherd/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/jellyShepherd\"\n  ],\n  \"dsl\": \"search vj\\n\\njellyShepherd(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/lacunaChoir/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/lacunaChoir\"\n  ],\n  \"dsl\": \"search vj\\n\\nlacunaChoir(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/lastMeridian/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/lastMeridian\"\n  ],\n  \"dsl\": \"search vj\\n\\nlastMeridian(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/lightningAtlas/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/lightningAtlas\"\n  ],\n  \"dsl\": \"search vj\\n\\nlightningAtlas(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/liquidFlake/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/liquidFlake\"\n  ],\n  \"dsl\": \"search vj\\n\\nliquidFlake(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/liquidSplice/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/liquidSplice\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 96, scaleY: 91, octaves: 3, type: catmullRom3x3, speed: 0, seed: 31, colorMode: hsv, hueRotation: 37, hueRange: 18)\\n    .liquidSplice(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/machinePsalm/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/machinePsalm\"\n  ],\n  \"dsl\": \"search vj\\n\\nmachinePsalm(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/magmaLace/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/magmaLace\"\n  ],\n  \"dsl\": \"search vj\\n\\nmagmaLace(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/magneticBloom/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/magneticBloom\"\n  ],\n  \"dsl\": \"search vj\\n\\nmagneticBloom(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/mercuryLock/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/mercuryLock\"\n  ],\n  \"dsl\": \"search vj\\n\\nmercuryLock(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/mirrorMoth/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/mirrorMoth\"\n  ],\n  \"dsl\": \"search vj\\n\\nmirrorMoth(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/motherOfPearl/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/motherOfPearl\"\n  ],\n  \"dsl\": \"search vj\\n\\nmotherOfPearl(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/negativeSun/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/negativeSun\"\n  ],\n  \"dsl\": \"search vj\\n\\nnegativeSun(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/nightFerry/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/nightFerry\"\n  ],\n  \"dsl\": \"search vj\\n\\nnightFerry(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/opalineDrift/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/opalineDrift\"\n  ],\n  \"dsl\": \"search vj\\n\\nopalineDrift(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/oracleBeetle/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/oracleBeetle\"\n  ],\n  \"dsl\": \"search vj\\n\\noracleBeetle(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/orbitScript/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/orbitScript\"\n  ],\n  \"dsl\": \"search vj\\n\\norbitScript(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/orreryFrieze/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/orreryFrieze\"\n  ],\n  \"dsl\": \"search vj\\n\\norreryFrieze(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/parallaxInk/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/parallaxInk\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 92, scaleY: 77, octaves: 3, type: hermite, speed: 0, seed: 28, colorMode: oklab, hueRotation: 248)\\n    .parallaxInk(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/peacockDial/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/peacockDial\"\n  ],\n  \"dsl\": \"search vj\\n\\npeacockDial(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/petrolCathedral/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/petrolCathedral\"\n  ],\n  \"dsl\": \"search vj\\n\\npetrolCathedral(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/plasmaScript/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/plasmaScript\"\n  ],\n  \"dsl\": \"search vj\\n\\nplasmaScript(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/prismaticLift/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/prismaticLift\"\n  ],\n  \"dsl\": \"search vj\\n\\nprismaticLift(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/prismSwarm/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/prismSwarm\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 96, scaleY: 91, octaves: 3, type: catmullRom3x3, speed: 0, seed: 16, colorMode: hsv, hueRotation: 168, hueRange: 18)\\n    .prismSwarm(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/pulsarBraid/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/pulsarBraid\"\n  ],\n  \"dsl\": \"search vj\\n\\npulsarBraid(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/quasarMuzzle/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/quasarMuzzle\"\n  ],\n  \"dsl\": \"search vj\\n\\nquasarMuzzle(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/rainGate/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/rainGate\"\n  ],\n  \"dsl\": \"search vj\\n\\nrainGate(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/ribbonAurora/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/ribbonAurora\"\n  ],\n  \"dsl\": \"search vj\\n\\nribbonAurora(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/riftLens/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/riftLens\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 97, scaleY: 83, octaves: 4, ridges: true, speed: 0, seed: 22, colorMode: hsv, hueRotation: 146, hueRange: 18)\\n    .riftLens(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/rollerGhost/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/rollerGhost\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 91, scaleY: 91, octaves: 4, speed: 0, seed: 34, colorMode: hsv, hueRotation: 174, hueRange: 18)\\n    .rollerGhost(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/rootMemory/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/rootMemory\"\n  ],\n  \"dsl\": \"search vj\\n\\nrootMemory(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/saffronStatic/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/saffronStatic\"\n  ],\n  \"dsl\": \"search vj\\n\\nsaffronStatic(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/sapphireAtrium/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/sapphireAtrium\"\n  ],\n  \"dsl\": \"search vj\\n\\nsapphireAtrium(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/serpentBanner/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/serpentBanner\"\n  ],\n  \"dsl\": \"search vj\\n\\nserpentBanner(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/serratedSun/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/serratedSun\"\n  ],\n  \"dsl\": \"search vj\\n\\nserratedSun(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/silkVortex/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/silkVortex\"\n  ],\n  \"dsl\": \"search vj\\n\\nsilkVortex(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/solarFloe/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/solarFloe\"\n  ],\n  \"dsl\": \"search vj\\n\\nsolarFloe(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/solarWhisk/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/solarWhisk\"\n  ],\n  \"dsl\": \"search vj\\n\\nsolarWhisk(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/spectralAccordion/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/spectralAccordion\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 93, scaleY: 93, octaves: 2, type: sine, ridges: true, speed: 0, seed: 19, colorMode: oklab, hueRotation: 49)\\n    .spectralAccordion(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/sphericalLoom/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/sphericalLoom\"\n  ],\n  \"dsl\": \"search vj\\n\\nsphericalLoom(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/splitReliquary/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/splitReliquary\"\n  ],\n  \"dsl\": \"search vj\\n\\nsplitReliquary(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/sporeChoir/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/sporeChoir\"\n  ],\n  \"dsl\": \"search vj\\n\\nsporeChoir(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/squidChoir/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/squidChoir\"\n  ],\n  \"dsl\": \"search vj\\n\\nsquidChoir(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/synapticWell/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/synapticWell\"\n  ],\n  \"dsl\": \"search vj\\n\\nsynapticWell(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/tessera/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/tessera\"\n  ],\n  \"dsl\": \"search vj\\n\\ntessera(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/threeSisters/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/threeSisters\"\n  ],\n  \"dsl\": \"search vj\\n\\nthreeSisters(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/tidalCrucible/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/tidalCrucible\"\n  ],\n  \"dsl\": \"search vj\\n\\ntidalCrucible(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/timeMosaic/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"synth/noise\",\n    \"vj/timeMosaic\"\n  ],\n  \"dsl\": \"search vj, synth\\n\\nnoise(scaleX: 82, scaleY: 97, octaves: 3, speed: 0, seed: 40, colorMode: oklab, hueRotation: 184)\\n    .timeMosaic(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/trinaryRising/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/trinaryRising\"\n  ],\n  \"dsl\": \"search vj\\n\\ntrinaryRising(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/vanishingCity/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/vanishingCity\"\n  ],\n  \"dsl\": \"search vj\\n\\nvanishingCity(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/veiledGiant/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/veiledGiant\"\n  ],\n  \"dsl\": \"search vj\\n\\nveiledGiant(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/velvetAtom/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/velvetAtom\"\n  ],\n  \"dsl\": \"search vj\\n\\nvelvetAtom(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/venusComb/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/venusComb\"\n  ],\n  \"dsl\": \"search vj\\n\\nvenusComb(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/vitreousSeed/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/vitreousSeed\"\n  ],\n  \"dsl\": \"search vj\\n\\nvitreousSeed(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/waterClock/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/waterClock\"\n  ],\n  \"dsl\": \"search vj\\n\\nwaterClock(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
+    },
+    {
+      "path": "shaders/effects/vj/wovenDiamond/parity-case.json",
+      "content": "{\n  \"schemaVersion\": 1,\n  \"surface\": \"o0\",\n  \"resolution\": [\n    64,\n    64\n  ],\n  \"epsilon\": 0,\n  \"requireColorVariation\": true,\n  \"effects\": [\n    \"vj/wovenDiamond\"\n  ],\n  \"dsl\": \"search vj\\n\\nwovenDiamond(\\n    bass: audio(band: audioBand.low, min: 0, max: 1),\\n    mid: audio(band: audioBand.mid, min: 0, max: 1),\\n    treble: audio(band: audioBand.high, min: 0, max: 1)\\n).write(o0)\\nrender(o0)\"\n}\n"
     }
   ]
 }

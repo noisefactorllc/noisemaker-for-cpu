@@ -148,10 +148,13 @@ test('GAP-050 replaced default goldens record pinned M4 capture provenance', asy
     assert.ok(entry?.captureRevision, `${key}: missing captureRevision`)
     assert.ok(entry?.captureRecord, `${key}: missing captureRecord`)
     assert.deepEqual(records[key].captureRecord, entry.captureRecord, `${key}: record mismatch`)
-    const original = (entry.captureRecord.sourceRevision === '74aae7c5dd3a641a74131651a82104897d57e2dc' ||
-      entry.captureRecord.sourceRevision === '50d8877f11a9870994274e0213eebb9b06729733')
+    const previous = entry.captureRecord.sourceRevision === '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c'
       ? entry.captureRecord.replaces.captureRecord
       : entry.captureRecord
+    const original = (previous.sourceRevision === '74aae7c5dd3a641a74131651a82104897d57e2dc' ||
+      previous.sourceRevision === '50d8877f11a9870994274e0213eebb9b06729733')
+      ? previous.replaces.captureRecord
+      : previous
     assert.equal(original.sourceRevision, 'fbe0ff3f41dc78cb8956fb2003f870f50a083fa9', key)
   }
 })

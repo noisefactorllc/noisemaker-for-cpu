@@ -50,6 +50,16 @@ for (const directory of CAPTURE_DIRECTORIES) {
       assert.equal(writeSha256, kase.reference.rgbaSha256, kase.name)
       assert.equal(repeatSha256, writeSha256, kase.name)
       assert.equal(independentSha256, writeSha256, kase.name)
+      if (kase.captureRecord) {
+        const record = kase.captureRecord
+        assert.equal(record.sourceRevision, '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c')
+        assert.equal(record.fixtureSha256, kase.programSha256)
+        assert.deepEqual([record.width, record.height, record.time, record.seed], [kase.width, kase.height, kase.time, kase.seed])
+        assert.match(record.renderer, /Metal.*Apple M4/)
+        const [read] = record.readbacks
+        assert.deepEqual([read.sha256, read.repeatSha256, read.independentSha256, read.independentRepeatSha256],
+          Array(4).fill(writeSha256))
+      }
       if (directory === 'noise-m4') {
         assert.equal(kase.independentCaptures.independentRepeatSha256, writeSha256, kase.name)
         assert.equal(kase.independentCaptures.surface, 'global_o0_write')

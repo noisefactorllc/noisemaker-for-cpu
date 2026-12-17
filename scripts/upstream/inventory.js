@@ -13,7 +13,7 @@ const referenceRoot = resolve(process.env.NM_REFERENCE_ROOT ?? resolve(projectRo
 const effectsRoot = resolve(referenceRoot, 'shaders', 'effects')
 const outputPath = resolve(projectRoot, 'src', 'effects', 'generated', 'upstream-snapshot.js')
 
-const namespaces = ['classicNoisedeck', 'filter', 'filter3d', 'mixer', 'points', 'render', 'synth', 'synth3d']
+const namespaces = ['classicNoisedeck', 'filter', 'filter3d', 'mixer', 'points', 'render', 'synth', 'synth3d', 'tiles', 'vj']
 // The reactive (MIDI/audio) and mesh (OBJ) effects are imported into the catalog and
 // graded through host-fed external-input fixtures (the parity closure contract counts
 // them as expected cases); see src/runtime/external-input.js for the CPU-side state.

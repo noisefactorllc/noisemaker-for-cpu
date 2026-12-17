@@ -10,6 +10,15 @@ import { createDefaultRegistry } from '../src/effects/catalog.js'
 
 const cli = resolve('bin/noisemaker-cpu.js')
 
+test('VJ audio descriptors resolve to their silent minimum and manual controls keep their defaults', () => {
+  const registry = createDefaultRegistry()
+  const program = compileDsl(`search vj
+afterimageCourt(bass: audio(low, 0.1, 1), mid: audio(band: audioBand.mid)).write(o0)
+render(o0)`, registry)
+  const { bass, mid, treble } = program.chains[0].steps[0].params
+  assert.deepEqual([bass, mid, treble], [0.1, 0, registry.get('vj', 'afterimageCourt').params.treble.default])
+})
+
 for (const call of ['midi(channel: 1, min: 0.8)', 'audio(band: audioBand.low, min: 0.8)']) {
   test(`${call.split('(')[0]}() warns and leaves the offline parameter default`, { timeout: 15_000 }, async () => {
     const dir = await mkdtemp(join(tmpdir(), 'cpu-unsupported-input-'))

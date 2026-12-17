@@ -19,7 +19,7 @@ import { createHistoricPaletteFactory, createPaletteFactory } from './adapters/p
 import { medianFactory } from './adapters/median.js'
 import { pixelSortLuminanceFactory, reindexApplyFactory, reindexStatsFactory } from './adapters/f32-color.js'
 import { remapFactory } from './adapters/remap.js'
-import { snowFactory } from './adapters/snow.js'
+import { legacySnowFactory } from './adapters/snow.js'
 import {
   legacyEffectRecordsByHash,
   legacyHistoricPaletteTablesByHash,
@@ -47,7 +47,7 @@ function buildEditionAdapters(editionSpec, editionFactories) {
     'filter/pixelSort:luminance': pixelSortLuminanceFactory,
     'filter/reindex:nmReindexApply': reindexApplyFactory,
     'filter/reindex:nmReindexStats': reindexStatsFactory,
-    'filter/snow:snow': snowFactory,
+    'filter/snow:snow': legacySnowFactory,
     'synth/julia:julia': juliaFactory,
     'synth/remap:remap': remapFactory,
   }

@@ -5,7 +5,7 @@ export const GLSL_STDLIB_NAMES = Object.freeze([
   'bool', 'int', 'uint', 'float', 'vec2', 'vec3', 'vec4', 'ivec2', 'ivec3', 'ivec4',
   'radians', 'degrees', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan',
   'pow', 'exp', 'log', 'log2', 'exp2', 'sqrt', 'inversesqrt', 'abs',
-  'sign', 'floor', 'ceil', 'round', 'fract', 'tanh', 'isnan', 'mod', 'min', 'max',
+  'sign', 'floor', 'ceil', 'round', 'fract', 'sinh', 'cosh', 'asinh', 'tanh', 'isnan', 'mod', 'min', 'max',
   'clamp', 'mix', 'step', 'smoothstep', 'length', 'distance', 'dot', 'cross',
   'normalize', 'reflect', 'refract', 'lessThan', 'lessThanEqual',
   'greaterThan', 'greaterThanEqual', 'equal', 'notEqual', 'any', 'all',

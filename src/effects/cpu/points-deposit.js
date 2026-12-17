@@ -55,8 +55,7 @@ export function texelFetchAgent(surface, sx, sy) {
   return [data[offset], data[offset + 1], data[offset + 2], data[offset + 3]]
 }
 
-// GPU point rasterization equivalence (must hold exactly for every 1-px point):
-// clip-space `p` -> NDC = p.xy / p.w -> pixel = floor((ndc * 0.5 + 0.5) * extent); discard when
+// clip-space `p` -> NDC = p.xy / p.w -> pixel = floor((ndc * 0.5 + 0.5) * extent - bias); discard when
 // outside [0, extent) or w <= 0. `extent` is the DEPOSIT DESTINATION's own width/height (the
 // framebuffer this point is actually rasterized into), not the agent-state texture's size.
 // Returns the destination.data float offset for the touched pixel, or `null` when discarded.
@@ -74,12 +73,12 @@ export function texelFetchAgent(surface, sx, sy) {
 // with `=== null`, so a NaN offset would flow straight into `data[NaN] += ...` (a typed-array
 // no-op on write, but not an explicit, intentional discard). Checked explicitly, before the bounds
 // check, so a non-finite position discards exactly like an out-of-range one.
-export function scatterPointPixel(clipX, clipY, clipW, destWidth, destHeight) {
+export function scatterPointPixel(clipX, clipY, clipW, destWidth, destHeight, bias = 0) {
   if (!(clipW > 0)) return null
   const ndcX = clipX / clipW
   const ndcY = clipY / clipW
-  const glCol = Math.floor((ndcX * 0.5 + 0.5) * destWidth)
-  const glRow = Math.floor((ndcY * 0.5 + 0.5) * destHeight)
+  const glCol = Math.floor((ndcX * 0.5 + 0.5) * destWidth - bias)
+  const glRow = Math.floor((ndcY * 0.5 + 0.5) * destHeight - bias)
   if (!Number.isFinite(glCol) || !Number.isFinite(glRow)) return null
   if (glCol < 0 || glCol >= destWidth || glRow < 0 || glRow >= destHeight) return null
   const storageRow = destHeight - 1 - glRow
@@ -309,13 +308,28 @@ export function leniaDepositAdapter({ uniforms, inputs, destination }) {
   return { pixels }
 }
 
+// M4 rounds the point centre to a 1/256 pixel grid and covers the lower
+// pixel on a boundary. The trail attachment rounds after each addition.
+const POINT_HALF_SUBPIXEL = 0.5 / 256
+function metalTrail(destination, bindings) {
+  return !bindings?.legacy1x && (destination.format === 'rgba16f' || destination.format === 'rgba16float')
+}
+
+function addTrailColor(data, offset, color, amount, half) {
+  for (let i = 0; i < 4; i += 1) {
+    const value = data[offset + i] + color[i] * amount
+    data[offset + i] = half ? float16Truncate(value) : value
+  }
+}
+
 // `points/physarum:deposit` <- deposit.vert + deposit.frag.
 // Every alive agent deposits its own color scaled by the `deposit` uniform. Blend: `true` additive.
 //
 // `uniform vec2 resolution` is declared in deposit.vert but never referenced in the shader body
 // and never bound by the pass's own `uniforms` map - unbound and dead. Same situation as
 // lenia's and pointsRender's copy of this exact declaration (see their comments).
-export function physarumDepositAdapter({ uniforms, inputs, destination }) {
+export function physarumDepositAdapter({ uniforms, bindings, inputs, destination }) {
+  const half = metalTrail(destination, bindings)
   const xyzTex = inputs.xyzTex
   const rgbaTex = inputs.rgbaTex
   const width = xyzTex.width
@@ -335,14 +349,11 @@ export function physarumDepositAdapter({ uniforms, inputs, destination }) {
 
     const clipX = pos[0] * 2 - 1
     const clipY = pos[1] * 2 - 1
-    const offset = scatterPointPixel(clipX, clipY, 1, destWidth, destHeight)
+    const offset = scatterPointPixel(clipX, clipY, 1, destWidth, destHeight, half ? POINT_HALF_SUBPIXEL : 0)
     if (offset === null) continue
 
     const col = texelFetchAgent(rgbaTex, sx, sy)
-    data[offset] += col[0] * deposit
-    data[offset + 1] += col[1] * deposit
-    data[offset + 2] += col[2] * deposit
-    data[offset + 3] += col[3] * deposit
+    addTrailColor(data, offset, col, deposit, half)
     pixels += 1
   }
 
@@ -360,6 +371,7 @@ export function physarumDepositAdapter({ uniforms, inputs, destination }) {
 // an unbound uniform, defaulting to 0 per `createCanonicalBindings` convention, but dead code
 // either way since nothing reads it.
 export function pointsRenderDepositAdapter({ uniforms, bindings, inputs, destination }) {
+  const half = metalTrail(destination, bindings)
   const xyzTex = inputs.xyzTex
   const rgbaTex = inputs.rgbaTex
   const width = xyzTex.width
@@ -384,14 +396,11 @@ export function pointsRenderDepositAdapter({ uniforms, bindings, inputs, destina
     const center = computeClipCenter(pos[0], pos[1], pos[2], uniforms, destWidth, destHeight, bindings)
     if (center === null) continue
     const clip = imageToClip(center.clipX, center.clipY, view)
-    const offset = scatterPointPixel(clip.x, clip.y, clip.w, destWidth, destHeight)
+    const offset = scatterPointPixel(clip.x, clip.y, clip.w, destWidth, destHeight, half ? POINT_HALF_SUBPIXEL : 0)
     if (offset === null) continue
 
     const col = texelFetchAgent(rgbaTex, sx, sy)
-    data[offset] += col[0]
-    data[offset + 1] += col[1]
-    data[offset + 2] += col[2]
-    data[offset + 3] += col[3]
+    addTrailColor(data, offset, col, 1, half)
     pixels += 1
   }
 

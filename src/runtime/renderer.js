@@ -1369,6 +1369,7 @@ export class CpuRenderer {
     const tileOffset = renderOptions.tileOffset ?? [0, 0]
     const aspect = fullResolution[0] / fullResolution[1]
     return {
+      legacy1x: Boolean(renderOptions.legacy1x),
       time: Math.fround(renderOptions.time),
       frame: renderOptions.frame,
       deltaTime: renderOptions.deltaTime ?? 0,

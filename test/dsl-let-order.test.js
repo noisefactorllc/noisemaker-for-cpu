@@ -11,6 +11,27 @@ import { loadReferenceCompiler } from '../scripts/upstream/reference-compiler.js
 // S003. Lets may still refer to each other in any order.
 const registry = createDefaultRegistry()
 
+test('typed enum arguments retain their members under shadowing and nested picks', () => {
+  const program = compileDsl(`search synth, filter
+migration 10
+seed 1
+let linear = 3
+let saw = 6
+let rgb = 4
+let r = 1
+noise(type: pick(linear, pick(linear, linear)), colorMode: rgb, scaleX: osc(type: saw), scaleY: linear)
+  .channel(channel: r).write(o0)
+render(o0)`, registry)
+  const [noise, channel] = program.chains[0].steps
+  assert.equal(noise.params.type, 1)
+  assert.equal(noise.params.colorMode, 1)
+  assert.equal(noise.params.scaleX.oscType, 2)
+  assert.equal(noise.params.scaleY, 3)
+  assert.equal(channel.params.channel, 0)
+  assert.throws(() => compileDsl('search synth, filter\nnoise().channel(channel: teal).write(o0)', registry),
+    { code: 'S003', message: /Unknown value 'teal' for 'channel'\. Valid values: r, g, b, a$/ })
+})
+
 test('a chain uses the latest let declared before it, and reassignment is allowed', () => {
   const program = compileDsl(`
 search synth
@@ -201,7 +222,7 @@ for (const [name, body, message] of [
   ['a later let in an argument', 'noise(scaleX: b).write(o0)\nlet b = 2', 'Variable used before assignment'],
   ['an unknown name already in the diagnostic text', 'noise().write(o0)\nif (b) { noise().write(o1) }', 'Variable used before assignment'],
   ['a later name absent from the diagnostic text', 'noise(scaleX: zzz).write(o0)\nlet zzz = 2', "Variable used before assignment: 'zzz'"],
-  ['an unknown numeric choice', 'noise(type: zzz).write(o0)', "Variable used before assignment: 'zzz'"],
+  ['an unknown numeric choice', 'noise(type: zzz).write(o0)', "Unknown value 'zzz' for 'type'. Valid values: constant, linear, hermite, catmullRom3x3, catmullRom4x4, bSpline3x3, bSpline4x4, simplex, sine"],
   ['an unknown boolean argument', 'noise(ridges: zzz).write(o0)', "Variable used before assignment: 'zzz'"],
 ]) {
   test(`${name} reports the authority's S003 code and message`, () => {

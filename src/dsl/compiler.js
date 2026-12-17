@@ -4,6 +4,7 @@ import { chanceFrom, joinKey, pathSegment } from './draws.js'
 import { findLast } from './find-last.js'
 import { drawKeyEffectName, drawKeyParamName, drawKeySplitParamName, isMergeOrRenameOrigin, isValidSplitOrigin } from './migration-entries.js'
 import { isProgramCameraStatement, parseDsl } from './parser.js'
+import { tokenizeDsl } from './tokenize.js'
 import { canInheritSeed, containsRandom, containsRandomDeep, drawContext, inheritedSeed, isRandomCall, isSeedParam, resolveRandomCall } from './random.js'
 import { isLegacy1xEdition, resolveLegacyEdition } from './shaders-pragma.js'
 import { defaultLegacyShadersProvider } from '../effects/legacy-1x.js'
@@ -89,6 +90,33 @@ function conditionEnumsFor(registry) {
   return tables
 }
 
+function parameterChoices(spec, bindings) {
+  if (bindings.isLegacy1x || !spec) return undefined
+  const path = spec.enum || spec.enumPath
+  if (!path) return spec.choices
+  const { registered, standard } = conditionEnumsFor(bindings.registry)
+  const [head, ...rest] = Array.isArray(path) ? path : path.split('.')
+  let table = registered[head] ?? standard[head]
+  for (const part of rest) table = table && Object.hasOwn(table, part) ? table[part] : undefined
+  return table ?? spec.choices
+}
+
+function choiceValue(table, name) {
+  if (!table || !Object.hasOwn(table, name) || name.endsWith(':')) return undefined
+  return table[name] ?? undefined
+}
+
+function enumAlternatives(table) {
+  return Object.keys(table).filter(name => table[name] != null && /^[a-zA-Z_]\w*$/.test(name) &&
+    tokenizeDsl(name)[0].type === 'identifier').join(', ')
+}
+
+function unknownChoice(table, name, value, loc) {
+  const names = table && enumAlternatives(table)
+  return names ? new DslError(`Unknown value '${value}' for '${name}'. Valid values: ${names}`, loc, 'S003')
+    : unassignedVariable(value, loc)
+}
+
 function isOscValue(value) {
   return isAutomationValue(value)
 }
@@ -136,6 +164,7 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   }
 
   const rawTypeMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, fromAuthoredNumber: false }
+  if (!bindings.isLegacy1x) rawTypeMeta.choices = OSC_KINDS
   const rawType = fields.type === undefined ? 0 : evaluateValue(fields.type, bindings, depth + 1, resolving, fieldAt('type'), rawTypeMeta)
   if (typeof rawType === 'string' && rawTypeMeta.fromString) {
     const base = 'String literal not allowed for osc() type'
@@ -146,7 +175,9 @@ function compileOscillator(call, bindings, depth, resolving = [], at = null) {
   if (oscType === undefined) {
     const baseMessage = 'osc() type must resolve to a supported enum value'
     const label = oscTypeLabel(rawType, boundExpression(fields.type, bindings))
-    const message = label && !baseMessage.includes(label) ? `${baseMessage}: '${label}'` : baseMessage
+    const message = !bindings.isLegacy1x && rawTypeMeta.fromBareIdent
+      ? `${baseMessage}: '${label}'. Valid values: ${enumAlternatives(OSC_KINDS)}`
+      : label && !baseMessage.includes(label) ? `${baseMessage}: '${label}'` : baseMessage
     bindings.diagnostics.push(Object.freeze({
       code: 'S002',
       severity: 'warning',
@@ -215,12 +246,12 @@ function oscTypeLabel(rawType, node) {
 // call's arguments.
 const OSC_EFFECT_CALL = Object.freeze({ kind: 'oscEffectCall' })
 
-function isOscillatorCall(call) {
+function isOscillatorCall(call, legacy) {
   const positional = call.args.filter((arg) => arg.name === null)
   const named = call.args.filter((arg) => arg.name !== null)
   const first = positional[0]?.value
   return named.some((arg) => arg.name === 'type') ||
-    (first?.kind === 'identifier' && first.name.startsWith('oscKind.')) ||
+    (first?.kind === 'identifier' && (first.name.startsWith('oscKind.') || (!legacy && Object.hasOwn(OSC_KINDS, first.name)))) ||
     (positional.length === 0 && named.length === 0) ||
     (named.length > 0 && named.every((arg) => OSC_PARAM_ORDER.includes(arg.name)))
 }
@@ -264,16 +295,24 @@ function automationFields(call) {
   return fields
 }
 
-function compileAutomationCall(call, bindings, depth, resolving = [], at = null) {
+function compileAutomationCall(call, bindings, depth, resolving = [], at = null, audioInput = false) {
   if (call.name !== 'osc') {
     // The input is ignored, but a random call in an argument still draws and is
     // checked, as upstream resolves it before the input is read.
+    let minimum = 0
     for (const [name, value] of automationFields(call)) {
+      if (audioInput && call.name === 'audio' && name === 'min') {
+        minimum = evaluateValue(value, bindings, depth + 1, resolving, at && { key: at.key, path: [...at.path, pathSegment.named(name)] })
+        continue
+      }
       if (AUTOMATION_FIELDS[call.name].has(name) && containsRandom(value)) {
         evaluateValue(value, bindings, depth + 1, resolving, at && { key: at.key, path: [...at.path, pathSegment.named(name)] })
       }
     }
     console.warn(`Warning: ${call.name}() is unsupported in CPU ports; real-time input is unavailable. Ignoring this unsupported input value.`)
+    // VJ audio controls use the descriptor minimum in the absence of an
+    // audio state. Omitting the descriptor still selects the manual default.
+    if (audioInput && call.name === 'audio') return Number.isFinite(minimum) ? minimum : 0
     return undefined
   }
   return compileOscillator(call, bindings, depth, resolving, at)
@@ -392,7 +431,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       const outer = bindings.deferChains
       if (defer) bindings.deferChains = true
       try {
-        if (itemMeta) itemMeta.tupleType = meta?.tupleType
+        if (itemMeta) {
+          itemMeta.tupleType = meta?.tupleType
+          if (value.name === 'pick') itemMeta.choices = meta?.choices
+        }
         return evaluateValue(item, bindings, oscDepth, resolving, { key: at.key, path }, itemMeta)
       } finally {
         bindings.deferChains = outer
@@ -400,11 +442,15 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     })
   }
   if (value.kind === 'Call') {
-    if (value.name === 'osc' && !isOscillatorCall(value)) return OSC_EFFECT_CALL
-    if (VALUE_CALLS.has(value.name)) return compileAutomationCall(value, bindings, oscDepth, resolving, at)
+    if (value.name === 'osc' && !isOscillatorCall(value, bindings.isLegacy1x)) return OSC_EFFECT_CALL
+    if (VALUE_CALLS.has(value.name)) return compileAutomationCall(value, bindings, oscDepth, resolving, at, meta?.audioInput)
     throw new DslError(`Unsupported DSL value ${value.kind} "${value.name}"`, value.loc)
   }
   if (value.kind === 'identifier') {
+    // A bare member belongs to its typed slot, even when a let uses the
+    // same spelling. This context does not extend to a pick's seed.
+    const member = choiceValue(meta?.choices, value.name)
+    if (member !== undefined) return meta.tupleType === 'string' ? value.name : member
     // A let's own partial or alias is the one in force where that let was written.
     if (bindings.boundOf(value) || bindings.has(value.name)) {
       const binding = bindings.boundOf(value) ?? bindings.get(value.name)
@@ -627,7 +673,9 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
     const diagnosticStart = bindings.diagnostics.length
     const written = arg.name ?? definition?.paramNames[positional++]
     const name = definition?.paramAliases?.[written] ?? written
-    const chain = boundExpression(arg.value, bindings)
+    const choices = parameterChoices(definition?.params[name], bindings)
+    const ownChoice = arg.value?.kind === 'identifier' && choiceValue(choices, arg.value.name) !== undefined
+    const chain = ownChoice ? arg.value : boundExpression(arg.value, bindings)
     if (definition && chain?.kind === 'Chain' && chain.calls.some(entry =>
       entry.kind !== 'Call' || entry.name === 'read' || entry.name === 'read3d')) {
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
@@ -643,14 +691,16 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
-    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, tupleType: param?.type }
+    const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, tupleType: param?.type, choices,
+      audioInput: definition?.namespace === 'vj' && param?.ui?.category === 'audio' }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
         !bindings.boundOf(value) && !bindings.has(value.name) &&
         !STATE_VALUES.has(value.name) && !REFERENCE_NAME.test(value.name) &&
         ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2', 'mat3'].includes(param?.type) &&
-        !(Object.hasOwn(param.choices ?? {}, value.name) && param.choices[value.name] !== null)) {
-      if (param.type !== 'member' || bindings.pendingNames?.has(value.name)) {
-        throw unassignedVariable(value.name, value.loc)
+        !ownChoice && !(Object.hasOwn(param.choices ?? {}, value.name) && param.choices[value.name] !== null)) {
+      if (bindings.pendingNames?.has(value.name)) throw unassignedVariable(value.name, value.loc)
+      if (choices || param.type !== 'member') {
+        throw unknownChoice(choices, name, value.name, value.loc)
       }
       resolved = param.default
     } else {
@@ -659,8 +709,8 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
           !STATE_VALUES.has(resolved) && !REFERENCE_NAME.test(resolved) &&
           ['float', 'int', 'bool', 'boolean', 'enum', 'member', 'palette', 'vec2', 'mat3'].includes(param?.type) &&
           !(Object.hasOwn(param.choices ?? {}, resolved) && param.choices[resolved] !== null)) {
-        if (param.type !== 'member') {
-          throw unassignedVariable(resolved, arg.value?.loc ?? arg.loc ?? call.loc)
+        if (choices || param.type !== 'member') {
+          throw unknownChoice(choices, name, resolved, arg.value?.loc ?? arg.loc ?? call.loc)
         }
         resolved = param.default
       }
@@ -734,6 +784,13 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
     if (isDslArrayLiteral) {
       // Already handled by the ArrayLiteral branch above, matching upstream's
       // early continue before parameter-type checks.
+    } else if (!bindings.isLegacy1x && isAutomationValue(resolved) && ['color', 'vec2', 'vec3', 'vec4', 'mat3', 'bool', 'boolean'].includes(param?.type)) {
+      bindings.diagnostics.push(Object.freeze({
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${name}' in ${call.name}()`,
+      }))
+      resolved = param.default
     } else if (param?.type === 'float' || param?.type === 'int' || param?.type === 'palette') {
       if (typeof resolved === 'boolean') {
         resolved = resolved ? 1 : 0
@@ -866,6 +923,8 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Boolean`, errorLoc, 'S001')
       } else if (resolved?.kind === 'color') {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Color`, errorLoc, 'S001')
+      } else if (!bindings.isLegacy1x && isAutomationValue(resolved)) {
+        throw new DslError(`String parameter '${name}' requires a quoted string literal, got Oscillator`, errorLoc, 'S001')
       } else if (resolved?.kind === 'vector' || resolved === OSC_EFFECT_CALL) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Call`, errorLoc, 'S001')
       } else if (resolved?.kind === 'surface' && (resolved.fromRead || /^o\d+$/.test(resolved.name))) {

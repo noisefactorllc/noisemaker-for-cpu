@@ -114,7 +114,7 @@ test('an unknown float choice reports S003 with the unresolved name', () => {
   const registry = createDefaultRegistry()
   for (const id of Object.keys(PROGRAMS)) {
     assert.throws(() => compileDsl(PROGRAMS[id].replace('%', 'wobble'), registry),
-      { code: 'S003', message: /: Variable used before assignment: 'wobble'$/ }, id)
+      { code: 'S003', message: /: Unknown value 'wobble' for 'rotation'\. Valid values: none, fwd, back$/ }, id)
   }
 })
 

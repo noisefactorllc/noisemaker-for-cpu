@@ -12,23 +12,24 @@ import { evaluateReleaseGate } from '../scripts/parity/release-gate.js'
 
 const id = 'points/buddhabrot'
 const meta = { size: 8, time: 0.25, seed: 1, tolerance: 2 }
-const authorityRevision = '50d8877f11a9870994274e0213eebb9b06729733'
+const authorityRevision = '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c'
 const fixture = await readFile(new URL('../parity/upstream-defaults/points__buddhabrot.dsl', import.meta.url), 'utf8')
 const goldenPath = new URL('../parity/goldens/defaults/points__buddhabrot.golden.png', import.meta.url)
 const golden = await readPng(goldenPath)
 const reference = {
   image: 'parity/goldens/defaults/points__buddhabrot.golden.png',
   sha256: createHash('sha256').update(await readFile(goldenPath)).digest('hex'),
-  captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
+  captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
   provenance: 'recorded',
 }
 
 // Signed differences measured from the reviewed CPU frame and authority read surface.
 const deltas = [
-  [32, 6], [33, 6], [34, 7], [92, 7], [93, 7], [94, 7],
-  [96, 10], [97, 9], [98, 10], [124, 7], [125, 8], [126, 8],
-  [192, 6], [193, 6], [194, 6], [220, 12], [221, 12], [222, 12],
-  [224, 6], [225, 6], [226, 6], [252, 5], [253, 5], [254, 5],
+  [28, 5], [29, 5], [30, 5], [32, 7], [33, 6], [34, 6],
+  [92, 6], [93, 6], [94, 7], [96, 4], [97, 5], [98, 5],
+  [124, 8], [125, 8], [126, 8], [192, 6], [193, 7], [194, 6],
+  [220, 11], [221, 12], [222, 12], [224, 6], [225, 6], [226, 6],
+  [252, 5], [253, 5], [254, 5],
 ]
 function candidate() {
   const bytes = Uint8Array.from(golden.data)
@@ -58,13 +59,13 @@ test('NEAR acceptance binds the current physical authority proof and rejects alt
 test('reviewed buddhabrot NEAR reports both surface bounds without converting it to a strict pass', async () => {
   const review = await compare()
   assert.equal(review.accepted, true)
-  assert.equal(review.candidateSha256, '6a61efff531cc10845fb436d51ae96ce97470c3f7c5c316be4e3151ff02f0f99')
+  assert.equal(review.candidateSha256, '569305be852a45aac36318eb9e366a4ac6742d0ed4e691cae69e1f20d94141ad')
   assert.deepEqual(review.surfaces.map((surface) => [
     surface.surface, surface.maxError, surface.meanError, surface.differingChannels,
     surface.channelsOverTolerance, surface.differingPixels,
   ]), [
-    ['global_o0_read', 12, 0.69921875, 24, 24, 8],
-    ['global_o0_write', 25, 0.86328125, 24, 24, 8],
+    ['global_o0_read', 12, 0.6953125, 27, 27, 9],
+    ['global_o0_write', 19, 0.8515625, 27, 27, 9],
   ])
   assert.ok(validateNearReview(id, review, { ...meta, sourceRevision: authorityRevision }))
 })
@@ -105,7 +106,7 @@ test('NEAR evidence must retain both complete surface measurements and their bou
   const review = await compare()
   for (const mutate of [
     (value) => value.surfaces.pop(),
-    (value) => { value.surfaces[1].maxError = 26 },
+    (value) => { value.surfaces[1].maxError = 20 },
     (value) => { value.surfaces[0].pixels[0] = 9 },
     (value) => { value.protocol.frames = 59 },
     (value) => { value.candidateSha256 = '0'.repeat(64) },
@@ -127,11 +128,11 @@ test('reviewed NEAR evidence stays valid when the candidate pin moves past its r
 
 test('release gate accepts the reviewed NEAR evidence and rejects altered or absent evidence', async () => {
   const review = await compare()
-  const dla = (await runSummary({ requested: ['points/dla'] })).rendered[0].near
-  assert.equal(dla.accepted, true)
+  const flock = (await runSummary({ requested: ['points/flock'] })).rendered[0].near
+  assert.equal(flock.accepted, true)
   const lines = sourceEffectIds.map((caseId) => {
     if (caseId === id) return `NEAR ${id} review=${JSON.stringify(review)}`
-    if (caseId === 'points/dla') return `NEAR ${caseId} review=${JSON.stringify(dla)}`
+    if (caseId === 'points/flock') return `NEAR ${caseId} review=${JSON.stringify(flock)}`
     return `EXACT ${caseId}`
   })
   lines.push(`PARITY-SUMMARY ${JSON.stringify({
@@ -145,13 +146,13 @@ test('release gate accepts the reviewed NEAR evidence and rejects altered or abs
   assert.equal(evaluateReleaseGate(output.replace(`"sourceRevision":"${UPSTREAM_REVISION}"`, '"sourceRevision":"c4f7cdd7656eb3e3ca8ced6624f19d6474607de8"'), policy).ok, false)
   // A review bound to another authority than the pinned one never qualifies.
   assert.equal(evaluateReleaseGate(output.replace(`"authorityRevision":"${authorityRevision}"`, '"authorityRevision":"d0ed94ae19cca7328bc7d6b28902712a0838e1a9"'), policy).ok, false)
-  assert.equal(evaluateReleaseGate(output.replace('"maxError":25', '"maxError":26'), policy).ok, false)
-  assert.equal(evaluateReleaseGate(output.replace('"maxError":40', '"maxError":39'), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace('"maxError":19', '"maxError":20'), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace('"maxError":203', '"maxError":204'), policy).ok, false)
   assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/buddhabrot.*$/m, `NEAR ${id}`), policy).ok, false)
-  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/dla.*$/m, 'NEAR points/dla'), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/flock.*$/m, 'NEAR points/flock'), policy).ok, false)
   assert.equal(evaluateReleaseGate(output.replace('"seed":1', '"seed":2'), policy).ok, false)
   // One case's review never qualifies another case.
-  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/dla review=.*$/m, `NEAR points/dla review=${JSON.stringify(review)}`), policy).ok, false)
+  assert.equal(evaluateReleaseGate(output.replace(/^NEAR points\/flock review=.*$/m, `NEAR points/flock review=${JSON.stringify(review)}`), policy).ok, false)
 })
 
 test('buddhabrot summary renders the unchanged candidate and reports one reviewed NEAR case', async () => {
@@ -161,8 +162,8 @@ test('buddhabrot summary renders the unchanged candidate and reports one reviewe
     result.summary.strict, result.summary.near, result.summary.skip, result.summary.fail,
   ], [1, 1, 0, 0, 1, 0, 0])
   assert.equal(result.rendered[0].pass, false)
-  assert.equal(result.rendered[0].near.candidateSha256, '6a61efff531cc10845fb436d51ae96ce97470c3f7c5c316be4e3151ff02f0f99')
-  assert.match(result.lines[1], /^NEAR points\/buddhabrot max=12 .*channels>2=24 .*review=/)
+  assert.equal(result.rendered[0].near.candidateSha256, '569305be852a45aac36318eb9e366a4ac6742d0ed4e691cae69e1f20d94141ad')
+  assert.match(result.lines[1], /^NEAR points\/buddhabrot max=12 .*channels>2=27 .*review=/)
 })
 
 test('navierStokes integer vortex hashes match the reference exactly without a NEAR policy', async () => {

@@ -55,12 +55,12 @@ function parseComponentWrite(inner) {
   const name = parts.at(-1)
   IDENTIFIER.lastIndex = 0
   if (!IDENTIFIER.test(name) || IDENTIFIER.lastIndex !== name.length) return null
-  const pattern = new RegExp(`^${escapeRegExp(name)}\\[(\\d)\\] = ([\\s\\S]+)$`)
+  const pattern = new RegExp(`^${escapeRegExp(name)}\\[(\\d)\\] ([+*/-]?=) ([\\s\\S]+)$`)
   const writes = []
   for (const part of parts.slice(0, -1)) {
     const match = pattern.exec(part)
     if (!match) return null
-    writes.push({ component: Number(match[1]), expression: match[2] })
+    writes.push({ component: Number(match[1]), operator: match[2], expression: match[3] })
   }
   if (new Set(writes.map((write) => write.component)).size !== writes.length) return null
   return { name, writes }
@@ -84,9 +84,13 @@ export function componentWriteHazard({ name, writes }) {
 
 // Every in-place component write in `source`, with its offset and whether a
 // later component expression reads a value that an earlier write replaced.
-export function findComponentWrites(source) {
+function componentStart(compound) {
+  return compound ? /\(([A-Za-z_$][\w$]*)\[\d\] [+*/-]?= /g : /\(([A-Za-z_$][\w$]*)\[\d\] = /g
+}
+
+export function findComponentWrites(source, { compound = false } = {}) {
   const found = []
-  const start = /\(([A-Za-z_$][\w$]*)\[\d\] = /g
+  const start = componentStart(compound)
   for (let match = start.exec(source); match; match = start.exec(source)) {
     const close = matchingClose(source, match.index)
     if (close < 0) continue
@@ -97,14 +101,14 @@ export function findComponentWrites(source) {
   return found
 }
 
-export function stageVectorComponentWrites(source) {
+export function stageVectorComponentWrites(source, { compound = false } = {}) {
   if (source.includes(STAGE_PREFIX)) throw new Error(`Transpiled source already uses the reserved ${STAGE_PREFIX} prefix`)
   const temporaries = []
   let site = 0
   const stage = (text) => {
     let output = ''
     let cursor = 0
-    const start = /\(([A-Za-z_$][\w$]*)\[\d\] = /g
+    const start = componentStart(compound)
     for (let match = start.exec(text); match; match = start.exec(text)) {
       const close = matchingClose(text, match.index)
       if (close < 0) continue
@@ -120,11 +124,11 @@ export function stageVectorComponentWrites(source) {
         temporaries.push(...names)
         replacement = `(${[
           ...writes.map((write, index) => `${names[index]} = ${write.expression}`),
-          ...writes.map((write, index) => `${parsed.name}[${write.component}] = ${names[index]}`),
+          ...writes.map((write, index) => `${parsed.name}[${write.component}] ${write.operator} ${names[index]}`),
           parsed.name,
         ].join(', ')})`
       } else if (nestedChanged) {
-        replacement = `(${[...writes.map((write) => `${parsed.name}[${write.component}] = ${write.expression}`), parsed.name].join(', ')})`
+        replacement = `(${[...writes.map((write) => `${parsed.name}[${write.component}] ${write.operator} ${write.expression}`), parsed.name].join(', ')})`
       } else {
         replacement = text.slice(match.index, close + 1)
       }

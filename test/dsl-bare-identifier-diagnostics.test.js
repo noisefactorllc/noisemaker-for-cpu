@@ -37,18 +37,8 @@ for (const [label, body, name] of [
     'zzz',
   ],
   [
-    'part use override on choice-bearing numeric parameter',
-    'part p {\n  let k = 1\n  noise(colorMode: k)\n}\nuse(p, k: zzz).write(o0)',
-    'zzz',
-  ],
-  [
     'part use override on boolean parameter',
     'part p {\n  let k = 1\n  noise(wrap: k)\n}\nuse(p, k: zzz).write(o0)',
-    'zzz',
-  ],
-  [
-    'part use override on positional parameter',
-    'part p {\n  let k = 1\n  noise(k)\n}\nuse(p, k: zzz).write(o0)',
     'zzz',
   ],
   [
@@ -147,24 +137,24 @@ for (const [label, body, name] of [
   })
 }
 
-test('GAP-071 part use override unknown bare identifier resolves to member parameter defaults', () => {
-  assert.equal(
-    compileProgram('part p {\n  let k = 1\n  osc2d(oscType: k)\n}\nuse(p, k: zzz).write(o0)').chains[0].steps[0].params.oscType,
-    0,
-  )
-  assert.equal(
-    compileProgram('part p {\n  let k = 1\n  osc2d(oscType: k)\n}\nuse(p, k: pick(0, zzz)).write(o0)').chains[0].steps[0].params.oscType,
-    0,
-  )
-  assert.equal(
-    compileProgram('part p {\n  let k = 1\n  noise().channel(channel: k)\n}\nuse(p, k: zzz).write(o0)').chains[0].steps[1].params.channel,
-    0,
-  )
-  assert.equal(
-    compileProgram('part p {\n  let k = 1\n  noise().palette(index: k)\n}\nuse(p, k: zzz).write(o0)').chains[0].steps[1].params.index,
-    compileProgram('noise().palette(index: zzz).write(o0)').chains[0].steps[1].params.index,
-  )
-})
+for (const [expression, parameter] of [
+  ['noise(colorMode: k)', 'colorMode'],
+  ['noise(k)', 'type'],
+  ['osc2d(oscType: k)', 'oscType'],
+  ['noise().channel(channel: k)', 'channel'],
+  ['noise().palette(index: k)', 'index'],
+]) {
+  test(`GAP-071 part override reports unknown choices for ${parameter}`, () => {
+    for (const value of ['zzz', 'pick(0, zzz)']) {
+      const program = `part p {\n  let k = 1\n  ${expression}\n}\nuse(p, k: ${value}).write(o0)`
+      assert.throws(() => compileProgram(program), error => {
+        assert.equal(error.code, 'S003')
+        assert.ok(error.message.includes(`Unknown value 'zzz' for '${parameter}'. Valid values: `), error.message)
+        return true
+      })
+    }
+  })
+}
 
 test('GAP-071 controls: valid bare choices, state values, quoted strings in conditions, unused overrides, and unselected pick branches remain accepted', () => {
   assert.equal(

@@ -10,6 +10,14 @@ import { EffectRegistry } from '../src/effects/registry.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 import { evaluateAutomation, isAutomationValue, resolveAutomationUniform } from '../src/runtime/automation.js'
 
+function invalidTypeMessage(label) {
+  const base = 'osc() type must resolve to a supported enum value'
+  if (!label) return base
+  const choices = ['linear', 'zzz'].includes(label)
+    ? '. Valid values: sine, tri, saw, sawInv, square, noise, noise1d, noise2d' : ''
+  return `${base}: '${label}'${choices}`
+}
+
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 // The fixture's expected values were captured from the pinned upstream tree's own
@@ -189,14 +197,12 @@ test('osc() resolves oscType.* enum paths directly and via let, and drops excess
   for (const [type, label] of [['oscType.bogus', 'oscType.bogus'], ['linear', 'linear']]) {
     const fallback = compileDsl(`search synth\nnoise(scaleX: osc(type: ${type})).write(o0)\nrender(o0)`, registry)
     assert.equal(fallback.chains[0].steps[0].params.scaleX.oscType, 0, type)
-    assert.deepEqual(fallback.diagnostics, [{ code: 'S002', severity: 'warning', message: `osc() type must resolve to a supported enum value: '${label}'` }], type)
+    assert.deepEqual(fallback.diagnostics, [{ code: 'S002', severity: 'warning', message: invalidTypeMessage(label) }], type)
   }
 
-  // Excess positional arguments on an oscillator are dropped; a bare first positional
-  // is not an oscillator, so the parameter takes its default with S002
-  const fallback = compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)\nrender(o0)', registry)
-  assert.equal(fallback.chains[0].steps[0].params.scaleX, 75)
-  assert.deepEqual(fallback.diagnostics, [{ code: 'S002', severity: 'warning', message: "Argument out of range for 'scaleX' in noise()" }])
+  const bare = compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)\nrender(o0)', registry)
+  assert.equal(bare.chains[0].steps[0].params.scaleX.oscType, 0)
+  assert.deepEqual(bare.diagnostics, [])
 
   const dropped = compileDsl('search synth\nnoise(scaleX: osc(sine, 0, 1, 1, 0, 1, speed: 2)).write(o0)\nrender(o0)', registry)
   assert.equal(dropped.chains[0].steps[0].params.scaleX.speed, 2)
@@ -225,12 +231,14 @@ test('osc() follows the authority for excess positionals, calls that are not osc
   const unresolvedType = (label) => ({
     code: 'S002',
     severity: 'warning',
-    message: label ? `osc() type must resolve to a supported enum value: '${label}'` : 'osc() type must resolve to a supported enum value',
+    message: invalidTypeMessage(label),
   })
 
   // The authority's parser fills the six slots and drops every further positional, with no diagnostic.
   for (const [call, fields] of [
     ['osc(oscKind.sine, 0, 1, 1, 0, 1, 999)', {}],
+    ['osc(sine, 0, 1, 1, 0, 1, 999)', {}],
+    ['osc(tri)', { oscType: 1 }],
     ['osc(oscKind.sine, 0, 1, 1, 0, 1, 999, 5)', {}],
     ['osc(oscKind.sine, 0, 1, 1, 0, 1, unknownVar)', {}],
     ['osc(type: oscKind.sine, 0, 1, 1, 0, 1, 999)', {}],
@@ -247,15 +255,15 @@ test('osc() follows the authority for excess positionals, calls that are not osc
   // the oscillator's own is not an oscillator: the parameter takes its default with S002.
   const defaults = compile('noise().write(o0)')
   for (const body of [
-    'noise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)',
-    'noise(scaleX: osc(sine, 0, 1, 1, 0, 1)).write(o0)',
+    'noise(scaleX: osc(wobble, 0, 1, 1, 0, 1, 999)).write(o0)',
+    'noise(scaleX: osc(wobble, 0, 1, 1, 0, 1)).write(o0)',
     'noise(scaleX: osc(oscType.linear, 2, 8)).write(o0)',
-    'noise(scaleX: osc(tri)).write(o0)',
+    'noise(scaleX: osc(wobble)).write(o0)',
     'noise(scaleX: osc(1, 0, 1)).write(o0)',
-    'noise(scaleX: osc(sine, foo: 1)).write(o0)',
-    'noise(scaleX: osc(sine, unknownVar)).write(o0)',
+    'noise(scaleX: osc(wobble, foo: 1)).write(o0)',
+    'noise(scaleX: osc(wobble, unknownVar)).write(o0)',
     'let k = oscKind.sine\nnoise(scaleX: osc(k, 0, 1)).write(o0)',
-    'let o = osc(sine, 0, 1)\nnoise(scaleX: o).write(o0)',
+    'let o = osc(wobble, 0, 1)\nnoise(scaleX: o).write(o0)',
   ]) {
     const program = compile(body)
     assert.equal(param(program, 'noise', 'scaleX'), param(defaults, 'noise', 'scaleX'), body)
@@ -263,13 +271,13 @@ test('osc() follows the authority for excess positionals, calls that are not osc
   }
 
   for (const [body, func, name, fallback] of [
-    ['noise(octaves: osc(sine, 0, 1)).write(o0)', 'noise', 'octaves', defaults],
-    ['noise(seed: osc(sine, 0, 1)).write(o0)', 'noise', 'seed', defaults],
-    ['noise(wrap: osc(sine)).write(o0)', 'noise', 'wrap', defaults],
-    ['noise(colorMode: osc(sine)).write(o0)', 'noise', 'colorMode', defaults],
-    ['solid(color: osc(sine)).write(o0)', 'solid', 'color', compile('solid().write(o0)')],
-    ['noise().tint(color: osc(sine)).write(o0)', 'tint', 'color', compile('noise().tint().write(o0)')],
-    ['media(imageSize: osc(sine)).write(o0)', 'media', 'imageSize', compile('media().write(o0)')],
+    ['noise(octaves: osc(wobble, 0, 1)).write(o0)', 'noise', 'octaves', defaults],
+    ['noise(seed: osc(wobble, 0, 1)).write(o0)', 'noise', 'seed', defaults],
+    ['noise(wrap: osc(wobble)).write(o0)', 'noise', 'wrap', defaults],
+    ['noise(colorMode: osc(wobble)).write(o0)', 'noise', 'colorMode', defaults],
+    ['solid(color: osc(wobble)).write(o0)', 'solid', 'color', compile('solid().write(o0)')],
+    ['noise().tint(color: osc(wobble)).write(o0)', 'tint', 'color', compile('noise().tint().write(o0)')],
+    ['media(imageSize: osc(wobble)).write(o0)', 'media', 'imageSize', compile('media().write(o0)')],
   ]) {
     const program = compile(body)
     assert.deepEqual(param(program, func, name), param(fallback, func, name), body)
@@ -284,14 +292,18 @@ test('osc() follows the authority for excess positionals, calls that are not osc
   const paletteFallback = compile('shaders 1\nnoise().palette(index: osc(sine)).write(o0)')
   assert.equal(param(paletteFallback, 'palette', 'index'), param(compile('shaders 1\nnoise().palette().write(o0)'), 'palette', 'index'))
   assert.deepEqual(paletteFallback.diagnostics, [])
+  assert.throws(() => compile('noise().text(text: osc(sine)).write(o0)'),
+    { code: 'S001', message: /requires a quoted string literal, got Oscillator$/ })
+  assert.throws(() => compile('noise(scaleX: osc(sine, foo: 1)).write(o0)'), /unknown parameter 'foo'/)
+  assert.equal(param(compile('let o = osc(tri)\nnoise(scaleX: o).write(o0)'), 'noise', 'scaleX').oscType, 1)
   assert.throws(
-    () => compile('noise().text(text: osc(sine)).write(o0)'),
+    () => compile('noise().text(text: osc(wobble)).write(o0)'),
     (error) => error.code === 'S001' && error.message.endsWith(": String parameter 'text' requires a quoted string literal, got Call"),
   )
 
   // Diagnostics follow parameter definition order regardless of argument write order.
-  const orderedA = compile('noise(scaleX: osc(sine, 0, 1), octaves: osc(sine)).write(o0)')
-  const orderedB = compile('noise(octaves: osc(sine), scaleX: osc(sine, 0, 1)).write(o0)')
+  const orderedA = compile('noise(scaleX: osc(wobble, 0, 1), octaves: osc(wobble)).write(o0)')
+  const orderedB = compile('noise(octaves: osc(wobble), scaleX: osc(wobble, 0, 1)).write(o0)')
   assert.deepEqual(orderedA.diagnostics, [outOfRange('octaves', 'noise'), outOfRange('scaleX', 'noise')])
   assert.deepEqual(orderedB.diagnostics, [outOfRange('octaves', 'noise'), outOfRange('scaleX', 'noise')])
 
@@ -320,7 +332,7 @@ test('osc() follows the authority for excess positionals, calls that are not osc
     ['vec3(1, 2, 3)', 'vec3'],
     ['#ff0000', '1,0,0,1'],
     ['osc(type: sine)', '[Oscillator]'],
-    ['osc(sine)', null],
+    ['osc(wobble)', null],
   ]) {
     const program = compile(`noise(scaleX: osc(type: ${type})).write(o0)`)
     assert.deepEqual(oscillator(param(program, 'noise', 'scaleX')), osc(), type)
@@ -395,11 +407,13 @@ test('osc() preserves 2.x seeded draw counts and pick() fallback for excess posi
   }
   const osc = (fields = {}) => ({ type: 'Oscillator', oscType: 0, min: 0, max: 1, speed: 1, offset: 0, seed: 1, ...fields })
   const outOfRange = (name, func) => ({ code: 'S002', severity: 'warning', message: `Argument out of range for '${name}' in ${func}()` })
-  const unresolvedType = (label) => ({ code: 'S002', severity: 'warning', message: `osc() type must resolve to a supported enum value: '${label}'` })
+  const unresolvedType = (label) => ({ code: 'S002', severity: 'warning', message: invalidTypeMessage(label) })
 
   // The authority's parser fills the six slots and drops every further positional, with no diagnostic.
   for (const [call, fields] of [
     ['osc(oscKind.sine, 0, 1, 1, 0, 1, 999)', {}],
+    ['osc(sine, 0, 1, 1, 0, 1, 999)', {}],
+    ['osc(tri)', { oscType: 1 }],
     ['osc(oscKind.sine, 0, 1, 1, 0, 1, 999, 5)', {}],
     ['osc(type: oscKind.sine, 0, 1, 1, 0, 1, 999)', {}],
     ['osc(type: oscType.linear, 0, 1, 1, 0, 1, 7)', { oscType: 1 }],
@@ -419,29 +433,30 @@ test('osc() preserves 2.x seeded draw counts and pick() fallback for excess posi
   // the oscillator's own is not an oscillator: the parameter takes its default with S002.
   const defaults = compile('noise().write(o0)')
   for (const body of [
-    'noise(scaleX: osc(sine, 0, 1, 1, 0, 1, 999)).write(o0)',
-    'noise(scaleX: osc(sine, 0, 1, 1, 0, 1)).write(o0)',
+    'noise(scaleX: osc(wobble, 0, 1, 1, 0, 1, 999)).write(o0)',
+    'noise(scaleX: osc(wobble, 0, 1, 1, 0, 1)).write(o0)',
     'noise(scaleX: osc(oscType.linear, 2, 8)).write(o0)',
-    'noise(scaleX: osc(tri)).write(o0)',
+    'noise(scaleX: osc(wobble)).write(o0)',
     'noise(scaleX: osc(1, 0, 1)).write(o0)',
-    'noise(scaleX: osc(sine, foo: 1)).write(o0)',
-    'noise(scaleX: osc(sine, rand(0, 1))).write(o0)',
+    'noise(scaleX: osc(wobble, foo: 1)).write(o0)',
+    'noise(scaleX: osc(wobble, rand(0, 1))).write(o0)',
     'let k = oscKind.sine\nnoise(scaleX: osc(k, 0, 1)).write(o0)',
-    'let o = osc(sine, 0, 1)\nnoise(scaleX: o).write(o0)',
+    'let o = osc(wobble, 0, 1)\nnoise(scaleX: o).write(o0)',
   ]) {
     const program = compile(body)
     assert.equal(param(program, 'noise', 'scaleX'), param(defaults, 'noise', 'scaleX'), body)
     assert.deepEqual(program.diagnostics, [outOfRange('scaleX', 'noise')], body)
   }
-  assert.equal(drawCount('noise(scaleX: osc(sine, rand(0, 1))).write(o0)'), drawCount('noise(scaleX: osc(tri)).write(o0)'))
+  assert.equal(drawCount('noise(scaleX: osc(wobble, rand(0, 1))).write(o0)'), drawCount('noise(scaleX: osc(wobble)).write(o0)'))
+  assert.equal(drawCount('noise(scaleX: osc(sine, rand(0, 1))).write(o0)'), 1 + drawCount('noise(scaleX: osc(tri)).write(o0)'))
   for (const [body, func, name, fallback] of [
-    ['noise(octaves: osc(sine, 0, 1)).write(o0)', 'noise', 'octaves', defaults],
+    ['noise(octaves: osc(wobble, 0, 1)).write(o0)', 'noise', 'octaves', defaults],
     // The declared default, not the seed drawn when seed is left out.
-    ['noise(seed: osc(sine, 0, 1)).write(o0)', 'noise', 'seed', { chains: [{ steps: [{ definition: { func: 'noise' }, params: { seed: 1 } }] }] }],
-    ['noise(wrap: osc(sine)).write(o0)', 'noise', 'wrap', defaults],
-    ['solid(color: osc(sine)).write(o0)', 'solid', 'color', compile('solid().write(o0)')],
-    ['noise().tint(color: osc(sine)).write(o0)', 'tint', 'color', compile('noise().tint().write(o0)')],
-    ['media(imageSize: osc(sine)).write(o0)', 'media', 'imageSize', compile('media().write(o0)')],
+    ['noise(seed: osc(wobble, 0, 1)).write(o0)', 'noise', 'seed', { chains: [{ steps: [{ definition: { func: 'noise' }, params: { seed: 1 } }] }] }],
+    ['noise(wrap: osc(wobble)).write(o0)', 'noise', 'wrap', defaults],
+    ['solid(color: osc(wobble)).write(o0)', 'solid', 'color', compile('solid().write(o0)')],
+    ['noise().tint(color: osc(wobble)).write(o0)', 'tint', 'color', compile('noise().tint().write(o0)')],
+    ['media(imageSize: osc(wobble)).write(o0)', 'media', 'imageSize', compile('media().write(o0)')],
   ]) {
     const program = compile(body)
     assert.deepEqual(param(program, func, name), param(fallback, func, name), body)

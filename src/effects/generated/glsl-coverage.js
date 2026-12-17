@@ -259,10 +259,10 @@ export const programCoverage = Object.freeze([
     "program": "clouds",
     "file": "clouds.glsl",
     "status": "generated",
-    "sourceSha256": "fe73bfd7ea5daec2f31d588dc147d8231f127680929dd90d679c4e0a2c9f299d",
-    "sourceBytes": 4564,
-    "normalizedBytes": 4659,
-    "generatedBytes": 6025
+    "sourceSha256": "2dc2b772a5e96a5fea35c5bf5be3d67f06d49f6cbc98ad9abaf1f66b60f98726",
+    "sourceBytes": 4537,
+    "normalizedBytes": 4632,
+    "generatedBytes": 5979
   },
   {
     "effectId": "filter/colorReplace",
@@ -309,10 +309,14 @@ export const programCoverage = Object.freeze([
     "program": "corrupt",
     "file": "corrupt.glsl",
     "status": "generated",
-    "sourceSha256": "f5bfb791671606227e8ecb2641c4a28e345c1c951a5405bc9fb3f631354df086",
-    "sourceBytes": 7490,
-    "normalizedBytes": 7887,
-    "generatedBytes": 7902
+    "sourceSha256": "fddb85a7e028184307b5b5d21225fd654efa53510daa53bac52c27dd42047ead",
+    "sourceBytes": 8117,
+    "normalizedBytes": 10914,
+    "generatedBytes": 10743,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "1333aec2a4744fdefe99de656f5b627569b68b902a415073b47ed6ac822e27b3"
   },
   {
     "effectId": "filter/craquelure",
@@ -329,50 +333,62 @@ export const programCoverage = Object.freeze([
     "program": "crt",
     "file": "crt.glsl",
     "status": "generated",
-    "sourceSha256": "dfbba2918a68889c5b82ef619bf472387acec116b4d72bf76d62f35a60c9aa7f",
-    "sourceBytes": 19644,
-    "normalizedBytes": 20240,
-    "generatedBytes": 21124
+    "sourceSha256": "e8f53f016e6543a187d7a6d68978fc18b43cf186b14637d350c666926cafecba",
+    "sourceBytes": 19533,
+    "normalizedBytes": 22075,
+    "generatedBytes": 23132,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "ebfacf61dd71629232ef8b938363aefe4c98d4956816b1b36c3916c913ba90c3"
   },
   {
     "effectId": "filter/degauss",
     "program": "degauss",
     "file": "degauss.glsl",
     "status": "generated",
-    "sourceSha256": "cfefff702ef78db421c088a3b679da2c576b7f4484c777f1d414c66aef0c1a1a",
-    "sourceBytes": 11490,
-    "normalizedBytes": 11966,
-    "generatedBytes": 13401
+    "sourceSha256": "c872fd2d589208a3dec0d840627ebc11ac5203bc4740e555823008f1d94d4bf2",
+    "sourceBytes": 11670,
+    "normalizedBytes": 12146,
+    "generatedBytes": 13545
   },
   {
     "effectId": "filter/deriv",
     "program": "deriv",
     "file": "deriv.glsl",
     "status": "generated",
-    "sourceSha256": "e1283736b0b1aeacf1bb795eda742871f0b6027bdf98659a3c7fa4a68d91f3ce",
-    "sourceBytes": 1137,
-    "normalizedBytes": 1273,
-    "generatedBytes": 1900
+    "sourceSha256": "3b553e1e234c052f3023f3616c9e3c56f04bc0d2d8be6a4ee1c63a588c8f2ce6",
+    "sourceBytes": 1143,
+    "normalizedBytes": 1279,
+    "generatedBytes": 2038
   },
   {
     "effectId": "filter/directionalBlur",
     "program": "directionalBlur",
     "file": "directionalBlur.glsl",
     "status": "generated",
-    "sourceSha256": "1e4a9d6371683b75a1dbefa968e1536e0017e921fe02f80e600e8f1482e8691c",
-    "sourceBytes": 1153,
-    "normalizedBytes": 1196,
-    "generatedBytes": 1502
+    "sourceSha256": "62f73c237b21be6b37d38dc54da868f48071dca022f631f4373e29e5f2ff5c24",
+    "sourceBytes": 1144,
+    "normalizedBytes": 3658,
+    "generatedBytes": 4123,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "bc1d4014a1e6f2fa61dba02e4df3a004c2d956b0a46e95af8efab17345f25889"
   },
   {
     "effectId": "filter/dither",
     "program": "dither",
     "file": "dither.glsl",
     "status": "generated",
-    "sourceSha256": "a966f1746213c8206c5cb57a88cafd8033eb8f8cb08b207209eb31479a11abdb",
-    "sourceBytes": 19391,
-    "normalizedBytes": 20259,
-    "generatedBytes": 19054
+    "sourceSha256": "f4a6e352dde90abe53110c223cb70ceb73ca53b77a1eac1fe3063e27919ac8a1",
+    "sourceBytes": 19456,
+    "normalizedBytes": 22506,
+    "generatedBytes": 21211,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "61508d887b09ee3c16fbd6c1b2ef89b33e69dd5216dc33720821f3588e75eb0a"
   },
   {
     "effectId": "filter/edge",
@@ -399,10 +415,14 @@ export const programCoverage = Object.freeze([
     "program": "extrude",
     "file": "extrude.glsl",
     "status": "generated",
-    "sourceSha256": "3be128643867dc78184bd209306cbe524538fd8d6d53a21817fb87f746100e29",
-    "sourceBytes": 16945,
-    "normalizedBytes": 16972,
-    "generatedBytes": 9782
+    "sourceSha256": "4dcfb881034a71bbbaaddce0215aa63de3c8077c36814f3d82653eb2a8b79bf4",
+    "sourceBytes": 17223,
+    "normalizedBytes": 19656,
+    "generatedBytes": 12439,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "947d6822af739933dbbdba8a1ff9b6ddbd46b56547e53c40fc9396a481b62a25"
   },
   {
     "effectId": "filter/feedback",
@@ -459,20 +479,24 @@ export const programCoverage = Object.freeze([
     "program": "glowingEdge",
     "file": "glowingEdge.glsl",
     "status": "generated",
-    "sourceSha256": "e5df47ffdea81d4f7403d4a3133acd42f2955da8870fd62e6052c2dbeef1d3fd",
-    "sourceBytes": 2965,
-    "normalizedBytes": 2946,
-    "generatedBytes": 4202
+    "sourceSha256": "39cbeae95bfabc7d8cd4f7a160f00ca7a851fff8a18900634cd677617849c6ed",
+    "sourceBytes": 2452,
+    "normalizedBytes": 2433,
+    "generatedBytes": 3353
   },
   {
     "effectId": "filter/glyphMap",
     "program": "glyphMap",
     "file": "glyphMap.glsl",
     "status": "generated",
-    "sourceSha256": "50e99c4edb5f3668154ddb507e8421d91975fe3a51741e0411c14f0ab3c9ff6d",
-    "sourceBytes": 8360,
-    "normalizedBytes": 8642,
-    "generatedBytes": 6051
+    "sourceSha256": "15191c35915d3a66a5e307bcd9348ed323a9358ce2a3acfb848c7f541baf2866",
+    "sourceBytes": 8350,
+    "normalizedBytes": 10866,
+    "generatedBytes": 8237,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "4a0a204711d4ea1611e5ab426885862da0092a1e215c95db426cc64af64f1ebf"
   },
   {
     "effectId": "filter/grade",
@@ -539,20 +563,24 @@ export const programCoverage = Object.freeze([
     "program": "grain",
     "file": "grain.glsl",
     "status": "generated",
-    "sourceSha256": "6edf8deec35e2fa3a32fc150c2be8cb6d71a9356c1c7a3cff5bd3c6c7df764f0",
-    "sourceBytes": 8796,
-    "normalizedBytes": 9558,
-    "generatedBytes": 9341
+    "sourceSha256": "a602edd1a4cbe544d913f124769145c5486cf294cba34b9553f6b7c3715071ff",
+    "sourceBytes": 8929,
+    "normalizedBytes": 9691,
+    "generatedBytes": 9455
   },
   {
     "effectId": "filter/grime",
     "program": "grime",
     "file": "grime.glsl",
     "status": "generated",
-    "sourceSha256": "15a88fff0e951bf7fa01f4c982532cf79d835663cb2a81c2076c5fecbd9c351f",
-    "sourceBytes": 5776,
-    "normalizedBytes": 5896,
-    "generatedBytes": 7134
+    "sourceSha256": "7e6655d56fb8b30cfc263b130e5e16eca317e5fa3805c994d0737558215ccf65",
+    "sourceBytes": 5973,
+    "normalizedBytes": 8434,
+    "generatedBytes": 9629,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "3c3264653a71b2f9de5d458f647d23156a07b3e364b2e02a1b8a0a839f0b95ed"
   },
   {
     "effectId": "filter/halftone",
@@ -569,10 +597,14 @@ export const programCoverage = Object.freeze([
     "program": "hatch",
     "file": "hatch.glsl",
     "status": "generated",
-    "sourceSha256": "510c07e58308c1b0ffb16aafdd90362decc92f818fe25da676bb6c348b120106",
-    "sourceBytes": 9577,
-    "normalizedBytes": 9641,
-    "generatedBytes": 7268
+    "sourceSha256": "461cb16c367357f6cdea242849c711393f5b11e043207bdc5cc1f10df0d71f56",
+    "sourceBytes": 10239,
+    "normalizedBytes": 12735,
+    "generatedBytes": 10115,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "8c3e9f64f9874d5852288b0b77310134e62d1fd5d2e67dbe0ec56e8b96d937f1"
   },
   {
     "effectId": "filter/highPass",
@@ -663,20 +695,28 @@ export const programCoverage = Object.freeze([
     "program": "lensWarp",
     "file": "lensWarp.glsl",
     "status": "generated",
-    "sourceSha256": "88a3238756968229b41c0cb38266194a601bab9e6eef345ca79bbb271aba88c0",
-    "sourceBytes": 4102,
-    "normalizedBytes": 4223,
-    "generatedBytes": 5605
+    "sourceSha256": "6a0dc94cdc7d5b2bf805f4d5c9eafda4d9a81ea3265aeba095bbca138a752fd0",
+    "sourceBytes": 4081,
+    "normalizedBytes": 6589,
+    "generatedBytes": 8010,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "797c76e7d4434c073d263ef052455fdf0935a2686dc9287773003951d315c2b9"
   },
   {
     "effectId": "filter/lightLeak",
     "program": "lightLeak",
     "file": "lightLeak.glsl",
     "status": "generated",
-    "sourceSha256": "61bcb2989992c109dcf73ac5b34bb4dfa7f6603b54c111a84e69b6f73a9501bb",
-    "sourceBytes": 5047,
-    "normalizedBytes": 5370,
-    "generatedBytes": 6749
+    "sourceSha256": "8ffe4058ebf609ec8c66650f8958a3aa9f6e4a6a7103b64c7ff63c2f6cc17ba8",
+    "sourceBytes": 4535,
+    "normalizedBytes": 7077,
+    "generatedBytes": 8637,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "c0c6e888147a5ed63403ab0a0e5a0e0ce786a488381867b4a0bafbeacc98103e"
   },
   {
     "effectId": "filter/lighting",
@@ -693,10 +733,14 @@ export const programCoverage = Object.freeze([
     "program": "lowPoly",
     "file": "lowPoly.glsl",
     "status": "generated",
-    "sourceSha256": "2f6a184ef4d372ebf811eaa59420bbce66fa25702e23a278557521679ce7b2f5",
-    "sourceBytes": 8719,
-    "normalizedBytes": 8954,
-    "generatedBytes": 8001
+    "sourceSha256": "7ac32d16970627f391165e2aeed9770316e446f3300b400dc36d2f8b552119df",
+    "sourceBytes": 8726,
+    "normalizedBytes": 11177,
+    "generatedBytes": 10275,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "eeb7f5af7b8e9b450bf5f4dadba24c1a49f5fe3e3baf61ae996f03648c2902a6"
   },
   {
     "effectId": "filter/median",
@@ -733,10 +777,14 @@ export const programCoverage = Object.freeze([
     "program": "mosaicTiles",
     "file": "mosaicTiles.glsl",
     "status": "generated",
-    "sourceSha256": "1495023febe8ffccc57fa8738c6dc027b57d98e77fc88108ae639a8590c2fd47",
-    "sourceBytes": 11349,
-    "normalizedBytes": 11446,
-    "generatedBytes": 7168
+    "sourceSha256": "a321027ccd343199393f5364c2a80404c7d3260a81e0c1ab8b95795c933a36bd",
+    "sourceBytes": 11717,
+    "normalizedBytes": 14181,
+    "generatedBytes": 9629,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "1d21b31841be71ac1ef881b44f4b5dbd5598f18c5f6757de688f1f011bcebda4"
   },
   {
     "effectId": "filter/motionBlur",
@@ -763,10 +811,10 @@ export const programCoverage = Object.freeze([
     "program": "normalMap",
     "file": "normalMap.glsl",
     "status": "generated",
-    "sourceSha256": "384312e50972f75dbebd4080cd76d1c2554a439eb36746f2e351d63a03a271cb",
-    "sourceBytes": 4017,
-    "normalizedBytes": 4330,
-    "generatedBytes": 4343
+    "sourceSha256": "0294660e7ba5ae5285cd5a71a5ae76e718bcac7b6d60544eed95b6b4d1714574",
+    "sourceBytes": 3910,
+    "normalizedBytes": 4223,
+    "generatedBytes": 4351
   },
   {
     "effectId": "filter/normalize",
@@ -813,10 +861,14 @@ export const programCoverage = Object.freeze([
     "program": "octaveWarp",
     "file": "octaveWarp.glsl",
     "status": "generated",
-    "sourceSha256": "193ed3406281cde12a460560438c9ce839f07e9f7a96f11aac50c23d3a31039f",
-    "sourceBytes": 4889,
-    "normalizedBytes": 5080,
-    "generatedBytes": 5577
+    "sourceSha256": "470d7dfa4f0c0522e0005fc321544cee3acf6d2d1cff67f4b05aceb0762dbfa3",
+    "sourceBytes": 4902,
+    "normalizedBytes": 7445,
+    "generatedBytes": 7980,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "fd9762a7021aa83f3ff1c728b4453c82e67490306ae39677aaff489f416d522e"
   },
   {
     "effectId": "filter/oilPaint",
@@ -833,20 +885,24 @@ export const programCoverage = Object.freeze([
     "program": "oilPost",
     "file": "oilPost.glsl",
     "status": "generated",
-    "sourceSha256": "0275b2a69a9d884ab1d2f6bb230229252e77dd702f1113769dc94ec572dfc84e",
-    "sourceBytes": 5533,
-    "normalizedBytes": 5582,
-    "generatedBytes": 6301
+    "sourceSha256": "4ee834a1160a3dadcff79d5390912a23ffd3b95358ef8ece97708fd113369370",
+    "sourceBytes": 5814,
+    "normalizedBytes": 8293,
+    "generatedBytes": 8996,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "b612b959794194b91305f763b84768cf8469410d55f1e02c971bc06a13136e2f"
   },
   {
     "effectId": "filter/osd",
     "program": "osd",
     "file": "osd.glsl",
     "status": "generated",
-    "sourceSha256": "c45adaf30ecef6fb7f83a4f3995e671df0caaa47bfeceba8bb9bfe2c07427443",
-    "sourceBytes": 6164,
-    "normalizedBytes": 6391,
-    "generatedBytes": 5158
+    "sourceSha256": "5ac82a1fd4b5e5046a78095a051d1c51dd29fe952f8f44844b0bef86870296a0",
+    "sourceBytes": 6236,
+    "normalizedBytes": 6463,
+    "generatedBytes": 5185
   },
   {
     "effectId": "filter/outline",
@@ -1093,10 +1149,10 @@ export const programCoverage = Object.freeze([
     "program": "refract",
     "file": "refract.glsl",
     "status": "generated",
-    "sourceSha256": "d9675b5de9c329aa619f4ef68129611faac8cbe515b6e80aa8528c593a49cfa2",
-    "sourceBytes": 7973,
-    "normalizedBytes": 7988,
-    "generatedBytes": 11073
+    "sourceSha256": "5486a8786f113d0166bd1500de41d4a01670c0a3c2b30c22225039d5898a8f37",
+    "sourceBytes": 8078,
+    "normalizedBytes": 8083,
+    "generatedBytes": 11201
   },
   {
     "effectId": "filter/reindex",
@@ -1153,10 +1209,14 @@ export const programCoverage = Object.freeze([
     "program": "rlShade",
     "file": "rlShade.glsl",
     "status": "generated",
-    "sourceSha256": "dda1113e9cca57b25fa93c0843cd19fa76880724059fe1b56c5e5735f671ea90",
-    "sourceBytes": 5873,
-    "normalizedBytes": 5918,
-    "generatedBytes": 3955
+    "sourceSha256": "73b1aaba40beb30897cfe3ccab73158a748638d6be54cab64ab703f8b0a8f864",
+    "sourceBytes": 6142,
+    "normalizedBytes": 8663,
+    "generatedBytes": 6672,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "3866c3a98e040007579b5a2b52cd22050337582eca05ab5d1467df6d250c24bf"
   },
   {
     "effectId": "filter/repeat",
@@ -1173,10 +1233,10 @@ export const programCoverage = Object.freeze([
     "program": "reverb",
     "file": "reverb.glsl",
     "status": "generated",
-    "sourceSha256": "4dde4b901aded65365d0d46145a7d50dcd2b8d279e32c3d1e7bf02cfc7f78bcb",
-    "sourceBytes": 1816,
-    "normalizedBytes": 1967,
-    "generatedBytes": 2840
+    "sourceSha256": "15fb53384a24ce89ca9f6e103b7a3571dbc563d14ae435ce216b458e829243ac",
+    "sourceBytes": 2183,
+    "normalizedBytes": 2334,
+    "generatedBytes": 3110
   },
   {
     "effectId": "filter/ridge",
@@ -1213,10 +1273,14 @@ export const programCoverage = Object.freeze([
     "program": "scanlineError",
     "file": "scanlineError.glsl",
     "status": "generated",
-    "sourceSha256": "66556b29659b479edd397f8e0c87c176cafa7560c426eab8211b6939a08f2198",
-    "sourceBytes": 13302,
-    "normalizedBytes": 13767,
-    "generatedBytes": 15829
+    "sourceSha256": "61125549214b36f99ab17ec154aded2af51b8f4396cad084cb4dac0af1347c20",
+    "sourceBytes": 13271,
+    "normalizedBytes": 15706,
+    "generatedBytes": 17704,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "7a03c8f62401ae59b9c036bbdee03ee2113fd56a215d133b02b6db1775ed00aa"
   },
   {
     "effectId": "filter/scatter",
@@ -1273,10 +1337,10 @@ export const programCoverage = Object.freeze([
     "program": "sharpen",
     "file": "sharpen.glsl",
     "status": "generated",
-    "sourceSha256": "c9a9b196e61a2904b37ad89c7fc46bee1b40b6bba81293dde3d7cd37527773e7",
-    "sourceBytes": 1625,
-    "normalizedBytes": 1760,
-    "generatedBytes": 2786
+    "sourceSha256": "d1e59dbc0aa9e7938bf82b28605a303c1e53558f47aa81e0a54a987ff2b8fab0",
+    "sourceBytes": 1296,
+    "normalizedBytes": 1274,
+    "generatedBytes": 1965
   },
   {
     "effectId": "filter/simpleAberration",
@@ -1343,20 +1407,24 @@ export const programCoverage = Object.freeze([
     "program": "snow",
     "file": "snow.glsl",
     "status": "generated",
-    "sourceSha256": "ae057787cc101755743c17b4cdf46b51d70ed8b9896fed9535a058c8b252f48a",
-    "sourceBytes": 2982,
-    "normalizedBytes": 3518,
-    "generatedBytes": 4160
+    "sourceSha256": "218603e16988f1957b15df36e73a80b988aacbd41a39487a3d2d5479a7b8bf51",
+    "sourceBytes": 3072,
+    "normalizedBytes": 5776,
+    "generatedBytes": 6405,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "19a94caf567aba4eccaa44b279983ec2e0b0566c5e97a2cf43159a2802e7e0e2"
   },
   {
     "effectId": "filter/sobel",
     "program": "sobel",
     "file": "sobel.glsl",
     "status": "generated",
-    "sourceSha256": "ef459738b931929a65422df36f852da4e7cbe4e90387690bea747a34a2e52f84",
-    "sourceBytes": 2136,
-    "normalizedBytes": 2271,
-    "generatedBytes": 3465
+    "sourceSha256": "caaf114b059badb21073b210363ed73c0936e9daed3cb04d05f0099ccd4fac96",
+    "sourceBytes": 1819,
+    "normalizedBytes": 1797,
+    "generatedBytes": 2784
   },
   {
     "effectId": "filter/spatter",
@@ -1373,10 +1441,14 @@ export const programCoverage = Object.freeze([
     "program": "spinBlur",
     "file": "spinBlur.glsl",
     "status": "generated",
-    "sourceSha256": "bd83ef6a8fb02370d51c333e63285c13406ad9ef4bafa64513b2018e61050a4e",
-    "sourceBytes": 2304,
-    "normalizedBytes": 2407,
-    "generatedBytes": 2592
+    "sourceSha256": "f2f0d34963a4e7d8fb207dab2b6b0a90bed9500006cd6703bb093dbdaba421ce",
+    "sourceBytes": 2593,
+    "normalizedBytes": 5172,
+    "generatedBytes": 5316,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "f56f0de3bcc9f40a9ccead3a605bf9d29ce947400a588ceecb2e752ee66b9a69"
   },
   {
     "effectId": "filter/spiral",
@@ -1393,10 +1465,10 @@ export const programCoverage = Object.freeze([
     "program": "spookyTicker",
     "file": "spookyTicker.glsl",
     "status": "generated",
-    "sourceSha256": "d50ca880cd6c6c03dd01a7ae683316d42ed93baddaadce9f3b918be1c816d50f",
-    "sourceBytes": 4276,
-    "normalizedBytes": 4357,
-    "generatedBytes": 3458
+    "sourceSha256": "66c31dad91b539dbd3766f26a076a526c009fce2cfef231961c3aaf486c90d34",
+    "sourceBytes": 4772,
+    "normalizedBytes": 5012,
+    "generatedBytes": 4183
   },
   {
     "effectId": "filter/stamp",
@@ -1423,20 +1495,24 @@ export const programCoverage = Object.freeze([
     "program": "stThreshold",
     "file": "stThreshold.glsl",
     "status": "generated",
-    "sourceSha256": "d93168982b13907e32e1264c021c39f9d434ae122efd7d11898733293ee5da94",
-    "sourceBytes": 3467,
-    "normalizedBytes": 3512,
-    "generatedBytes": 2487
+    "sourceSha256": "9296c65a4b6abc2d002594e0dba96581ad6906bfec2586aad2aa90dba2a15c3c",
+    "sourceBytes": 3723,
+    "normalizedBytes": 6188,
+    "generatedBytes": 5129,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "e9946ee3daccd078b2e8537cc731779d9d0bb3ac6da478111f88b1e51a2f9236"
   },
   {
     "effectId": "filter/step",
     "program": "step",
     "file": "step.glsl",
     "status": "generated",
-    "sourceSha256": "4f5680a9b25a2c12cecdcef3cc1ba106c2ee7a8390790544a3425890153cb7bf",
-    "sourceBytes": 709,
-    "normalizedBytes": 844,
-    "generatedBytes": 1537
+    "sourceSha256": "57e8dac0c02ddee75291cab415aaadcbc718cd115eb7c062ffbb6de2a589eb37",
+    "sourceBytes": 828,
+    "normalizedBytes": 963,
+    "generatedBytes": 1733
   },
   {
     "effectId": "filter/stipple",
@@ -1473,10 +1549,14 @@ export const programCoverage = Object.freeze([
     "program": "stkSmear",
     "file": "stkSmear.glsl",
     "status": "generated",
-    "sourceSha256": "dac057232a650f3c9eb56829aa12507b639d8632f6fc132cbd067a28996fa4db",
-    "sourceBytes": 14787,
-    "normalizedBytes": 14894,
-    "generatedBytes": 13173
+    "sourceSha256": "d9e99e147dce5e3a01fa9591158da3e0501790fa1daf1946954695b29de92488",
+    "sourceBytes": 15397,
+    "normalizedBytes": 17869,
+    "generatedBytes": 15554,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "b5f48034b0ffaa4db35caec91304c6630ac58b60ea635f496bfccf7ed31dceb5"
   },
   {
     "effectId": "filter/temporalAberration",
@@ -1533,10 +1613,10 @@ export const programCoverage = Object.freeze([
     "program": "texture",
     "file": "texture.glsl",
     "status": "generated",
-    "sourceSha256": "8e95251ef9a7789b1de4e51718ab3bebd9fc6d20db8acd0969191e288ec7454c",
-    "sourceBytes": 14344,
-    "normalizedBytes": 14827,
-    "generatedBytes": 15513
+    "sourceSha256": "cc7c81b123e0c65251f2fec47b82e6f35aa33794c8e974c176b12b041c1b256f",
+    "sourceBytes": 14453,
+    "normalizedBytes": 14946,
+    "generatedBytes": 15803
   },
   {
     "effectId": "filter/threshold",
@@ -1643,20 +1723,28 @@ export const programCoverage = Object.freeze([
     "program": "warp",
     "file": "warp.glsl",
     "status": "generated",
-    "sourceSha256": "9f12ebb2a1b93f3e957db6f2ad5494f06975f9f711ffd6c2392fb3f2c18fcc83",
-    "sourceBytes": 3164,
-    "normalizedBytes": 3269,
-    "generatedBytes": 4600
+    "sourceSha256": "2a063312a49b1bb566b330d7885a0100096d3e180de76ef4da303cce609d051a",
+    "sourceBytes": 3125,
+    "normalizedBytes": 5600,
+    "generatedBytes": 6815,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "45c8e37a85f8a6a0f514e5cee7deece4ebcc7b87bcad93b23b45f44540e22ec4"
   },
   {
     "effectId": "filter/watercolor",
     "program": "wcComposite",
     "file": "wcComposite.glsl",
     "status": "generated",
-    "sourceSha256": "b3f03b27f84a4a9629c1eb2808edaaf63a3c696fa385e871d853cacce21dcaa6",
-    "sourceBytes": 3785,
-    "normalizedBytes": 3830,
-    "generatedBytes": 4370
+    "sourceSha256": "dcc49adec18f95cf4d9274f50eaea74b9d2ca756cadc1a6d901988998e4f3ddd",
+    "sourceBytes": 4053,
+    "normalizedBytes": 6518,
+    "generatedBytes": 7012,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "8bbc9c4916034155d6bbf690c21c30ddec33493ee351657d4920c73fea779301"
   },
   {
     "effectId": "filter/watercolor",
@@ -1703,10 +1791,14 @@ export const programCoverage = Object.freeze([
     "program": "wobble",
     "file": "wobble.glsl",
     "status": "generated",
-    "sourceSha256": "1bdd1e3bed9111743dfeb7e3418e14c42aa8d93ed4636167a99d17cb143a38cc",
-    "sourceBytes": 3105,
-    "normalizedBytes": 3306,
-    "generatedBytes": 3503
+    "sourceSha256": "066dd625af54ce26960f74d92f8ee5bc0577916728d4d6c3360eca5d697baccd",
+    "sourceBytes": 3014,
+    "normalizedBytes": 5573,
+    "generatedBytes": 5808,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "92d560fb805ad20c4e6a042b9cb4b56ac2fa9e3daa859ee184b2296b3ba24b10"
   },
   {
     "effectId": "filter/wormhole",
@@ -1743,10 +1835,14 @@ export const programCoverage = Object.freeze([
     "program": "zoomBlur",
     "file": "zoomBlur.glsl",
     "status": "generated",
-    "sourceSha256": "3b24e68c6aec2161bbac73f5cac3d21e658531fff6a365ae78a4982179a707bd",
-    "sourceBytes": 1496,
-    "normalizedBytes": 1790,
-    "generatedBytes": 2496
+    "sourceSha256": "7b94d2257fbf57e2c6517c42de871410f114a30d167a0a82950d5bfb884b9a9f",
+    "sourceBytes": 1394,
+    "normalizedBytes": 3900,
+    "generatedBytes": 4603,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "79eefeefc47186374e80a8a28ee710d86f6737a1b9555f7dc0b16ec6b216d1fe"
   },
   {
     "effectId": "filter3d/flow3d",
@@ -1843,10 +1939,14 @@ export const programCoverage = Object.freeze([
     "program": "cellSplit",
     "file": "cellSplit.glsl",
     "status": "generated",
-    "sourceSha256": "e11288bff92d1c26ea32d23ef1710cb5237d5666f7cabf846b80e21b9884a6b2",
-    "sourceBytes": 4127,
-    "normalizedBytes": 4270,
-    "generatedBytes": 4911
+    "sourceSha256": "736b50d3b633e7da7773083d6e9987503e09a36109f1a559146d1a441fc4aa80",
+    "sourceBytes": 3965,
+    "normalizedBytes": 6496,
+    "generatedBytes": 7195,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "4b02bfb861aabefc183d15ff22daf45ad41069e845bb09d3d03d76323a0449ca"
   },
   {
     "effectId": "mixer/centerMask",
@@ -1873,10 +1973,10 @@ export const programCoverage = Object.freeze([
     "program": "coalesce",
     "file": "coalesce.glsl",
     "status": "generated",
-    "sourceSha256": "8141548c1de6aa0da2dccf4599c2a1bf29a26321c837fa4802103014587a919b",
-    "sourceBytes": 9885,
-    "normalizedBytes": 9947,
-    "generatedBytes": 14573
+    "sourceSha256": "e1c2eb43de24783fde294593b815271a2d40102ee28a960dffbdcda10720c313",
+    "sourceBytes": 9990,
+    "normalizedBytes": 10042,
+    "generatedBytes": 14701
   },
   {
     "effectId": "mixer/composite",
@@ -1903,10 +2003,10 @@ export const programCoverage = Object.freeze([
     "program": "focusBlur",
     "file": "focusBlur.glsl",
     "status": "generated",
-    "sourceSha256": "dff787c7de67122abe60ac14f0fc8995e8087fc4549626e6fe678d8f86b3d7d1",
-    "sourceBytes": 2268,
-    "normalizedBytes": 2382,
-    "generatedBytes": 2766
+    "sourceSha256": "11594c1ab0b1df24000d919f1437b6d4f4383e63f2665ff0342f814aa65fa0c0",
+    "sourceBytes": 2106,
+    "normalizedBytes": 2220,
+    "generatedBytes": 2313
   },
   {
     "effectId": "mixer/mashup",
@@ -1973,10 +2073,10 @@ export const programCoverage = Object.freeze([
     "program": "uvRemap",
     "file": "uvRemap.glsl",
     "status": "generated",
-    "sourceSha256": "ec2514ab283fa6cd67687c3cbf717d4d8596d3bdc075a7ea3d7c7dab800694e5",
-    "sourceBytes": 1500,
-    "normalizedBytes": 1482,
-    "generatedBytes": 2165
+    "sourceSha256": "6c9b6d74bf40363fc85ee9e31221280e672287e76bd69167ae9d69318226d764",
+    "sourceBytes": 1531,
+    "normalizedBytes": 1513,
+    "generatedBytes": 2187
   },
   {
     "effectId": "points/attractor",
@@ -2573,10 +2673,14 @@ export const programCoverage = Object.freeze([
     "program": "cell",
     "file": "cell.glsl",
     "status": "generated",
-    "sourceSha256": "b16831bd6f84c798e6129f47ea81e0a8ab7041acd531c946fd75f353b0340d82",
-    "sourceBytes": 3882,
-    "normalizedBytes": 3972,
-    "generatedBytes": 4839
+    "sourceSha256": "092b0dd0562d5b952591d06f4a78798b986e84234bb47e827fe74344851bce96",
+    "sourceBytes": 3757,
+    "normalizedBytes": 6257,
+    "generatedBytes": 7113,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "ae1cbf5f094d6cccd0a4fbbe06f0b893134ccc7631717f227063c55320cacf51"
   },
   {
     "effectId": "synth/cellularAutomata",
@@ -2593,40 +2697,52 @@ export const programCoverage = Object.freeze([
     "program": "caFb",
     "file": "caFb.glsl",
     "status": "generated",
-    "sourceSha256": "1668346247db9567e6880d69290cef113c50edc0ba576cf2d29cf497227fef89",
-    "sourceBytes": 7949,
-    "normalizedBytes": 8061,
-    "generatedBytes": 5361
+    "sourceSha256": "92e39788c0b74763338028574df68bf4128c97f6e937a27c38b344065595b5be",
+    "sourceBytes": 7922,
+    "normalizedBytes": 10582,
+    "generatedBytes": 8299,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "c48d3babc9086728f2a4b37f0038c12c46e7f095fdd6ad2d1b952367adcb3509"
   },
   {
     "effectId": "synth/curl",
     "program": "curl",
     "file": "curl.glsl",
     "status": "generated",
-    "sourceSha256": "33d1f2bd0215d6439b51a0aa8d50b5c3637abc0b5cade8f3e451b8d258d0afce",
-    "sourceBytes": 7290,
-    "normalizedBytes": 7368,
-    "generatedBytes": 9204
+    "sourceSha256": "c23d438a54f59b1aa3cf18805da8223d16186fb430a9aa1e62d4ae664c78a999",
+    "sourceBytes": 7623,
+    "normalizedBytes": 7702,
+    "generatedBytes": 9385
   },
   {
     "effectId": "synth/gabor",
     "program": "gabor",
     "file": "gabor.glsl",
     "status": "generated",
-    "sourceSha256": "52dbe8d5ef5ae2bebf89096f029d9f9074499bd025cbbff6e9085da95cec5da8",
-    "sourceBytes": 3939,
-    "normalizedBytes": 4068,
-    "generatedBytes": 4012
+    "sourceSha256": "e643ba7202f00c79852a6da4a6f1cd26d76fb4c483cc5e02259219d803e04b63",
+    "sourceBytes": 4209,
+    "normalizedBytes": 6721,
+    "generatedBytes": 6339,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "c70d1281974014c97fecf1d15e391a6ba7e798c2bf146013ad3e944523f18085"
   },
   {
     "effectId": "synth/gradient",
     "program": "gradient",
     "file": "gradient.glsl",
     "status": "generated",
-    "sourceSha256": "05ad693f0c2d3cb590139c3cbd7cb5430843f36b09b9c2478d571a5aa0ec19a6",
-    "sourceBytes": 5508,
-    "normalizedBytes": 5661,
-    "generatedBytes": 5958
+    "sourceSha256": "0dfa06668e65c6d9bbc50ecb2e7a94040b006e831e8e19325e660079bda62112",
+    "sourceBytes": 5400,
+    "normalizedBytes": 7884,
+    "generatedBytes": 8204,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "a70d225a2666cd79ee8b1a4404b8810e092d7bbfe263d553d6d7525b71ec5577"
   },
   {
     "effectId": "synth/julia",
@@ -2683,10 +2799,14 @@ export const programCoverage = Object.freeze([
     "program": "mncaFb",
     "file": "mncaFb.glsl",
     "status": "generated",
-    "sourceSha256": "4a1b1bbb1e52f66871808d878068f1ff6b379d2b68ca0dd8053f89659c8bf9d6",
-    "sourceBytes": 5044,
-    "normalizedBytes": 5150,
-    "generatedBytes": 4594
+    "sourceSha256": "bb8d25a73d17d6df0d56488e1977607c11b9abd297c09c369584e771e7c20b4b",
+    "sourceBytes": 5017,
+    "normalizedBytes": 7671,
+    "generatedBytes": 7532,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "b6120fce41712298f986ea51e59d93f66d5e5457fb60699faa4b181615b3a14d"
   },
   {
     "effectId": "synth/modPattern",
@@ -2801,10 +2921,14 @@ export const programCoverage = Object.freeze([
     "program": "osc2d",
     "file": "osc2d.glsl",
     "status": "generated",
-    "sourceSha256": "e25335112291f2b3f7e9e7f5803948b602a44058bb10c20f835c461f0b6a3512",
-    "sourceBytes": 4562,
-    "normalizedBytes": 4518,
-    "generatedBytes": 3056
+    "sourceSha256": "0ce33ee891578f14095a393d7e6e4b466e3a8b8d353239681571bf0bdfcd2cd3",
+    "sourceBytes": 4541,
+    "normalizedBytes": 7058,
+    "generatedBytes": 6027,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "923f8df2460af1313e6e3cecfdf211d415de1fc934e1e5dd206e0281125d3dfd"
   },
   {
     "effectId": "synth/pattern",
@@ -2821,10 +2945,14 @@ export const programCoverage = Object.freeze([
     "program": "perlin",
     "file": "perlin.glsl",
     "status": "generated",
-    "sourceSha256": "d36fe934e6f0833ba01862b14c11697cc1db9e6a1eaafc690ac9c70438b5ea05",
-    "sourceBytes": 10951,
-    "normalizedBytes": 11290,
-    "generatedBytes": 10109
+    "sourceSha256": "f93a222270601d3baea8b94769ac0fe982ddb76f447cbd9f0a18476200e3f109",
+    "sourceBytes": 11068,
+    "normalizedBytes": 13383,
+    "generatedBytes": 11636,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "10cd40387ef737b1682509010abe4fa2bc7dd2ee3b096cd1202196d80a732b7f"
   },
   {
     "effectId": "synth/polygon",
@@ -2851,10 +2979,14 @@ export const programCoverage = Object.freeze([
     "program": "rdFb",
     "file": "rdFb.glsl",
     "status": "generated",
-    "sourceSha256": "1b0a2ce5b7594005e778b0487a14c1c83c081b7ce3d0db50f81809ac931be976",
-    "sourceBytes": 5763,
-    "normalizedBytes": 5873,
-    "generatedBytes": 6759
+    "sourceSha256": "dee06490be45fc09a2815485a9cfaea091ef7bbbbb1a3e86c2b1f1f0faad5523",
+    "sourceBytes": 5680,
+    "normalizedBytes": 8181,
+    "generatedBytes": 9271,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "0e7ed523d2e93fd8644be77f20b8566accf777d5462fe5a4dcb054aa0837ddef"
   },
   {
     "effectId": "synth/remap",
@@ -2911,10 +3043,14 @@ export const programCoverage = Object.freeze([
     "program": "shape",
     "file": "shape.glsl",
     "status": "generated",
-    "sourceSha256": "3e573dc301f56d326519ab42d6fa5b4edf50e98dda55c8d540425f61d8ce5ad7",
-    "sourceBytes": 15979,
-    "normalizedBytes": 16279,
-    "generatedBytes": 18121
+    "sourceSha256": "9bea7a6776bec9a7aa3c8c8c2fd3f6374587a727bea775ada88b9c688476c5fb",
+    "sourceBytes": 15675,
+    "normalizedBytes": 18121,
+    "generatedBytes": 19834,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "6adce295b56f9ac9f2cc7373b27647fde6ed5e5925fae0636e64cb94ea2865e6"
   },
   {
     "effectId": "synth/solid",
@@ -2941,10 +3077,14 @@ export const programCoverage = Object.freeze([
     "program": "subdivide",
     "file": "subdivide.glsl",
     "status": "generated",
-    "sourceSha256": "65e57d82c8982040240528c4410328453bc39de4f4d9519da2497266b1b500bd",
-    "sourceBytes": 9154,
-    "normalizedBytes": 9293,
-    "generatedBytes": 9170
+    "sourceSha256": "f93dc49d73419b20262886e5ded1bd6c3bc2a4f7776a62f924f622cf2be3fec3",
+    "sourceBytes": 10238,
+    "normalizedBytes": 12731,
+    "generatedBytes": 12499,
+    "includes": [
+      "shared/hash.glsl"
+    ],
+    "includeDigest": "7dc5da22c80f1f9e62a13a8b5ec4d2bcc2e789c67a8d470431e85e6106d9c30a"
   },
   {
     "effectId": "synth/testPattern",
@@ -3035,5 +3175,5125 @@ export const programCoverage = Object.freeze([
     "sourceBytes": 6508,
     "normalizedBytes": 6424,
     "generatedBytes": 5382
+  },
+  {
+    "effectId": "tiles/abaloneSteps",
+    "program": "tileAbaloneSteps",
+    "file": "tileAbaloneSteps.glsl",
+    "status": "generated",
+    "sourceSha256": "f6e682236c4756fb93f23d28f28204e4fdd9145fff9ce39cf7b47e3471e0bbbd",
+    "sourceBytes": 3322,
+    "normalizedBytes": 3580,
+    "generatedBytes": 5224
+  },
+  {
+    "effectId": "tiles/bullseyeBrick",
+    "program": "tileBullseyeBrick",
+    "file": "tileBullseyeBrick.glsl",
+    "status": "generated",
+    "sourceSha256": "ce43c885e39a081cac89daa3c815653ae28c8c370c4d425bcddb85f0044dc6b7",
+    "sourceBytes": 2433,
+    "normalizedBytes": 2414,
+    "generatedBytes": 3926
+  },
+  {
+    "effectId": "tiles/cairoFan",
+    "program": "tileCairoFan",
+    "file": "tileCairoFan.glsl",
+    "status": "generated",
+    "sourceSha256": "6bee46c626fb17bf1952b428306acdc8476045a9b737fe1ae0b20fa7c4f4c683",
+    "sourceBytes": 2854,
+    "normalizedBytes": 2959,
+    "generatedBytes": 4400
+  },
+  {
+    "effectId": "tiles/caneSeat",
+    "program": "tileCaneSeat",
+    "file": "tileCaneSeat.glsl",
+    "status": "generated",
+    "sourceSha256": "a28e6a34dfcfc542e45ce6f2231728111808a831540686adf98004243168bfd9",
+    "sourceBytes": 3763,
+    "normalizedBytes": 3956,
+    "generatedBytes": 5259
+  },
+  {
+    "effectId": "tiles/cedarHemp",
+    "program": "tileCedarHemp",
+    "file": "tileCedarHemp.glsl",
+    "status": "generated",
+    "sourceSha256": "2440343a91507c10073a9cf7e113af238f414cb7c16c2cc8a4d46a10981b5e63",
+    "sourceBytes": 4170,
+    "normalizedBytes": 4364,
+    "generatedBytes": 6097
+  },
+  {
+    "effectId": "tiles/chairInflation",
+    "program": "tileChairInflation",
+    "file": "tileChairInflation.glsl",
+    "status": "generated",
+    "sourceSha256": "41e9bb1618ae37f3c4d9b58dd550f5c348cd1451560bc534bbef901b77815a22",
+    "sourceBytes": 2920,
+    "normalizedBytes": 3037,
+    "generatedBytes": 4205
+  },
+  {
+    "effectId": "tiles/chevronFolds",
+    "program": "tileChevronFolds",
+    "file": "tileChevronFolds.glsl",
+    "status": "generated",
+    "sourceSha256": "35a84dfb7af2f0b449b7e253e1e0ab82d6931c572599b3185ca8f51c0d901d5a",
+    "sourceBytes": 3092,
+    "normalizedBytes": 3278,
+    "generatedBytes": 4651
+  },
+  {
+    "effectId": "tiles/columnarTide",
+    "program": "tileColumnarTide",
+    "file": "tileColumnarTide.glsl",
+    "status": "generated",
+    "sourceSha256": "27df74283e83e8589d47dc8e70a0f844640c6d5e14400a83eeb2b0de9d612dfe",
+    "sourceBytes": 4131,
+    "normalizedBytes": 4434,
+    "generatedBytes": 6972
+  },
+  {
+    "effectId": "tiles/compoundEye",
+    "program": "tileCompoundEye",
+    "file": "tileCompoundEye.glsl",
+    "status": "generated",
+    "sourceSha256": "a8d9b1e129b6a9917db73e26f2a48705b8cd0383387f631e85bdfb360ae4e2bf",
+    "sourceBytes": 3610,
+    "normalizedBytes": 3833,
+    "generatedBytes": 6041
+  },
+  {
+    "effectId": "tiles/coolingFins",
+    "program": "tileCoolingFins",
+    "file": "tileCoolingFins.glsl",
+    "status": "generated",
+    "sourceSha256": "08059d1a42c04fcf109e9dbf72b6c01bf15a146b3c771b1418ed465b55ad60ea",
+    "sourceBytes": 3586,
+    "normalizedBytes": 3780,
+    "generatedBytes": 6166
+  },
+  {
+    "effectId": "tiles/copperCross",
+    "program": "tileCopperCross",
+    "file": "tileCopperCross.glsl",
+    "status": "generated",
+    "sourceSha256": "c36565e83505c92074859e47ea4ba044351a08bcec248d98498c250e530ddd6a",
+    "sourceBytes": 4341,
+    "normalizedBytes": 4535,
+    "generatedBytes": 6369
+  },
+  {
+    "effectId": "tiles/corrugatedTiles",
+    "program": "tileCorrugatedTiles",
+    "file": "tileCorrugatedTiles.glsl",
+    "status": "generated",
+    "sourceSha256": "a5f0cadfc235f04c27e19bd210d84aa97e67bfa00518ff77edb8f054fffb255f",
+    "sourceBytes": 9852,
+    "normalizedBytes": 10110,
+    "generatedBytes": 14852
+  },
+  {
+    "effectId": "tiles/crossStitch",
+    "program": "tileCrossStitch",
+    "file": "tileCrossStitch.glsl",
+    "status": "generated",
+    "sourceSha256": "39a5815c56735ec18fc5826f969843b0affe044be1139dded69b5de61a2b0e7d",
+    "sourceBytes": 2979,
+    "normalizedBytes": 2960,
+    "generatedBytes": 4505
+  },
+  {
+    "effectId": "tiles/cubicBores",
+    "program": "tileCubicBores",
+    "file": "tileCubicBores.glsl",
+    "status": "generated",
+    "sourceSha256": "8260ec3662fa0b0da53e8ba9aa09f9e3e03ef86bbcfc5aedbb594dbd9c6b1516",
+    "sourceBytes": 10895,
+    "normalizedBytes": 11165,
+    "generatedBytes": 16726
+  },
+  {
+    "effectId": "tiles/cutworkGrid",
+    "program": "tileCutworkGrid",
+    "file": "tileCutworkGrid.glsl",
+    "status": "generated",
+    "sourceSha256": "cc55a24ba0202b15167dd4de3bfe7f248f9763a1773867da93a7a4ebc4e7cb71",
+    "sourceBytes": 3438,
+    "normalizedBytes": 3419,
+    "generatedBytes": 5111
+  },
+  {
+    "effectId": "tiles/dovetailDance",
+    "program": "tileDovetailDance",
+    "file": "tileDovetailDance.glsl",
+    "status": "generated",
+    "sourceSha256": "a279c5a8f36408b161c7478d5ac07421424aa756bc649504abad1acc9e75dde1",
+    "sourceBytes": 4045,
+    "normalizedBytes": 4239,
+    "generatedBytes": 6184
+  },
+  {
+    "effectId": "tiles/dragonflyGlass",
+    "program": "tileDragonflyGlass",
+    "file": "tileDragonflyGlass.glsl",
+    "status": "generated",
+    "sourceSha256": "cb7ae51d6b2fc4a817a7c36323525a28d0d3612447694abdc60056b13d16cd00",
+    "sourceBytes": 3868,
+    "normalizedBytes": 4060,
+    "generatedBytes": 5987
+  },
+  {
+    "effectId": "tiles/duneRidges",
+    "program": "tileDuneRidges",
+    "file": "tileDuneRidges.glsl",
+    "status": "generated",
+    "sourceSha256": "557669cbe713a0e0120261954e004dce58e6613df3339791c05a2127d41a8468",
+    "sourceBytes": 3116,
+    "normalizedBytes": 3310,
+    "generatedBytes": 4861
+  },
+  {
+    "effectId": "tiles/elongatedCells",
+    "program": "tileElongatedCells",
+    "file": "tileElongatedCells.glsl",
+    "status": "generated",
+    "sourceSha256": "81663017a7992156278d3221576407bdd701461fcd3070b0ccba273e802e6b29",
+    "sourceBytes": 10062,
+    "normalizedBytes": 10324,
+    "generatedBytes": 14913
+  },
+  {
+    "effectId": "tiles/fibonacciRain",
+    "program": "tileFibonacciRain",
+    "file": "tileFibonacciRain.glsl",
+    "status": "generated",
+    "sourceSha256": "7ac2d40ccabddf75678ca21a9375d80af8d072471744dccb21704d2b3e81f9d5",
+    "sourceBytes": 3417,
+    "normalizedBytes": 3599,
+    "generatedBytes": 5779
+  },
+  {
+    "effectId": "tiles/foldedIslands",
+    "program": "tileFoldedIslands",
+    "file": "tileFoldedIslands.glsl",
+    "status": "generated",
+    "sourceSha256": "dbcf4836cc948cc31c8771b22be79b8c752623dea0ebe250ca855950dfc6b999",
+    "sourceBytes": 3597,
+    "normalizedBytes": 3578,
+    "generatedBytes": 5482
+  },
+  {
+    "effectId": "tiles/fourfoldCrease",
+    "program": "tileFourfoldCrease",
+    "file": "tileFourfoldCrease.glsl",
+    "status": "generated",
+    "sourceSha256": "70db45d5d4a589c0391b678c7803d0c82055e8e0eb44aa90b7b9e95186c32e94",
+    "sourceBytes": 3241,
+    "normalizedBytes": 3222,
+    "generatedBytes": 4671
+  },
+  {
+    "effectId": "tiles/goldenKiln",
+    "program": "tileGoldenKiln",
+    "file": "tileGoldenKiln.glsl",
+    "status": "generated",
+    "sourceSha256": "f868732bb3848b88598520067b75d193a175442aa8ee509a5cef886bf0079cd4",
+    "sourceBytes": 5602,
+    "normalizedBytes": 5796,
+    "generatedBytes": 7726
+  },
+  {
+    "effectId": "tiles/granadaBraid",
+    "program": "tileGranadaBraid",
+    "file": "tileGranadaBraid.glsl",
+    "status": "generated",
+    "sourceSha256": "17b646de1d8517c51149df7920121bc92f2a8e764eaeded258b032458cf4f1ef",
+    "sourceBytes": 3801,
+    "normalizedBytes": 3782,
+    "generatedBytes": 5222
+  },
+  {
+    "effectId": "tiles/greatCircles",
+    "program": "tileGreatCircles",
+    "file": "tileGreatCircles.glsl",
+    "status": "generated",
+    "sourceSha256": "26af0bfc40450bed4ba66367bc148fd3ab4e5d55850b308734fcc84b93e4240b",
+    "sourceBytes": 10262,
+    "normalizedBytes": 10520,
+    "generatedBytes": 15008
+  },
+  {
+    "effectId": "tiles/gyroidFolds",
+    "program": "tileGyroidFolds",
+    "file": "tileGyroidFolds.glsl",
+    "status": "generated",
+    "sourceSha256": "8ec6f9128a4eb306ba0be0f0ccdc2bc993fb7e94c37f77f47f09d38d569921e2",
+    "sourceBytes": 10321,
+    "normalizedBytes": 10591,
+    "generatedBytes": 15728
+  },
+  {
+    "effectId": "tiles/hexRelay",
+    "program": "tileHexRelay",
+    "file": "tileHexRelay.glsl",
+    "status": "generated",
+    "sourceSha256": "ac1a984249d8415ae595f62b475029a0c0ad66e104bb532cd5587a389e881360",
+    "sourceBytes": 3539,
+    "normalizedBytes": 3721,
+    "generatedBytes": 5695
+  },
+  {
+    "effectId": "tiles/hexagonalCrystals",
+    "program": "tileHexagonalCrystals",
+    "file": "tileHexagonalCrystals.glsl",
+    "status": "generated",
+    "sourceSha256": "e1bf354a926036cee7c1d36ad29b6a214a9fbe99f311a9b389dc1bd25f9de0a4",
+    "sourceBytes": 7930,
+    "normalizedBytes": 8109,
+    "generatedBytes": 11134
+  },
+  {
+    "effectId": "tiles/hexagonalWells",
+    "program": "tileHexagonalWells",
+    "file": "tileHexagonalWells.glsl",
+    "status": "generated",
+    "sourceSha256": "8da526d84e58ebe8ad6a6f00ed97899103a1706b164b90a025716a1f1d30a936",
+    "sourceBytes": 11112,
+    "normalizedBytes": 11382,
+    "generatedBytes": 16753
+  },
+  {
+    "effectId": "tiles/honeyArmour",
+    "program": "tileHoneyArmour",
+    "file": "tileHoneyArmour.glsl",
+    "status": "generated",
+    "sourceSha256": "5e03ab467791b2f4aaaafb7f4a82c1a6ae893fbca802c40a2b078a62d8cc6b2c",
+    "sourceBytes": 6804,
+    "normalizedBytes": 6780,
+    "generatedBytes": 9617
+  },
+  {
+    "effectId": "tiles/ikatFlight",
+    "program": "tileIkatFlight",
+    "file": "tileIkatFlight.glsl",
+    "status": "generated",
+    "sourceSha256": "b0b7110460322ffe3471df67abaab54000321c719ac0f4b72a692d4ea25e66d9",
+    "sourceBytes": 3605,
+    "normalizedBytes": 3791,
+    "generatedBytes": 4956
+  },
+  {
+    "effectId": "tiles/interferenceGrille",
+    "program": "tileInterferenceGrille",
+    "file": "tileInterferenceGrille.glsl",
+    "status": "generated",
+    "sourceSha256": "1288ad5d5a4981f58b79f9bfc36b714938bc926496fdb356a5e792bf3a87ff21",
+    "sourceBytes": 2630,
+    "normalizedBytes": 2611,
+    "generatedBytes": 3869
+  },
+  {
+    "effectId": "tiles/irisBank",
+    "program": "tileIrisBank",
+    "file": "tileIrisBank.glsl",
+    "status": "generated",
+    "sourceSha256": "030b0c777b9fb76bf346c28c867ef156c27e3bc91996268f588a25debde5c99e",
+    "sourceBytes": 4643,
+    "normalizedBytes": 4882,
+    "generatedBytes": 8119
+  },
+  {
+    "effectId": "tiles/janusArcade",
+    "program": "tileJanusArcade",
+    "file": "tileJanusArcade.glsl",
+    "status": "generated",
+    "sourceSha256": "270ca0556f9f2237ce566825b35a6b75f7317443c1ae1e0adfd3dafef44f4fec",
+    "sourceBytes": 5510,
+    "normalizedBytes": 5491,
+    "generatedBytes": 6522
+  },
+  {
+    "effectId": "tiles/kelvinCells",
+    "program": "tileKelvinCells",
+    "file": "tileKelvinCells.glsl",
+    "status": "generated",
+    "sourceSha256": "babd077a4961a39ef2637d249a108598c4f5475d4c527cb5754e2667b1be768e",
+    "sourceBytes": 10142,
+    "normalizedBytes": 10404,
+    "generatedBytes": 15264
+  },
+  {
+    "effectId": "tiles/kilimHorns",
+    "program": "tileKilimHorns",
+    "file": "tileKilimHorns.glsl",
+    "status": "generated",
+    "sourceSha256": "2ed68a51355a8a239bd869b419edc350bca2da3d27c66bb29275a25f2cc7e5be",
+    "sourceBytes": 3987,
+    "normalizedBytes": 4181,
+    "generatedBytes": 5703
+  },
+  {
+    "effectId": "tiles/kiteQuartet",
+    "program": "tileKiteQuartet",
+    "file": "tileKiteQuartet.glsl",
+    "status": "generated",
+    "sourceSha256": "553aa40ed964687ed97f1f88d1961056bbe2484a48ffb2526d5913f4d30e7a55",
+    "sourceBytes": 6701,
+    "normalizedBytes": 6682,
+    "generatedBytes": 8650
+  },
+  {
+    "effectId": "tiles/linkedTori",
+    "program": "tileLinkedTori",
+    "file": "tileLinkedTori.glsl",
+    "status": "generated",
+    "sourceSha256": "6623961076434249cf12aedacf99e5abf73c68ae9e9b5178c437a534c6c9a892",
+    "sourceBytes": 10353,
+    "normalizedBytes": 10611,
+    "generatedBytes": 15460
+  },
+  {
+    "effectId": "tiles/lotusPods",
+    "program": "tileLotusPods",
+    "file": "tileLotusPods.glsl",
+    "status": "generated",
+    "sourceSha256": "a4532f2b65a751c6d459475520cab0bff59492632f691c2dc722e72d548dd71b",
+    "sourceBytes": 4333,
+    "normalizedBytes": 4576,
+    "generatedBytes": 7327
+  },
+  {
+    "effectId": "tiles/mengerVoids",
+    "program": "tileMengerVoids",
+    "file": "tileMengerVoids.glsl",
+    "status": "generated",
+    "sourceSha256": "48eb58bf9764e143982adfb251ed2e03d3db52ce869c04d13f82dcc67a75888f",
+    "sourceBytes": 10063,
+    "normalizedBytes": 10321,
+    "generatedBytes": 15553
+  },
+  {
+    "effectId": "tiles/mirrorDisk",
+    "program": "tileMirrorDisk",
+    "file": "tileMirrorDisk.glsl",
+    "status": "generated",
+    "sourceSha256": "efc710b3376b3d9f09d016693ea40153e91000f637afbf4fc3054b95a4b5db5c",
+    "sourceBytes": 4089,
+    "normalizedBytes": 4134,
+    "generatedBytes": 5531
+  },
+  {
+    "effectId": "tiles/moonHareTriad",
+    "program": "tileMoonHareTriad",
+    "file": "tileMoonHareTriad.glsl",
+    "status": "generated",
+    "sourceSha256": "862fc6ac62c0b05c8ad228742405d1ae419761547a3cb5e84d33fd8aa9036832",
+    "sourceBytes": 7782,
+    "normalizedBytes": 7763,
+    "generatedBytes": 9753
+  },
+  {
+    "effectId": "tiles/morphoVeil",
+    "program": "tileMorphoVeil",
+    "file": "tileMorphoVeil.glsl",
+    "status": "generated",
+    "sourceSha256": "20b72fa8f6d62367962218e3d6f5f3da968255f2202a841c015d541a0c547137",
+    "sourceBytes": 3846,
+    "normalizedBytes": 4039,
+    "generatedBytes": 5749
+  },
+  {
+    "effectId": "tiles/nestedCages",
+    "program": "tileNestedCages",
+    "file": "tileNestedCages.glsl",
+    "status": "generated",
+    "sourceSha256": "5e905be60cff158532d1992a175cbdf8770b57f69f4529e58eec608fa7f8716a",
+    "sourceBytes": 10103,
+    "normalizedBytes": 10361,
+    "generatedBytes": 15177
+  },
+  {
+    "effectId": "tiles/oakHerringbone",
+    "program": "tileOakHerringbone",
+    "file": "tileOakHerringbone.glsl",
+    "status": "generated",
+    "sourceSha256": "52516b1653bd05febf35b1c6f0d77e1f673203990b54f4483be6686913a2f4d1",
+    "sourceBytes": 3416,
+    "normalizedBytes": 3614,
+    "generatedBytes": 5553
+  },
+  {
+    "effectId": "tiles/obliqueBlocks",
+    "program": "tileObliqueBlocks",
+    "file": "tileObliqueBlocks.glsl",
+    "status": "generated",
+    "sourceSha256": "6f61ea2471e040ea555beca06b549ce0b47aec34aaddf4f7e640635dea67f40c",
+    "sourceBytes": 11102,
+    "normalizedBytes": 11360,
+    "generatedBytes": 16116
+  },
+  {
+    "effectId": "tiles/octahedralShells",
+    "program": "tileOctahedralShells",
+    "file": "tileOctahedralShells.glsl",
+    "status": "generated",
+    "sourceSha256": "636b9f7d4389e236be4f97babd82c01b99c59506164b2862d7ce7d27f44c7500",
+    "sourceBytes": 10583,
+    "normalizedBytes": 10853,
+    "generatedBytes": 16004
+  },
+  {
+    "effectId": "tiles/octaveLock",
+    "program": "tileOctaveLock",
+    "file": "tileOctaveLock.glsl",
+    "status": "generated",
+    "sourceSha256": "872f2e6b418bd0fb3a803e3f2a4e2839ef4822746078a4f107f3521dc59c855c",
+    "sourceBytes": 3298,
+    "normalizedBytes": 3279,
+    "generatedBytes": 5201
+  },
+  {
+    "effectId": "tiles/octetTruss",
+    "program": "tileOctetTruss",
+    "file": "tileOctetTruss.glsl",
+    "status": "generated",
+    "sourceSha256": "8955e5cd0218e77517e8defbe7a8fffb7383e815e6a254abf53e66c4836c4345",
+    "sourceBytes": 10789,
+    "normalizedBytes": 11059,
+    "generatedBytes": 16210
+  },
+  {
+    "effectId": "tiles/opalFoam",
+    "program": "tileOpalFoam",
+    "file": "tileOpalFoam.glsl",
+    "status": "generated",
+    "sourceSha256": "0efef8e72efd47717e7d7ec6702a189002863b6ff6d863fa5a5b9569f1652c40",
+    "sourceBytes": 10675,
+    "normalizedBytes": 10945,
+    "generatedBytes": 15923
+  },
+  {
+    "effectId": "tiles/owlParliament",
+    "program": "tileOwlParliament",
+    "file": "tileOwlParliament.glsl",
+    "status": "generated",
+    "sourceSha256": "3b71005dafdaef82939dd05098ebaa8319de1d72faec6180fb69ada42383193a",
+    "sourceBytes": 6606,
+    "normalizedBytes": 6587,
+    "generatedBytes": 7903
+  },
+  {
+    "effectId": "tiles/paddyTerraces",
+    "program": "tilePaddyTerraces",
+    "file": "tilePaddyTerraces.glsl",
+    "status": "generated",
+    "sourceSha256": "94b23464e684899d978190bf42b0bb0319041e5a4c405abdf76e7707d494ae16",
+    "sourceBytes": 3689,
+    "normalizedBytes": 3951,
+    "generatedBytes": 5893
+  },
+  {
+    "effectId": "tiles/pantiles",
+    "program": "tilePantiles",
+    "file": "tilePantiles.glsl",
+    "status": "generated",
+    "sourceSha256": "eb9e07068663020552388211c7e7524cf1afba2a4d94d4886c6a814a17881134",
+    "sourceBytes": 3654,
+    "normalizedBytes": 3916,
+    "generatedBytes": 5795
+  },
+  {
+    "effectId": "tiles/peacockMail",
+    "program": "tilePeacockMail",
+    "file": "tilePeacockMail.glsl",
+    "status": "generated",
+    "sourceSha256": "2c7013609f4af17265a3cb151bd02c64f59c707c60072480cde40082f8dd1b78",
+    "sourceBytes": 3843,
+    "normalizedBytes": 4020,
+    "generatedBytes": 5629
+  },
+  {
+    "effectId": "tiles/piercedDuodecagon",
+    "program": "tilePiercedDuodecagon",
+    "file": "tilePiercedDuodecagon.glsl",
+    "status": "generated",
+    "sourceSha256": "2dd5752db7787011757df35bdba807cc4ef412433304fc1f9c9b42a42d21bbb9",
+    "sourceBytes": 3975,
+    "normalizedBytes": 3956,
+    "generatedBytes": 5791
+  },
+  {
+    "effectId": "tiles/pinwheelSplit",
+    "program": "tilePinwheelSplit",
+    "file": "tilePinwheelSplit.glsl",
+    "status": "generated",
+    "sourceSha256": "79d284b69f0b8c8ff2a73f7ba87827f5af514efdc14c2d95c0e823cc52a838c6",
+    "sourceBytes": 3906,
+    "normalizedBytes": 3887,
+    "generatedBytes": 4790
+  },
+  {
+    "effectId": "tiles/pistonGrid",
+    "program": "tilePistonGrid",
+    "file": "tilePistonGrid.glsl",
+    "status": "generated",
+    "sourceSha256": "e77ef5894f20f2a30df05fb45dcb36bd41e7c79b02aa8e5fe22aec1001a898c5",
+    "sourceBytes": 10238,
+    "normalizedBytes": 10496,
+    "generatedBytes": 15156
+  },
+  {
+    "effectId": "tiles/pivotCountry",
+    "program": "tilePivotCountry",
+    "file": "tilePivotCountry.glsl",
+    "status": "generated",
+    "sourceSha256": "1860d2cd3bf97f169b8fc92e3328b3a1f98ada75c7d99b1f6bbbd5848d0e9b3a",
+    "sourceBytes": 4344,
+    "normalizedBytes": 4618,
+    "generatedBytes": 7232
+  },
+  {
+    "effectId": "tiles/pivotSquares",
+    "program": "tilePivotSquares",
+    "file": "tilePivotSquares.glsl",
+    "status": "generated",
+    "sourceSha256": "04521bf838b9dc39082300ae8ce6ab8b15ed966833de41e05bf9affea42eea86",
+    "sourceBytes": 3635,
+    "normalizedBytes": 3807,
+    "generatedBytes": 6166
+  },
+  {
+    "effectId": "tiles/pleatedDrums",
+    "program": "tilePleatedDrums",
+    "file": "tilePleatedDrums.glsl",
+    "status": "generated",
+    "sourceSha256": "5706258b2d3fcb25a4f2ed5a88f04801b5f834415182a07281a173ae140fc16f",
+    "sourceBytes": 11124,
+    "normalizedBytes": 11382,
+    "generatedBytes": 16235
+  },
+  {
+    "effectId": "tiles/porcelainFret",
+    "program": "tilePorcelainFret",
+    "file": "tilePorcelainFret.glsl",
+    "status": "generated",
+    "sourceSha256": "0fe59661f40beb65483ec41f4afeb30bb08ba5c5dc62bbd8f4481e2d9fc3df6c",
+    "sourceBytes": 3796,
+    "normalizedBytes": 3990,
+    "generatedBytes": 5553
+  },
+  {
+    "effectId": "tiles/powerDiagram",
+    "program": "tilePowerDiagram",
+    "file": "tilePowerDiagram.glsl",
+    "status": "generated",
+    "sourceSha256": "1b1d94f5f5321bfc1f3eb045a96f7f089dfe479c8a25d47877e3835b946b4495",
+    "sourceBytes": 2932,
+    "normalizedBytes": 3122,
+    "generatedBytes": 4582
+  },
+  {
+    "effectId": "tiles/prismNet",
+    "program": "tilePrismNet",
+    "file": "tilePrismNet.glsl",
+    "status": "generated",
+    "sourceSha256": "002214626404323c6ac438ede0552ebdd1836bd1c2e661ca4a945a48eabdd21e",
+    "sourceBytes": 3048,
+    "normalizedBytes": 3230,
+    "generatedBytes": 4480
+  },
+  {
+    "effectId": "tiles/pulseGrid",
+    "program": "tilePulseGrid",
+    "file": "tilePulseGrid.glsl",
+    "status": "generated",
+    "sourceSha256": "d4874beecdd1f52e4a4dff5a4278ca9880cf1ab1ed42ef44bd51bd3adec39d9a",
+    "sourceBytes": 3947,
+    "normalizedBytes": 4134,
+    "generatedBytes": 6224
+  },
+  {
+    "effectId": "tiles/pythagoras",
+    "program": "tilePythagoras",
+    "file": "tilePythagoras.glsl",
+    "status": "generated",
+    "sourceSha256": "4fbe97a863382ca938551b7ea1934cb3af4a16783d792aaa2957c4b04e6e5ca8",
+    "sourceBytes": 4167,
+    "normalizedBytes": 4351,
+    "generatedBytes": 6432
+  },
+  {
+    "effectId": "tiles/quarterTurns",
+    "program": "tileQuarterTurns",
+    "file": "tileQuarterTurns.glsl",
+    "status": "generated",
+    "sourceSha256": "d0c2fbffedcc84de205d7b45070111fdb9d9dd451fbf24c39473bfa4f8f05ec5",
+    "sourceBytes": 3196,
+    "normalizedBytes": 3378,
+    "generatedBytes": 4937
+  },
+  {
+    "effectId": "tiles/radialPress",
+    "program": "tileRadialPress",
+    "file": "tileRadialPress.glsl",
+    "status": "generated",
+    "sourceSha256": "daf4545d1dbe7e8f19fdb332d82d655c28c12bfca934df9ae0b5b44c72e7d800",
+    "sourceBytes": 3043,
+    "normalizedBytes": 3024,
+    "generatedBytes": 4502
+  },
+  {
+    "effectId": "tiles/reciprocalOgee",
+    "program": "tileReciprocalOgee",
+    "file": "tileReciprocalOgee.glsl",
+    "status": "generated",
+    "sourceSha256": "7d709f6bcb91ff5020f1d57f1c0b4de15ed5eda0ef856c63834135730d6a1aa6",
+    "sourceBytes": 3335,
+    "normalizedBytes": 3316,
+    "generatedBytes": 4420
+  },
+  {
+    "effectId": "tiles/reefKnot",
+    "program": "tileReefKnot",
+    "file": "tileReefKnot.glsl",
+    "status": "generated",
+    "sourceSha256": "005fc1be7feb468421db7265abcfbcc8fa16e9d853a2f0822bffe061f35fa44a",
+    "sourceBytes": 3604,
+    "normalizedBytes": 3585,
+    "generatedBytes": 4587
+  },
+  {
+    "effectId": "tiles/rhombicTransit",
+    "program": "tileRhombicTransit",
+    "file": "tileRhombicTransit.glsl",
+    "status": "generated",
+    "sourceSha256": "9818a1ffe95448f6ec736ea9a7debb4b9cf6f537aa5f92f148a9f95d02cf7cf3",
+    "sourceBytes": 10546,
+    "normalizedBytes": 10816,
+    "generatedBytes": 16113
+  },
+  {
+    "effectId": "tiles/ribbedBond",
+    "program": "tileRibbedBond",
+    "file": "tileRibbedBond.glsl",
+    "status": "generated",
+    "sourceSha256": "f9aeafdc26d90858f2c1030bdfb7544430bfd24e152c27b4cee3a93fe12d4f78",
+    "sourceBytes": 4097,
+    "normalizedBytes": 4295,
+    "generatedBytes": 6513
+  },
+  {
+    "effectId": "tiles/rookery",
+    "program": "tileRookery",
+    "file": "tileRookery.glsl",
+    "status": "generated",
+    "sourceSha256": "c509bd8f927e6b407fd452dd52e958ab78c04546d0ff61685ccb946d2aec29c9",
+    "sourceBytes": 8017,
+    "normalizedBytes": 8211,
+    "generatedBytes": 9641
+  },
+  {
+    "effectId": "tiles/saddleStack",
+    "program": "tileSaddleStack",
+    "file": "tileSaddleStack.glsl",
+    "status": "generated",
+    "sourceSha256": "43c6db4cafae8e99d5ea7619a6e6e8e659a3b9892ef9c2b74c248ec675e7e784",
+    "sourceBytes": 3204,
+    "normalizedBytes": 3180,
+    "generatedBytes": 4387
+  },
+  {
+    "effectId": "tiles/saltPans",
+    "program": "tileSaltPans",
+    "file": "tileSaltPans.glsl",
+    "status": "generated",
+    "sourceSha256": "b9053f81083078843dd5202a4311b0b07d35c4c4727f3c975c32365999cde063",
+    "sourceBytes": 3798,
+    "normalizedBytes": 4068,
+    "generatedBytes": 6164
+  },
+  {
+    "effectId": "tiles/shellExchange",
+    "program": "tileShellExchange",
+    "file": "tileShellExchange.glsl",
+    "status": "generated",
+    "sourceSha256": "be85b65957706ab0602075aaeeb3f3f494b400ff2b28ad428339507284438d48",
+    "sourceBytes": 5278,
+    "normalizedBytes": 5259,
+    "generatedBytes": 6923
+  },
+  {
+    "effectId": "tiles/shoalCut",
+    "program": "tileShoalCut",
+    "file": "tileShoalCut.glsl",
+    "status": "generated",
+    "sourceSha256": "24e8334757aa14b327653e9fbaadd3103258e1073503e6f357a284acde374360",
+    "sourceBytes": 6511,
+    "normalizedBytes": 6492,
+    "generatedBytes": 8202
+  },
+  {
+    "effectId": "tiles/silicaWheel",
+    "program": "tileSilicaWheel",
+    "file": "tileSilicaWheel.glsl",
+    "status": "generated",
+    "sourceSha256": "6bc864b1e85d2cc5abece9a0212d4d0d30c440a8b2facbd003cfd4f8b8631d32",
+    "sourceBytes": 4660,
+    "normalizedBytes": 4899,
+    "generatedBytes": 6624
+  },
+  {
+    "effectId": "tiles/silverWindow",
+    "program": "tileSilverWindow",
+    "file": "tileSilverWindow.glsl",
+    "status": "generated",
+    "sourceSha256": "64a11abdd532919e99a1dc5ef7e545655b5254a275de622759b9d3e375f8639d",
+    "sourceBytes": 6436,
+    "normalizedBytes": 6472,
+    "generatedBytes": 9762
+  },
+  {
+    "effectId": "tiles/smithFold",
+    "program": "tileSmithFold",
+    "file": "tileSmithFold.glsl",
+    "status": "generated",
+    "sourceSha256": "5b8252b03627a23a55f9769ad9dd654cf8ad0a791423944b2a6bbafd6b27bb3f",
+    "sourceBytes": 3005,
+    "normalizedBytes": 3187,
+    "generatedBytes": 4466
+  },
+  {
+    "effectId": "tiles/sphereStrings",
+    "program": "tileSphereStrings",
+    "file": "tileSphereStrings.glsl",
+    "status": "generated",
+    "sourceSha256": "290b9222ddc50bd78eff575d6c4f774ddb5466fe92f67cc66a295839f59d5a35",
+    "sourceBytes": 7440,
+    "normalizedBytes": 7391,
+    "generatedBytes": 9435
+  },
+  {
+    "effectId": "tiles/spiralTreads",
+    "program": "tileSpiralTreads",
+    "file": "tileSpiralTreads.glsl",
+    "status": "generated",
+    "sourceSha256": "b1f3fd164a650140bf9323ca8c363e89a35023fe96d9976ee0af010f537ab402",
+    "sourceBytes": 11012,
+    "normalizedBytes": 11270,
+    "generatedBytes": 16310
+  },
+  {
+    "effectId": "tiles/steppedGables",
+    "program": "tileSteppedGables",
+    "file": "tileSteppedGables.glsl",
+    "status": "generated",
+    "sourceSha256": "6861640bb1daf9f84476163dba042b7689f01440f73edebbebfbc7129f83eca2",
+    "sourceBytes": 3426,
+    "normalizedBytes": 3620,
+    "generatedBytes": 5548
+  },
+  {
+    "effectId": "tiles/steppedPyramids",
+    "program": "tileSteppedPyramids",
+    "file": "tileSteppedPyramids.glsl",
+    "status": "generated",
+    "sourceSha256": "44e72118dcfa716210bc5b7cffe9806b09a917b4bf613fb5e285bd6ac67d5105",
+    "sourceBytes": 10536,
+    "normalizedBytes": 10806,
+    "generatedBytes": 16103
+  },
+  {
+    "effectId": "tiles/stippleWaves",
+    "program": "tileStippleWaves",
+    "file": "tileStippleWaves.glsl",
+    "status": "generated",
+    "sourceSha256": "88c965941f9784cf6aacf4ca48def4fbc9c56068a0ef76d91cd9bd3a8aeadf74",
+    "sourceBytes": 3455,
+    "normalizedBytes": 3649,
+    "generatedBytes": 5570
+  },
+  {
+    "effectId": "tiles/stomata",
+    "program": "tileStomata",
+    "file": "tileStomata.glsl",
+    "status": "generated",
+    "sourceSha256": "b137052bdf774324bae7a2c0bfd1c6d46faa00c2df2bf9675480683d3d8a2dfe",
+    "sourceBytes": 4434,
+    "normalizedBytes": 4673,
+    "generatedBytes": 7109
+  },
+  {
+    "effectId": "tiles/tetrahedralHoneycomb",
+    "program": "tileTetrahedralHoneycomb",
+    "file": "tileTetrahedralHoneycomb.glsl",
+    "status": "generated",
+    "sourceSha256": "6baa6a7029247e395c1b66af54d4282cf5a92e905316c9eb33d2532f0646f21e",
+    "sourceBytes": 10007,
+    "normalizedBytes": 10265,
+    "generatedBytes": 14787
+  },
+  {
+    "effectId": "tiles/tidalFans",
+    "program": "tileTidalFans",
+    "file": "tileTidalFans.glsl",
+    "status": "generated",
+    "sourceSha256": "6a6d4ab07039f38d2c1aa15b0dc09295c2605187ca956b9c19f006d6081b1c61",
+    "sourceBytes": 3228,
+    "normalizedBytes": 3204,
+    "generatedBytes": 4641
+  },
+  {
+    "effectId": "tiles/triadCourt",
+    "program": "tileTriadCourt",
+    "file": "tileTriadCourt.glsl",
+    "status": "generated",
+    "sourceSha256": "067528d59bb3cc240df7636e4fbff8a1b6cfbb3d6c4775ab6ed3edb592ce9230",
+    "sourceBytes": 3637,
+    "normalizedBytes": 3831,
+    "generatedBytes": 6012
+  },
+  {
+    "effectId": "tiles/triadicRift",
+    "program": "tileTriadicRift",
+    "file": "tileTriadicRift.glsl",
+    "status": "generated",
+    "sourceSha256": "7c91de4190453888d16804b6511c219246dcc477f010a1a2994b5357d6c85305",
+    "sourceBytes": 2795,
+    "normalizedBytes": 2776,
+    "generatedBytes": 4172
+  },
+  {
+    "effectId": "tiles/triangularPrisms",
+    "program": "tileTriangularPrisms",
+    "file": "tileTriangularPrisms.glsl",
+    "status": "generated",
+    "sourceSha256": "d2a64b6aacddddbe7c20fe78fd2f4dbe3bbc06279d484de967b7999f2c392ab3",
+    "sourceBytes": 9855,
+    "normalizedBytes": 10113,
+    "generatedBytes": 14657
+  },
+  {
+    "effectId": "tiles/triskelionInlay",
+    "program": "tileTriskelionInlay",
+    "file": "tileTriskelionInlay.glsl",
+    "status": "generated",
+    "sourceSha256": "e8f7c64bfeafc9814cf9401e8da93cbfd436c59aa68a6763a13e2df609c1e7e6",
+    "sourceBytes": 3524,
+    "normalizedBytes": 3505,
+    "generatedBytes": 4896
+  },
+  {
+    "effectId": "tiles/truchetPipes",
+    "program": "tileTruchetPipes",
+    "file": "tileTruchetPipes.glsl",
+    "status": "generated",
+    "sourceSha256": "8ae2f5a0fcb3593916e30644ce518b07c86eb200d6240656f9ebcfc278d746d4",
+    "sourceBytes": 10550,
+    "normalizedBytes": 10820,
+    "generatedBytes": 15919
+  },
+  {
+    "effectId": "tiles/tulipVault",
+    "program": "tileTulipVault",
+    "file": "tileTulipVault.glsl",
+    "status": "generated",
+    "sourceSha256": "81751cb317a0ba4ba86f74aee68b7d49b7067f8eb930d563005e66a514520b58",
+    "sourceBytes": 4075,
+    "normalizedBytes": 4056,
+    "generatedBytes": 5918
+  },
+  {
+    "effectId": "tiles/turquoiseFault",
+    "program": "tileTurquoiseFault",
+    "file": "tileTurquoiseFault.glsl",
+    "status": "generated",
+    "sourceSha256": "877d4bd25416deff30b5204f080f8b79e0ab5fa61ca3987895fae2421e3cd84f",
+    "sourceBytes": 4151,
+    "normalizedBytes": 4407,
+    "generatedBytes": 6383
+  },
+  {
+    "effectId": "tiles/twelveChimes",
+    "program": "tileTwelveChimes",
+    "file": "tileTwelveChimes.glsl",
+    "status": "generated",
+    "sourceSha256": "8f6afdc24f5d6b5aaf26c9c18ef3202ac564e67cd724b805574c49ba765fc0d6",
+    "sourceBytes": 3351,
+    "normalizedBytes": 3332,
+    "generatedBytes": 4925
+  },
+  {
+    "effectId": "tiles/twillShift",
+    "program": "tileTwillShift",
+    "file": "tileTwillShift.glsl",
+    "status": "generated",
+    "sourceSha256": "d50fb0ad9058c16d7d70d506f1a690136e145a741baec56366d51bf6d7a76d80",
+    "sourceBytes": 2732,
+    "normalizedBytes": 2914,
+    "generatedBytes": 4106
+  },
+  {
+    "effectId": "tiles/vaultGlass",
+    "program": "tileVaultGlass",
+    "file": "tileVaultGlass.glsl",
+    "status": "generated",
+    "sourceSha256": "d871f212b05ea49626308afb12cb242bab0f7606462faf398305a987c1f70d54",
+    "sourceBytes": 3996,
+    "normalizedBytes": 4258,
+    "generatedBytes": 6459
+  },
+  {
+    "effectId": "tiles/vaultedGrid",
+    "program": "tileVaultedGrid",
+    "file": "tileVaultedGrid.glsl",
+    "status": "generated",
+    "sourceSha256": "55821e9d31183469b6de0da07fcc974917a0d3efa0f2afa7861437fd0450547c",
+    "sourceBytes": 11589,
+    "normalizedBytes": 11854,
+    "generatedBytes": 16982
+  },
+  {
+    "effectId": "tiles/velvetPaws",
+    "program": "tileVelvetPaws",
+    "file": "tileVelvetPaws.glsl",
+    "status": "generated",
+    "sourceSha256": "279e87f4f70d5970bbbf0f0df1cebc955a1e1d49613771ba616307a85dab051f",
+    "sourceBytes": 6440,
+    "normalizedBytes": 6421,
+    "generatedBytes": 7438
+  },
+  {
+    "effectId": "tiles/vesperCuts",
+    "program": "tileVesperCuts",
+    "file": "tileVesperCuts.glsl",
+    "status": "generated",
+    "sourceSha256": "6dcc3e10a76adbc60ad5efebfaaf87c27b568419cb4127c3e13c9951582a32d4",
+    "sourceBytes": 7615,
+    "normalizedBytes": 7596,
+    "generatedBytes": 9181
+  },
+  {
+    "effectId": "vj/afterimageCourt",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/afterimageCourt",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/afterimageCourt",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/afterimageCourt",
+    "program": "vjAfterimageCourt",
+    "file": "vjAfterimageCourt.glsl",
+    "status": "generated",
+    "sourceSha256": "3109a9f044f40300d0168e05af9e0e1f206e7727e5221853864b5782e4e28558",
+    "sourceBytes": 8349,
+    "normalizedBytes": 8365,
+    "generatedBytes": 10973
+  },
+  {
+    "effectId": "vj/amberFault",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/amberFault",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/amberFault",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/amberFault",
+    "program": "vjAmberFault",
+    "file": "vjAmberFault.glsl",
+    "status": "generated",
+    "sourceSha256": "d0d5e4449585220a2f76e3323ef133bded0ad8f17f41fd1f6a7d8335a724b255",
+    "sourceBytes": 9299,
+    "normalizedBytes": 9265,
+    "generatedBytes": 11913
+  },
+  {
+    "effectId": "vj/asterion",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/asterion",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/asterion",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/asterion",
+    "program": "vjAsterion",
+    "file": "vjAsterion.glsl",
+    "status": "generated",
+    "sourceSha256": "105ef96d220af8e1316826b646edbe493d7afe1fd6da032543ce276311bcf509",
+    "sourceBytes": 9480,
+    "normalizedBytes": 9560,
+    "generatedBytes": 12409
+  },
+  {
+    "effectId": "vj/axonCloud",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/axonCloud",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/axonCloud",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/axonCloud",
+    "program": "vjAxonCloud",
+    "file": "vjAxonCloud.glsl",
+    "status": "generated",
+    "sourceSha256": "1e373a0bed212c4470ceae81d623d9067831d3f04fd51464a030678cbe369797",
+    "sourceBytes": 7421,
+    "normalizedBytes": 7387,
+    "generatedBytes": 10220
+  },
+  {
+    "effectId": "vj/binaryReef",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/binaryReef",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/binaryReef",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/binaryReef",
+    "program": "vjBinaryReef",
+    "file": "vjBinaryReef.glsl",
+    "status": "generated",
+    "sourceSha256": "c4eac80e4ded27b80f19782578ec4993b2947f46565d6061e3b3b25c8d7edae2",
+    "sourceBytes": 9746,
+    "normalizedBytes": 9722,
+    "generatedBytes": 13759
+  },
+  {
+    "effectId": "vj/blackIce",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/blackIce",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/blackIce",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/blackIce",
+    "program": "vjBlackIce",
+    "file": "vjBlackIce.glsl",
+    "status": "generated",
+    "sourceSha256": "9ff1cb3e54e456d793d4950af85741d2073ae17ccb0b2d99ab6945dc164ae8b7",
+    "sourceBytes": 9431,
+    "normalizedBytes": 9407,
+    "generatedBytes": 13774
+  },
+  {
+    "effectId": "vj/cardioidRelay",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/cardioidRelay",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/cardioidRelay",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/cardioidRelay",
+    "program": "vjCardioidRelay",
+    "file": "vjCardioidRelay.glsl",
+    "status": "generated",
+    "sourceSha256": "b69143345aa50e51c60756616114bce867be4baf9b24704a0a7cd41cb2032095",
+    "sourceBytes": 12641,
+    "normalizedBytes": 12816,
+    "generatedBytes": 16482
+  },
+  {
+    "effectId": "vj/cardioidRelay",
+    "program": "vjCardioidRelayPath",
+    "file": "vjCardioidRelayPath.glsl",
+    "status": "generated",
+    "sourceSha256": "d800c16101ceb07ae3662a8e32c2168435986e0fc7886a3c8ebd7d0670c9b798",
+    "sourceBytes": 1347,
+    "normalizedBytes": 1388,
+    "generatedBytes": 1883
+  },
+  {
+    "effectId": "vj/cathedralLung",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/cathedralLung",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/cathedralLung",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/cathedralLung",
+    "program": "vjCathedralLung",
+    "file": "vjCathedralLung.glsl",
+    "status": "generated",
+    "sourceSha256": "974a8d8e6e9a26eb75c05d601c8a47baed2b000d654e8260281302bcad99cbbb",
+    "sourceBytes": 10698,
+    "normalizedBytes": 10778,
+    "generatedBytes": 14415
+  },
+  {
+    "effectId": "vj/causticCrown",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/causticCrown",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/causticCrown",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/causticCrown",
+    "program": "vjCausticCrown",
+    "file": "vjCausticCrown.glsl",
+    "status": "generated",
+    "sourceSha256": "2f790e00fadaa2d648b4628cf51a5b3ce594d67bc6fee523eeb476fb9b41fb5e",
+    "sourceBytes": 15072,
+    "normalizedBytes": 15300,
+    "generatedBytes": 19792
+  },
+  {
+    "effectId": "vj/causticCrown",
+    "program": "vjCausticCrownPath",
+    "file": "vjCausticCrownPath.glsl",
+    "status": "generated",
+    "sourceSha256": "2478731200426cb8602ab102589226e03c5d5b97403535450cedde90f0f9daf7",
+    "sourceBytes": 1289,
+    "normalizedBytes": 1330,
+    "generatedBytes": 1692
+  },
+  {
+    "effectId": "vj/chlorophyll",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/chlorophyll",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/chlorophyll",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/chlorophyll",
+    "program": "vjChlorophyll",
+    "file": "vjChlorophyll.glsl",
+    "status": "generated",
+    "sourceSha256": "d9d7990b04c83987449a8607d5fba4116b10fbcd8493b4d6be025d2e73491625",
+    "sourceBytes": 8664,
+    "normalizedBytes": 8625,
+    "generatedBytes": 11700
+  },
+  {
+    "effectId": "vj/chromaticHarp",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/chromaticHarp",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/chromaticHarp",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/chromaticHarp",
+    "program": "vjChromaticHarp",
+    "file": "vjChromaticHarp.glsl",
+    "status": "generated",
+    "sourceSha256": "06f456c9bbad79a3e167233103bb0e455aa7dd759d9900147015602acb608e9c",
+    "sourceBytes": 14846,
+    "normalizedBytes": 15144,
+    "generatedBytes": 19490
+  },
+  {
+    "effectId": "vj/chromaticHarp",
+    "program": "vjChromaticHarpPath",
+    "file": "vjChromaticHarpPath.glsl",
+    "status": "generated",
+    "sourceSha256": "bf93458ea6af0fbdfb7e5ed402c00e2a2d6be38992bf988ad95ff0e84ad4ac34",
+    "sourceBytes": 1046,
+    "normalizedBytes": 1027,
+    "generatedBytes": 1140
+  },
+  {
+    "effectId": "vj/chrysalisPassage",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/chrysalisPassage",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/chrysalisPassage",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/chrysalisPassage",
+    "program": "vjChrysalisPassage",
+    "file": "vjChrysalisPassage.glsl",
+    "status": "generated",
+    "sourceSha256": "37d2debff31fd041ac004a9d7faa406ff9b188b1856a5c3db0c0e8eda4c9ed14",
+    "sourceBytes": 8472,
+    "normalizedBytes": 8552,
+    "generatedBytes": 11972
+  },
+  {
+    "effectId": "vj/clearInterval",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/clearInterval",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/clearInterval",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/clearInterval",
+    "program": "vjClearInterval",
+    "file": "vjClearInterval.glsl",
+    "status": "generated",
+    "sourceSha256": "41bf06833a1a34ce3796b792852dafba91a4226b24f2b9d5feb60cc9075e8d82",
+    "sourceBytes": 8912,
+    "normalizedBytes": 8934,
+    "generatedBytes": 13593
+  },
+  {
+    "effectId": "vj/coilExchange",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/coilExchange",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/coilExchange",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/coilExchange",
+    "program": "vjCoilExchange",
+    "file": "vjCoilExchange.glsl",
+    "status": "generated",
+    "sourceSha256": "2e737256d1031cc9fd9aa728b800475d117c3f2b92b82c2e29176bc494680ca4",
+    "sourceBytes": 20664,
+    "normalizedBytes": 20808,
+    "generatedBytes": 29011
+  },
+  {
+    "effectId": "vj/crownOfEyes",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/crownOfEyes",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/crownOfEyes",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/crownOfEyes",
+    "program": "vjCrownOfEyes",
+    "file": "vjCrownOfEyes.glsl",
+    "status": "generated",
+    "sourceSha256": "bbfaa9df2d69d57e1a6ba592a1c11e9cfba20c1b5e0e3533a2f7429021acbb4b",
+    "sourceBytes": 12809,
+    "normalizedBytes": 12785,
+    "generatedBytes": 20118
+  },
+  {
+    "effectId": "vj/crystalEngine",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/crystalEngine",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/crystalEngine",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/crystalEngine",
+    "program": "vjCrystalEngine",
+    "file": "vjCrystalEngine.glsl",
+    "status": "generated",
+    "sourceSha256": "76184519bfbeba9ead614bd07ffe3724cdc868f7d4853ed6e5c240d37dd33088",
+    "sourceBytes": 17522,
+    "normalizedBytes": 17662,
+    "generatedBytes": 22138
+  },
+  {
+    "effectId": "vj/cubicOracle",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/cubicOracle",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/cubicOracle",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/cubicOracle",
+    "program": "vjCubicOracle",
+    "file": "vjCubicOracle.glsl",
+    "status": "generated",
+    "sourceSha256": "eb14c596e52e444f8e8387ed0b1bbd46388028aaf3c7595956d0396355926898",
+    "sourceBytes": 13648,
+    "normalizedBytes": 13907,
+    "generatedBytes": 19417
+  },
+  {
+    "effectId": "vj/deepSignal",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/deepSignal",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/deepSignal",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/deepSignal",
+    "program": "vjDeepSignal",
+    "file": "vjDeepSignal.glsl",
+    "status": "generated",
+    "sourceSha256": "f9ad6ad5c081d0cdf946db7e4d01800c8aaf692ce7ffacafeacf6f8e6b5eaf3c",
+    "sourceBytes": 7460,
+    "normalizedBytes": 7436,
+    "generatedBytes": 9960
+  },
+  {
+    "effectId": "vj/deltaGate",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/deltaGate",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/deltaGate",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/deltaGate",
+    "program": "vjDeltaGate",
+    "file": "vjDeltaGate.glsl",
+    "status": "generated",
+    "sourceSha256": "0a70ecc6d180258276c0c2bd075f7abe494910cc85bd2841a82730464660ed74",
+    "sourceBytes": 10753,
+    "normalizedBytes": 10832,
+    "generatedBytes": 13867
+  },
+  {
+    "effectId": "vj/departureBoard",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/departureBoard",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/departureBoard",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/departureBoard",
+    "program": "vjDepartureBoard",
+    "file": "vjDepartureBoard.glsl",
+    "status": "generated",
+    "sourceSha256": "1948a548feb57d28ca88fe3b8c5cf1eb5b133636709efd7818514ec2e49d281a",
+    "sourceBytes": 13853,
+    "normalizedBytes": 13829,
+    "generatedBytes": 22416
+  },
+  {
+    "effectId": "vj/doubleHorizon",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/doubleHorizon",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/doubleHorizon",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/doubleHorizon",
+    "program": "vjDoubleHorizon",
+    "file": "vjDoubleHorizon.glsl",
+    "status": "generated",
+    "sourceSha256": "609cdfac18534c88034fffc4313bc40b5f297e2807dae679bf28a82ade0878ce",
+    "sourceBytes": 17308,
+    "normalizedBytes": 17551,
+    "generatedBytes": 21205
+  },
+  {
+    "effectId": "vj/doubleHorizon",
+    "program": "vjDoubleHorizonPath",
+    "file": "vjDoubleHorizonPath.glsl",
+    "status": "generated",
+    "sourceSha256": "7cef241de303a3c5bcd99beef62fe41387358a65ba407ec2c97df3039cdc98c4",
+    "sourceBytes": 919,
+    "normalizedBytes": 960,
+    "generatedBytes": 1350
+  },
+  {
+    "effectId": "vj/dreamRay",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/dreamRay",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/dreamRay",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/dreamRay",
+    "program": "vjDreamRay",
+    "file": "vjDreamRay.glsl",
+    "status": "generated",
+    "sourceSha256": "adbfc6edc10be70b4d1b97a00266dbce1a499224bce5efcba640816cea94fd91",
+    "sourceBytes": 14118,
+    "normalizedBytes": 14089,
+    "generatedBytes": 19762
+  },
+  {
+    "effectId": "vj/dreamViaduct",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/dreamViaduct",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/dreamViaduct",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/dreamViaduct",
+    "program": "vjDreamViaduct",
+    "file": "vjDreamViaduct.glsl",
+    "status": "generated",
+    "sourceSha256": "1cf93f9bea5baa463ce062daf5bff13de3d33eb33f67b9fccd2711b6481e42a4",
+    "sourceBytes": 9065,
+    "normalizedBytes": 9041,
+    "generatedBytes": 13326
+  },
+  {
+    "effectId": "vj/drosteArcade",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/drosteArcade",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/drosteArcade",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/drosteArcade",
+    "program": "vjDrosteArcade",
+    "file": "vjDrosteArcade.glsl",
+    "status": "generated",
+    "sourceSha256": "d38f07701fbb8941e49fe932c18c1aea2edf337746de7b5e99f5c4903cd08737",
+    "sourceBytes": 6205,
+    "normalizedBytes": 6221,
+    "generatedBytes": 7976
+  },
+  {
+    "effectId": "vj/drownedFresco",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/drownedFresco",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/drownedFresco",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/drownedFresco",
+    "program": "vjDrownedFresco",
+    "file": "vjDrownedFresco.glsl",
+    "status": "generated",
+    "sourceSha256": "687b0229fff3370f6a64f524119799e88bc9f649b6797d89f5ced281399f86f4",
+    "sourceBytes": 7903,
+    "normalizedBytes": 7874,
+    "generatedBytes": 11484
+  },
+  {
+    "effectId": "vj/endlessOssuary",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/endlessOssuary",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/endlessOssuary",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/endlessOssuary",
+    "program": "vjEndlessOssuary",
+    "file": "vjEndlessOssuary.glsl",
+    "status": "generated",
+    "sourceSha256": "4ed047dfa23007949ce901ef05c1c88a8b4f0d7749eb4813d29c2126abf72cee",
+    "sourceBytes": 9006,
+    "normalizedBytes": 8982,
+    "generatedBytes": 13165
+  },
+  {
+    "effectId": "vj/endlessPrint",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/endlessPrint",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/endlessPrint",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/endlessPrint",
+    "program": "vjEndlessPrint",
+    "file": "vjEndlessPrint.glsl",
+    "status": "generated",
+    "sourceSha256": "e116e29454246aa27253703a2cefb44075b327252686a370e24ca578d945700f",
+    "sourceBytes": 3952,
+    "normalizedBytes": 3933,
+    "generatedBytes": 5825
+  },
+  {
+    "effectId": "vj/eventHorizon",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/eventHorizon",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/eventHorizon",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/eventHorizon",
+    "program": "vjEventHorizon",
+    "file": "vjEventHorizon.glsl",
+    "status": "generated",
+    "sourceSha256": "c548ae01dab03c64e719aa0c1812351e08d3f64bc4e1c10c88dfe9c59247089d",
+    "sourceBytes": 11418,
+    "normalizedBytes": 11563,
+    "generatedBytes": 16459
+  },
+  {
+    "effectId": "vj/fernCrown",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/fernCrown",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/fernCrown",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/fernCrown",
+    "program": "vjFernCrown",
+    "file": "vjFernCrown.glsl",
+    "status": "generated",
+    "sourceSha256": "171de2231ff5037e9b53e9cec5e3ab22476195b806ab3857c4b082c5f066705f",
+    "sourceBytes": 8716,
+    "normalizedBytes": 9041,
+    "generatedBytes": 13043
+  },
+  {
+    "effectId": "vj/foldingGem",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/foldingGem",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/foldingGem",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/foldingGem",
+    "program": "vjFoldingGem",
+    "file": "vjFoldingGem.glsl",
+    "status": "generated",
+    "sourceSha256": "4cf3ed4ad4aa5e80db0349597fdcef46f018ca88acd7161761cc8f4c021e4cc5",
+    "sourceBytes": 12224,
+    "normalizedBytes": 12290,
+    "generatedBytes": 17011
+  },
+  {
+    "effectId": "vj/frostVault",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/frostVault",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/frostVault",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/frostVault",
+    "program": "vjFrostVault",
+    "file": "vjFrostVault.glsl",
+    "status": "generated",
+    "sourceSha256": "d796ce4c0a5f1df8c41072e3bc780d578e91b2c5645251e0ad3f4c73347ced17",
+    "sourceBytes": 9215,
+    "normalizedBytes": 9191,
+    "generatedBytes": 13395
+  },
+  {
+    "effectId": "vj/glassHive",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/glassHive",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/glassHive",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/glassHive",
+    "program": "vjGlassHive",
+    "file": "vjGlassHive.glsl",
+    "status": "generated",
+    "sourceSha256": "449d24121bfe7b026d2d35e09e120910dc0f3e09c476ebabcfc57d0d808f0d3a",
+    "sourceBytes": 9061,
+    "normalizedBytes": 9317,
+    "generatedBytes": 13766
+  },
+  {
+    "effectId": "vj/glassRain",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/glassRain",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/glassRain",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/glassRain",
+    "program": "vjGlassRain",
+    "file": "vjGlassRain.glsl",
+    "status": "generated",
+    "sourceSha256": "9df1bba39022432e8ca2b77da5140a0f50c7b2c7a6b53fb95395c7e24c54f1bb",
+    "sourceBytes": 4234,
+    "normalizedBytes": 4215,
+    "generatedBytes": 6036
+  },
+  {
+    "effectId": "vj/gordianCurrent",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/gordianCurrent",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/gordianCurrent",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/gordianCurrent",
+    "program": "vjGordianCurrent",
+    "file": "vjGordianCurrent.glsl",
+    "status": "generated",
+    "sourceSha256": "3bcad7a6a9a5267c4ab841fd40cde82ea446fb2c45d89a9c283e27932bbabe98",
+    "sourceBytes": 11043,
+    "normalizedBytes": 11223,
+    "generatedBytes": 14803
+  },
+  {
+    "effectId": "vj/gordianCurrent",
+    "program": "vjGordianCurrentPath",
+    "file": "vjGordianCurrentPath.glsl",
+    "status": "generated",
+    "sourceSha256": "1b504960075ecdef46e68fc28dd809714e8a5820232d178f588eb721bf8bdb8c",
+    "sourceBytes": 937,
+    "normalizedBytes": 978,
+    "generatedBytes": 1367
+  },
+  {
+    "effectId": "vj/gyroidLantern",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/gyroidLantern",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/gyroidLantern",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/gyroidLantern",
+    "program": "vjGyroidLantern",
+    "file": "vjGyroidLantern.glsl",
+    "status": "generated",
+    "sourceSha256": "6a6a064b44b71e17a14f2e4734f2d900cd31e24b08faa36fad82e64df2602f25",
+    "sourceBytes": 13111,
+    "normalizedBytes": 13241,
+    "generatedBytes": 18149
+  },
+  {
+    "effectId": "vj/helixLadder",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/helixLadder",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/helixLadder",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/helixLadder",
+    "program": "vjHelixLadder",
+    "file": "vjHelixLadder.glsl",
+    "status": "generated",
+    "sourceSha256": "a2d276b1586b5079ec6e63d3e682db18210fc223ae00c405ec6a7c63f334c116",
+    "sourceBytes": 12251,
+    "normalizedBytes": 12429,
+    "generatedBytes": 15825
+  },
+  {
+    "effectId": "vj/helixLadder",
+    "program": "vjHelixLadderPath",
+    "file": "vjHelixLadderPath.glsl",
+    "status": "generated",
+    "sourceSha256": "f4076fca3a840296a91c8f3a982a24ff03edfe530bc03f4eb4d06f053d5df89b",
+    "sourceBytes": 1134,
+    "normalizedBytes": 1175,
+    "generatedBytes": 1458
+  },
+  {
+    "effectId": "vj/horizonBloom",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/horizonBloom",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/horizonBloom",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/horizonBloom",
+    "program": "vjHorizonBloom",
+    "file": "vjHorizonBloom.glsl",
+    "status": "generated",
+    "sourceSha256": "f371de01e2c85db5091922c835d995541805fb5e06c78b04a600a28d6f622399",
+    "sourceBytes": 7509,
+    "normalizedBytes": 7490,
+    "generatedBytes": 11477
+  },
+  {
+    "effectId": "vj/hornedSentinel",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/hornedSentinel",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/hornedSentinel",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/hornedSentinel",
+    "program": "vjHornedSentinel",
+    "file": "vjHornedSentinel.glsl",
+    "status": "generated",
+    "sourceSha256": "7bc57ebc176523a72c673a23fa5e0b2dd977df0ccb0037f83ac0238fc87f685f",
+    "sourceBytes": 10011,
+    "normalizedBytes": 10232,
+    "generatedBytes": 16207
+  },
+  {
+    "effectId": "vj/infiniteAbacus",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/infiniteAbacus",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/infiniteAbacus",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/infiniteAbacus",
+    "program": "vjInfiniteAbacus",
+    "file": "vjInfiniteAbacus.glsl",
+    "status": "generated",
+    "sourceSha256": "d0e7826c878ff92c5b52113a166c9d7d668ea87beb970450fdf3318ac620fd81",
+    "sourceBytes": 9307,
+    "normalizedBytes": 9283,
+    "generatedBytes": 13199
+  },
+  {
+    "effectId": "vj/infinityEngine",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/infinityEngine",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/infinityEngine",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/infinityEngine",
+    "program": "vjInfinityEngine",
+    "file": "vjInfinityEngine.glsl",
+    "status": "generated",
+    "sourceSha256": "3f86f9e058f121e1d31b4f98b40b8679388a27036b430a1e9624b0a061ab3a4a",
+    "sourceBytes": 7789,
+    "normalizedBytes": 7869,
+    "generatedBytes": 10518
+  },
+  {
+    "effectId": "vj/ionNautilus",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/ionNautilus",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/ionNautilus",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/ionNautilus",
+    "program": "vjIonNautilus",
+    "file": "vjIonNautilus.glsl",
+    "status": "generated",
+    "sourceSha256": "0abd08321e6da33770ea4a47bda68f1deac7e6a83422bc7371d5288a0c67d88b",
+    "sourceBytes": 12704,
+    "normalizedBytes": 12839,
+    "generatedBytes": 17964
+  },
+  {
+    "effectId": "vj/irisRelay",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/irisRelay",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/irisRelay",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/irisRelay",
+    "program": "vjIrisRelay",
+    "file": "vjIrisRelay.glsl",
+    "status": "generated",
+    "sourceSha256": "c8ad99d02c910bc733502bdbb7720358a27e99309d484ac405328594cf03ce78",
+    "sourceBytes": 3904,
+    "normalizedBytes": 3885,
+    "generatedBytes": 5853
+  },
+  {
+    "effectId": "vj/jadeThroat",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/jadeThroat",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/jadeThroat",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/jadeThroat",
+    "program": "vjJadeThroat",
+    "file": "vjJadeThroat.glsl",
+    "status": "generated",
+    "sourceSha256": "940058ac357fb5736f42dda23174a5f27d537f85e524f95b764a1013afdfb19d",
+    "sourceBytes": 8619,
+    "normalizedBytes": 8595,
+    "generatedBytes": 12624
+  },
+  {
+    "effectId": "vj/jellyCircuit",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/jellyCircuit",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/jellyCircuit",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/jellyCircuit",
+    "program": "vjJellyCircuit",
+    "file": "vjJellyCircuit.glsl",
+    "status": "generated",
+    "sourceSha256": "874a8405f69189c0eb5f71529abc4c07ed8d59e751bf9fd6a19168bee16b0f33",
+    "sourceBytes": 8634,
+    "normalizedBytes": 8709,
+    "generatedBytes": 10974
+  },
+  {
+    "effectId": "vj/jellyShepherd",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/jellyShepherd",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/jellyShepherd",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/jellyShepherd",
+    "program": "vjJellyShepherd",
+    "file": "vjJellyShepherd.glsl",
+    "status": "generated",
+    "sourceSha256": "722598a00f87d1ad8a300696483d38a95abab9e88877babd99aadb1eec827c92",
+    "sourceBytes": 9611,
+    "normalizedBytes": 9577,
+    "generatedBytes": 14037
+  },
+  {
+    "effectId": "vj/lacunaChoir",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/lacunaChoir",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/lacunaChoir",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/lacunaChoir",
+    "program": "vjLacunaChoir",
+    "file": "vjLacunaChoir.glsl",
+    "status": "generated",
+    "sourceSha256": "de443bb34724830272ec81f58513081350a10c7f8bd7690ce637d04fc101108e",
+    "sourceBytes": 7925,
+    "normalizedBytes": 8005,
+    "generatedBytes": 10732
+  },
+  {
+    "effectId": "vj/lastMeridian",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/lastMeridian",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/lastMeridian",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/lastMeridian",
+    "program": "vjLastMeridian",
+    "file": "vjLastMeridian.glsl",
+    "status": "generated",
+    "sourceSha256": "b5eb18008f6b917f0f0e6e09b6d66c601b28800ebd649d2a2231bcbed4a726a2",
+    "sourceBytes": 8589,
+    "normalizedBytes": 8570,
+    "generatedBytes": 12687
+  },
+  {
+    "effectId": "vj/lightningAtlas",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/lightningAtlas",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/lightningAtlas",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/lightningAtlas",
+    "program": "vjLightningAtlas",
+    "file": "vjLightningAtlas.glsl",
+    "status": "generated",
+    "sourceSha256": "dee858c00ecd92daf17c858dadcaa18f9f1c2bba934abceae0902d12a1d4789f",
+    "sourceBytes": 8277,
+    "normalizedBytes": 8357,
+    "generatedBytes": 10971
+  },
+  {
+    "effectId": "vj/liquidFlake",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/liquidFlake",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/liquidFlake",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/liquidFlake",
+    "program": "vjLiquidFlake",
+    "file": "vjLiquidFlake.glsl",
+    "status": "generated",
+    "sourceSha256": "6d4da692b72a36340d1111027864633325cd547ff65dc56323e229e56ebe5c28",
+    "sourceBytes": 11192,
+    "normalizedBytes": 11512,
+    "generatedBytes": 16687
+  },
+  {
+    "effectId": "vj/liquidSplice",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/liquidSplice",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/liquidSplice",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/liquidSplice",
+    "program": "vjLiquidSplice",
+    "file": "vjLiquidSplice.glsl",
+    "status": "generated",
+    "sourceSha256": "1d53fa3e605ee343601dfdde6a3a739fa550d9d641cd1fc198a58e7cdde415c4",
+    "sourceBytes": 3769,
+    "normalizedBytes": 3750,
+    "generatedBytes": 5513
+  },
+  {
+    "effectId": "vj/machinePsalm",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/machinePsalm",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/machinePsalm",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/machinePsalm",
+    "program": "vjMachinePsalm",
+    "file": "vjMachinePsalm.glsl",
+    "status": "generated",
+    "sourceSha256": "fb4f8d6919d07e4440dfa28d79ffe8398ff03b2cc4d9102978bbc88070bc915d",
+    "sourceBytes": 10184,
+    "normalizedBytes": 10160,
+    "generatedBytes": 14585
+  },
+  {
+    "effectId": "vj/magmaLace",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/magmaLace",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/magmaLace",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/magmaLace",
+    "program": "vjMagmaLace",
+    "file": "vjMagmaLace.glsl",
+    "status": "generated",
+    "sourceSha256": "75a9a908791368b85e8ece991dd6e3d6313c946107fb9eb3d1329dc1112c66a5",
+    "sourceBytes": 4029,
+    "normalizedBytes": 4074,
+    "generatedBytes": 5630
+  },
+  {
+    "effectId": "vj/magneticBloom",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/magneticBloom",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/magneticBloom",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/magneticBloom",
+    "program": "vjMagneticBloom",
+    "file": "vjMagneticBloom.glsl",
+    "status": "generated",
+    "sourceSha256": "ce250af216ba9b27657bd5f2c72c0c1b35f7f58b7f80aea6a16b141c65c5d622",
+    "sourceBytes": 12953,
+    "normalizedBytes": 13093,
+    "generatedBytes": 18691
+  },
+  {
+    "effectId": "vj/mercuryLock",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/mercuryLock",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/mercuryLock",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/mercuryLock",
+    "program": "vjMercuryLock",
+    "file": "vjMercuryLock.glsl",
+    "status": "generated",
+    "sourceSha256": "07c45a397481d0447bfabc67340c482fa225bdc0257fd2c816f948019898f10f",
+    "sourceBytes": 8160,
+    "normalizedBytes": 8240,
+    "generatedBytes": 11067
+  },
+  {
+    "effectId": "vj/mirrorMoth",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/mirrorMoth",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/mirrorMoth",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/mirrorMoth",
+    "program": "vjMirrorMoth",
+    "file": "vjMirrorMoth.glsl",
+    "status": "generated",
+    "sourceSha256": "55fec44b7bcfb07eda45dd379bbad38fb990d18badbd50e23b25c6099961aa84",
+    "sourceBytes": 8065,
+    "normalizedBytes": 8136,
+    "generatedBytes": 11430
+  },
+  {
+    "effectId": "vj/motherOfPearl",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/motherOfPearl",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/motherOfPearl",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/motherOfPearl",
+    "program": "vjMotherOfPearl",
+    "file": "vjMotherOfPearl.glsl",
+    "status": "generated",
+    "sourceSha256": "2a3fbee3ae84fb7e180c392933770621f9942b2f4a8c6acfef81f80ca8b6ac4c",
+    "sourceBytes": 7991,
+    "normalizedBytes": 7957,
+    "generatedBytes": 10876
+  },
+  {
+    "effectId": "vj/negativeSun",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/negativeSun",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/negativeSun",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/negativeSun",
+    "program": "vjNegativeSun",
+    "file": "vjNegativeSun.glsl",
+    "status": "generated",
+    "sourceSha256": "431fe463ad4c6d3daa3865eed6e5a10ae9bdc390cc4509a03b156c31cf86da9d",
+    "sourceBytes": 8747,
+    "normalizedBytes": 8827,
+    "generatedBytes": 11914
+  },
+  {
+    "effectId": "vj/nightFerry",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/nightFerry",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/nightFerry",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/nightFerry",
+    "program": "vjNightFerry",
+    "file": "vjNightFerry.glsl",
+    "status": "generated",
+    "sourceSha256": "866e96e551a6431669ce75fac2b2f05dc969e1e49b1bbd45ab67c1070fa94ad3",
+    "sourceBytes": 7848,
+    "normalizedBytes": 7819,
+    "generatedBytes": 10078
+  },
+  {
+    "effectId": "vj/opalineDrift",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/opalineDrift",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/opalineDrift",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/opalineDrift",
+    "program": "vjOpalineDrift",
+    "file": "vjOpalineDrift.glsl",
+    "status": "generated",
+    "sourceSha256": "4c0c7178784f658a7eff593be21da3f2490f690171fce00c1b6f11b132359333",
+    "sourceBytes": 7059,
+    "normalizedBytes": 7030,
+    "generatedBytes": 8902
+  },
+  {
+    "effectId": "vj/oracleBeetle",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/oracleBeetle",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/oracleBeetle",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/oracleBeetle",
+    "program": "vjOracleBeetle",
+    "file": "vjOracleBeetle.glsl",
+    "status": "generated",
+    "sourceSha256": "534bf1af88770125db2dd763f7a4295a0d768a4f39ca9a90d1a905860a68d8cd",
+    "sourceBytes": 9819,
+    "normalizedBytes": 9941,
+    "generatedBytes": 13541
+  },
+  {
+    "effectId": "vj/orbitScript",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/orbitScript",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/orbitScript",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/orbitScript",
+    "program": "vjOrbitScript",
+    "file": "vjOrbitScript.glsl",
+    "status": "generated",
+    "sourceSha256": "0c9fa52f77dd626b4676339fdf353e007319e1e1bfd9c7367971ca4b1da528c4",
+    "sourceBytes": 11206,
+    "normalizedBytes": 11458,
+    "generatedBytes": 15554
+  },
+  {
+    "effectId": "vj/orbitScript",
+    "program": "vjOrbitScriptPath",
+    "file": "vjOrbitScriptPath.glsl",
+    "status": "generated",
+    "sourceSha256": "4f03a0d44e894a8269c68d2500689647386334e70bccfb84ec901b21d3c67cb9",
+    "sourceBytes": 1021,
+    "normalizedBytes": 1062,
+    "generatedBytes": 1426
+  },
+  {
+    "effectId": "vj/orreryFrieze",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/orreryFrieze",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/orreryFrieze",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/orreryFrieze",
+    "program": "vjOrreryFrieze",
+    "file": "vjOrreryFrieze.glsl",
+    "status": "generated",
+    "sourceSha256": "0465f0ec0b18968df74219cedebbd80d6599bfaa5f0b986e981a4e5e3228d42e",
+    "sourceBytes": 6319,
+    "normalizedBytes": 6285,
+    "generatedBytes": 8560
+  },
+  {
+    "effectId": "vj/parallaxInk",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/parallaxInk",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/parallaxInk",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/parallaxInk",
+    "program": "vjParallaxInk",
+    "file": "vjParallaxInk.glsl",
+    "status": "generated",
+    "sourceSha256": "a03afb64246f6cc117ea2ca799299f6275e918891b0636ed74dbe23e7805f652",
+    "sourceBytes": 4013,
+    "normalizedBytes": 3994,
+    "generatedBytes": 6185
+  },
+  {
+    "effectId": "vj/peacockDial",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/peacockDial",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/peacockDial",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/peacockDial",
+    "program": "vjPeacockDial",
+    "file": "vjPeacockDial.glsl",
+    "status": "generated",
+    "sourceSha256": "0391294d3583df722b6b465cc53ebb8319bceba834074a143bdee267688e96c6",
+    "sourceBytes": 7068,
+    "normalizedBytes": 7034,
+    "generatedBytes": 9598
+  },
+  {
+    "effectId": "vj/petrolCathedral",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/petrolCathedral",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/petrolCathedral",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/petrolCathedral",
+    "program": "vjPetrolCathedral",
+    "file": "vjPetrolCathedral.glsl",
+    "status": "generated",
+    "sourceSha256": "6577b218b084467201244b25bc33c3619c1f7f5ae5113e61ce520b89ab0e4df1",
+    "sourceBytes": 6649,
+    "normalizedBytes": 6625,
+    "generatedBytes": 8751
+  },
+  {
+    "effectId": "vj/plasmaScript",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/plasmaScript",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/plasmaScript",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/plasmaScript",
+    "program": "vjPlasmaScript",
+    "file": "vjPlasmaScript.glsl",
+    "status": "generated",
+    "sourceSha256": "803a0b50bc6012f2eff81ed18cd34e7d2e389dbc3e04240c021fe34e5062ea54",
+    "sourceBytes": 8724,
+    "normalizedBytes": 8861,
+    "generatedBytes": 12414
+  },
+  {
+    "effectId": "vj/plasmaScript",
+    "program": "vjPlasmaScriptPath",
+    "file": "vjPlasmaScriptPath.glsl",
+    "status": "generated",
+    "sourceSha256": "8dbf6ab5c47c9ea355ef450d03a7cd6b397900a505ff57c32cc1b9a421ffdf90",
+    "sourceBytes": 790,
+    "normalizedBytes": 771,
+    "generatedBytes": 888
+  },
+  {
+    "effectId": "vj/prismSwarm",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/prismSwarm",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/prismSwarm",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/prismSwarm",
+    "program": "vjPrismSwarm",
+    "file": "vjPrismSwarm.glsl",
+    "status": "generated",
+    "sourceSha256": "364fce8fb06dfaa32b4019c92652260c71728fb4f7013d54cc17172a9001c3f3",
+    "sourceBytes": 3809,
+    "normalizedBytes": 3790,
+    "generatedBytes": 5757
+  },
+  {
+    "effectId": "vj/prismaticLift",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/prismaticLift",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/prismaticLift",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/prismaticLift",
+    "program": "vjPrismaticLift",
+    "file": "vjPrismaticLift.glsl",
+    "status": "generated",
+    "sourceSha256": "134da95d0ea133301868c7343e300d242109a0d8b98d33f87d05c84271d9e89f",
+    "sourceBytes": 9679,
+    "normalizedBytes": 9655,
+    "generatedBytes": 14328
+  },
+  {
+    "effectId": "vj/pulsarBraid",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/pulsarBraid",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/pulsarBraid",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/pulsarBraid",
+    "program": "vjPulsarBraid",
+    "file": "vjPulsarBraid.glsl",
+    "status": "generated",
+    "sourceSha256": "f929c5d7c54c55b3b7f73c08d8eba08408d440282b5ce767ae10b7de7b4942b4",
+    "sourceBytes": 12233,
+    "normalizedBytes": 12472,
+    "generatedBytes": 16153
+  },
+  {
+    "effectId": "vj/pulsarBraid",
+    "program": "vjPulsarBraidPath",
+    "file": "vjPulsarBraidPath.glsl",
+    "status": "generated",
+    "sourceSha256": "802e510821235c670fb09e118be98853ae86cdd1416c9856cb21a33de3b74cbd",
+    "sourceBytes": 945,
+    "normalizedBytes": 986,
+    "generatedBytes": 1370
+  },
+  {
+    "effectId": "vj/quasarMuzzle",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/quasarMuzzle",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/quasarMuzzle",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/quasarMuzzle",
+    "program": "vjQuasarMuzzle",
+    "file": "vjQuasarMuzzle.glsl",
+    "status": "generated",
+    "sourceSha256": "4649d8ea70e90903c3553ab868fc77edf1dd84374c7a516704e0da2b469f5e19",
+    "sourceBytes": 5602,
+    "normalizedBytes": 5578,
+    "generatedBytes": 8496
+  },
+  {
+    "effectId": "vj/rainGate",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/rainGate",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/rainGate",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/rainGate",
+    "program": "vjRainGate",
+    "file": "vjRainGate.glsl",
+    "status": "generated",
+    "sourceSha256": "f7757ac1ceeb105142ec2ea10c7484387125e8c1ca3a298bd8ee233a9314c6c4",
+    "sourceBytes": 7927,
+    "normalizedBytes": 7893,
+    "generatedBytes": 11409
+  },
+  {
+    "effectId": "vj/ribbonAurora",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/ribbonAurora",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/ribbonAurora",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/ribbonAurora",
+    "program": "vjRibbonAurora",
+    "file": "vjRibbonAurora.glsl",
+    "status": "generated",
+    "sourceSha256": "fc19cdecf3e2c6de630c2516f57117f86969abcb39b1010a8f3ec314682c2c99",
+    "sourceBytes": 5373,
+    "normalizedBytes": 5408,
+    "generatedBytes": 7144
+  },
+  {
+    "effectId": "vj/riftLens",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/riftLens",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/riftLens",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/riftLens",
+    "program": "vjRiftLens",
+    "file": "vjRiftLens.glsl",
+    "status": "generated",
+    "sourceSha256": "c95c79c6369e086b34577d214192e7835a71f3a6af853a15c12cfc97c09f5e4b",
+    "sourceBytes": 3682,
+    "normalizedBytes": 3663,
+    "generatedBytes": 5740
+  },
+  {
+    "effectId": "vj/rollerGhost",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/rollerGhost",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/rollerGhost",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/rollerGhost",
+    "program": "vjRollerGhost",
+    "file": "vjRollerGhost.glsl",
+    "status": "generated",
+    "sourceSha256": "102581f95d40311ca5a425438539cf2a9d1299eb0205a4e4cc43f519fe59ed75",
+    "sourceBytes": 4314,
+    "normalizedBytes": 4399,
+    "generatedBytes": 6298
+  },
+  {
+    "effectId": "vj/rootMemory",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/rootMemory",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/rootMemory",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/rootMemory",
+    "program": "vjRootMemory",
+    "file": "vjRootMemory.glsl",
+    "status": "generated",
+    "sourceSha256": "a9f53997865d69ed460641d0669412d2053d29519441b3b5a0c4a75a0273e222",
+    "sourceBytes": 9501,
+    "normalizedBytes": 9662,
+    "generatedBytes": 12122
+  },
+  {
+    "effectId": "vj/rootMemory",
+    "program": "vjRootMemoryBranches",
+    "file": "vjRootMemoryBranches.glsl",
+    "status": "generated",
+    "sourceSha256": "676af8d03656034fba3e2871e693f273ce43930f2da99a3dda1fbc5b82e2560d",
+    "sourceBytes": 1736,
+    "normalizedBytes": 1768,
+    "generatedBytes": 2300
+  },
+  {
+    "effectId": "vj/saffronStatic",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/saffronStatic",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/saffronStatic",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/saffronStatic",
+    "program": "vjSaffronStatic",
+    "file": "vjSaffronStatic.glsl",
+    "status": "generated",
+    "sourceSha256": "ac96cebf648ecf6241bc40bd6c7608ba194da2901dabea882c2dbc6121b90be8",
+    "sourceBytes": 7564,
+    "normalizedBytes": 7535,
+    "generatedBytes": 11665
+  },
+  {
+    "effectId": "vj/sapphireAtrium",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/sapphireAtrium",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/sapphireAtrium",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/sapphireAtrium",
+    "program": "vjSapphireAtrium",
+    "file": "vjSapphireAtrium.glsl",
+    "status": "generated",
+    "sourceSha256": "3ef8588377e9a1d98df7753fc135f3b8c6cd0f7724cfe3f3af98cac47a7138d8",
+    "sourceBytes": 9780,
+    "normalizedBytes": 9756,
+    "generatedBytes": 14123
+  },
+  {
+    "effectId": "vj/serpentBanner",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/serpentBanner",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/serpentBanner",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/serpentBanner",
+    "program": "vjSerpentBanner",
+    "file": "vjSerpentBanner.glsl",
+    "status": "generated",
+    "sourceSha256": "0e48a1e1ae82822cdb8b1409b39e432eb71a075b3824acd4c1d3e127e07e1ec4",
+    "sourceBytes": 9660,
+    "normalizedBytes": 9687,
+    "generatedBytes": 15294
+  },
+  {
+    "effectId": "vj/serratedSun",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/serratedSun",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/serratedSun",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/serratedSun",
+    "program": "vjSerratedSun",
+    "file": "vjSerratedSun.glsl",
+    "status": "generated",
+    "sourceSha256": "f411fd5ae2c239cbf9b4a18f48fc02fcca909e6feeb64cda57661466450de08a",
+    "sourceBytes": 9498,
+    "normalizedBytes": 9578,
+    "generatedBytes": 13646
+  },
+  {
+    "effectId": "vj/silkVortex",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/silkVortex",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/silkVortex",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/silkVortex",
+    "program": "vjSilkVortex",
+    "file": "vjSilkVortex.glsl",
+    "status": "generated",
+    "sourceSha256": "80f09209f48d467c69a8c6abf583b17885f2348461aab84bfde2d0295e4380ba",
+    "sourceBytes": 8410,
+    "normalizedBytes": 8371,
+    "generatedBytes": 12571
+  },
+  {
+    "effectId": "vj/solarFloe",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/solarFloe",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/solarFloe",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/solarFloe",
+    "program": "vjSolarFloe",
+    "file": "vjSolarFloe.glsl",
+    "status": "generated",
+    "sourceSha256": "81b31339f245e5a6a5c0a594fa8f2dc5f13cc80639e0b973afa6d6d31a985278",
+    "sourceBytes": 10322,
+    "normalizedBytes": 10298,
+    "generatedBytes": 16606
+  },
+  {
+    "effectId": "vj/solarWhisk",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/solarWhisk",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/solarWhisk",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/solarWhisk",
+    "program": "vjSolarWhisk",
+    "file": "vjSolarWhisk.glsl",
+    "status": "generated",
+    "sourceSha256": "0ab3881dfa81383f869d4b21e9421ee4b701a3c8bc24eed51b38d5f7fecb2ba0",
+    "sourceBytes": 14863,
+    "normalizedBytes": 15107,
+    "generatedBytes": 20491
+  },
+  {
+    "effectId": "vj/solarWhisk",
+    "program": "vjSolarWhiskPath",
+    "file": "vjSolarWhiskPath.glsl",
+    "status": "generated",
+    "sourceSha256": "38bf36280a6662078833f093d1099ee423326d82c2811fb5d2c2e684b70e16c9",
+    "sourceBytes": 930,
+    "normalizedBytes": 971,
+    "generatedBytes": 1368
+  },
+  {
+    "effectId": "vj/spectralAccordion",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/spectralAccordion",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/spectralAccordion",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/spectralAccordion",
+    "program": "vjSpectralAccordion",
+    "file": "vjSpectralAccordion.glsl",
+    "status": "generated",
+    "sourceSha256": "9df403cd396ccbd7cd375774a5c861c74bb9a6892d70c918bf8e09fb438d1b4b",
+    "sourceBytes": 3090,
+    "normalizedBytes": 3071,
+    "generatedBytes": 4796
+  },
+  {
+    "effectId": "vj/sphericalLoom",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/sphericalLoom",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/sphericalLoom",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/sphericalLoom",
+    "program": "vjSphericalLoom",
+    "file": "vjSphericalLoom.glsl",
+    "status": "generated",
+    "sourceSha256": "c3c6fe1c8f951559553c9e7cbc536f54b14b93a1f2073b382f8f22e35591956e",
+    "sourceBytes": 14337,
+    "normalizedBytes": 14581,
+    "generatedBytes": 19594
+  },
+  {
+    "effectId": "vj/sphericalLoom",
+    "program": "vjSphericalLoomPath",
+    "file": "vjSphericalLoomPath.glsl",
+    "status": "generated",
+    "sourceSha256": "7e71c017c3023dcc8c6f42e0a90792562668cb2430ab9faadd8939b9fbcaddd7",
+    "sourceBytes": 897,
+    "normalizedBytes": 938,
+    "generatedBytes": 1312
+  },
+  {
+    "effectId": "vj/splitReliquary",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/splitReliquary",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/splitReliquary",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/splitReliquary",
+    "program": "vjSplitReliquary",
+    "file": "vjSplitReliquary.glsl",
+    "status": "generated",
+    "sourceSha256": "0d6f7e5c6825ee9a2dc45ee5b9d95e2caa05728394d99bbf1359e45ba56f64ff",
+    "sourceBytes": 13361,
+    "normalizedBytes": 13501,
+    "generatedBytes": 19191
+  },
+  {
+    "effectId": "vj/sporeChoir",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/sporeChoir",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/sporeChoir",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/sporeChoir",
+    "program": "vjSporeChoir",
+    "file": "vjSporeChoir.glsl",
+    "status": "generated",
+    "sourceSha256": "e318d4d5476fb4756204b36cd3858a1c55705558b4cc03de5e74d63838fe6d52",
+    "sourceBytes": 7960,
+    "normalizedBytes": 8040,
+    "generatedBytes": 10627
+  },
+  {
+    "effectId": "vj/squidChoir",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/squidChoir",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/squidChoir",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/squidChoir",
+    "program": "vjSquidChoir",
+    "file": "vjSquidChoir.glsl",
+    "status": "generated",
+    "sourceSha256": "38479228c039bd7163c3b4c4f86121622e9649bf4407313959f2c47b9df769ee",
+    "sourceBytes": 13734,
+    "normalizedBytes": 13731,
+    "generatedBytes": 19941
+  },
+  {
+    "effectId": "vj/synapticWell",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/synapticWell",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/synapticWell",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/synapticWell",
+    "program": "vjSynapticWell",
+    "file": "vjSynapticWell.glsl",
+    "status": "generated",
+    "sourceSha256": "ada10689c493f98295bda6986e1655e58de8345a19ac4b8c20d5d11581309678",
+    "sourceBytes": 7986,
+    "normalizedBytes": 8066,
+    "generatedBytes": 11175
+  },
+  {
+    "effectId": "vj/tessera",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/tessera",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/tessera",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/tessera",
+    "program": "vjTessera",
+    "file": "vjTessera.glsl",
+    "status": "generated",
+    "sourceSha256": "88bbcb858e5b0d1c7ba1367ed1ffe9166c94cae4d43eb87ec6fe6ed187693ac2",
+    "sourceBytes": 5023,
+    "normalizedBytes": 5039,
+    "generatedBytes": 6652
+  },
+  {
+    "effectId": "vj/threeSisters",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/threeSisters",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/threeSisters",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/threeSisters",
+    "program": "vjThreeSisters",
+    "file": "vjThreeSisters.glsl",
+    "status": "generated",
+    "sourceSha256": "32ae023eeb0c22ff724155d798e3cef8a7b1675ce6b5c8b8838f95c1efd35775",
+    "sourceBytes": 8192,
+    "normalizedBytes": 8153,
+    "generatedBytes": 13001
+  },
+  {
+    "effectId": "vj/tidalCrucible",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/tidalCrucible",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/tidalCrucible",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/tidalCrucible",
+    "program": "vjTidalCrucible",
+    "file": "vjTidalCrucible.glsl",
+    "status": "generated",
+    "sourceSha256": "17edf23026ff30de1b973029edc615e7655c93a368cbd44407063e6c210d08a7",
+    "sourceBytes": 11640,
+    "normalizedBytes": 11905,
+    "generatedBytes": 17750
+  },
+  {
+    "effectId": "vj/timeMosaic",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "bce9dbfb970ebb916d44e00d522196c3a8df9dcac844aaea909df84bbe712d4e",
+    "sourceBytes": 1218,
+    "normalizedBytes": 1345,
+    "generatedBytes": 1962
+  },
+  {
+    "effectId": "vj/timeMosaic",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "27fd702acafaa13d2b731bb54057cf2deced703019091a36d2b5428c88994e00",
+    "sourceBytes": 1730,
+    "normalizedBytes": 1870,
+    "generatedBytes": 2399
+  },
+  {
+    "effectId": "vj/timeMosaic",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "c3601471a7df181d0333056a5612121edd4664676dbb398728fc8902ea5104b9",
+    "sourceBytes": 2127,
+    "normalizedBytes": 2269,
+    "generatedBytes": 2951
+  },
+  {
+    "effectId": "vj/timeMosaic",
+    "program": "vjTimeMosaic",
+    "file": "vjTimeMosaic.glsl",
+    "status": "generated",
+    "sourceSha256": "f35018c4b7f1c889f2b12b7189461eedab45fbeaf713732491b2c5ca9f2398d6",
+    "sourceBytes": 3545,
+    "normalizedBytes": 3526,
+    "generatedBytes": 5680
+  },
+  {
+    "effectId": "vj/trinaryRising",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/trinaryRising",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/trinaryRising",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/trinaryRising",
+    "program": "vjTrinaryRising",
+    "file": "vjTrinaryRising.glsl",
+    "status": "generated",
+    "sourceSha256": "59bd80cdb9bf8cc587b2199fc819e2fc20c28eac2730c13e2ea4edca50968942",
+    "sourceBytes": 13052,
+    "normalizedBytes": 13018,
+    "generatedBytes": 20367
+  },
+  {
+    "effectId": "vj/vanishingCity",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/vanishingCity",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/vanishingCity",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/vanishingCity",
+    "program": "vjVanishingCity",
+    "file": "vjVanishingCity.glsl",
+    "status": "generated",
+    "sourceSha256": "6e3b1ee58f8f4c9d72e1cd84fccb396c879e0408dbeb5eb9fa2bab4b87d3da57",
+    "sourceBytes": 9078,
+    "normalizedBytes": 9049,
+    "generatedBytes": 14509
+  },
+  {
+    "effectId": "vj/veiledGiant",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/veiledGiant",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/veiledGiant",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/veiledGiant",
+    "program": "vjVeiledGiant",
+    "file": "vjVeiledGiant.glsl",
+    "status": "generated",
+    "sourceSha256": "e034362648987f52937a46cc850c8e18f1f2b1141e3184f1c652f09254b377cf",
+    "sourceBytes": 12724,
+    "normalizedBytes": 12695,
+    "generatedBytes": 19773
+  },
+  {
+    "effectId": "vj/velvetAtom",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/velvetAtom",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/velvetAtom",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/velvetAtom",
+    "program": "vjVelvetAtom",
+    "file": "vjVelvetAtom.glsl",
+    "status": "generated",
+    "sourceSha256": "d3dd79272564caeeebf6013c74d669df654ca6346fa8c30cc2a17dfa8778fdc1",
+    "sourceBytes": 12715,
+    "normalizedBytes": 12855,
+    "generatedBytes": 18578
+  },
+  {
+    "effectId": "vj/venusComb",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/venusComb",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/venusComb",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/venusComb",
+    "program": "vjVenusComb",
+    "file": "vjVenusComb.glsl",
+    "status": "generated",
+    "sourceSha256": "7636d81d2a8ab6f9c3ea717da1ebca69794e96815ed9259dcf02de0d04e21293",
+    "sourceBytes": 13877,
+    "normalizedBytes": 13958,
+    "generatedBytes": 20379
+  },
+  {
+    "effectId": "vj/vitreousSeed",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/vitreousSeed",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/vitreousSeed",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/vitreousSeed",
+    "program": "vjVitreousSeed",
+    "file": "vjVitreousSeed.glsl",
+    "status": "generated",
+    "sourceSha256": "07fc285429a9985dc22e6e51bd50846a65b0d76acdfc996c2e154d36240a3870",
+    "sourceBytes": 7657,
+    "normalizedBytes": 7733,
+    "generatedBytes": 10887
+  },
+  {
+    "effectId": "vj/waterClock",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/waterClock",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/waterClock",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/waterClock",
+    "program": "vjWaterClock",
+    "file": "vjWaterClock.glsl",
+    "status": "generated",
+    "sourceSha256": "af7c8c8f52837e08e7fdde7d438f59c77e4e77f0261f6ab69e4980654db94ddc",
+    "sourceBytes": 8556,
+    "normalizedBytes": 8527,
+    "generatedBytes": 13461
+  },
+  {
+    "effectId": "vj/wovenDiamond",
+    "program": "diffuse",
+    "file": "diffuse.glsl",
+    "status": "generated",
+    "sourceSha256": "b35bf0ee0f62157618024cce0902054611eae91eef55dd64b70a0b8b4aed444e",
+    "sourceBytes": 1159,
+    "normalizedBytes": 1286,
+    "generatedBytes": 1963
+  },
+  {
+    "effectId": "vj/wovenDiamond",
+    "program": "isolate",
+    "file": "isolate.glsl",
+    "status": "generated",
+    "sourceSha256": "e3ac780a900bbef637d36ded7190b845075af993813274d77f7485a8f68a917a",
+    "sourceBytes": 1638,
+    "normalizedBytes": 1778,
+    "generatedBytes": 2361
+  },
+  {
+    "effectId": "vj/wovenDiamond",
+    "program": "resolve",
+    "file": "resolve.glsl",
+    "status": "generated",
+    "sourceSha256": "18a01a993d1012273bd6d50999cd15662e3f470f79a1e9ddc54195bec751ae23",
+    "sourceBytes": 1923,
+    "normalizedBytes": 2065,
+    "generatedBytes": 2996
+  },
+  {
+    "effectId": "vj/wovenDiamond",
+    "program": "vjWovenDiamond",
+    "file": "vjWovenDiamond.glsl",
+    "status": "generated",
+    "sourceSha256": "65e0e28d24a0470222e4e1969bbe94ff10988835d55c018c5764318b43842b3e",
+    "sourceBytes": 5748,
+    "normalizedBytes": 5764,
+    "generatedBytes": 7472
   }
 ])

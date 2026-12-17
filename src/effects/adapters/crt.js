@@ -187,10 +187,10 @@ function valueNoiseHash(cx, cy, cz, seed, sin) {
 const fade = (value) => mul(mul(value, value), fma32(-2, value, 3))
 const lerp = (a, b, t) => fma32(sub(b, a), t, a)
 
-function valueNoise3d(x, y, z, seed, sin) {
+function valueNoise3d(x, y, z, hash) {
   const cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z)
   const tx = fade(sub(x, cx)), ty = fade(sub(y, cy)), tz = fade(sub(z, cz))
-  const h = (dx, dy, dz) => valueNoiseHash(cx + dx, cy + dy, cz + dz, seed, sin)
+  const h = (dx, dy, dz) => hash(cx + dx, cy + dy, cz + dz)
   const x00 = lerp(h(0, 0, 0), h(1, 0, 0), tx)
   const x10 = lerp(h(0, 1, 0), h(1, 1, 0), tx)
   const x01 = lerp(h(0, 0, 1), h(1, 0, 1), tx)
@@ -267,7 +267,7 @@ function createCrtKernel($bindings, $runtime, legacy) {
   const fullRes = $bindings.fullResolution[0] > 0 ? $bindings.fullResolution : resolution
   const widthF = Math.max(div(fullRes[0], rs), 1)
   const heightF = Math.max(div(fullRes[1], rs), 1)
-  const time = $bindings.time
+  const time = legacy ? $bindings.time : fract($bindings.time)
   const speed = $bindings.speed
   const seed = $bindings.seed
   const freq = freqForShape(2, widthF, heightF)
@@ -286,7 +286,9 @@ function createCrtKernel($bindings, $runtime, legacy) {
   const timeSeedX = add(baseSeedX, 54)
   const timeSeedY = add(baseSeedY, 82)
   const timeSeedZ = add(baseSeedZ, 124)
-  const animated = speed !== 0 && time !== 0
+  const animated = speed !== 0 && (!legacy || time !== 0)
+  const anchorSin = legacy ? 1 : sinTurns(mul(time, 0.5))
+  const anchor = mul(anchorSin, anchorSin)
 
   function animatedSimplexValue(u, v) {
     const baseNoise = simplexNoise(add(u, baseSeedX), add(v, baseSeedY), add(zBase, baseSeedZ))
@@ -294,7 +296,8 @@ function createCrtKernel($bindings, $runtime, legacy) {
     if (animated) {
       const timeNoise = simplexNoise(add(u, timeSeedX), add(v, timeSeedY), timeSeedZ)
       const timeValue = clamp01(fma32(timeNoise, 0.5, 0.5))
-      value = clamp01(periodicValue(mul(periodicValue(time, timeValue), speed), value))
+      const warped = clamp01(periodicValue(mul(periodicValue(time, timeValue), speed), value))
+      value = legacy ? warped : fma32(sub(warped, value), anchor, value)
     }
     return clamp01(value)
   }
@@ -321,10 +324,16 @@ function createCrtKernel($bindings, $runtime, legacy) {
   }
 
   // get_scanline_base_values.
-  const timeScaled = mul(mul(time, speed), F(0.1))
-  const noiseSeed = fma32(seed, 31, F(19.37))
-  const scanBase0 = valueNoise3d(0, 0, timeScaled, noiseSeed, sin)
-  const scanBase1 = valueNoise3d(1, 0, timeScaled, noiseSeed, sin)
+  const radius = mul(speed, F(0.1))
+  const yOffset = legacy ? 0 : mul(sub(cosTurns(time), 1), radius)
+  const zOffset = legacy ? mul(mul(time, speed), F(0.1)) : mul(sinTurns(time), radius)
+  const seedU = stdlib.nm_seed_u32(seed)
+  const noiseSeed = legacy ? fma32(seed, 31, F(19.37)) : seedU ^ 0x517cc1b7
+  const hash = legacy
+    ? (x, y, z) => valueNoiseHash(x, y, z, noiseSeed, sin)
+    : (x, y, z) => stdlib.nm_hash_to_unorm(stdlib.nm_cell_hash3([x, y, z], noiseSeed))
+  const scanBase0 = valueNoise3d(0, yOffset, zOffset, hash)
+  const scanBase1 = valueNoise3d(1, yOffset, zOffset, hash)
   const PIXELS_PER_BAR = 2.5
   const scanRow = (row) => (Math.trunc(Math.floor(div(row, PIXELS_PER_BAR))) % 2 === 0 ? scanBase0 : scanBase1)
   function sampleScanline(sampleX, sampleY) {
@@ -344,18 +353,17 @@ function createCrtKernel($bindings, $runtime, legacy) {
   }
 
   // The legacy compiler folds the angle reduction into the seed multiply.
-  function seedHash(offset) {
+  function seedHash(index, offset) {
+    if (!legacy) return stdlib.nm_rand_f32(seedU, index)
     const base = add(17, F(offset))
-    const value = legacy
-      ? quadrantSine(quadrantOfTurns(fma32(seed, F(73 * INV_TAU), mul(base, INV_TAU))))
-      : sin(add(s, base))
+    const value = quadrantSine(quadrantOfTurns(fma32(seed, F(73 * INV_TAU), mul(base, INV_TAU))))
     return fract(mul(value, HASH))
   }
-  const displacementBase = fma32(seedHash(0.37), F(0.00625), F(0.0125))
-  const simplexValue = seedHash(0.73)
+  const displacementBase = fma32(seedHash(0, 0.37), F(0.00625), F(0.0125))
+  const simplexValue = seedHash(1, 0.73)
   const displacementPixels = mul(mul(displacementBase, widthF), simplexValue)
-  const hueShift = fma32(seedHash(1.91), 0.25, -0.125)
-  const vignetteAlpha = mul(seedHash(3.17), F(0.175))
+  const hueShift = fma32(seedHash(2, 1.91), 0.25, -0.125)
+  const vignetteAlpha = mul(seedHash(3, 3.17), F(0.175))
 
   function blendCosine(a, b, value) {
     if (legacy) {

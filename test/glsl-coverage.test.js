@@ -22,8 +22,8 @@ const ADAPTER_PROGRAMS = [
 ]
 
 test('every eligible canonical GLSL program is transpiled or assigned a parity adapter', () => {
-  assert.equal(programCoverage.length, 302)
-  assert.equal(programCoverage.filter((program) => program.status === 'generated').length, 292)
+  assert.equal(programCoverage.length, 814)
+  assert.equal(programCoverage.filter((program) => program.status === 'generated').length, 804)
   assert.equal(programCoverage.filter((program) => program.status === 'adapter').length, 10)
   assert.deepEqual(
     [...new Set(programCoverage.filter((program) => program.status === 'adapter').map((program) => `${program.effectId}:${program.program}`))].sort(),

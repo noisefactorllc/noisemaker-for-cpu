@@ -217,7 +217,7 @@ test('integer casts retain GLSL precedence inside normal-map coordinates', () =>
     'search synth, filter\nnoise(seed: 1, ridges: true).normalMap().write(o0)\nrender(o0)',
     { width: 8, height: 8, time: 0.25 },
   )
-  assert.deepEqual([...result.toRgba8().slice(0, 4)], [242, 210, 59, 255])
+  assert.deepEqual([...result.toRgba8().slice(0, 4)], [204, 183, 213, 255])
 })
 
 test('Newton POI low-coordinate swizzle preserves all four center components', () => {

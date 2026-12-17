@@ -304,6 +304,7 @@ export class GlslCpuRuntime {
     // GLSL float division by a run-time divisor, as the Metal authority
     // compiles it (metal-division.js). The kernel generator emits these calls.
     this.fdiv = metalDivide
+    this.fma32 = fma32
     this.metalSin = metalQuarterTurnSin
     this.metalCos = metalQuarterTurnCos
     this.metalCosineWeight = metalCosineWeight
@@ -577,6 +578,9 @@ export class GlslCpuRuntime {
       ceil: unary(Math.ceil),
       round: unary(Math.round),
       fract: unary((value) => value - Math.floor(value)),
+      sinh: unary(Math.sinh),
+      cosh: unary(Math.cosh),
+      asinh: unary(Math.asinh),
       tanh: unary(Math.tanh),
       isnan: unary((value) => Number.isNaN(value) ? 1 : 0),
       mod,

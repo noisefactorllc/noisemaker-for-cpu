@@ -166,8 +166,8 @@ const BARE_NAME = /^([A-Za-z_]\w*)(?:\[\d+\])?$/
 const FLOAT_LITERAL_TERM = /(?<![\w.])(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])/
 let divisionScope = null
 
-function divisionScopeFor(defines) {
-  return { defines: new Set(Object.keys(defines)) }
+function divisionScopeFor(defines, effectId) {
+  return { defines: new Set(Object.keys(defines)), groupComponents: /^(tiles|vj)\//.test(effectId) }
 }
 
 // The transpiler's scope entry for a name visible in its current scope.
@@ -229,6 +229,18 @@ function divisorKind(glsl, text, names = new Map()) {
 
 const transpilerOperation = GLSL.prototype.processOperation
 GLSL.prototype.processOperation = function processOperation(left, right, operator) {
+  // Scalarizing a vector subtraction must keep the right component grouped.
+  // Otherwise p - vec2(a + b) becomes p.x - a + b in the first lane.
+  if (divisionScope?.groupComponents) {
+    const group = operand => {
+      if (!(operand?.components?.length > 1)) return operand
+      return Descriptor(operand, {
+        components: operand.components.map(part => / [+-] /.test(part) ? Descriptor('(' + part + ')', part) : part),
+      })
+    }
+    if (operator === '-' || operator === '*' || operator === '/') right = group(right)
+    if (operator === '*' || operator === '/') left = group(left)
+  }
   const result = transpilerOperation.call(this, left, right, operator)
   if (operator !== '/' || !left || !divisionScope) return result
   const kinds = [operandKind(this, left), operandKind(this, right)]
@@ -567,6 +579,18 @@ function restoreUnsignedIntegerArithmetic(transpiled, originalSource) {
   const uintExact = new Map([...uintLiterals].map((v) => [String(Math.fround(Number(v))), v]))
   const exact = (token) => uintLiterals.has(token) ? token : (uintExact.get(token) ?? null)
   let out = transpiled
+  // The tile and VJ cell hashes cast each coordinate before multiplying.
+  // A nested int cast otherwise binds the bitwise OR around the whole sum.
+  if (uintLiterals.has('1597334677') && uintLiterals.has('3812015801')) {
+    const hash = /var x = (?:\(id\[0\]\|0\)|id\[0\]\|0\|0) \* 1597334677 \+ (?:\(id\[1\]\|0\)|id\[1\]\|0\|0) \* 3812015801;\s*x = \(x \^ \(x >> 16\)\) \* 2246822519;\s*x = \(x \^ \(x >> 13\)\) \* 3266489917;\s*return \(cpu_float\(\(x \^ \(x >> 16\)\) & 16777215\)\) \/ 16777216;/
+    if (!hash.test(out)) throw new Error('Unexpected cell hash lowering')
+    out = out.replace(hash, [
+      'var x = Math.imul(id[0], 1597334677) + Math.imul(id[1], 3812015801);',
+      'x = Math.imul(x ^ (x >>> 16), 2246822519);',
+      'x = Math.imul(x ^ (x >>> 13), 3266489917);',
+      'return ((x ^ (x >>> 16)) & 16777215) / 16777216;',
+    ].join('\n\t'))
+  }
   // q[i] = q[i] * <uconst> + <uconst>  ->  q[i] = (umul(q[i], <uconst>) + <uconst>) >>> 0
   out = out.replace(/([A-Za-z_$]\w*)\[(\d+)\] = \1\[\2\] \* (\d+) \+ (\d+)/g, (m, name, i, a, b) => {
     const ua = exact(a)
@@ -750,6 +774,14 @@ function restoreIntegerDivision(transpiled, originalSource, effectId) {
       return `var ${name} = ${condition} ? Math.trunc(${left} / ${leftDivisor}) : Math.trunc(${right} / ${rightDivisor});`
     },
   )
+  if (effectId.startsWith('tiles/') || effectId === 'vj/rootMemory') {
+    // Keep the integer quotient inside a float cast or an address expression.
+    for (const [, name, divisor] of originalSource.matchAll(/\b(\w+) \/ (\d+)\b(?!\.)/g)) {
+      if (!intNames.has(name)) continue
+      const division = new RegExp('\\b' + name + ' / ' + divisor + '\\b(?!\\.)', 'g')
+      out = out.replace(division, 'Math.trunc($&)')
+    }
+  }
   if (effectId === 'synth/testPattern') {
     // The numbered checkerboard divides an int digit accumulator in place.
     // Raw JS `/=` leaves a fractional digit and drops glyph-table lookups.
@@ -1150,7 +1182,7 @@ function lowerVectorEquality(source) {
 }
 
 // The seeded 3D hashes start with `p + float(seed) * 0.1`. In the lattice
-// hashes (noise3d, cell3d, perlin's 3D path) `ivec(p * 1000.0)` follows, so every
+// hashes (noise3d, cell3d) `ivec(p * 1000.0)` follows, so every
 // input lands next to an integer multiple of 0.001 and the float32 rounding of
 // that sum decides the word. The authority (ANGLE Metal on Apple M4) evaluates
 // the sum in its own order:
@@ -1160,15 +1192,12 @@ function lowerVectorEquality(source) {
 //   127.1/269.5/419.2 gradient offsets, cell3d's unrolled x neighbor offset)
 //   fold in float32, then add to the seed term, and the lattice coordinate is
 //   added last: R(base + R(R(constant) + seed term));
-// - perlin's z coordinate, which comes from time alone, adds the seed term
-//   first and the constant last: R(R(base + seed term) + constant);
 // - cell3d's y and z neighbor offsets behave as runtime loop values: they add
 //   to the coordinate first, then the seed term: R(R(base + offset) + seed term).
 // Float32 readbacks of the authority's hash outputs decode the words its
 // noise3d and cell3d volumes use. With this model the CPU 16^3 volumes match the
 // authority's vol0 readbacks within one 8-bit step for seeds 0-10, 13, 42, 50,
-// 51 and 99, and perlin's 3D renders match its captures byte for byte for 16
-// seeds at three times. reactionDiffusion3d and cellularAutomata3d seed with a
+// 51 and 99. reactionDiffusion3d and cellularAutomata3d seed with a
 // fract-based hash, lowered below.
 function lowerSeededLatticeHashes(effectId, source) {
   const replaceOnce = (text, from, to) => {
@@ -1200,26 +1229,6 @@ function lowerSeededLatticeHashes(effectId, source) {
       '    vec3 cpuCellPos = base + neighbor;\n' +
       '    vec3 p = vec3(base.x + float(neighbor.x + cpuSeedOffset), cpuCellPos.y + cpuSeedOffset, cpuCellPos.z + cpuSeedOffset);')
     source = replaceOnce(source, 'vec3 randomOffset = hash3(cellPos);', 'vec3 randomOffset = hash3(i, neighbor);')
-  }
-  if (effectId === 'synth/perlin') {
-    // The 3D path (DIMENSIONS == 3) has noise3d's structure in three dimensions.
-    // Its z lattice coordinate comes from time alone, and for that uniform
-    // coordinate the authority adds the seed term first and the constant last.
-    source = replaceOnce(source,
-      'float hash3(vec3 p) {\n    // Add seed to input to vary the noise pattern\n    p = p + (seed) * 0.1;',
-      'float hash3(vec3 p, vec3 k) {\n' +
-      '    float cpuSeedOffset = float((seed) * 0.1);\n' +
-      '    vec2 cpuLatticeOffset = k.xy + cpuSeedOffset;\n' +
-      '    p = vec3(p.x + cpuLatticeOffset.x, p.y + cpuLatticeOffset.y, float(p.z + cpuSeedOffset) + k.z);')
-    source = replaceOnce(source,
-      'vec3 grad3(vec3 p) {\n    // Generate 3 independent random values\n    float h1 = hash3(p);\n    float h2 = hash3(p + 127.1);\n    float h3 = hash3(p + 269.5);',
-      'vec3 grad3(vec3 p, vec3 k) {\n    float h1 = hash3(p, k);\n    float h2 = hash3(p, k + 127.1);\n    float h3 = hash3(p, k + 269.5);')
-    let corners = 0
-    source = source.replace(/grad3\(vec3\(i\.xy, (iz[01])\) \+ (vec3\([01],[01],0\))\)/g, (_, z, corner) => {
-      corners += 1
-      return `grad3(vec3(i.xy, ${z}), ${corner})`
-    })
-    if (corners !== 8) throw new Error(`${effectId}: expected 8 noise3D corner hashes, found ${corners}`)
   }
   if (effectId === 'synth3d/reactionDiffusion3d' || effectId === 'synth3d/cellularAutomata3d') {
     // The seeding hash takes the voxel coordinate with no constant offset, so
@@ -1529,6 +1538,14 @@ function adaptCanonicalSource(effectId, source) {
       .replace('float base = map(75.0, 1.0, 100.0, 6.0, 0.5);', 'float base = 1.8888888359069824;')
       .replace('float base = map(75.0, 1.0, 100.0, 20.0, 3.0);', 'float base = 7.292929649353027;')
   }
+  if (effectId.startsWith('tiles/')) {
+    // Keep both components of the cell id when concatenating the honeycomb
+    // offset and the floor result. The transpiler treats floor as a scalar.
+    source = source.replace(
+      'return vec4(u, floor((q - u) * vec2(2.0, 1.15470054) + vec2(0.5)));',
+      'vec2 cellId = floor((q - u) * vec2(2.0, 1.15470054) + vec2(0.5)); return vec4(u.x, u.y, cellId.x, cellId.y);',
+    )
+  }
   if (effectId === 'filter/pixelSort') {
     source = source.replace(
       'int sampleX = (s * width) / NUM_SAMPLES;',
@@ -1555,10 +1572,6 @@ function adaptCanonicalSource(effectId, source) {
   }
   if (effectId === 'filter/snow') {
     source = source
-      .replace(
-        'float z_base = cos(angle) * speed;',
-        'float z_base = abs(cos(angle)) < 0.0000001 ? 0.0 : cos(angle) * speed;',
-      )
       .replace(
         'float dot_val = dot(scaled, scaled.yzx + vec3(33.33));',
         'float dot_val = float(scaled.x * float(scaled.y + 33.33) + float(scaled.y * float(scaled.z + 33.33) + float(scaled.z * float(scaled.x + 33.33))));',
@@ -1620,6 +1633,23 @@ function adaptCanonicalSource(effectId, source) {
 }
 
 function factorySource(index, effectId, transpiled, normalized, originalSource) {
+  if (effectId === 'vj/rootMemory' && originalSource.includes('float twigHit(')) {
+    // Compare bud depth at the same precision as the twig's min(limit, depth).
+    // Otherwise returning the limit can appear to be a nearer intersection.
+    const depth = 'var d = depth - sqrt(disc);'
+    if (!transpiled.includes(depth)) throw new Error('vj/rootMemory bud depth lowering target changed')
+    transpiled = transpiled.replace(depth, 'var d = Math.fround(depth - sqrt(disc));')
+  }
+  if (effectId === 'tiles/smithFold' || effectId === 'tiles/oakHerringbone') {
+    // The constant quarter-diagonal rotation fuses the sine term. The
+    // variable rotation fuses the cosine term. A split product moves seams.
+    const rotation = 'return new Float32Array([cos(a) * p[0] + sin(a) * -p[1], cos(a) * p[1] + sin(a) * p[0]]);'
+    if (!transpiled.includes(rotation)) throw new Error(`${effectId} rot lowering target changed`)
+    const rotated = effectId === 'tiles/smithFold'
+      ? '$runtime.metalRotateMat2Vec2([c, s, -s, c], p)'
+      : '$runtime.metalRotateMat2Vec2([-s, c, c, s], new Float32Array([p[1], p[0]]))'
+    transpiled = transpiled.replace(rotation, `const c = cos(Math.fround(a)), s = sin(Math.fround(a)); return ${rotated};`)
+  }
   if (effectId === 'filter/median') transpiled = preserveMedianUnsignedSemantics(transpiled)
   if (effectId === 'filter/halftone') {
     // A rounded dot product can move a diagonal fragment into the next
@@ -1656,15 +1686,43 @@ function factorySource(index, effectId, transpiled, normalized, originalSource) 
   transpiled = preserveUintCastOperands(transpiled, originalSource)
   transpiled = lowerFloatLiterals(transpiled)
   transpiled = preserveIntCastPrecedence(transpiled)
+  if (originalSource.includes('uint(abs(cell.x)) * 2u + uint(cell.x < 0)')) {
+    transpiled = transpiled.replace(/\(abs\(cell\[(\d)\]\)\|0\) \* 2 \+ cell\[\1\] < 0\|0/g,
+      '(abs(cell[$1])|0) * 2 + ((cell[$1] < 0)|0)')
+  }
   transpiled = restoreUnsignedIntegerArithmetic(transpiled, originalSource)
   transpiled = restoreCraquelureUintHash(transpiled, originalSource, effectId)
   transpiled = restoreStippleUintSemantics(transpiled, originalSource, effectId)
   transpiled = restoreIntegerDivision(transpiled, originalSource, effectId)
   transpiled = reduceVectorEquality(transpiled)
   transpiled = copyAliasedVectorDeclarations(transpiled)
-  // GLSL evaluates a vector assignment's whole right-hand side before it writes
-  // the target; see scripts/upstream/vector-writes.js.
-  transpiled = stageVectorComponentWrites(transpiled)
+  if (effectId === 'synth/perlin') {
+    // Metal fuses the lattice angle with the channel phase and the quintic
+    // weight with the sample difference before the half-float texture write.
+    const angle = 'var angle = (nm_hash_to_unorm(nm_hash_uvec3(foldIvec3(cpu_ivec3(cellI, 1))))) * TAU;'
+    const offset = 'angle += timeAngle + channelOffset * TAU;'
+    const timeAngle = 'var timeAngle = (time * speed) * TAU;'
+    const gradient = 'cos(angle), sin(angle)'
+    const interpolate = 'return a + quintic(x) * (b - a);'
+    const fade = 'return ((t * t) * t) * (t * (t * 6 - 15) + 10);'
+    for (const target of [angle, offset, timeAngle, gradient, interpolate, fade]) {
+      if (!transpiled.includes(target)) throw new Error(`synth/perlin lowering target changed: ${target}`)
+    }
+    transpiled = transpiled
+      .replace(timeAngle, 'var timeAngle = Math.fround(Math.fround(time * speed) * TAU);')
+      .replace(angle, 'var phase = $runtime.fma32(channelOffset, TAU, timeAngle);')
+      .replace(offset, 'var angle = $runtime.fma32(nm_hash_to_unorm(nm_hash_uvec3(foldIvec3(cpu_ivec3(cellI, 1)))), TAU, phase);')
+      .replace(gradient, '$runtime.metalCos(angle), $runtime.metalSin(angle)')
+      .replace(fade, 'return Math.fround(Math.fround(Math.fround(t * t) * t) * $runtime.fma32(t, $runtime.fma32(t, 6, -15), 10));')
+      .replace(interpolate, 'return $runtime.fma32(quintic(x), Math.fround(b - a), a);')
+  }
+  // GLSL evaluates the whole right-hand side before writing any component.
+  const collection = /^(tiles|vj)\//.test(effectId)
+  if (effectId === 'tiles/goldenKiln') {
+    // The split mutates the triangle vertices, never the constant rim.
+    transpiled = transpiled.replace(/var ([bc]) = (rim\[[^\]]+\]);/g, 'var $1 = $runtime.copy($2);')
+  }
+  transpiled = stageVectorComponentWrites(transpiled, { compound: collection })
   transpiled = poolLocalVectors(transpiled)
   if (effectId === 'synth3d/noise3d') transpiled = scalarizeNoise4dHash(transpiled)
   const called = new Set([...transpiled.matchAll(/\b([A-Za-z_$]\w*)\s*\(/g)].map((match) => match[1]))
@@ -1757,7 +1815,7 @@ export function transpileGlslStage({
     ...rawNormalized,
     source: adaptCanonicalSource(effectId, rawNormalized.source),
   })
-  const transpiled = transpile(normalized.source, divisionScopeFor(stageRuntimeDefines))
+  const transpiled = transpile(normalized.source, divisionScopeFor(stageRuntimeDefines, effectId))
   const factory = factorySource(factoryIndex, effectId, transpiled, normalized, expanded)
   return {
     expanded,
@@ -1812,7 +1870,7 @@ async function runCli() {
       const status = adapters.has(`${record.id}:${program}`) ? 'adapter' : 'generated'
       if (status === 'generated') {
         try {
-          transpiled = transpile(normalized.source, divisionScopeFor(runtimeDefines(record)))
+          transpiled = transpile(normalized.source, divisionScopeFor(runtimeDefines(record), record.id))
           generatedBytes = Buffer.byteLength(transpiled)
         } catch (error) {
           throw new Error(`${sourceName} failed CPU transpilation: ${error.message}`, { cause: error })

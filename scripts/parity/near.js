@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 // The reviewed NEAR evidence stays bound to the authority revision it was captured
 // at. It remains valid until a real validation at a later pin replaces it; the
 // candidate pin may move independently.
-export const NEAR_AUTHORITY_REVISION = '50d8877f11a9870994274e0213eebb9b06729733'
+export const NEAR_AUTHORITY_REVISION = '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c'
 const authorityRevision = NEAR_AUTHORITY_REVISION
 const renderer = 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)'
 
@@ -30,34 +30,49 @@ const PARTICLE_VISUAL_MATCH = 'particle visual match (operator 2026-10-17: passa
 const POLICIES = new Map([
   ['points/buddhabrot', {
     authorityCapture: {
-      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+      "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
       "fixtureSha256": "553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a",
-      "startedAt": "2026-12-13T11:35:56.138Z",
-      "completedAt": "2026-12-13T11:35:56.419Z",
-      "sourceFilesVerified": 1734,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "159.0.8154.6",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 60,
+      "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+      "programStateApplied": true,
+      "startedAt": "2026-12-17T08:49:59.956Z",
+      "completedAt": "2026-12-17T08:50:00.249Z",
+      "sourceFilesVerified": 3558,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
-      "programStateApplied": true,
+      "surface": {
+        "presented": "global_o0_read",
+        "write": "global_o0_write"
+      },
       "readbacks": [
         {
           "surface": "global_o0_read",
-          "sha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-          "repeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-          "independentSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65",
-          "independentRepeatSha256": "d131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65"
+          "sha256": "714f20e64f3b590e64c0e6bc977c41691686b1f1d22e15c0fc2496e0af87f464",
+          "repeatSha256": "714f20e64f3b590e64c0e6bc977c41691686b1f1d22e15c0fc2496e0af87f464",
+          "independentSha256": "714f20e64f3b590e64c0e6bc977c41691686b1f1d22e15c0fc2496e0af87f464",
+          "independentRepeatSha256": "714f20e64f3b590e64c0e6bc977c41691686b1f1d22e15c0fc2496e0af87f464"
         },
         {
           "surface": "global_o0_write",
-          "sha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-          "repeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-          "independentSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113",
-          "independentRepeatSha256": "e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113"
+          "sha256": "56ce840b91a4c6eb2c6c329a9e162acf4eb0f81f49cd989da25a58cee8eeed66",
+          "repeatSha256": "56ce840b91a4c6eb2c6c329a9e162acf4eb0f81f49cd989da25a58cee8eeed66",
+          "independentSha256": "56ce840b91a4c6eb2c6c329a9e162acf4eb0f81f49cd989da25a58cee8eeed66",
+          "independentRepeatSha256": "56ce840b91a4c6eb2c6c329a9e162acf4eb0f81f49cd989da25a58cee8eeed66"
         }
-      ]
+      ],
+      "writeCapture": {
+        "startedAt": "2026-12-17T08:53:28.274Z",
+        "completedAt": "2026-12-17T08:53:28.687Z"
+      }
     },
-    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
-    reviewedCandidateRevision: '5e93c23c6cd8c2b3f777bedc40142798be185ba8',
-    candidateSha256: '6a61efff531cc10845fb436d51ae96ce97470c3f7c5c316be4e3151ff02f0f99',
+    captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
+    reviewedCandidateRevision: 'f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c',
+    candidateSha256: '569305be852a45aac36318eb9e366a4ac6742d0ed4e691cae69e1f20d94141ad',
     fixtureSha256: '553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a',
     protocol: {
       size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial',
@@ -65,259 +80,372 @@ const POLICIES = new Map([
     },
     captures: [
       {
-        surface: 'global_o0_read',
-        image: 'parity/goldens/defaults/points__buddhabrot.golden.png',
-        pngSha256: 'd5f2d4316afeb89d1cc3fc92295ae6b2dc4a9d912f91f1308eb19a90deb130df',
-        rawSha256: 'd131524794c127ecedf8f5ae3dd4f88216c7a313db62fc56b3f5b336e61e1e65',
-        maxError: 12, meanError: 0.69921875,
-        differingChannels: 24, channelsOverTolerance: 24,
-        pixels: [8, 23, 24, 31, 48, 55, 56, 63],
+        "surface": "global_o0_read",
+        "image": "parity/goldens/defaults/points__buddhabrot.golden.png",
+        "pngSha256": "742fb07e3e380e83269549766ee90842d4b51df18f7e4810e03a23a3e324a011",
+        "rawSha256": "714f20e64f3b590e64c0e6bc977c41691686b1f1d22e15c0fc2496e0af87f464",
+        "maxError": 12,
+        "meanError": 0.6953125,
+        "differingChannels": 27,
+        "channelsOverTolerance": 27,
+        "pixels": [
+          7,
+          8,
+          23,
+          24,
+          31,
+          48,
+          55,
+          56,
+          63
+        ]
       },
       {
-        surface: 'global_o0_write',
-        image: 'parity/goldens/reviewed/points__buddhabrot.write.png',
-        pngSha256: '1e8da1cb4d660bb1c27006ea921a69ce64ed6d673416e908a6fd3438295b25fc',
-        rawSha256: 'e87f9dda33599762c275be1f49eb12b7cf6555d5e6e46bf32d24cb8b0e3f2113',
-        maxError: 25, meanError: 0.86328125,
-        differingChannels: 24, channelsOverTolerance: 24,
-        pixels: [8, 23, 24, 31, 48, 55, 56, 63],
-      },
+        "surface": "global_o0_write",
+        "image": "parity/goldens/reviewed/points__buddhabrot.write.png",
+        "pngSha256": "530cef89102d0e02ab4c460d596ce3a3112a14b8896f270789b8f8df44370f64",
+        "rawSha256": "56ce840b91a4c6eb2c6c329a9e162acf4eb0f81f49cd989da25a58cee8eeed66",
+        "maxError": 19,
+        "meanError": 0.8515625,
+        "differingChannels": 27,
+        "channelsOverTolerance": 27,
+        "pixels": [
+          7,
+          8,
+          23,
+          24,
+          31,
+          48,
+          55,
+          56,
+          63
+        ]
+      }
     ],
   }],
-  // A particle simulation: all 65,536 agents match the authority within 5e-8 after the
-  // first frame. Float rounding at the wrap and at texel edges then moves a few agents,
-  // which changes 6 of 64 pixels after 60 frames. A one-iteration run still fails.
   ['points/hydraulic', {
     authorityCapture: {
-      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+      "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
       "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
-      "startedAt": "2026-12-13T11:36:23.503Z",
-      "completedAt": "2026-12-13T11:36:23.803Z",
-      "sourceFilesVerified": 1734,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "159.0.8154.6",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 60,
+      "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+      "programStateApplied": true,
+      "startedAt": "2026-12-17T08:50:01.030Z",
+      "completedAt": "2026-12-17T08:50:01.256Z",
+      "sourceFilesVerified": 3558,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
-      "programStateApplied": true,
+      "surface": {
+        "presented": "global_o0_read"
+      },
       "readbacks": [
         {
           "surface": "global_o0_read",
-          "sha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-          "repeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-          "independentSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634",
-          "independentRepeatSha256": "d538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634"
+          "sha256": "52013875bbe4f70d4dda15a05bf3cb73da74fcdab467f30bf8aaafe6def48856",
+          "repeatSha256": "52013875bbe4f70d4dda15a05bf3cb73da74fcdab467f30bf8aaafe6def48856",
+          "independentSha256": "52013875bbe4f70d4dda15a05bf3cb73da74fcdab467f30bf8aaafe6def48856",
+          "independentRepeatSha256": "52013875bbe4f70d4dda15a05bf3cb73da74fcdab467f30bf8aaafe6def48856"
         }
       ]
     },
-    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
-    reviewedCandidateRevision: '518dd693293c8d2a57a1b631fef7cb5b616c939b',
-    candidateSha256: 'fb9970c5f600e93af53d97a5e1320307f4c5034130fbfaa9635ab234bbbc0a25',
+    captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
+    reviewedCandidateRevision: 'f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c',
+    candidateSha256: '03b7f438ac6ff30337178a4c40a4411f1bb54407f1907522d44cdf420556dada',
     fixtureSha256: '829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590',
     protocol: {
       size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial',
       frames: 60, frameTimeStep: 1 / 600, renderer,
     },
-    visualVerdict: 'same at the 128x128 review size: the same eroded channel structure, palette and coverage; mean difference 0.143677',
+    visualVerdict: 'The eroded channels match in shape, palette and coverage. Individual particles differ.',
     mechanism: PARTICLE_VISUAL_MATCH,
     review: {
-      authorityCapture: {
-        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+      "authorityCapture": {
+        "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
         "fixtureSha256": "829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590",
-        "startedAt": "2026-12-13T11:39:28.826Z",
-        "completedAt": "2026-12-13T11:39:29.026Z",
-        "sourceFilesVerified": 1734,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "159.0.8154.6",
+        "size": 128,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-17T08:53:31.100Z",
+        "completedAt": "2026-12-17T08:53:31.739Z",
+        "sourceFilesVerified": 3558,
         "independentRenderers": 2,
         "readsPerRenderer": 2,
-        "programStateApplied": true,
+        "surface": {
+          "presented": "global_o0_read"
+        },
         "readbacks": [
           {
             "surface": "global_o0_read",
-            "sha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
-            "repeatSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
-            "independentSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930",
-            "independentRepeatSha256": "2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930"
+            "sha256": "b8c8b7f0520236d952bb92f00a7f993e0b5d799a4ab2acb11314a5d9c98c56a1",
+            "repeatSha256": "b8c8b7f0520236d952bb92f00a7f993e0b5d799a4ab2acb11314a5d9c98c56a1",
+            "independentSha256": "b8c8b7f0520236d952bb92f00a7f993e0b5d799a4ab2acb11314a5d9c98c56a1",
+            "independentRepeatSha256": "b8c8b7f0520236d952bb92f00a7f993e0b5d799a4ab2acb11314a5d9c98c56a1"
           }
         ]
       },
-      size: 128, frames: 60,
-      authority: { surface: 'global_o0_read', rawSha256: '2d644aed39848ea47058377c894497d666778fffe44f0a2a4960fafcb81d5930', pngSha256: '68cf31260eb6db16a17903f2095df912791b5988883cd287968e854dea1a9387' },
-      candidate: { rawSha256: '2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e' },
-      candidateCapture: {
-        "sourceRevision": "bd970bd115491222c7c293e95f734e77d36d9fdb",
+      "size": 128,
+      "frames": 60,
+      "authority": {
+        "surface": "global_o0_read",
+        "rawSha256": "b8c8b7f0520236d952bb92f00a7f993e0b5d799a4ab2acb11314a5d9c98c56a1",
+        "pngSha256": "b67aa7ffb650348649ec4e72b95df85672021d1e5d6b0f86ddc6600d2f331345"
+      },
+      "candidate": {
+        "rawSha256": "92da80219d6999986f9cc0334107ef40fb8c4e94e720f28c35eec42c41b689a2"
+      },
+      "candidateCapture": {
+        "sourceRevision": "f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c",
         "independentRenderers": 2,
         "readsPerRenderer": 2,
         "captures": [
           {
             "instance": 0,
-            "startedAt": "2026-10-20T17:35:04.610Z",
-            "finishedAt": "2026-10-20T17:35:41.188Z",
+            "startedAt": "2026-12-17T09:35:54.627Z",
+            "finishedAt": "2026-12-17T09:36:09.695Z",
             "readSha256": [
-              "2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e",
-              "2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e"
+              "92da80219d6999986f9cc0334107ef40fb8c4e94e720f28c35eec42c41b689a2",
+              "92da80219d6999986f9cc0334107ef40fb8c4e94e720f28c35eec42c41b689a2"
             ]
           },
           {
             "instance": 1,
-            "startedAt": "2026-10-20T17:35:41.189Z",
-            "finishedAt": "2026-10-20T17:36:16.459Z",
+            "startedAt": "2026-12-17T09:36:09.695Z",
+            "finishedAt": "2026-12-17T09:36:24.489Z",
             "readSha256": [
-              "2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e",
-              "2705d8e399e5eca9e9330fdbdbfd0d8bf4da2cc0b914fd3e634c8f4416aa7e5e"
+              "92da80219d6999986f9cc0334107ef40fb8c4e94e720f28c35eec42c41b689a2",
+              "92da80219d6999986f9cc0334107ef40fb8c4e94e720f28c35eec42c41b689a2"
             ]
           }
         ]
       },
-      sheetSha256: 'ae2e668b0b481a99cabbe4a9b0df91b08aaca200b8ae0255e85efe77c3ac0f7a',
-      maxError: 201, meanError: 0.1436767578125, channelsOverTolerance: 269,
-      bounds: { maxError: 201, meanError: 0.1436767578125, channelsOverTolerance: 269 },
+      "sheetSha256": "99cdb471f16ed44ee9821d825208dcd9acb19130bb4352aa93c13d2b45738d11",
+      "maxError": 185,
+      "meanError": 0.022430419921875,
+      "channelsOverTolerance": 45,
+      "bounds": {
+        "maxError": 185,
+        "meanError": 0.022430419921875,
+        "channelsOverTolerance": 45
+      }
     },
     captures: [
       {
-        surface: 'global_o0_read',
-        image: 'parity/goldens/defaults/points__hydraulic.golden.png',
-        pngSha256: '0b1c6f1283c7efb43e57e7cb6cd16d25640060f711fe1567e3ee3e0409ce09df',
-        rawSha256: 'd538fe87a0e1a3c77da39a6b4cdb58f0d1d9ed85c055cec880f52169ba301634',
-        maxError: 62, meanError: 2.01171875,
-        differingChannels: 16, channelsOverTolerance: 16,
-        pixels: [6, 7, 15, 27, 30, 37],
-      },
-    ],
-  }],
-  // Particle visual match: at 8x8 two pixels differ (max 40) after 60 frames.
-  ['points/dla', {
-    authorityCapture: {
-      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
-      "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
-      "startedAt": "2026-12-13T11:36:11.561Z",
-      "completedAt": "2026-12-13T11:36:11.926Z",
-      "sourceFilesVerified": 1734,
-      "independentRenderers": 2,
-      "readsPerRenderer": 2,
-      "programStateApplied": true,
-      "readbacks": [
-        {
-          "surface": "global_o0_read",
-          "sha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-          "repeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-          "independentSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1",
-          "independentRepeatSha256": "77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1"
-        }
-      ]
-    },
-    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
-    reviewedCandidateRevision: 'fc746e13a4b317b9edf459e9eb04e9b8e97aa8f0',
-    candidateSha256: 'e6f72ed48a555e9d707770e2c360b4c3ca90c96c92a6efb5bd973d6c9efad222',
-    fixtureSha256: 'c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a',
-    protocol: {
-      size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial',
-      frames: 60, frameTimeStep: 1 / 600, renderer,
-    },
-    visualVerdict: 'same character at the 128x128 review size: sparse multicolored deposits with the same regional palette, density and coverage; a few particle positions differ',
-    mechanism: PARTICLE_VISUAL_MATCH,
-    review: {
-      authorityCapture: {
-        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
-        "fixtureSha256": "c220c71e3750e8122cbcc20322a901ff3eb54f8a258f06bdb807fa7ab2a8558a",
-        "startedAt": "2026-12-13T11:39:29.188Z",
-        "completedAt": "2026-12-13T11:39:29.344Z",
-        "sourceFilesVerified": 1734,
-        "independentRenderers": 2,
-        "readsPerRenderer": 2,
-        "programStateApplied": true,
-        "readbacks": [
-          {
-            "surface": "global_o0_read",
-            "sha256": "63046bdbfe0a431f5b48c290c43c1f8f4ec3b4b14a52b4271f2dc1e4678f45fd",
-            "repeatSha256": "63046bdbfe0a431f5b48c290c43c1f8f4ec3b4b14a52b4271f2dc1e4678f45fd",
-            "independentSha256": "63046bdbfe0a431f5b48c290c43c1f8f4ec3b4b14a52b4271f2dc1e4678f45fd",
-            "independentRepeatSha256": "63046bdbfe0a431f5b48c290c43c1f8f4ec3b4b14a52b4271f2dc1e4678f45fd"
-          }
+        "surface": "global_o0_read",
+        "image": "parity/goldens/defaults/points__hydraulic.golden.png",
+        "pngSha256": "e527eb238deec10a9e0c494e3f66679706a1d44d156952939c568cb09904c6c4",
+        "rawSha256": "52013875bbe4f70d4dda15a05bf3cb73da74fcdab467f30bf8aaafe6def48856",
+        "maxError": 121,
+        "meanError": 3.20703125,
+        "differingChannels": 25,
+        "channelsOverTolerance": 25,
+        "pixels": [
+          8,
+          9,
+          16,
+          17,
+          18,
+          25,
+          29,
+          32,
+          36
         ]
-      },
-      size: 128, frames: 60,
-      authority: { surface: 'global_o0_read', rawSha256: '63046bdbfe0a431f5b48c290c43c1f8f4ec3b4b14a52b4271f2dc1e4678f45fd', pngSha256: '61454eaf5053c8083be3feaedda9415297f5d137d3252f3233cbdd206c408693' },
-      candidate: { rawSha256: 'b641469776c5d8037abdb90ec7d1a9da474ec016a595d80819137a7d33b3f88c' },
-      sheetSha256: '1179f46bef24aedf78bd17dcdadd97c7dafe83f39c9aaec478ec715e1ae91480',
-      maxError: 243, meanError: 0.719085693359375, channelsOverTolerance: 1582,
-    },
-    captures: [
-      {
-        surface: 'global_o0_read',
-        image: 'parity/goldens/defaults/points__dla.golden.png',
-        pngSha256: '7ab91c13ee526db34321aef75c38756043899eb804f0c464f19cb161d81fe129',
-        rawSha256: '77b4078d8211c349eb44435f6376b72aa06725c4944745c1edf5e91404a5eaf1',
-        maxError: 40, meanError: 0.37890625,
-        differingChannels: 4, channelsOverTolerance: 4,
-        pixels: [0, 62],
-      },
+      }
     ],
   }],
-  // Particle visual match: boid positions diverge chaotically over 60 frames, so 52 of
-  // 64 pixels differ at 8x8 while the 128x128 review frames have the same character.
   ['points/flock', {
     authorityCapture: {
-      "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+      "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
       "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
-      "startedAt": "2026-12-13T11:36:13.089Z",
-      "completedAt": "2026-12-13T11:36:13.342Z",
-      "sourceFilesVerified": 1734,
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "browser": "159.0.8154.6",
+      "size": 8,
+      "time": 0.25,
+      "seed": 1,
+      "frames": 60,
+      "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+      "programStateApplied": true,
+      "startedAt": "2026-12-17T08:50:00.427Z",
+      "completedAt": "2026-12-17T08:50:00.589Z",
+      "sourceFilesVerified": 3558,
       "independentRenderers": 2,
       "readsPerRenderer": 2,
-      "programStateApplied": true,
+      "surface": {
+        "presented": "global_o0_read"
+      },
       "readbacks": [
         {
           "surface": "global_o0_read",
-          "sha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-          "repeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-          "independentSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d",
-          "independentRepeatSha256": "d2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d"
+          "sha256": "96a1976665817a68f1050f0da74a9d22ec5335571ea0091ed1b2817de162a2c0",
+          "repeatSha256": "96a1976665817a68f1050f0da74a9d22ec5335571ea0091ed1b2817de162a2c0",
+          "independentSha256": "96a1976665817a68f1050f0da74a9d22ec5335571ea0091ed1b2817de162a2c0",
+          "independentRepeatSha256": "96a1976665817a68f1050f0da74a9d22ec5335571ea0091ed1b2817de162a2c0"
         }
       ]
     },
-    captureRevision: '2026-12-13-m4-metal-webgl2-50d8877f',
-    reviewedCandidateRevision: 'fc746e13a4b317b9edf459e9eb04e9b8e97aa8f0',
-    candidateSha256: '8339c3884c17cce21363ad1cc9ba0af560f89e82ec3b074bb3eeb1c344156121',
+    captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
+    reviewedCandidateRevision: 'f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c',
+    candidateSha256: '6844c992532fdb0adf49866c3ad29c0408c07e8f847298f7c5691d3b6e96dff8',
     fixtureSha256: '486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024',
     protocol: {
       size: 8, time: 0.25, seed: 1, tolerance: 2, oneShot: 'initial',
       frames: 60, frameTimeStep: 1 / 600, renderer,
     },
-    visualVerdict: 'same character at the 128x128 review size: curved dotted boid trails with the same palette, density and coverage; particle positions differ',
+    visualVerdict: 'The curved dotted trails match in colour and density. Individual paths differ.',
     mechanism: PARTICLE_VISUAL_MATCH,
     review: {
-      authorityCapture: {
-        "sourceRevision": "50d8877f11a9870994274e0213eebb9b06729733",
+      "authorityCapture": {
+        "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
         "fixtureSha256": "486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024",
-        "startedAt": "2026-12-13T11:39:29.470Z",
-        "completedAt": "2026-12-13T11:39:29.617Z",
-        "sourceFilesVerified": 1734,
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "browser": "159.0.8154.6",
+        "size": 128,
+        "time": 0.25,
+        "seed": 1,
+        "frames": 60,
+        "frameTimes": "wrap01(time - (frames - 1 - i) / 600)",
+        "programStateApplied": true,
+        "startedAt": "2026-12-17T08:53:30.453Z",
+        "completedAt": "2026-12-17T08:53:31.094Z",
+        "sourceFilesVerified": 3558,
         "independentRenderers": 2,
         "readsPerRenderer": 2,
-        "programStateApplied": true,
+        "surface": {
+          "presented": "global_o0_read"
+        },
         "readbacks": [
           {
             "surface": "global_o0_read",
-            "sha256": "661ddeabac1c8da1e199bd03cce3a5863b1db4794813a075dbf2bebbe6ae213d",
-            "repeatSha256": "661ddeabac1c8da1e199bd03cce3a5863b1db4794813a075dbf2bebbe6ae213d",
-            "independentSha256": "661ddeabac1c8da1e199bd03cce3a5863b1db4794813a075dbf2bebbe6ae213d",
-            "independentRepeatSha256": "661ddeabac1c8da1e199bd03cce3a5863b1db4794813a075dbf2bebbe6ae213d"
+            "sha256": "8f8119d676e48c0cfa315681a529667901b50d2cb91cacdd1601e1ca14859cb8",
+            "repeatSha256": "8f8119d676e48c0cfa315681a529667901b50d2cb91cacdd1601e1ca14859cb8",
+            "independentSha256": "8f8119d676e48c0cfa315681a529667901b50d2cb91cacdd1601e1ca14859cb8",
+            "independentRepeatSha256": "8f8119d676e48c0cfa315681a529667901b50d2cb91cacdd1601e1ca14859cb8"
           }
         ]
       },
-      size: 128, frames: 60,
-      authority: { surface: 'global_o0_read', rawSha256: '661ddeabac1c8da1e199bd03cce3a5863b1db4794813a075dbf2bebbe6ae213d', pngSha256: 'abf4dfbb6ae33dc28b9a25ae93d502f982194b008d6a2edcdba3a38df2f87a66' },
-      candidate: { rawSha256: '51d0cc431c78b9dae7367384009d992561f67158f2440cb89f4228e406d91c23' },
-      sheetSha256: '57f038b878bb7c481719265368fd2c90aa79608cff36678670a92292ae892ce4',
-      maxError: 245, meanError: 1.861053466796875, channelsOverTolerance: 3126,
+      "size": 128,
+      "frames": 60,
+      "authority": {
+        "surface": "global_o0_read",
+        "rawSha256": "8f8119d676e48c0cfa315681a529667901b50d2cb91cacdd1601e1ca14859cb8",
+        "pngSha256": "b4543dee4b6483b898cb42d3ddc62d6bfe1bfb1bda34e2716a84d7bce952106a"
+      },
+      "candidate": {
+        "rawSha256": "ef99af98677ac530fcc9561ad6cd1a18b5bd5d711b2e3fd92a492c5c43dd4115"
+      },
+      "candidateCapture": {
+        "sourceRevision": "f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c",
+        "independentRenderers": 2,
+        "readsPerRenderer": 2,
+        "captures": [
+          {
+            "instance": 0,
+            "startedAt": "2026-12-17T09:35:35.540Z",
+            "finishedAt": "2026-12-17T09:35:44.920Z",
+            "readSha256": [
+              "ef99af98677ac530fcc9561ad6cd1a18b5bd5d711b2e3fd92a492c5c43dd4115",
+              "ef99af98677ac530fcc9561ad6cd1a18b5bd5d711b2e3fd92a492c5c43dd4115"
+            ]
+          },
+          {
+            "instance": 1,
+            "startedAt": "2026-12-17T09:35:44.920Z",
+            "finishedAt": "2026-12-17T09:35:54.621Z",
+            "readSha256": [
+              "ef99af98677ac530fcc9561ad6cd1a18b5bd5d711b2e3fd92a492c5c43dd4115",
+              "ef99af98677ac530fcc9561ad6cd1a18b5bd5d711b2e3fd92a492c5c43dd4115"
+            ]
+          }
+        ]
+      },
+      "sheetSha256": "9e4ac021d7600ab128d9267878252c92cf54c6c991ae3f940fd51f16e4a86179",
+      "maxError": 243,
+      "meanError": 1.8626861572265625,
+      "channelsOverTolerance": 3127,
+      "bounds": {
+        "maxError": 243,
+        "meanError": 1.8626861572265625,
+        "channelsOverTolerance": 3127
+      }
     },
     captures: [
       {
-        surface: 'global_o0_read',
-        image: 'parity/goldens/defaults/points__flock.golden.png',
-        pngSha256: 'f675b6088cf64e87eb6bfdc3624a71fb49c7fa09f5bd355bac35bbe1064158bc',
-        rawSha256: 'd2b3d755a1f4a5ded5beb2f7d7a39c72fed54c6a4d954f9c4181d2bc4d80b84d',
-        maxError: 203, meanError: 39.046875,
-        differingChannels: 134, channelsOverTolerance: 133,
-        pixels: [1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 42, 43, 44, 46, 47, 48, 50, 52, 53, 54, 55, 56, 57, 59, 60, 61, 63],
-      },
+        "surface": "global_o0_read",
+        "image": "parity/goldens/defaults/points__flock.golden.png",
+        "pngSha256": "b480d915fc0f71898b72cb062459d8071b17797a3a288bfa55f9c5ca4fa65934",
+        "rawSha256": "96a1976665817a68f1050f0da74a9d22ec5335571ea0091ed1b2817de162a2c0",
+        "maxError": 203,
+        "meanError": 39.02734375,
+        "differingChannels": 136,
+        "channelsOverTolerance": 134,
+        "pixels": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          12,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          46,
+          47,
+          48,
+          49,
+          50,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ]
+      }
     ],
   }],
 ])

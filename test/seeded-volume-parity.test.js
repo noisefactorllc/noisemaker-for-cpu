@@ -99,6 +99,17 @@ test('seeded perlin 3D and reactionDiffusion3d renders match the M4 authority', 
   for (const kase of fixture.cases) {
     const { width, height, time, seed } = kase
     const reference = await loadReference(kase, width, height, hashFixtures)
+    if (kase.name.startsWith('perlin3d-')) {
+      const capture = kase.captureRecord
+      assert.equal(capture.sourceRevision, '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c')
+      assert.equal(capture.fixtureSha256, kase.programSha256)
+      assert.deepEqual([capture.width, capture.height, capture.time, capture.seed], [width, height, time, seed])
+      assert.match(capture.renderer, /Metal.*Apple M4/)
+      assert.equal(capture.readbacks.length, 1)
+      const [read] = capture.readbacks
+      assert.deepEqual([read.sha256, read.repeatSha256, read.independentSha256, read.independentRepeatSha256],
+        Array(4).fill(kase.rgbaSha256))
+    }
     const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
     const actual = renderer.render(kase.program, { width, height, time, seed }).toRgba8()
     const comparison = compareRgba8(actual, reference, fixture.tolerance)
