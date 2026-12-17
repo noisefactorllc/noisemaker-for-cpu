@@ -111,9 +111,9 @@ function enumAlternatives(table) {
     tokenizeDsl(name)[0].type === 'identifier').join(', ')
 }
 
-function unknownChoice(table, name, value, loc) {
+function unknownChoice(table, name, value, loc, code = 'S003') {
   const names = table && enumAlternatives(table)
-  return names ? new DslError(`Unknown value '${value}' for '${name}'. Valid values: ${names}`, loc, 'S003')
+  return names ? new DslError(`Unknown value '${value}' for '${name}'. Valid values: ${names}`, loc, code)
     : unassignedVariable(value, loc)
 }
 
@@ -902,6 +902,14 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       if (valueMeta.fromRead3d) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Read3D`, errorLoc, 'S001')
       } else if (typeof resolved === 'string' && !valueMeta.fromString) {
+        if (choices && !REFERENCE_NAME.test(resolved)) {
+          const prefix = `${definition.namespace}.${definition.func}.${name}.`
+          const member = resolved.startsWith(prefix) ? resolved.slice(prefix.length) : resolved
+          if (typeof choiceValue(choices, member) !== 'string') {
+            throw unknownChoice(choices, name, resolved, errorLoc, 'S001')
+          }
+          resolved = member
+        }
         if (resolved.includes('.') &&
             (containsDottedIdentifier(arg.value, resolved, bindings) || containsDottedIdentifier(chain, resolved, bindings))) {
           throw new DslError(`String parameter '${name}' requires a quoted string literal, got Member`, errorLoc, 'S001')

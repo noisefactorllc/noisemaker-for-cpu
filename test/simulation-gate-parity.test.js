@@ -13,7 +13,7 @@ import { runSummary } from '../scripts/parity/summary.js'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const records = JSON.parse(readFileSync(resolve(root, 'scripts/parity/capture-records.json'), 'utf8'))
 
-// Each gate golden below is a non-uniform M4/Metal authority capture of its fixture.
+// Each fixture has a non-uniform M4/Metal control capture.
 // A uniform golden cannot detect a wrong simulation, so each case also checks that a
 // one-step run of the same chain fails the ±2 contract. The cellular chains step
 // through iterationCount; reactionDiffusion steps through its own `iterations` pass
@@ -34,7 +34,7 @@ function distinctRgba(bytes) {
 }
 
 for (const [id, oneStep] of CASES) {
-  test(`${id} gate golden is a non-uniform authority capture that one step cannot reach`, async () => {
+  test(`${id} matches the gate golden and one step cannot reproduce the control capture`, async () => {
     const name = id.replace('/', '__')
     const fixture = readFileSync(resolve(root, `parity/upstream-defaults/${name}.dsl`), 'utf8')
     const key = `defaults/${name}.golden.png`

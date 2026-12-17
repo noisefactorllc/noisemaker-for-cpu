@@ -71,7 +71,7 @@ const POLICIES = new Map([
       }
     },
     captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
-    reviewedCandidateRevision: 'f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c',
+    reviewedCandidateRevision: '460e96ad030d427fd4c47895912227024eede5d5',
     candidateSha256: '569305be852a45aac36318eb9e366a4ac6742d0ed4e691cae69e1f20d94141ad',
     fixtureSha256: '553b7e2cee432e4743404d6b4471b35f503952bd637521210db92158dd3fe61a',
     protocol: {
@@ -154,7 +154,7 @@ const POLICIES = new Map([
       ]
     },
     captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
-    reviewedCandidateRevision: 'f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c',
+    reviewedCandidateRevision: '460e96ad030d427fd4c47895912227024eede5d5',
     candidateSha256: '03b7f438ac6ff30337178a4c40a4411f1bb54407f1907522d44cdf420556dada',
     fixtureSha256: '829684dd36eba52f34a5eb023bf85e3a83b633ac416c900e8153a3fac8312590',
     protocol: {
@@ -204,7 +204,7 @@ const POLICIES = new Map([
         "rawSha256": "92da80219d6999986f9cc0334107ef40fb8c4e94e720f28c35eec42c41b689a2"
       },
       "candidateCapture": {
-        "sourceRevision": "f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c",
+        "sourceRevision": "460e96ad030d427fd4c47895912227024eede5d5",
         "independentRenderers": 2,
         "readsPerRenderer": 2,
         "captures": [
@@ -293,7 +293,7 @@ const POLICIES = new Map([
       ]
     },
     captureRevision: '2026-12-17-m4-metal-webgl2-0bd35aa1',
-    reviewedCandidateRevision: 'f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c',
+    reviewedCandidateRevision: '460e96ad030d427fd4c47895912227024eede5d5',
     candidateSha256: '6844c992532fdb0adf49866c3ad29c0408c07e8f847298f7c5691d3b6e96dff8',
     fixtureSha256: '486d9d82c79a7872778bdb13d5e89cf92a48405f8c0d952643fd683eab2fd024',
     protocol: {
@@ -343,7 +343,7 @@ const POLICIES = new Map([
         "rawSha256": "ef99af98677ac530fcc9561ad6cd1a18b5bd5d711b2e3fd92a492c5c43dd4115"
       },
       "candidateCapture": {
-        "sourceRevision": "f646d5b919f9e971efa3d64a9d55fc7c2bebb2f3e50334bd587d04b9fddec59c",
+        "sourceRevision": "460e96ad030d427fd4c47895912227024eede5d5",
         "independentRenderers": 2,
         "readsPerRenderer": 2,
         "captures": [

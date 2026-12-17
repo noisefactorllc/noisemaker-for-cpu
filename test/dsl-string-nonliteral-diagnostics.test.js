@@ -92,7 +92,7 @@ test('GAP-082 controls: quoted strings, valid bare choices, Ident/Member/Number/
   assert.doesNotThrow(() => compileProgram('let s = read(o1)\nnoise().blendMode(tex: s).write(o0)', 'synth, mixer'))
   assert.doesNotThrow(() => compileProgram('noise().blendMode(tex: read(o1)).write(o0)', 'synth, mixer'))
   assertAuthorityS001('noise().text(text: zzz).write(o0)', "String parameter 'text' requires a quoted string literal, got Ident")
-  assertAuthorityS001('noise().text(justify: zzz).write(o0)', "Invalid choice 'zzz' for string parameter 'justify'")
+  assertAuthorityS001('noise().text(justify: zzz).write(o0)', "Unknown value 'zzz' for 'justify'. Valid values: left, center, right")
   assert.throws(
     () => compileProgram('noise().text(text: zzz).write(o0)\nlet zzz = "hi"'),
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),

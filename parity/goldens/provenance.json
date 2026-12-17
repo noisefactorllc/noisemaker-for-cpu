@@ -14875,7 +14875,7 @@
     "defaults/tiles__abaloneSteps.golden.png": {
       "sha256": "f30cbc65a8ac1adbdbb7c56ba1f5c50745ac5a952a647fc41a33105fad4d4313",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -14909,7 +14909,7 @@
     "defaults/tiles__bullseyeBrick.golden.png": {
       "sha256": "4f893eeec3012034a963f7d0f46775fad6fff12b4a42daa18a6e32c4a4eaf40c",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -14943,7 +14943,7 @@
     "defaults/tiles__cairoFan.golden.png": {
       "sha256": "66ea8d0db9462c0e94104df4f52d5617fe168d69492a55416f175d2ed949fccc",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -14977,7 +14977,7 @@
     "defaults/tiles__caneSeat.golden.png": {
       "sha256": "406fa173acb2fdad50e8b2079158bb55a559711177cb39740e5b1011981d5481",
       "bytes": 290,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15011,7 +15011,7 @@
     "defaults/tiles__cedarHemp.golden.png": {
       "sha256": "7e89622f0719439cf86f06a48dfdf5c05c71becdbc460b96483191a58e628e66",
       "bytes": 301,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15045,7 +15045,7 @@
     "defaults/tiles__chairInflation.golden.png": {
       "sha256": "f04e709d5530e47d818417e5c5f8ebce9d96a92a487c42c1f17487626fe3bd64",
       "bytes": 302,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15079,7 +15079,7 @@
     "defaults/tiles__chevronFolds.golden.png": {
       "sha256": "f940a8ab3e5aec3e2966c3a83b667e241ab18a320d9142439943c7ae8dbbdc33",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15113,7 +15113,7 @@
     "defaults/tiles__columnarTide.golden.png": {
       "sha256": "9cfae6740cafa21bed68f7dde96a8257417f7964adad656aa333815af7b460f7",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15147,7 +15147,7 @@
     "defaults/tiles__compoundEye.golden.png": {
       "sha256": "cc101b3329706480be5edda0a890773f51782cfd4b9dacbac41514f5babf9144",
       "bytes": 294,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15181,7 +15181,7 @@
     "defaults/tiles__coolingFins.golden.png": {
       "sha256": "401ffcf2c55e87a6994456faf2a4d9f99ebb1ef218e28cbf09e2651a51e31292",
       "bytes": 288,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15215,7 +15215,7 @@
     "defaults/tiles__copperCross.golden.png": {
       "sha256": "aa01bdcf59248dc31a7a6350c52a0e3daf5ec4d51131cecfd55580947298879c",
       "bytes": 280,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15249,7 +15249,7 @@
     "defaults/tiles__corrugatedTiles.golden.png": {
       "sha256": "c409292c3c0790eda13ad79d10986a2227146cc8ab99cdbc1c13420a11568722",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15283,7 +15283,7 @@
     "defaults/tiles__crossStitch.golden.png": {
       "sha256": "cc6076b02c6711e5a3d7c026a336c37eba7d81c56d624adb2f32336c488676ed",
       "bytes": 306,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15317,7 +15317,7 @@
     "defaults/tiles__cubicBores.golden.png": {
       "sha256": "e3f4a62573fdeb96f3f7649ce101cda733fc25afbc24071f8fdcc79b7db6a828",
       "bytes": 316,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15351,7 +15351,7 @@
     "defaults/tiles__cutworkGrid.golden.png": {
       "sha256": "4a29060b94e8e6bcab9aaa267af1c2ee9452817c24bcc53622e5ef1297d21959",
       "bytes": 258,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15385,7 +15385,7 @@
     "defaults/tiles__dovetailDance.golden.png": {
       "sha256": "8e87e0ddd222a4fb815a4377d7a208fc7eec40a78a810bce3bdf2f27d56da8cf",
       "bytes": 292,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15419,7 +15419,7 @@
     "defaults/tiles__dragonflyGlass.golden.png": {
       "sha256": "64b8ef865ea7c0769f8afd356ff3a27cecd2c2ab87f7f90c355d11751800fc64",
       "bytes": 243,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15453,7 +15453,7 @@
     "defaults/tiles__duneRidges.golden.png": {
       "sha256": "0caf4f3dfe6e837490eca7a235ed31c44baee02766988df252db9d842cecf10a",
       "bytes": 317,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15487,7 +15487,7 @@
     "defaults/tiles__elongatedCells.golden.png": {
       "sha256": "7855ff2d7860a376808f99a7740e6d8baad990c1f74ac8fa1d9c62796cc67e80",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15521,7 +15521,7 @@
     "defaults/tiles__fibonacciRain.golden.png": {
       "sha256": "a92198144a388c922f78a4077ca039fbdb1bf04563b169c81ec3103723a75fbe",
       "bytes": 307,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15555,7 +15555,7 @@
     "defaults/tiles__foldedIslands.golden.png": {
       "sha256": "d7b35d638a4be805266ceaecf27adf45293a7b2a041e5a09fe83c1329430ebbf",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15589,7 +15589,7 @@
     "defaults/tiles__fourfoldCrease.golden.png": {
       "sha256": "01c586922dd549c927f34d175421243eef09826d5ed9cdd5fd2271c4201911a6",
       "bytes": 317,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15623,7 +15623,7 @@
     "defaults/tiles__goldenKiln.golden.png": {
       "sha256": "d3e4c9a0f42531d86d78c88e47570dd111b25d068c9e1a97f16f67e443863efe",
       "bytes": 240,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15657,7 +15657,7 @@
     "defaults/tiles__granadaBraid.golden.png": {
       "sha256": "1d328b050eb530bf947e88ef092f7cc5a47c14fe7417227c6af4a06a72d0fa7b",
       "bytes": 282,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15691,7 +15691,7 @@
     "defaults/tiles__greatCircles.golden.png": {
       "sha256": "33b25956c2b50f8be8159297bd86269f3ad0d4ec43a3fea36976501d8dea921b",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15725,7 +15725,7 @@
     "defaults/tiles__gyroidFolds.golden.png": {
       "sha256": "323d1338489ebe816eb45181549196b56664cb9e4bc5cf850904b4144e7741e8",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15759,7 +15759,7 @@
     "defaults/tiles__hexRelay.golden.png": {
       "sha256": "8139da995e4c719cad5e2e2ac8712d97b155e927000bc5dd49e2020b10f600ee",
       "bytes": 302,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15793,7 +15793,7 @@
     "defaults/tiles__hexagonalCrystals.golden.png": {
       "sha256": "a52c157bc2383d6934d28391c5290f63697ed25a11c3d5f029ae79902832a486",
       "bytes": 306,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15827,7 +15827,7 @@
     "defaults/tiles__hexagonalWells.golden.png": {
       "sha256": "bf94f96e87b30c8c57f51d53211d49669fb0a466e1fb5219881ec965d3502887",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15861,7 +15861,7 @@
     "defaults/tiles__honeyArmour.golden.png": {
       "sha256": "95550f252a9f852995da9c7393f0ee54533e38647cb45fb6733ee887e6f291a8",
       "bytes": 289,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15895,7 +15895,7 @@
     "defaults/tiles__ikatFlight.golden.png": {
       "sha256": "4674b5066662b75449108e55527a31534c70f3aa5f782ad41bac17659ef2ca66",
       "bytes": 310,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15929,7 +15929,7 @@
     "defaults/tiles__interferenceGrille.golden.png": {
       "sha256": "9d56aa49d3be5b3f81fad7b1ec8e1b8053a5aa67eaa41bac3b4532e47a38960c",
       "bytes": 305,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15963,7 +15963,7 @@
     "defaults/tiles__irisBank.golden.png": {
       "sha256": "43caf540548c18d6c853f41284f9a38d134c622be3a243bff624f9b19342a81c",
       "bytes": 286,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -15997,7 +15997,7 @@
     "defaults/tiles__janusArcade.golden.png": {
       "sha256": "d2c1ab0664137f9e784d6b2793fa1652dbbbe8fbd7346a3b7ca5a32739dd63e9",
       "bytes": 298,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16031,7 +16031,7 @@
     "defaults/tiles__kelvinCells.golden.png": {
       "sha256": "979f15597f568cd6609e53b89b898029b3e675e0e9ca937c8962380e31507b7c",
       "bytes": 327,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16065,7 +16065,7 @@
     "defaults/tiles__kilimHorns.golden.png": {
       "sha256": "a374132c183f84b9ecc86ff9ec6d958daf9facca43930e4063f60547047930de",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16099,7 +16099,7 @@
     "defaults/tiles__kiteQuartet.golden.png": {
       "sha256": "5abf1e92f569ae49a08c0ae8d2b9d0348a21693f958746c95d47eec9ae330606",
       "bytes": 102,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16133,7 +16133,7 @@
     "defaults/tiles__linkedTori.golden.png": {
       "sha256": "6128ee689bf7aa94101fa6d820b72b4d31b2d7ba576300034b9618991b377f6f",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16167,7 +16167,7 @@
     "defaults/tiles__lotusPods.golden.png": {
       "sha256": "ad307ab298dd59645c946612a453bf4b9ccdcd4a4f75d85e40b4ee0a22aab226",
       "bytes": 302,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16201,7 +16201,7 @@
     "defaults/tiles__mengerVoids.golden.png": {
       "sha256": "52909bd94e6a2964d26746ed522ae5e44481cee97dfb2b8c578e7a4d874f6175",
       "bytes": 306,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16235,7 +16235,7 @@
     "defaults/tiles__mirrorDisk.golden.png": {
       "sha256": "47cd13d8be1ff832b0fe074d024f3e8e5ffd268b8a43b5f03f3acd3e5a9cd147",
       "bytes": 169,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16269,7 +16269,7 @@
     "defaults/tiles__moonHareTriad.golden.png": {
       "sha256": "7fa9108b1e802595979068d0145d1c3fba865d0d9f93256ffe23fe494902ece6",
       "bytes": 287,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16303,7 +16303,7 @@
     "defaults/tiles__morphoVeil.golden.png": {
       "sha256": "d989d682c9a20657223a8ea973c42b4fd850f647cd7157d2e46efa98b826800d",
       "bytes": 298,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16337,7 +16337,7 @@
     "defaults/tiles__nestedCages.golden.png": {
       "sha256": "2ad48e0c9a058a9eaed2e542cfa0c16b46411c1c46734fa2ab18dae7e74adebe",
       "bytes": 316,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16371,7 +16371,7 @@
     "defaults/tiles__oakHerringbone.golden.png": {
       "sha256": "4d8fa7e4346e26879fb40547cfc7e22e009b001e95b650cf0bfc183ee7512abf",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16405,7 +16405,7 @@
     "defaults/tiles__obliqueBlocks.golden.png": {
       "sha256": "42aab2607ee74a540145d1b93508c9357ecbca30ab92f368f6299276105cc381",
       "bytes": 310,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16439,7 +16439,7 @@
     "defaults/tiles__octahedralShells.golden.png": {
       "sha256": "2b2b338dc6c47755e6f3f8da2f00276c5034cbe83c540bdf9972ccbc8478b214",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16473,7 +16473,7 @@
     "defaults/tiles__octaveLock.golden.png": {
       "sha256": "71bd728ff90d72d69d5f5747e878bafeff0b7fc7c49365edce3f358c4a6510ca",
       "bytes": 313,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16507,7 +16507,7 @@
     "defaults/tiles__octetTruss.golden.png": {
       "sha256": "582008dca58fff20d1aadee41fb77c85f1c63f8b2f831143119f62c4c18847bb",
       "bytes": 264,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16541,7 +16541,7 @@
     "defaults/tiles__opalFoam.golden.png": {
       "sha256": "6670018d12366456df0cb2f4af61a3491f379d4f6bdf5d6aa53f3b2b88db7b12",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16575,7 +16575,7 @@
     "defaults/tiles__owlParliament.golden.png": {
       "sha256": "197d20b5a763cda83eaf9e0c9ab0dc388e227c0e53ea3529bceaab0290ed801d",
       "bytes": 279,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16609,7 +16609,7 @@
     "defaults/tiles__paddyTerraces.golden.png": {
       "sha256": "3c48144fe5910e4bfc6fe0a90c0168b53f13af13441b130e0e7a3432e25f04a3",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16643,7 +16643,7 @@
     "defaults/tiles__pantiles.golden.png": {
       "sha256": "4d7ca9403b9717c3fe5596d3d99a47ba8ce308ff3dd29203c28f0eed3aad296b",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16677,7 +16677,7 @@
     "defaults/tiles__peacockMail.golden.png": {
       "sha256": "56480d87856a2bf6a68fff8aa3ecb526751e3a36915ed30db31be57dd7f47628",
       "bytes": 303,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16711,7 +16711,7 @@
     "defaults/tiles__piercedDuodecagon.golden.png": {
       "sha256": "8936b982b06329a71fba6ec74e9298764c953b29e8619f203248e6c0a3c7bc25",
       "bytes": 304,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16745,7 +16745,7 @@
     "defaults/tiles__pinwheelSplit.golden.png": {
       "sha256": "74e3cf936d188ac8c0eeb44ec0ff9328d2de1ffe555ad8afbe4ff18ca6190b3e",
       "bytes": 316,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16779,7 +16779,7 @@
     "defaults/tiles__pistonGrid.golden.png": {
       "sha256": "3a56125966be1b88677857f71a3eee18ff2e8569c25e2ea07fbc3a0a6f5497ed",
       "bytes": 313,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16813,7 +16813,7 @@
     "defaults/tiles__pivotCountry.golden.png": {
       "sha256": "0173398f506de44446d2d3252a6357b318002ba709f689ce28687fc9217e8a6f",
       "bytes": 301,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16847,7 +16847,7 @@
     "defaults/tiles__pivotSquares.golden.png": {
       "sha256": "a5d05cd8e05158f5ddf34f42b52abcbd8f80fd941bdb82df08097b44cb859d47",
       "bytes": 312,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16881,7 +16881,7 @@
     "defaults/tiles__pleatedDrums.golden.png": {
       "sha256": "f66420eb7df864ba883f7636ab121709596000d297674a5d8261230014858791",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16915,7 +16915,7 @@
     "defaults/tiles__porcelainFret.golden.png": {
       "sha256": "288fdde64a4ef7a2dd346821c2384aa093ea521ef5dab6bcf095e888da2083bf",
       "bytes": 296,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16949,7 +16949,7 @@
     "defaults/tiles__powerDiagram.golden.png": {
       "sha256": "55456ea4aa5c5ed1b3af6892aa0198237e7f52d6245a60201a2b532e4d369b25",
       "bytes": 316,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -16983,7 +16983,7 @@
     "defaults/tiles__prismNet.golden.png": {
       "sha256": "fc8591eeb17e9c3c57b73e570ebf0092bd51104a9a1a9de24d5437f395980550",
       "bytes": 314,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17017,7 +17017,7 @@
     "defaults/tiles__pulseGrid.golden.png": {
       "sha256": "fd91bd319d36b444576622680a6657bcb6740e24a463dd6be65b5c9f73ce569f",
       "bytes": 305,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17051,7 +17051,7 @@
     "defaults/tiles__pythagoras.golden.png": {
       "sha256": "9d8991f52f3652b108e64c46f687423773dbc2197488e4fd2ddaa96f93b75894",
       "bytes": 284,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17085,7 +17085,7 @@
     "defaults/tiles__quarterTurns.golden.png": {
       "sha256": "4e62ef664575acd4d92fc58fc1353e7fee825d3f5da7c5dfc0776b11cf63ac38",
       "bytes": 302,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17119,7 +17119,7 @@
     "defaults/tiles__radialPress.golden.png": {
       "sha256": "143ea56a5aac9f647fa2ada4faa6fa3dc1ca2c0fbb0000f3ba56b2a2e31ae27f",
       "bytes": 100,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17153,7 +17153,7 @@
     "defaults/tiles__reciprocalOgee.golden.png": {
       "sha256": "f10053adbff4ca1646abbc136f47d757a5a7c178ff385049b5a1664cdea757ed",
       "bytes": 316,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17187,7 +17187,7 @@
     "defaults/tiles__reefKnot.golden.png": {
       "sha256": "42cf11f9bfcbafa77f52149b94e0edaf9a02ceba686620e3444a77e4cfa53305",
       "bytes": 280,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17221,7 +17221,7 @@
     "defaults/tiles__rhombicTransit.golden.png": {
       "sha256": "42537fdc24cf2de4b12b1c0cb95a05d3ebc11ce32f1381baf254840592bef920",
       "bytes": 320,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17255,7 +17255,7 @@
     "defaults/tiles__ribbedBond.golden.png": {
       "sha256": "1ccef9b9a4739e49ea58ed9dcb01facdfd518f0bc07306505044bcf8c80f2d7f",
       "bytes": 303,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17289,7 +17289,7 @@
     "defaults/tiles__rookery.golden.png": {
       "sha256": "cbfd0bf9ba37044363e954f5579e81779f24917c3ad0fc5e8fd97fde5dbc1730",
       "bytes": 329,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17323,7 +17323,7 @@
     "defaults/tiles__saddleStack.golden.png": {
       "sha256": "1caa6cde65ce6018fdb3411226a2c44e6df5dbfe8a4572cdb20f0daf9fa384ef",
       "bytes": 304,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17357,7 +17357,7 @@
     "defaults/tiles__saltPans.golden.png": {
       "sha256": "e29445a117ac5dae3dfa0865d534125e2ee2c0eb0a5594543a81f18e6b91fbad",
       "bytes": 305,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17391,7 +17391,7 @@
     "defaults/tiles__shellExchange.golden.png": {
       "sha256": "5fedcbf00e235079b104675a362fb77de0e9fccfca1142a820a934198b7419d0",
       "bytes": 309,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17425,7 +17425,7 @@
     "defaults/tiles__shoalCut.golden.png": {
       "sha256": "e74d0741ebf724e1448b47c203169ce194bdd2a8d668d57ff69123344d2f9167",
       "bytes": 314,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17459,7 +17459,7 @@
     "defaults/tiles__silicaWheel.golden.png": {
       "sha256": "9bca51b5d8335a754a12d92dde98900d968bf53fb92cf8a93c933b50ad9902a4",
       "bytes": 308,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17493,7 +17493,7 @@
     "defaults/tiles__silverWindow.golden.png": {
       "sha256": "f5e6349df9b7f2fb137eaababbf6995f6b74dbfd433499ae77d26214a163c5ad",
       "bytes": 311,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17527,7 +17527,7 @@
     "defaults/tiles__smithFold.golden.png": {
       "sha256": "edd77a4c4f68ae6ed8ebd6f4b353e3aad0ec73d31847a18ea1bd212aa9937a9b",
       "bytes": 309,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17561,7 +17561,7 @@
     "defaults/tiles__sphereStrings.golden.png": {
       "sha256": "2749125812603e738ed7bd5caa2aca31245de5a38135b38f32d8f1033616ec93",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17595,7 +17595,7 @@
     "defaults/tiles__spiralTreads.golden.png": {
       "sha256": "9e293a86bcf92b462bc4a18385a7efa8e8f0d20f1cd2dbc5792b07a56b641a38",
       "bytes": 314,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17629,7 +17629,7 @@
     "defaults/tiles__steppedGables.golden.png": {
       "sha256": "023885c104f49c872fa030e1fb03d54d8b76498144cfc454445ea920ba12060c",
       "bytes": 222,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17663,7 +17663,7 @@
     "defaults/tiles__steppedPyramids.golden.png": {
       "sha256": "4dd92c5cf23e326a53b102c662dee777ed1fae04e65eb26ecd01bdf902cfd013",
       "bytes": 320,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17697,7 +17697,7 @@
     "defaults/tiles__stippleWaves.golden.png": {
       "sha256": "8d8a1ff9d62e6c2a11608804ffcf3f0cdfa03c25736ac798cfb3b23901ee74c9",
       "bytes": 286,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17731,7 +17731,7 @@
     "defaults/tiles__stomata.golden.png": {
       "sha256": "a8649a9d192bfc593390bab2918ca7775d49150c2f1ad676fbca43c4e8305553",
       "bytes": 290,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17765,7 +17765,7 @@
     "defaults/tiles__tetrahedralHoneycomb.golden.png": {
       "sha256": "98335b9d09c6446cbbfd5ea75e57800410fdf12aec3373f1a33bbf145f0d2a23",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17799,7 +17799,7 @@
     "defaults/tiles__tidalFans.golden.png": {
       "sha256": "2f317efc4118a9e5db6b86236e7cb5dc07a5d514a8549c2105ba10e0f9863cc9",
       "bytes": 293,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17833,7 +17833,7 @@
     "defaults/tiles__triadCourt.golden.png": {
       "sha256": "3b3e6f1bb3a5fd4744cb4f1169a8bb2bbdfd77fa52f0011d62dd95144d207fe8",
       "bytes": 302,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17867,7 +17867,7 @@
     "defaults/tiles__triadicRift.golden.png": {
       "sha256": "437668ebed265e5831cd046d542224c3fe11f592afe71be5f3cb379358539b5c",
       "bytes": 282,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17901,7 +17901,7 @@
     "defaults/tiles__triangularPrisms.golden.png": {
       "sha256": "41340c72c4c335d8f044f6e4320b4c7a0dba88215168ccced1fd09652c96d201",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17935,7 +17935,7 @@
     "defaults/tiles__triskelionInlay.golden.png": {
       "sha256": "50dbab2ddc530506e9795113a379db69bb3e4b7a1f5520690977cd0f76c746ac",
       "bytes": 299,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -17969,7 +17969,7 @@
     "defaults/tiles__truchetPipes.golden.png": {
       "sha256": "17c813f91cd0bcffb959ad9f9d79ea5d46a9e05cf2cb2c743c6be5c999f79165",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18003,7 +18003,7 @@
     "defaults/tiles__tulipVault.golden.png": {
       "sha256": "cf90d8912de1c55e10bfabafb71f025e28a5e5a137f995fd21c996426d4c0af4",
       "bytes": 280,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18037,7 +18037,7 @@
     "defaults/tiles__turquoiseFault.golden.png": {
       "sha256": "d388e433d9c19cd1450fd70fa2a74421378716dbd746289bfeaf688ff5e3dc03",
       "bytes": 301,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18071,7 +18071,7 @@
     "defaults/tiles__twelveChimes.golden.png": {
       "sha256": "f7d277c8e556d15838643fe1770f1aa3314d4a5447a90586d20b82b797c983b1",
       "bytes": 309,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18105,7 +18105,7 @@
     "defaults/tiles__twillShift.golden.png": {
       "sha256": "60c454ad58ef5fbccc17a69efecf3b275530a28ffed2778e5a91018d3a2fc79d",
       "bytes": 294,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18139,7 +18139,7 @@
     "defaults/tiles__vaultGlass.golden.png": {
       "sha256": "90941a6df65f87d198dc0f8c097e4c4d8e2ca0a7d8d4e557f2a2d3b805b326b2",
       "bytes": 288,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18173,7 +18173,7 @@
     "defaults/tiles__vaultedGrid.golden.png": {
       "sha256": "789bc7a3ee1379a0f916c80423177381468977bb2594787f12aaa964dfa7cf2c",
       "bytes": 320,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18207,7 +18207,7 @@
     "defaults/tiles__velvetPaws.golden.png": {
       "sha256": "4e0ec0be9d5c8f513f076871eb53ce9828cc558f5e499a8aa3ba2a8fc04730cb",
       "bytes": 293,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18241,7 +18241,7 @@
     "defaults/tiles__vesperCuts.golden.png": {
       "sha256": "10db1319cdaaac3f2e44cd9d764d470a82848578a99dc8adf203a4815822e3ee",
       "bytes": 323,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18275,7 +18275,7 @@
     "defaults/vj__afterimageCourt.golden.png": {
       "sha256": "c663d3f9f9284d5fa4e1dc7b7e12cd7a9bf187adf0a4ec069cccce301860dc40",
       "bytes": 302,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18309,7 +18309,7 @@
     "defaults/vj__amberFault.golden.png": {
       "sha256": "7e5a4bcabf6d471a27b142f7b6a51c447163368ea128e809b0863db30da3a33d",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18343,7 +18343,7 @@
     "defaults/vj__asterion.golden.png": {
       "sha256": "9a2cc90a0a33cffe5d41334cb604427a1ca9d2312ee8f457507e1c4c4a8995d1",
       "bytes": 290,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18377,7 +18377,7 @@
     "defaults/vj__axonCloud.golden.png": {
       "sha256": "bcc30c38316f02258ce02a54c843c67d2295dc6e58a386192f8a1f9c9f08c1a5",
       "bytes": 312,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18411,7 +18411,7 @@
     "defaults/vj__binaryReef.golden.png": {
       "sha256": "45901a2147d7df638171ca35a2a147eeae99238ce3122a737ac6f13d5948afe9",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18445,7 +18445,7 @@
     "defaults/vj__blackIce.golden.png": {
       "sha256": "7942449944a688e617801fa07310f5c85f7a002d50cc09c6583f9fa7153c3b7f",
       "bytes": 329,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18479,7 +18479,7 @@
     "defaults/vj__cardioidRelay.golden.png": {
       "sha256": "7cd025c7a172fa6010668cfc2a4461ad0a9355377fa12d7889d2115908f495da",
       "bytes": 329,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18513,7 +18513,7 @@
     "defaults/vj__cathedralLung.golden.png": {
       "sha256": "1054be01eae57be5531710c300c3a968df4eebc85ae3be27161aec386703c7e8",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18547,7 +18547,7 @@
     "defaults/vj__causticCrown.golden.png": {
       "sha256": "605cfb0d21f197654a1cca7597da0741cebd6ecbcec81b067f54315bbadc72a2",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18581,7 +18581,7 @@
     "defaults/vj__chlorophyll.golden.png": {
       "sha256": "c4b39e9beba7725b5563222883d4818479114457d343056252bc537bec6353a1",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18615,7 +18615,7 @@
     "defaults/vj__chromaticHarp.golden.png": {
       "sha256": "6aabc89517169eb8533d52afa4eb17b10388e0fa433aa33a246152236411ccfb",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18649,7 +18649,7 @@
     "defaults/vj__chrysalisPassage.golden.png": {
       "sha256": "aab567154d9c02ca1c581618a2f338671958ebad589258b71554356d84f24886",
       "bytes": 309,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18683,7 +18683,7 @@
     "defaults/vj__clearInterval.golden.png": {
       "sha256": "2c54cc7e8dc66732dcbba4533a2e472af6b95a3954ba4e3462a184779ce04e4c",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18717,7 +18717,7 @@
     "defaults/vj__coilExchange.golden.png": {
       "sha256": "35be72357b85d6005305656aa67002ab78cdea734bf80284fdad9396b8e48d9c",
       "bytes": 320,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18751,7 +18751,7 @@
     "defaults/vj__crownOfEyes.golden.png": {
       "sha256": "387e66d4a1e1b57c25007534e3e830dbf635630076a5979d16495fbd25699786",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18785,7 +18785,7 @@
     "defaults/vj__crystalEngine.golden.png": {
       "sha256": "c59be838df73c35337911c19c4e3c6fcdc8ebf20abcb6588f0bf87b5c9d0bd58",
       "bytes": 327,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18819,7 +18819,7 @@
     "defaults/vj__cubicOracle.golden.png": {
       "sha256": "664c682034817c35bde7591f89bdb9bcbcb951bfa22aabbdd5e3273a7ef23d94",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18853,7 +18853,7 @@
     "defaults/vj__deepSignal.golden.png": {
       "sha256": "4c2db7917e090d7bd1b300e7c9f0ff128286c24946c42ad87691140955dc1bf2",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18887,7 +18887,7 @@
     "defaults/vj__deltaGate.golden.png": {
       "sha256": "d3f720715485a7e9a77b2fe6a6a3371a30bbaaf354a73428f62b90e70fe50d54",
       "bytes": 295,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18921,7 +18921,7 @@
     "defaults/vj__departureBoard.golden.png": {
       "sha256": "3306fc07dd63c40f28214fb3c21c53dd31f75162e83fc1c746efe174120e852b",
       "bytes": 311,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18955,7 +18955,7 @@
     "defaults/vj__doubleHorizon.golden.png": {
       "sha256": "27bf94c03dc0bd4765731235b1f69f78d3db422702773de1e412e9771ac8c3b1",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -18989,7 +18989,7 @@
     "defaults/vj__dreamRay.golden.png": {
       "sha256": "89521a7b6967b046903c6ba230691fdd0d055b859e8bb2ef88d0b02be19b5d14",
       "bytes": 311,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19023,7 +19023,7 @@
     "defaults/vj__dreamViaduct.golden.png": {
       "sha256": "13f9c8c55c2b7b4f1b825057a1343ba49e4ab4637897e434d1db23002b029aa4",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19057,7 +19057,7 @@
     "defaults/vj__drosteArcade.golden.png": {
       "sha256": "93749b15f33feb943273b05dc9a278bf0c19c665244d98d7f666c05add09ab9a",
       "bytes": 294,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19091,7 +19091,7 @@
     "defaults/vj__drownedFresco.golden.png": {
       "sha256": "4b9dc7bcd87a7c068007c74188bde8185a78f336f9a96f91ce2a535a3aa16078",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19125,7 +19125,7 @@
     "defaults/vj__endlessOssuary.golden.png": {
       "sha256": "ec5ef08355cf266759240c903a485eb56bf2dc8e3551465a675e27e5c5024205",
       "bytes": 327,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19159,7 +19159,7 @@
     "defaults/vj__endlessPrint.golden.png": {
       "sha256": "32d178bf45f567ee9232af3b8d0a57b819bf1afbda1cd0560eb7d42d2254ce43",
       "bytes": 311,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19193,7 +19193,7 @@
     "defaults/vj__eventHorizon.golden.png": {
       "sha256": "650b507e6feae8640a452bcdbe755a36eb5f4859510b6f4e2d7a2bcc58f71bd9",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19227,7 +19227,7 @@
     "defaults/vj__fernCrown.golden.png": {
       "sha256": "c4fa84ae6b9968ac48e81bae933b4092070633e7c6c8ae9a0914abe98cbd4def",
       "bytes": 327,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19261,7 +19261,7 @@
     "defaults/vj__foldingGem.golden.png": {
       "sha256": "f6887bccf4e0407a3c87ae9ae93f6eb00b10f0ddafb9c5ce52a7dd88285dfe10",
       "bytes": 309,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19295,7 +19295,7 @@
     "defaults/vj__frostVault.golden.png": {
       "sha256": "2d8c9a77976d98c46132c508a36cf861055c4f0faf42270746fee035cc31f1f9",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19329,7 +19329,7 @@
     "defaults/vj__glassHive.golden.png": {
       "sha256": "014b2b3d887f15b7b8c731af72a9931e792f31f847c8404a498bb7e6f4f5a055",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19363,7 +19363,7 @@
     "defaults/vj__glassRain.golden.png": {
       "sha256": "b85e64677b288462d79a414f1e36ab5f03e82fca4136a831b87eb773bc1fc55d",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19397,7 +19397,7 @@
     "defaults/vj__gordianCurrent.golden.png": {
       "sha256": "f20dcc95ae23341bf09e7333c631680937fb895b50ebb921ea3a6887c15df397",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19431,7 +19431,7 @@
     "defaults/vj__gyroidLantern.golden.png": {
       "sha256": "464d508e4f2f9a1a8d6b5e16cc45876f82213e9e90fc73953c337fec3eb90911",
       "bytes": 312,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19465,7 +19465,7 @@
     "defaults/vj__helixLadder.golden.png": {
       "sha256": "3f1559cc17f11eee9bdffc7afb8a165502e2747a46268c8a4461a00075c3a0c8",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19499,7 +19499,7 @@
     "defaults/vj__horizonBloom.golden.png": {
       "sha256": "05df1a37540d449829ba61d839c7a5c9743274c9ba34c88f12498c354804bb66",
       "bytes": 323,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19533,7 +19533,7 @@
     "defaults/vj__hornedSentinel.golden.png": {
       "sha256": "ee86827867dd526db2b0f2b0f8e382cd2926059955862c18898f08100b110ed3",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19567,7 +19567,7 @@
     "defaults/vj__infiniteAbacus.golden.png": {
       "sha256": "45e6e1b44eaf08e8f752b397d123d13f2242cb06ff03f9db2982656ad28f0fa7",
       "bytes": 319,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19601,7 +19601,7 @@
     "defaults/vj__infinityEngine.golden.png": {
       "sha256": "70b3bdee85d109a3bc89be61199918240e795aecf68f90247f76e2b86a8e2283",
       "bytes": 301,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19635,7 +19635,7 @@
     "defaults/vj__ionNautilus.golden.png": {
       "sha256": "e890e5920ae0ea43b353a8eab5c76de2f1bd87fab61c67dfe462f3d1283e9ccc",
       "bytes": 308,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19669,7 +19669,7 @@
     "defaults/vj__irisRelay.golden.png": {
       "sha256": "91d60d58281bcf80cd913569a3f87294199fc8a533281a69d0c12cd2fff65818",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19703,7 +19703,7 @@
     "defaults/vj__jadeThroat.golden.png": {
       "sha256": "60b62db8d7b37aa9c9f0d4b7ff20d2603db1774d3bcf2eb3e1d06a3225475a52",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19737,7 +19737,7 @@
     "defaults/vj__jellyCircuit.golden.png": {
       "sha256": "87a4356d1a7feed99acdbb736571376390da307884ec866bbf5e0eb90dc4f823",
       "bytes": 315,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19771,7 +19771,7 @@
     "defaults/vj__jellyShepherd.golden.png": {
       "sha256": "23940346548a191b6ce3cea6f1ceeccd06a9aee54f4785a22d7c0a0688b21a4b",
       "bytes": 317,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19805,7 +19805,7 @@
     "defaults/vj__lacunaChoir.golden.png": {
       "sha256": "a2702d3603389d8f44d6c4b0cf83db68fbd9f5e9efc1f23a523a57f2b3c60d42",
       "bytes": 306,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19839,7 +19839,7 @@
     "defaults/vj__lastMeridian.golden.png": {
       "sha256": "33e183436185a98bd5dced850de62a9dc6d65943eb0cf2622e839c4952f81316",
       "bytes": 306,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19873,7 +19873,7 @@
     "defaults/vj__lightningAtlas.golden.png": {
       "sha256": "ead781913519fa66b2867d75908dcd503f1a7e81da383b9220959e961598b29f",
       "bytes": 294,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19907,7 +19907,7 @@
     "defaults/vj__liquidFlake.golden.png": {
       "sha256": "be53f36d52581445684a2f1ba1f93f9ca9ed9f9f48d7ace53f22db0f02c6f3f3",
       "bytes": 316,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19941,7 +19941,7 @@
     "defaults/vj__liquidSplice.golden.png": {
       "sha256": "c049a798d9f9163517c7c260eba0a2de36e8dd648e2758849baee562d95f47db",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -19975,7 +19975,7 @@
     "defaults/vj__machinePsalm.golden.png": {
       "sha256": "4bd9f33c25715744d2630e4bd8ac0a4bac7d0dc7e650b26ad96c7b1ab37ec848",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20009,7 +20009,7 @@
     "defaults/vj__magmaLace.golden.png": {
       "sha256": "bbc4e44889d2466508889af1d51fdd0df1b5c6a98bb5b9332b642dba0ee02dbd",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20043,7 +20043,7 @@
     "defaults/vj__magneticBloom.golden.png": {
       "sha256": "16596bb6a8d1a07d9c761d034662c83dd81044bcb981796eed29891db5f4aee5",
       "bytes": 257,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20077,7 +20077,7 @@
     "defaults/vj__mercuryLock.golden.png": {
       "sha256": "cf6ac51772c411a08d65e4410c86124e3d87757352f5ee48458e46c907a3bbc0",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20111,7 +20111,7 @@
     "defaults/vj__mirrorMoth.golden.png": {
       "sha256": "c03daf5a7d780fda9f7ea97e56e96094810a8dab64805c273383fe060d9cfdc4",
       "bytes": 327,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20145,7 +20145,7 @@
     "defaults/vj__motherOfPearl.golden.png": {
       "sha256": "9534a1c0619ccb1d6f0c9222e9664ba22a7a94183995b77f497cac62d69e51b7",
       "bytes": 312,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20179,7 +20179,7 @@
     "defaults/vj__negativeSun.golden.png": {
       "sha256": "313b62ea54559b87b5de5c8b0fe63c2d228da95d8ef2d2c0d8710881e71f2abf",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20213,7 +20213,7 @@
     "defaults/vj__nightFerry.golden.png": {
       "sha256": "7fb17c7cf7a53538f972b4a4543ee6e12836929ffc36385ba06ef8f88b44784d",
       "bytes": 323,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20247,7 +20247,7 @@
     "defaults/vj__opalineDrift.golden.png": {
       "sha256": "d2b527ca2500a81242339730fb4f77a27f0efc620fbfbdbc4bbef30df65a13e2",
       "bytes": 299,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20281,7 +20281,7 @@
     "defaults/vj__oracleBeetle.golden.png": {
       "sha256": "28927de3093be2ce84327ef7200147b191e4cb785edac816e850447343e187fc",
       "bytes": 308,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20315,7 +20315,7 @@
     "defaults/vj__orbitScript.golden.png": {
       "sha256": "41101b1c16256287879173292ce651f0baa3586daae179ba828fc57b96bd3388",
       "bytes": 332,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20349,7 +20349,7 @@
     "defaults/vj__orreryFrieze.golden.png": {
       "sha256": "c7bfb72caeb8a1ed23621a8011d800da1e6e06f8c5d8c40f02f5600ce4029e41",
       "bytes": 299,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20383,7 +20383,7 @@
     "defaults/vj__parallaxInk.golden.png": {
       "sha256": "d14ce47756f8bdebca0a0cd67e1f90c1f3ce8e5146cb32c0137c457bfc080bc8",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20417,7 +20417,7 @@
     "defaults/vj__peacockDial.golden.png": {
       "sha256": "784568ed021ffd0bb58cb26f75adce9a5f52ca811018a78be7a0756abe81a168",
       "bytes": 330,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20451,7 +20451,7 @@
     "defaults/vj__petrolCathedral.golden.png": {
       "sha256": "bcfd40a6eeb652e75f4e55914d144f8e1c8da21636e25e537c8bcfee3847dfd4",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20485,7 +20485,7 @@
     "defaults/vj__plasmaScript.golden.png": {
       "sha256": "ef8745756b4ac5412d092fa10c4ec0e890bfcb45d962e44a20719119d8c1074c",
       "bytes": 313,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20519,7 +20519,7 @@
     "defaults/vj__prismSwarm.golden.png": {
       "sha256": "371755d7d0da1914c26172b6c1224d61a5a6f456f7eea424aaa1730e223d8d8e",
       "bytes": 329,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20553,7 +20553,7 @@
     "defaults/vj__prismaticLift.golden.png": {
       "sha256": "ee9be13d84c5cbeaa00943fe3ffe8e2e4798c3482ac446eb7bd784dc4905bce3",
       "bytes": 311,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20587,7 +20587,7 @@
     "defaults/vj__pulsarBraid.golden.png": {
       "sha256": "04705ee8fa27813f3d85f7e8c3952d3086f5cd10d3afb3ce24c01387fcf9c94a",
       "bytes": 323,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20621,7 +20621,7 @@
     "defaults/vj__quasarMuzzle.golden.png": {
       "sha256": "d3e1c5c7fc559bb3d1b3193d9cabd06ac115ae5512dc762cc189eb7ca865815a",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20655,7 +20655,7 @@
     "defaults/vj__rainGate.golden.png": {
       "sha256": "9ec35de86757a237130c9a931b70df3ae5d1fc6a09afdedb81558dfd30b7c66d",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20689,7 +20689,7 @@
     "defaults/vj__ribbonAurora.golden.png": {
       "sha256": "a89ad83a5d801e91f99ce67f7923fb3e57f52bc02bd2f313efa9bb854225fe44",
       "bytes": 329,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20723,7 +20723,7 @@
     "defaults/vj__riftLens.golden.png": {
       "sha256": "a556a247d3e8bec2495ddd8ae4c83fec7d2cc261a3840eda9884dda42fd977f7",
       "bytes": 328,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20757,7 +20757,7 @@
     "defaults/vj__rollerGhost.golden.png": {
       "sha256": "be6b4e16f0f94c2f3186353340816b1c35f687b5b61dcc79e708618ff0e12b3f",
       "bytes": 324,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20791,7 +20791,7 @@
     "defaults/vj__rootMemory.golden.png": {
       "sha256": "0b5b62d0e07d19eb6fa3c090acd19682264916895c363e70073647f66a16be05",
       "bytes": 300,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20825,7 +20825,7 @@
     "defaults/vj__saffronStatic.golden.png": {
       "sha256": "2a307e34fe99424e2aa9df0e1f51b9f4603821cef08ae8f37aa69d300525d6fd",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20859,7 +20859,7 @@
     "defaults/vj__sapphireAtrium.golden.png": {
       "sha256": "d3edf46621f7aa44db79de01d2c542481380ab2390e3db5288d47455fb6cb2e9",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20893,7 +20893,7 @@
     "defaults/vj__serpentBanner.golden.png": {
       "sha256": "8db5f878fe139a8010c2a0a2774765acd3c0ddf81705242c0d8c2f3d75e54895",
       "bytes": 306,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20927,7 +20927,7 @@
     "defaults/vj__serratedSun.golden.png": {
       "sha256": "e1512b69d55f1891f08e60e2374af48f10107b9dcc8058eddb8d0887228df89e",
       "bytes": 325,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20961,7 +20961,7 @@
     "defaults/vj__silkVortex.golden.png": {
       "sha256": "27bb4ca9c21142c2851571cb53cf5cafac137d58ab5105dd05346990cb66fe4a",
       "bytes": 292,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -20995,7 +20995,7 @@
     "defaults/vj__solarFloe.golden.png": {
       "sha256": "6334c394a864c9b11d5f3adaab49e17c0da3c399f7e7523afbc6c359f0d46416",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21029,7 +21029,7 @@
     "defaults/vj__solarWhisk.golden.png": {
       "sha256": "202b3686f95c7345b3e139339a0e2d5b7291ed9e7fa48e348c3d5309f4a658cd",
       "bytes": 332,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21063,7 +21063,7 @@
     "defaults/vj__spectralAccordion.golden.png": {
       "sha256": "96b8a46d279d694a993e6aed2556458a746b58726f3cfd935820741280e3b897",
       "bytes": 322,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21097,7 +21097,7 @@
     "defaults/vj__sphericalLoom.golden.png": {
       "sha256": "a86839db0222efb420dc979f871e61c3b4461f7aabb6d5e4da88af84650ddd7d",
       "bytes": 326,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21131,7 +21131,7 @@
     "defaults/vj__splitReliquary.golden.png": {
       "sha256": "69b4ba72997487e201c2874de9e1a5419323969a875ae90c42c122887af666a1",
       "bytes": 318,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21165,7 +21165,7 @@
     "defaults/vj__sporeChoir.golden.png": {
       "sha256": "44a897dd343894ff9a912c44811335a5861eedbaddb2c01b63ff697f222506b0",
       "bytes": 284,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21199,7 +21199,7 @@
     "defaults/vj__squidChoir.golden.png": {
       "sha256": "d95cac5fd757222a7f525f3dfe26b13e31a3c4a52fb5021d683bec85b3adeff7",
       "bytes": 293,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21233,7 +21233,7 @@
     "defaults/vj__synapticWell.golden.png": {
       "sha256": "021f3b07b4efb6cdc44cce19f7abc9aa23ae1e88511d337d4d7c97b922841b84",
       "bytes": 313,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21267,7 +21267,7 @@
     "defaults/vj__tessera.golden.png": {
       "sha256": "d784361c46fbbb7ad631743951a88bb9b4eeee48ca8c1404031ac13d60111627",
       "bytes": 239,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21301,7 +21301,7 @@
     "defaults/vj__threeSisters.golden.png": {
       "sha256": "e0f2ff4ac6fb38f080fa4536ccbab177727456610844293f905a0427e552f672",
       "bytes": 317,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21335,7 +21335,7 @@
     "defaults/vj__tidalCrucible.golden.png": {
       "sha256": "690c32ab252c63f2e3c647a0924ebc54a76cf1006876d5e6fe6787c23fdeaa0e",
       "bytes": 329,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21369,7 +21369,7 @@
     "defaults/vj__timeMosaic.golden.png": {
       "sha256": "dc99368a456cdd4c8fb22834f2a749a183ea407143d7978c8254d118dc86bbf5",
       "bytes": 317,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21403,7 +21403,7 @@
     "defaults/vj__trinaryRising.golden.png": {
       "sha256": "e92f47f5718d45f00bd23f9be4e242299e9ac7185a1866b04e7fc45479ab6460",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21437,7 +21437,7 @@
     "defaults/vj__vanishingCity.golden.png": {
       "sha256": "226a0602e6d0df5244ae701ef51997f89b58b3d9bec8ca34aa5864cb33b8c814",
       "bytes": 327,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21471,7 +21471,7 @@
     "defaults/vj__veiledGiant.golden.png": {
       "sha256": "afb40ccc2b97588e42776a1a9e29c1422c7c1ceafb6531acb1f3bf1dbaa40652",
       "bytes": 321,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21505,7 +21505,7 @@
     "defaults/vj__velvetAtom.golden.png": {
       "sha256": "08dd0ac96b946ff766fba2c0188bbe103fa4f84446449cc19ad8f222626bee24",
       "bytes": 305,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21539,7 +21539,7 @@
     "defaults/vj__venusComb.golden.png": {
       "sha256": "24e562e8e3b305d09e912748dc0ea8cd54aab8b4df10f935b740ad9785bdec7f",
       "bytes": 275,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21573,7 +21573,7 @@
     "defaults/vj__vitreousSeed.golden.png": {
       "sha256": "6d51b664eb739c29698fc1fab16f1c83dda88645cba730b63bf7bac02694f0b6",
       "bytes": 308,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21607,7 +21607,7 @@
     "defaults/vj__waterClock.golden.png": {
       "sha256": "9d8bdaab96419bdc684fe9ee7b6da91adb5d892f2df4a9f7bd439f728ab5b38d",
       "bytes": 323,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",
@@ -21641,7 +21641,7 @@
     "defaults/vj__wovenDiamond.golden.png": {
       "sha256": "e4d634c90e79788ab53bbdb4865ad243935a214c430743801ccc2b75eec7bd3f",
       "bytes": 293,
-      "introducedIn": null,
+      "introducedIn": "460e96ad030d427fd4c47895912227024eede5d5",
       "captureRevision": "2026-12-17-m4-metal-webgl2-0bd35aa1",
       "captureRecord": {
         "sourceRevision": "0bd35aa1adf866a17d22f4cbff1a3d0597625f7c",

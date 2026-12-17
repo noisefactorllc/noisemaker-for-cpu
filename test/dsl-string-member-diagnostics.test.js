@@ -105,32 +105,32 @@ for (const [label, body, message] of [
   [
     'invalid bare choice on font string parameter',
     'noise().text(font: zzz).write(o0)',
-    "Invalid choice 'zzz' for string parameter 'font'",
+    "Unknown value 'zzz' for 'font'. Valid values: nunito, sansSerif, serif, monospace, cursive, fantasy",
   ],
   [
     'state identifier as invalid choice on font string parameter',
     'noise().text(font: time).write(o0)',
-    "Invalid choice 'time' for string parameter 'font'",
+    "Unknown value 'time' for 'font'. Valid values: nunito, sansSerif, serif, monospace, cursive, fantasy",
   ],
   [
     'invalid bare choice on justify string parameter',
     'noise().text(justify: zzz).write(o0)',
-    "Invalid choice 'zzz' for string parameter 'justify'",
+    "Unknown value 'zzz' for 'justify'. Valid values: left, center, right",
   ],
   [
     'part use override invalid choice on font string parameter',
     'part p {\n  let k = "nunito"\n  noise().text(font: k)\n}\nuse(p, k: zzz).write(o0)',
-    "Invalid choice 'zzz' for string parameter 'font'",
+    "Unknown value 'zzz' for 'font'. Valid values: nunito, sansSerif, serif, monospace, cursive, fantasy",
   ],
   [
     'pick selects invalid choice on font string parameter',
     'noise().text(font: pick(zzz, nunito)).write(o0)',
-    "Invalid choice 'zzz' for string parameter 'font'",
+    "Unknown value 'zzz' for 'font'. Valid values: nunito, sansSerif, serif, monospace, cursive, fantasy",
   ],
   [
     'dotted path on choice-bearing font string parameter',
     'noise().text(font: foo.bar).write(o0)',
-    "String parameter 'font' requires a quoted string literal, got Member",
+    "Unknown value 'foo.bar' for 'font'. Valid values: nunito, sansSerif, serif, monospace, cursive, fantasy",
   ],
   [
     'number on choice-bearing font string parameter',
@@ -198,6 +198,7 @@ test('GAP-072 controls: quoted strings, valid bare choices, enum paths, choices(
   assert.equal(compileProgram('part p {\n  let k = "hi"\n  noise().text(text: k)\n}\nuse(p, k: "world").write(o0)').chains[0].steps[1].params.text, 'world')
   assert.equal(compileProgram('noise().text(text: +"ok").write(o0)').chains[0].steps[1].params.text, 'ok')
   assert.equal(compileProgram('noise().text(font: nunito).write(o0)').chains[0].steps[1].params.font, 'Nunito')
+  assert.equal(compileProgram('noise().text(font: filter.text.font.nunito).write(o0)').chains[0].steps[1].params.font, 'Nunito')
   assert.equal(compileProgram('noise().text(font: "nunito").write(o0)').chains[0].steps[1].params.font, 'Nunito')
   assert.equal(compileProgram('noise().text(justify: center).write(o0)').chains[0].steps[1].params.justify, 'center')
   assert.equal(compileProgram('part p {\n  let k = "serif"\n  noise().text(font: k)\n}\nuse(p, k: nunito).write(o0)').chains[0].steps[1].params.font, 'Nunito')
