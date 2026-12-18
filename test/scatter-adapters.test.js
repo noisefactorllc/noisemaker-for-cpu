@@ -678,9 +678,6 @@ test('billboard deposit asymmetric position exercises the bottom-left GL row -> 
 })
 
 test('billboard deposit rounds its fragment output to the fixed 2048-ULP mantissa grid', () => {
-  // deposit.frag/deposit.wgsl `roundMantissa`: (bits + 0x400) & 0xFFFFF800. Rounding is
-  // half-up on the low 11 mantissa bits, so two values that differ only inside one step
-  // collapse onto the same texel the authority blends.
   const bits = (value) => {
     const view = new DataView(new ArrayBuffer(4))
     view.setFloat32(0, value)
@@ -764,9 +761,9 @@ test('billboard deposit applies a non-zero rotationVar rotation, changing square
   const uniformsBase = { ...BILLBOARD_BASE_UNIFORMS, sizeVariation: 0, seed: 42, pointSize: 4, shapeMode: 3, depositOpacity: 100 }
 
   // WITH rotation: the two "diamond tip" pixels (west/north of the axis-aligned square's own
-  // footprint) become covered with the derived alpha, after deposit.frag's `roundMantissa`.
-  // `roundMantissa` also collapses the float64 derivation onto the stored float32 value, so the
-  // comparison stays tight.
+  // footprint) become covered with the exact derived alpha - the float32-storage rounding vs. the
+  // pure-float64 hand derivation is a few ULPs (`Math.fround` of the derived value matches the
+  // stored value exactly; verified separately), hence the tight-but-not-exact epsilon.
   const rotated = new Surface(8, 8)
   const rotatedResult = pointsBillboardRenderDepositAdapter({
     pass: ADDITIVE_PASS, uniforms: { ...uniformsBase, rotationVar: 100 }, inputs, destination: rotated,

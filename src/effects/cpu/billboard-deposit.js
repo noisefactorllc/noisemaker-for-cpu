@@ -68,9 +68,7 @@ function floatBitsToUint(value) {
 }
 
 // `roundMantissa` from deposit.frag / deposit.wgsl: round to a fixed mantissa so both backends
-// feed the blend unit identical texels; the GPU's own fragment rounding differs by a few low
-// bits. `&` applies ToInt32 and the `Uint32Array` store wraps modulo 2^32, which is GLSL `uint`
-// arithmetic.
+// feed the blend unit identical texels; the GPU's own fragment rounding differs by a few low bits.
 export function roundMantissa(value) {
   floatBitsFloatView[0] = value
   floatBitsUintView[0] = (floatBitsUintView[0] + 0x400) & 0xFFFFF800
@@ -437,7 +435,6 @@ export function pointsBillboardRenderDepositAdapter({ pass, uniforms, inputs, de
         } else {
           shadeParticle(shapeMode, spriteTex, spriteMeanTex, u, spriteV, pixelColor, opacity, blurRadius, src)
         }
-        // deposit.frag/deposit.wgsl round the fragment output before the blend unit sees it.
         src[0] = roundMantissa(src[0])
         src[1] = roundMantissa(src[1])
         src[2] = roundMantissa(src[2])
