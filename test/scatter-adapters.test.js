@@ -19,6 +19,7 @@ import {
   billboardShapeAlpha,
   evaluateBillboardFragment,
   isPremultipliedBlend,
+  roundMantissa,
 } from '../src/effects/cpu/billboard-deposit.js'
 import { flow3dDepositAdapter } from '../src/effects/cpu/flow3d-deposit.js'
 import { registerScatterAdapter, resolveScatterAdapter, scatterAdapterKeys } from '../src/effects/cpu/scatter-registry.js'
@@ -676,6 +677,40 @@ test('billboard deposit asymmetric position exercises the bottom-left GL row -> 
   assert.deepEqual(pixelAt(destination, 5, 1), [0, 0, 0, 0], 'the un-flipped row location must stay untouched')
 })
 
+test('billboard deposit rounds its fragment output to the fixed 2048-ULP mantissa grid', () => {
+  // deposit.frag/deposit.wgsl `roundMantissa`: (bits + 0x400) & 0xFFFFF800. Rounding is
+  // half-up on the low 11 mantissa bits, so two values that differ only inside one step
+  // collapse onto the same texel the authority blends.
+  const bits = (value) => {
+    const view = new DataView(new ArrayBuffer(4))
+    view.setFloat32(0, value)
+    return view.getUint32(0)
+  }
+  assert.equal(bits(roundMantissa(1)) & 0x7ff, 0, 'low 11 mantissa bits must be cleared')
+  assert.equal(roundMantissa(1), 1, 'exact grid values must not move')
+  assert.equal(roundMantissa(0), 0)
+  const base = 0.137359619140625 // a grid value: 0x3e0ca800 has its low 11 mantissa bits clear
+  const step = 2 ** -15 // one 2048-ULP step at this exponent
+  assert.equal(roundMantissa(base), base)
+  assert.equal(roundMantissa(base + 2 ** -17), base, 'a sub-step difference must collapse onto the grid')
+  assert.equal(roundMantissa(base + step), base + step, 'a full step must land on the next grid value')
+
+  // The adapter stores the rounded fragment output, not the raw fragment value.
+  const xyzTex = makeAgentSurface(1, 1)
+  const rgbaTex = makeAgentSurface(1, 1)
+  pokeAgent(xyzTex, 0, 0, [0.4375, 0.4375, 0, 1])
+  pokeAgent(rgbaTex, 0, 0, [0.37, 0.11, 0, 0.53])
+  const inputs = { xyzTex, rgbaTex, spriteTex: new Surface(1, 1) }
+  const uniforms = { ...BILLBOARD_BASE_UNIFORMS, sizeVariation: 0, seed: 42, pointSize: 4, shapeMode: 3, depositOpacity: 100 }
+  const destination = new Surface(8, 8)
+  pointsBillboardRenderDepositAdapter({ pass: ADDITIVE_PASS, uniforms, inputs, destination })
+  const center = pixelAt(destination, 4, 3)
+  const raw = [0.37, 0.11, 0, 0.53]
+  for (let channel = 0; channel < 4; channel += 1) {
+    assert.equal(center[channel], roundMantissa(raw[channel]), `center channel ${channel} must store the rounded value`)
+  }
+})
+
 test('billboard deposit applies a non-zero rotationVar rotation, changing square coverage like a diamond', () => {
   // End-to-end regression net for the per-particle quad rotation (previously verified only
   // analytically/symbolically). v=0, seed=42, rotationVar=100 (fraction=1):
@@ -729,16 +764,16 @@ test('billboard deposit applies a non-zero rotationVar rotation, changing square
   const uniformsBase = { ...BILLBOARD_BASE_UNIFORMS, sizeVariation: 0, seed: 42, pointSize: 4, shapeMode: 3, depositOpacity: 100 }
 
   // WITH rotation: the two "diamond tip" pixels (west/north of the axis-aligned square's own
-  // footprint) become covered with the exact derived alpha - the float32-storage rounding vs. the
-  // pure-float64 hand derivation is a few ULPs (`Math.fround` of the derived value matches the
-  // stored value exactly; verified separately), hence the tight-but-not-exact epsilon.
+  // footprint) become covered with the derived alpha, after deposit.frag's `roundMantissa`.
+  // `roundMantissa` also collapses the float64 derivation onto the stored float32 value, so the
+  // comparison stays tight.
   const rotated = new Surface(8, 8)
   const rotatedResult = pointsBillboardRenderDepositAdapter({
     pass: ADDITIVE_PASS, uniforms: { ...uniformsBase, rotationVar: 100 }, inputs, destination: rotated,
   })
   assert.ok(rotatedResult.pixels > 0)
-  const expectedWest = [1 * westAlpha, 0, 0, westAlpha]
-  const expectedNorth = [1 * northAlpha, 0, 0, northAlpha]
+  const expectedWest = [roundMantissa(1 * westAlpha), 0, 0, roundMantissa(westAlpha)]
+  const expectedNorth = [roundMantissa(1 * northAlpha), 0, 0, roundMantissa(northAlpha)]
   const westPixel = pixelAt(rotated, 4, 1)
   const northPixel = pixelAt(rotated, 2, 3)
   for (let channel = 0; channel < 4; channel += 1) {

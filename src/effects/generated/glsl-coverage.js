@@ -2445,9 +2445,9 @@ export const programCoverage = Object.freeze([
     "program": "deposit",
     "file": "deposit.frag",
     "status": "adapter",
-    "sourceSha256": "c6981a708d7d9771eacd8e945c4d18b9f811795a4203fb91618b105719221ff1",
-    "sourceBytes": 4271,
-    "normalizedBytes": 4483,
+    "sourceSha256": "f343b63d1df3551ef9e8cf1a02c9752a86078bd860c251831113f1b2c3c14c95",
+    "sourceBytes": 4790,
+    "normalizedBytes": 4994,
     "generatedBytes": 0
   },
   {
