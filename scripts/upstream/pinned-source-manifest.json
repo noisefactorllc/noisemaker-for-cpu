@@ -1,5 +1,5 @@
 {
- "revision": "ab5c598f915b8d47a814637292618cc5ee2a4d0f",
+ "revision": "1e65ced677d3c0106caa937416654209a6c09042",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -7057,8 +7057,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgpu.js",
-   "size": 210798,
-   "sha256": "dfff8ac1adea213eeae9863878e57fbf04b2c1c0216c43d52f1717447cabdeb7"
+   "size": 211860,
+   "sha256": "df2749d30aa23e5cd70750ac3b7905f85eecb27d956ad73875ec1f2d72fc6069"
   },
   {
    "path": "shaders/src/runtime/compiler.js",
