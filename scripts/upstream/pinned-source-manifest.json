@@ -1,5 +1,5 @@
 {
- "revision": "8ba21378b0a064c88a7b2805abf661c8190b13dd",
+ "revision": "9ab97ecd71a807ce939774125fff176806bbbdb3",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -7102,8 +7102,8 @@
   },
   {
    "path": "shaders/src/runtime/palette-expansion.js",
-   "size": 10197,
-   "sha256": "a1d639267658202cb8cd30c07682cf11f59a7bb14c84486a10eb656b8fe66346"
+   "size": 10225,
+   "sha256": "e3cbdb5203f56453b97161b32e0d53636fa9d87f006ff64cefc8bd8566247904"
   },
   {
    "path": "shaders/src/runtime/pipeline.js",

@@ -116,6 +116,33 @@ test('classic palette parameters expand to canonical shader uniforms', () => {
   assert.equal(uniforms.paletteMode, 3)
 })
 
+test('classic palette expansion rejects non-integer, non-finite, and non-numeric indices', () => {
+  const registry = createDefaultRegistry()
+  const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
+  const definition = registry.resolve('noise', ['classicNoisedeck'])
+  const paletteUniforms = (uniforms) => ({
+    paletteAmp: uniforms.paletteAmp,
+    paletteFreq: uniforms.paletteFreq,
+    paletteOffset: uniforms.paletteOffset,
+    palettePhase: uniforms.palettePhase,
+    paletteMode: uniforms.paletteMode,
+  })
+  const expand = (palette) => paletteUniforms(renderer.buildBindings(
+    definition,
+    { ...definition.normalizeArguments([]), palette },
+    [],
+    null,
+    new Map(),
+    { width: 1, height: 1, time: 0, seed: 1, externalTextures: {} },
+  ).uniforms)
+
+  const baseline = expand(0)
+  for (const value of [NaN, undefined, null, 1.5, Infinity, -Infinity, 'foo', '1', {}, Symbol('x'), 1n]) {
+    assert.deepEqual(expand(value), baseline, `palette ${String(value)}`)
+  }
+  assert.notDeepEqual(expand(2).paletteAmp, baseline.paletteAmp)
+})
+
 test('generated canonical noise kernel executes with pooled vector type operations', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
   const result = renderer.render('search synth\nnoise().write(o0)\nrender(o0)', { width: 2, height: 2, seed: 3, time: 0.25 })
