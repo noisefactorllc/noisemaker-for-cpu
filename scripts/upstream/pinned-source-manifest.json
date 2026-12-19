@@ -1,5 +1,5 @@
 {
- "revision": "fcfc866b7f579c88e0ff36611d2b07583ad5f761",
+ "revision": "c6e427f0867f4df52ae6789255c0946d9e82151d",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -6862,8 +6862,8 @@
   },
   {
    "path": "shaders/src/geometry/gltf-loader.js",
-   "size": 11913,
-   "sha256": "b9fef0a096857ec7117a806c7d79677097e43b7cf7501168bf106288954225d0"
+   "size": 12767,
+   "sha256": "b61fbc66cd4fa8cf725de855a2a231cd2c226a97f1333d3585e7ed9e2efe5089"
   },
   {
    "path": "shaders/src/geometry/primitives.js",
@@ -7072,13 +7072,13 @@
   },
   {
    "path": "shaders/src/runtime/effect-validator.js",
-   "size": 49935,
-   "sha256": "8e6123254e6847762f284289cadaad32ec6edda7b49471f00adcac7477aa781b"
+   "size": 51502,
+   "sha256": "146c76c939973fce2bf716786fed1b1240dcaab61480b8345e45145345c4e5fa"
   },
   {
    "path": "shaders/src/runtime/effect.js",
-   "size": 9086,
-   "sha256": "8c09c8e16630e121c3ba622eeac6728d05eaa864ca697c0fbf2d0da07c9b723e"
+   "size": 9158,
+   "sha256": "304c54afc3741e7445ab40bf3c46a8deb945e3570493177da51b82eb72e63e03"
   },
   {
    "path": "shaders/src/runtime/expander.js",
@@ -7132,8 +7132,8 @@
   },
   {
    "path": "shaders/src/runtime/tags.js",
-   "size": 12772,
-   "sha256": "6386e07f3ea6f373895b6cd1fa5fff6311f02471b8ab29b751729a5e519065f2"
+   "size": 12840,
+   "sha256": "c2f983d98fc1f24707f891dfefa45797a6f7881408024b9bc611448bed0f8d8c"
   },
   {
    "path": "shaders/src/runtime/uniform-aliases.js",
@@ -7142,13 +7142,13 @@
   },
   {
    "path": "shaders/src/scene/bindings.js",
-   "size": 5015,
-   "sha256": "2c1faa06986db4f006e8c588ae8d29cf015057f25320634015dd1aa27843b825"
+   "size": 6823,
+   "sha256": "fa2272178b2ff8c8ca47c52c6e8eebbb04cd049e725c75bf4ebc664e64197c7e"
   },
   {
    "path": "shaders/src/scene/camera.js",
-   "size": 4186,
-   "sha256": "ec327b6c53ea14663eb86b67cf68a9d6e918ce177fe2a94098f31608bcf174d0"
+   "size": 4214,
+   "sha256": "ee4a546f6887d0e3de577f7d31be4b86c62dbad42bb47220b35daeddb1f396a6"
   },
   {
    "path": "shaders/src/scene/clock.js",
@@ -7157,8 +7157,8 @@
   },
   {
    "path": "shaders/src/scene/light.js",
-   "size": 784,
-   "sha256": "602b10e3193f0f44e4d1e1fa4e6d8125cc6cffa5899d9b86424ce22b0fd7c23d"
+   "size": 812,
+   "sha256": "f39619d233d0e1b2105ce67983f200079090e5a2d2518128dbefb04a6b49cfd1"
   },
   {
    "path": "shaders/src/scene/linalg.js",
@@ -7177,8 +7177,8 @@
   },
   {
    "path": "shaders/src/scene/node.js",
-   "size": 5231,
-   "sha256": "dc320cc7122409e069c938405f79f9f40c2fe28952b5d529b721de09760e2218"
+   "size": 5438,
+   "sha256": "9535ab76d87c3883df459c9eea73bc7537e86ceb280a18e842073c80ea9c43a4"
   },
   {
    "path": "shaders/src/scene/tree.js",
