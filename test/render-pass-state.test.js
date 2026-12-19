@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { CpuRenderer, EffectDefinition, EffectRegistry, createDefaultRegistry, kernelFactories } from '../src/index.js'
 import { packMeshDataForTextures } from '../src/runtime/external-input.js'
-import { clearMeshDepthCache, resolveMeshAdapter } from '../src/effects/cpu/mesh-render.js'
+import { resolveMeshAdapter } from '../src/effects/cpu/mesh-render.js'
 
 const backdrop = [0.25, 0.5, 1, 0.75]
 const source = [0.5, 0.25, 0.75, 0.5]
@@ -105,8 +105,8 @@ test('mesh triangle screen counts use the mesh extent unless a positive count un
 })
 
 test('mesh passes keep accumulated depth when clear is false and reset it when clear is true', () => {
-  clearMeshDepthCache()
   const adapter = resolveMeshAdapter('render/meshRender:render')
+  const depthTargets = new Map()
   const triangle = z => ({
     positions: Float32Array.from([-1, -1, z, 1, 1, -1, z, 1, -1, 1, z, 1]),
     normalData: Float32Array.from([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
@@ -119,7 +119,7 @@ test('mesh passes keep accumulated depth when clear is false and reset it when c
   })
   const destination = { width: 4, height: 4, data: new Float32Array(4 * 4 * 4) }
   const draw = (z, pass, meshColor) => adapter({
-    pass: { count: 3, ...pass }, uniforms: uniforms(meshColor), bindings: {}, inputs: {},
+    pass: { count: 3, ...pass }, uniforms: uniforms(meshColor), bindings: { depthTargets }, inputs: {},
     destination, params: {}, externalInputs: { meshData: triangle(z) },
   })
 
@@ -136,4 +136,25 @@ test('mesh passes keep accumulated depth when clear is false and reset it when c
   // The near triangle is in front of the far depth and replaces it.
   assert.ok(draw(-5, { clear: false }, [0.25, 0.25, 0.25]).pixels > 0)
   assert.notDeepEqual(Array.from(destination.data), far)
+})
+
+test('mesh depth targets do not carry between renderer instances', () => {
+  const catalog = createDefaultRegistry()
+  const mesh = catalog.get('render', 'meshRender')
+  const loader = catalog.get('render', 'meshLoader')
+  const passes = mesh.passes.map(pass => pass.drawMode === 'triangles' ? { ...pass, clear: false } : pass)
+  const registry = new EffectRegistry([loader, new EffectDefinition({
+    namespace: mesh.namespace, func: mesh.func, kind: mesh.kind, params: mesh.params, passes,
+  })])
+  const dsl = 'search render\nmeshLoader().meshRender(bgAlpha: 0).write(o0)\nrender(o0)'
+  const normals = [0, 0, 1, 0, 0, 1, 0, 0, 1]
+  const uvs = Array(6).fill(0)
+  const near = packMeshDataForTextures([-1, -1, -5, 1, -1, -5, -1, 1, -5], normals, uvs, 3, 1)
+  const far = packMeshDataForTextures([-1, -1, 5, 1, -1, 5, -1, 1, 5], normals, uvs, 3, 1)
+  const options = data => ({ width: 4, height: 4, externalInputs: { meshData: { ...data, texWidth: 3, texHeight: 1 } } })
+  const alpha = result => result.surface.data[(1 * 4 + 1) * 4 + 3]
+  const first = new CpuRenderer({ registry, kernelFactories })
+  const second = new CpuRenderer({ registry, kernelFactories })
+  assert.equal(alpha(first.render(dsl, options(near))), 1)
+  assert.equal(alpha(second.render(dsl, options(far))), 1, 'a separate renderer keeps its own depth')
 })

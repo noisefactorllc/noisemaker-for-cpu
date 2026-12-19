@@ -10,7 +10,7 @@ import { Surface } from './surface.js'
 import { quantizeTexture } from './texture-format.js'
 import { renderCanonicalWormOverlay } from '../effects/cpu/worm-overlay.js'
 import { resolveScatterAdapter } from '../effects/cpu/scatter-registry.js'
-import { resolveMeshAdapter, clearMeshDepthCache } from '../effects/cpu/mesh-render.js'
+import { resolveMeshAdapter } from '../effects/cpu/mesh-render.js'
 import { externalDataSurface } from './external-textures.js'
 import { emptyMeshData } from './external-input.js'
 import { isAutomationValue, resolveAutomationUniform } from './automation.js'
@@ -500,6 +500,7 @@ export class CpuRenderer {
     }
     this.cpuTextureCache = new Map()
     this.cpuTextureCacheBytes = 0
+    this.meshDepthTargets = new Map()
     this.sinkManager = new SinkManager({ onError: reportSinkError })
     this._sinkDescriptor = {
       width: 0,
@@ -638,7 +639,7 @@ export class CpuRenderer {
   clearCpuTextureCache() {
     this.cpuTextureCache.clear()
     this.cpuTextureCacheBytes = 0
-    clearMeshDepthCache()
+    this.meshDepthTargets.clear()
   }
 
   cpuTextureCacheStats() {
@@ -1190,6 +1191,7 @@ export class CpuRenderer {
       height: destination.height,
       resolution: [destination.width, destination.height],
       fullResolution: [renderOptions.width, renderOptions.height],
+      depthTargets: this.meshDepthTargets,
     }
   }
 

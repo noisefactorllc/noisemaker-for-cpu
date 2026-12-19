@@ -32,13 +32,8 @@ const vec3 = (x, y, z) => [f32(x), f32(y), f32(z)]
 // keeps the depth an earlier pass stored at the same size instead of starting
 // every pass from 1.0.
 const DEPTH_TARGET_LIMIT = 4
-const depthTargets = new Map()
 
-export function clearMeshDepthCache() {
-  depthTargets.clear()
-}
-
-function depthTargetFor(width, height, clear) {
+function depthTargetFor(depthTargets, width, height, clear) {
   const key = `${width}x${height}`
   const existing = depthTargets.get(key)
   if (existing) {
@@ -181,7 +176,8 @@ export function meshRenderTrianglesAdapter({ pass, uniforms, bindings, inputs, d
   const resolvedUniforms = { ...uniforms, aspect, wireframe: uniforms.wireframe ?? 0 }
   // Per-pixel depth buffer: a clearing pass starts at 1.0 (gl.clear(DEPTH_BUFFER_BIT)),
   // a pass with clear:false loads the depth the previous pass stored at this size.
-  const depth = depthTargetFor(width, height, pass.clear !== false)
+  const depthTargets = bindings.depthTargets instanceof Map ? bindings.depthTargets : new Map()
+  const depth = depthTargetFor(depthTargets, width, height, pass.clear !== false)
   let covered = 0
   const uniformCount = uniforms[pass.countUniform]
   let vertexCount = typeof uniformCount === 'number' && uniformCount > 0 ? uniformCount : pass.count || 3
