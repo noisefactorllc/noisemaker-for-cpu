@@ -1,5 +1,5 @@
 {
- "revision": "490c51d947e816169ed8d33634be02a2368b2beb",
+ "revision": "ab5c598f915b8d47a814637292618cc5ee2a4d0f",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -203,7 +203,7 @@
   {
    "path": "shaders/effects/classicNoisedeck/composite/parity-attestation.json",
    "size": 801,
-   "sha256": "ff73a6971a1785d68fb04c19f97b371e8bc96235ba6fb08a6399448418733503"
+   "sha256": "bfe8ed1fe81c960f4400b92731dc54d586cc551d05bc3c6f757fdf5a42f9c055"
   },
   {
    "path": "shaders/effects/classicNoisedeck/composite/parity-case.json",
@@ -212,8 +212,8 @@
   },
   {
    "path": "shaders/effects/classicNoisedeck/composite/wgsl/composite.wgsl",
-   "size": 6341,
-   "sha256": "cb5edabae83dabe6278e98fd8c624e9ea21f9ae31f9d883e132e09db39702304"
+   "size": 6344,
+   "sha256": "67e381bd5e50dca5c942d39ac1d310e41b49efb7a69360548036b3ec48c4b19a"
   },
   {
    "path": "shaders/effects/classicNoisedeck/effects/definition.js",
@@ -7032,8 +7032,8 @@
   },
   {
    "path": "shaders/src/runtime/backend.js",
-   "size": 4784,
-   "sha256": "60ead65018b912cfad2264a74eb733319d902fcc45b0a303a135e710180c75a1"
+   "size": 6796,
+   "sha256": "772e41a7a6336aabe278243a16173b2458cf71f48ee158b119ab8d329402d73d"
   },
   {
    "path": "shaders/src/runtime/backends/diagnostics.js",
@@ -7047,8 +7047,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgl2.js",
-   "size": 97354,
-   "sha256": "9ef0309fb0dc1ce3488306941e963063ea750c513a7215ab30962aa227f00d38"
+   "size": 97582,
+   "sha256": "cf9ee78e6023f0a5140ecec32d2b042fdfb700b3eb0c264f43c2ed3ab4c5f966"
   },
   {
    "path": "shaders/src/runtime/backends/webgpu-frame-export.js",
@@ -7057,8 +7057,8 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgpu.js",
-   "size": 209442,
-   "sha256": "f20e5b7037a129e3af2e601dec59c2559f2b088f948e1d57a034ec62cc273339"
+   "size": 210798,
+   "sha256": "dfff8ac1adea213eeae9863878e57fbf04b2c1c0216c43d52f1717447cabdeb7"
   },
   {
    "path": "shaders/src/runtime/compiler.js",

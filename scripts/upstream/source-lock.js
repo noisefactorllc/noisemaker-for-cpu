@@ -2,16 +2,16 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-export const PINNED_UPSTREAM_REVISION = '490c51d947e816169ed8d33634be02a2368b2beb'
+export const PINNED_UPSTREAM_REVISION = 'ab5c598f915b8d47a814637292618cc5ee2a4d0f'
 export const PINNED_SOURCE_PATHS = Object.freeze(['shaders/effects', 'shaders/src'])
-export const PINNED_SOURCE_DIGEST = '19d12f2ed8407397fd10d5b758e0a69c2bf9f34843283fceb12d855d85a3becc'
+export const PINNED_SOURCE_DIGEST = '221d87063ead903d484b59b94e3fadab80f9377fb010a2ca400330bedca14e03'
 // Digest over the committed pinned-source manifest (pinned-source-manifest.json):
 // sha256 over each entry's path, '\0', size, '\0', per-file sha256 (sorted by path).
 // This anchors the pin to a committed, machine-checkable record of the upstream
 // tree's file identities instead of a self-attested pair of strings; the
 // env-gated test cross-checks every entry against a real reference checkout.
 export const PINNED_SOURCE_MANIFEST_PATH = 'pinned-source-manifest.json'
-export const PINNED_SOURCE_MANIFEST_DIGEST = '9b8b772c939f1ca59ab6d2a37a0549fe41e36284004cd850cfeb6e98b076eb0e'
+export const PINNED_SOURCE_MANIFEST_DIGEST = 'fb25556b2c549fea27adf435f7f617b0545868e2e331bc0baac1c4a01de87c0b'
 
 function sourceFiles(path, files) {
   for (const entry of readdirSync(path, { withFileTypes: true })) {
