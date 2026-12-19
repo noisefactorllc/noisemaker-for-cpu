@@ -9,8 +9,9 @@
 //   - drawArrays(TRIANGLES) over one texel per vertex of the mesh positions texture,
 //     consecutive texel triples forming a de-indexed triangle soup (`parseOBJ` packs
 //     exactly that order, so no index buffer exists on either side);
-//   - depth test LESS against a per-pass depth buffer cleared to 1.0, back-face
-//     culling with CCW = front, blending disabled;
+//   - depth test LESS against a depth buffer cleared to 1.0 unless the pass
+//     declares clear:false, which keeps the depth an earlier pass stored at the
+//     same size, back-face culling with CCW = front, blending disabled;
 //   - the vertex stage is `render.vert` (mesh texture fetch, scale/offset, Rz*Ry*Rx
 //     rotation in degrees, orthographic projection with viewScale and aspect divide,
 //     z mapped to [0, 1] over nearZ -10 / farZ 10) and the fragment stage is
@@ -25,6 +26,36 @@ import { emptyMeshData } from '../../runtime/external-input.js'
 
 const f32 = Math.fround
 const vec3 = (x, y, z) => [f32(x), f32(y), f32(z)]
+
+// Depth targets persist between passes, keyed by viewport size like the upstream
+// backend's depth-texture cache. A batched mesh pass that declares clear:false
+// keeps the depth an earlier pass stored at the same size instead of starting
+// every pass from 1.0.
+const DEPTH_TARGET_LIMIT = 4
+const depthTargets = new Map()
+
+export function clearMeshDepthCache() {
+  depthTargets.clear()
+}
+
+function depthTargetFor(width, height, clear) {
+  const key = `${width}x${height}`
+  const existing = depthTargets.get(key)
+  if (existing) {
+    depthTargets.delete(key)
+    if (!clear) {
+      // Refresh recency so the bounded cache evicts the least recently used size.
+      depthTargets.set(key, existing)
+      return existing
+    }
+  }
+  const depth = new Float32Array(width * height).fill(1)
+  depthTargets.set(key, depth)
+  while (depthTargets.size > DEPTH_TARGET_LIMIT) {
+    depthTargets.delete(depthTargets.keys().next().value)
+  }
+  return depth
+}
 
 const adapters = new Map()
 
@@ -148,8 +179,9 @@ export function meshRenderTrianglesAdapter({ pass, uniforms, bindings, inputs, d
   const data = destination.data
   const aspect = bindings.fullResolution ? f32(bindings.fullResolution[0] / bindings.fullResolution[1]) : f32(width / height)
   const resolvedUniforms = { ...uniforms, aspect, wireframe: uniforms.wireframe ?? 0 }
-  // Per-pixel depth buffer cleared to 1.0 (gl.clear(DEPTH_BUFFER_BIT) each pass).
-  const depth = new Float32Array(width * height).fill(1)
+  // Per-pixel depth buffer: a clearing pass starts at 1.0 (gl.clear(DEPTH_BUFFER_BIT)),
+  // a pass with clear:false loads the depth the previous pass stored at this size.
+  const depth = depthTargetFor(width, height, pass.clear !== false)
   let covered = 0
   const uniformCount = uniforms[pass.countUniform]
   let vertexCount = typeof uniformCount === 'number' && uniformCount > 0 ? uniformCount : pass.count || 3

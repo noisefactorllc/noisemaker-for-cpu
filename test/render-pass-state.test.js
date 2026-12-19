@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { CpuRenderer, EffectDefinition, EffectRegistry, createDefaultRegistry, kernelFactories } from '../src/index.js'
 import { packMeshDataForTextures } from '../src/runtime/external-input.js'
+import { clearMeshDepthCache, resolveMeshAdapter } from '../src/effects/cpu/mesh-render.js'
 
 const backdrop = [0.25, 0.5, 1, 0.75]
 const source = [0.5, 0.25, 0.75, 0.5]
@@ -101,4 +102,38 @@ test('mesh triangle screen counts use the mesh extent unless a positive count un
     assert.equal(alpha(1), 1, 'left triangle')
     assert.equal(alpha(5), rightAlpha, `right triangle for count=${count}, vertices=${vertices}`)
   }
+})
+
+test('mesh passes keep accumulated depth when clear is false and reset it when clear is true', () => {
+  clearMeshDepthCache()
+  const adapter = resolveMeshAdapter('render/meshRender:render')
+  const triangle = z => ({
+    positions: Float32Array.from([-1, -1, z, 1, 1, -1, z, 1, -1, 1, z, 1]),
+    normalData: Float32Array.from([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
+  })
+  const uniforms = meshColor => ({
+    meshScale: 1, meshOffsetX: 0, meshOffsetY: 0, meshOffsetZ: 0, posX: 0, posY: 0, viewScale: 1,
+    rotateX: 0, rotateY: 0, rotateZ: 0, lightDirection: [0, 0, 1], meshColor,
+    ambientColor: [0, 0, 0], diffuseColor: [1, 1, 1], diffuseIntensity: 1,
+    specularColor: [0, 0, 0], specularIntensity: 0, shininess: 1, rimIntensity: 0, rimPower: 1, wireframe: 0,
+  })
+  const destination = { width: 4, height: 4, data: new Float32Array(4 * 4 * 4) }
+  const draw = (z, pass, meshColor) => adapter({
+    pass: { count: 3, ...pass }, uniforms: uniforms(meshColor), bindings: {}, inputs: {},
+    destination, params: {}, externalInputs: { meshData: triangle(z) },
+  })
+
+  assert.ok(draw(-5, {}, [1, 1, 1]).pixels > 0, 'the clearing pass writes the near triangle')
+  const cleared = Array.from(destination.data)
+  // A farther triangle behind the stored depth fails the LESS test instead of
+  // overwriting it, so the pass draws nothing and the colour stays.
+  assert.equal(draw(5, { clear: false }, [0.5, 0.5, 0.5]).pixels, 0)
+  assert.deepEqual(Array.from(destination.data), cleared)
+  // A clearing pass starts again from 1.0, so the far triangle writes.
+  assert.ok(draw(5, {}, [0.5, 0.5, 0.5]).pixels > 0)
+  const far = Array.from(destination.data)
+  assert.notDeepEqual(far, cleared)
+  // The near triangle is in front of the far depth and replaces it.
+  assert.ok(draw(-5, { clear: false }, [0.25, 0.25, 0.25]).pixels > 0)
+  assert.notDeepEqual(Array.from(destination.data), far)
 })
