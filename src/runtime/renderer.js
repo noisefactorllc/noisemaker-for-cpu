@@ -17,6 +17,9 @@ import { isAutomationValue, resolveAutomationUniform } from './automation.js'
 import { paletteData } from '../effects/generated/canonical-adapter-data.js'
 import { computeIterationGroups, isParticleStateName, isSurfaceIo, wrap01, ITERATION_DELTA_TIME } from './iteration.js'
 
+// Parameter types whose uniform carries a fixed number of components.
+const VECTOR_TYPES = new Set(['vec2', 'vec3', 'vec4'])
+
 // The reference expander refuses control flow before any passes execute.
 function refuseControlFlow(plan) {
   for (const entry of plan.chains) {
@@ -562,8 +565,14 @@ export class CpuRenderer {
         textures[param.texture ?? name] = surface
         if (param.colorModeUniform) uniforms[param.colorModeUniform] = value === null ? 0 : 1
       } else {
-        if (param.define) uniforms[param.define] = value
-        else uniforms[param.uniform ?? name] = value
+        // The validator keeps a vector's own component count; a uniform needs
+        // the declared width, so a short vector takes the remaining components
+        // from the declared default and extra ones are dropped.
+        const bound = VECTOR_TYPES.has(param.type) && Array.isArray(value) && value.length !== Number(param.type.at(-1))
+          ? Array.from({ length: Number(param.type.at(-1)) }, (_, index) => value[index] ?? param.default?.[index] ?? 0)
+          : value
+        if (param.define) uniforms[param.define] = bound
+        else uniforms[param.uniform ?? name] = bound
       }
     }
     if (definition.namespace === 'classicNoisedeck') {

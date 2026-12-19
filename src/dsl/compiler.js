@@ -277,11 +277,9 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], meta = nul
     return value.name
   }
   if (value.kind === 'vector') {
-    const components = value.values.map((item) => evaluateValue(item, bindings, 0, resolving))
-    if (components.length !== value.width || components.some((item) => typeof item !== 'number')) {
-      throw new DslError(`vec${value.width} requires ${value.width} numeric values`, value.loc)
-    }
-    return components
+    // Components keep their evaluated form; the parameter contract reports a
+    // non-number component (S002, replaced by 0) as upstream's vector branches do.
+    return value.values.map((item) => evaluateValue(item, bindings, 0, resolving))
   }
   if (value.kind === 'unary') {
     const input = evaluateValue(value.argument, bindings, 0, resolving)
@@ -330,20 +328,191 @@ function resolveArgValue(node, bindings, value) {
   return bindings.get(node.name)?.kind === 'value' ? clone(value) : value
 }
 
+// Parameter types whose value is a fixed-width vector. The upstream validator
+// takes its own branch for each: a constructor of the matching width supplies
+// the components, a non-finite component reports S002 and falls back to the
+// declared default, and any other form reports S002 and takes the default.
+const VECTOR_WIDTH = { vec2: 2, vec3: 3, vec4: 4 }
+
+function vectorFallback(param, width) {
+  if (Array.isArray(param?.default)) return param.default.slice()
+  return width === 4 ? [0, 0, 0, 1] : Array.from({ length: width }, () => 0)
+}
+
+function rangeWarning(bindings, name, call) {
+  bindings.diagnostics.push(Object.freeze({
+    code: 'S002',
+    severity: 'warning',
+    message: `Argument out of range for '${name}' in ${call.name}()`,
+  }))
+}
+
+function finiteWarning(bindings, name, call, value) {
+  bindings.diagnostics.push(Object.freeze({
+    code: 'S002',
+    severity: 'warning',
+    message: `Argument out of range for '${name}' in ${call.name}() (got ${value}, requires a finite number)`,
+  }))
+}
+
+// Upstream's vector branches collect finite components and replace a non-number
+// component with 0 (S002). When any component is non-finite the validator
+// reports S002 and substitutes the declared default for the whole vector.
+function checkComponents(components, width, bindings, call, name, arrayElement = false) {
+  const values = []
+  let nonFinite = false
+  for (const component of components) {
+    if (typeof component === 'number') {
+      if (!Number.isFinite(component)) {
+        finiteWarning(bindings, name, call, component)
+        nonFinite = true
+      } else values.push(component)
+    } else {
+      if (arrayElement) {
+        bindings.diagnostics.push(Object.freeze({
+          code: 'S002',
+          severity: 'warning',
+          message: `Array element must be a number for '${name}' in ${call.name}()`,
+        }))
+      } else rangeWarning(bindings, name, call)
+      values.push(0)
+    }
+  }
+  if (nonFinite) return { value: vectorFallback(null, width), nonFinite: true }
+  return { value: values, nonFinite: false }
+}
+
+// Evaluates a vector constructor's components without the generic vector check,
+// which upstream replaces with its per-type parameter branch.
+function vectorParameterValue(param, node, bindings, call, name) {
+  // A keyword-argument constructor is not the bare constructor form.
+  if (node.kwargs) {
+    rangeWarning(bindings, name, call)
+    return param.type === 'color' ? param.default : vectorFallback(param, VECTOR_WIDTH[param.type] ?? node.width)
+  }
+  const width = VECTOR_WIDTH[param.type] ?? node.width
+  const components = node.values.map((item) => evaluateValue(item, bindings))
+  const matches = param.type === 'color'
+    ? (node.width === 3 || node.width === 4) && components.length === node.width
+    : node.width === width && components.length === width
+  if (!matches) {
+    rangeWarning(bindings, name, call)
+    return param.type === 'color' ? param.default : vectorFallback(param, width)
+  }
+  const { value, nonFinite } = checkComponents(components, width, bindings, call, name)
+  if (nonFinite) return param.type === 'color' ? param.default : vectorFallback(param, width)
+  return value
+}
+
+// Mirrors the validator's per-parameter branches for vector, color and numeric
+// parameters: a division by zero result reports S002 and the parameter takes its
+// default instead of leaking Infinity or NaN into a step.
+function parameterContract(param, node, resolved, bindings, call, name, context) {
+  const type = param?.type
+  if (!type) return resolved
+  // An array literal takes its own branch before the per-type branches: an
+  // element that is not a number becomes 0 with S002, and a non-finite
+  // element replaces the whole value with the declared default.
+  if (Array.isArray(node) && node.kind !== 'color' && type !== 'surface') {
+    const { value, nonFinite } = checkComponents(node, node.length, bindings, call, name, true)
+    return nonFinite ? param.default : value
+  }
+  if (type === 'float' || type === 'int') {
+    // A vector constructor, array or hex color is not a number: the reference
+    // numeric branch reports S002 and keeps the declared default.
+    if (Array.isArray(resolved)) {
+      rangeWarning(bindings, name, call)
+      return param.default
+    }
+    if (typeof resolved === 'number' && !Number.isFinite(resolved)) {
+      finiteWarning(bindings, name, call, resolved)
+      // Upstream's defaultFrom reads the referenced argument's own resolved
+      // value first, then the declared default.
+      if (param.defaultFrom) {
+        const referenced = context?.canonicalName?.(param.defaultFrom) ?? param.defaultFrom
+        if (context?.resolvedByName?.has(referenced)) return context.resolvedByName.get(referenced)
+      }
+      return param.default
+    }
+    return resolved
+  }
+  const width = VECTOR_WIDTH[type]
+  if (!width && type !== 'color') return resolved
+
+  if (typeof node === 'string') {
+    throw new DslError(`String literal not allowed for ${type} parameter '${name}'`, context?.loc ?? call.loc, 'S001')
+  }
+  if (node?.kind === 'vector') return vectorParameterValue(param, node, bindings, call, name)
+
+  // An array literal supplies components directly (upstream's ArrayLiteral
+  // branch) and keeps its length; the runtime decides what is valid.
+  if (Array.isArray(resolved) && node?.kind !== 'color') {
+    const { value, nonFinite } = checkComponents(resolved, resolved.length, bindings, call, name, true)
+    if (nonFinite) return type === 'color' ? param.default : vectorFallback(param, width)
+    return value
+  }
+  if (Array.isArray(resolved)) {
+    // A hex color node always carries an alpha component upstream: vec3 takes
+    // the first three, vec4 keeps all four, and vec2 takes the S002 default.
+    if (node?.kind === 'color' && type.startsWith('vec')) {
+      if (type === 'vec2') {
+        rangeWarning(bindings, name, call)
+        return vectorFallback(param, width)
+      }
+      const components = resolved.length === 4 ? resolved : [...resolved, 1]
+      return type === 'vec3' ? components.slice(0, 3) : components
+    }
+    return resolved
+  }
+  if (node?.kind === 'identifier' && typeof resolved === 'string') {
+    // A bound name was substituted by its value; upstream reads the value's
+    // own node type, so a let-bound string is a String node (S001).
+    if (bindings.has(node.name)) {
+      throw new DslError(`String literal not allowed for ${type} parameter '${name}'`, context?.loc ?? node.loc ?? call.loc, 'S001')
+    }
+    if (type === 'vec2') {
+      if (!CONDITION_STATE_NAMES.has(resolved)) {
+        throw new DslError(`Variable used before assignment: '${resolved}'`, context?.loc ?? node.loc ?? call.loc, 'S003')
+      }
+      // A state name is an Ident the vec2 branch does not accept as a vector.
+      rangeWarning(bindings, name, call)
+      return vectorFallback(param, width)
+    }
+    return type === 'color' ? param.default : vectorFallback(param, width)
+  }
+  if (type === 'color') {
+    if (node !== undefined && node !== null) rangeWarning(bindings, name, call)
+    return param.default
+  }
+  if (node !== undefined && node !== null) rangeWarning(bindings, name, call)
+  return vectorFallback(param, width)
+}
+
 function resolveArgs(args, bindings, call, definition) {
   let positional = 0
   const diagnosticGroups = []
+  const resolvedByName = new Map()
+  const canonicalName = (written) => definition?.paramAliases?.[written] ?? written
   const resolvedArgs = args.map((arg) => {
     const diagnosticStart = bindings.diagnostics.length
     const written = arg.name ?? definition?.paramNames[positional++]
-    const name = definition?.paramAliases?.[written] ?? written
+    const name = canonicalName(written)
     const chain = boundExpression(arg.value, bindings)
     if (definition && chain?.kind === 'Chain' && chain.calls.some(entry =>
       entry.kind !== 'Call' || entry.name === 'read' || entry.name === 'read3d')) {
       throw new DslError(`Chain for argument '${name}' in ${call.name}() may contain only effect calls`, chain.loc, 'S001')
     }
-    let resolved = resolveArgValue(arg.value, bindings, evaluateValue(arg.value, bindings))
     const param = definition?.params[name]
+    const context = { loc: arg.loc, resolvedByName, canonicalName }
+    let resolved
+    const effectiveValue = boundExpression(arg.value, bindings)
+    if (param && VECTOR_WIDTH[param.type] && effectiveValue?.kind === 'vector') {
+      resolved = vectorParameterValue(param, effectiveValue, bindings, call, name)
+    } else {
+      resolved = resolveArgValue(arg.value, bindings, evaluateValue(arg.value, bindings))
+      resolved = parameterContract(param, arg.value, resolved, bindings, call, name, context)
+    }
+    if (resolved !== undefined) resolvedByName.set(name, resolved)
     if (resolved === OSC_EFFECT_CALL && param) {
       if (param.type === 'string') {
         throw new DslError(
@@ -665,7 +834,7 @@ function compileChain(chain, bindings, { inline = false } = {}) {
     }
     let params
     try {
-      params = definition.normalizeArguments(args, { allowNonFiniteNumber: true })
+      params = definition.normalizeArguments(args, { allowNonFiniteNumber: true, allowArrayLiteral: true })
     } catch (error) {
       throw new DslError(error.message, call.loc)
     }

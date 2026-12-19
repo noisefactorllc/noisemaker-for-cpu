@@ -261,3 +261,11 @@ test('prototype-property names lex as identifiers and bind as let variables', ()
   const program = compileDsl('search synth\nlet constructor = 2\nnoise(scale: constructor).write(o0)\nrender(o0)', registry())
   assert.equal(program.chains[0].steps[0].params.scale, 2)
 })
+
+test('identifiers beginning with a surface-reference prefix lex as one identifier', () => {
+  for (const name of ['o0_mix', 's1_scale', 's2d', 'vol1_thresh', 'geo0_scale', 'xyz0_pos', 'vel0_damp', 'rgba0_tint', 'mesh0_rot', 'o8_val']) {
+    assert.equal(tokenizeDsl(name)[0].type, 'identifier', name)
+    const program = compileDsl(`search synth\nlet ${name} = 2\nnoise(scale: ${name}).write(o0)\nrender(o0)`, registry())
+    assert.equal(program.chains[0].steps[0].params.scale, 2, name)
+  }
+})

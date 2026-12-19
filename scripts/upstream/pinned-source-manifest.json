@@ -1,5 +1,5 @@
 {
- "revision": "9ab97ecd71a807ce939774125fff176806bbbdb3",
+ "revision": "490c51d947e816169ed8d33634be02a2368b2beb",
  "paths": [
   "shaders/effects",
   "shaders/src"
@@ -6867,8 +6867,8 @@
   },
   {
    "path": "shaders/src/geometry/primitives.js",
-   "size": 17965,
-   "sha256": "96fc04c56c1da7725f203d693a649e2ef3eea92e24386d420ce6b542cd5a4f8a"
+   "size": 18003,
+   "sha256": "451cbff95a3aa563cdacc44352d647b0b8d3e89bcfd1f8eef7f41ad74d62ffc4"
   },
   {
    "path": "shaders/src/geometry/procedural.js",
@@ -6922,8 +6922,8 @@
   },
   {
    "path": "shaders/src/lang/lexer.js",
-   "size": 13956,
-   "sha256": "cd8aed38b675db7420296cb37847deac7fabd75821e99463adefe5b761ae0783"
+   "size": 14569,
+   "sha256": "d36b475548e62611c23930a25c7727dae9538d8b8c527e66a8846c3170718ba5"
   },
   {
    "path": "shaders/src/lang/ops.js",
@@ -6962,8 +6962,8 @@
   },
   {
    "path": "shaders/src/lang/validator.js",
-   "size": 99688,
-   "sha256": "a538dde4aa88ec095be5145633a0935debcaae7334055a920cb0cf9aac0621e8"
+   "size": 105042,
+   "sha256": "0534f05e127a886bf886f19310e319cb989e23a8b289b21349a578f4ab541ba8"
   },
   {
    "path": "shaders/src/palettes.js",
@@ -6972,8 +6972,8 @@
   },
   {
    "path": "shaders/src/renderer/canvas.js",
-   "size": 139634,
-   "sha256": "fa57b63d354cbbb62354261502876e4ff763d92dde4a8473ffb81daa0b45d2f8"
+   "size": 139893,
+   "sha256": "fc7ca4eaaf535ddfb0c5255d28b63b692a520fc32a5ba12d096940cf63d02d88"
   },
   {
    "path": "shaders/src/renderer/cubeCamera.js",
@@ -7012,8 +7012,8 @@
   },
   {
    "path": "shaders/src/rendering/scene-compiler.js",
-   "size": 48797,
-   "sha256": "97165357ff2beae44c07c2ebf527256d0c699a3a3cd4dd9fa9954daec7b02445"
+   "size": 49283,
+   "sha256": "f55065e1ad2924845b28eaeb95c24e0a3401d149d527cdbc0b1cd1c23fcea75e"
   },
   {
    "path": "shaders/src/rendering/scene-renderer.js",
@@ -7057,13 +7057,13 @@
   },
   {
    "path": "shaders/src/runtime/backends/webgpu.js",
-   "size": 207315,
-   "sha256": "7d2d66b4d7a2296953f30605400ac83b09aceae26ed672a140f5500d5c825278"
+   "size": 209442,
+   "sha256": "f20e5b7037a129e3af2e601dec59c2559f2b088f948e1d57a034ec62cc273339"
   },
   {
    "path": "shaders/src/runtime/compiler.js",
-   "size": 26242,
-   "sha256": "f55992e92d17c8fa449b51fbd29e140ec18db5c82a273b55c5e3ed2608eb2638"
+   "size": 27024,
+   "sha256": "ab29e18e6902d50dc767c353e14fc5a387f076f074bbe5b22493fadc4c21fa0a"
   },
   {
    "path": "shaders/src/runtime/default-shaders.js",
@@ -7087,8 +7087,8 @@
   },
   {
    "path": "shaders/src/runtime/external-input.js",
-   "size": 67725,
-   "sha256": "c29887aa272c02e2e695bede7a273e9010188793598ab82b1daad883071c3763"
+   "size": 69244,
+   "sha256": "f0797f1964df47857ff63530e34d960299f04116041db46bf21df5a9698041dd"
   },
   {
    "path": "shaders/src/runtime/frame-export.js",
@@ -7112,8 +7112,8 @@
   },
   {
    "path": "shaders/src/runtime/preflight.js",
-   "size": 8170,
-   "sha256": "db023de19218a2c67fe204b29190a12c97b245638330a4280e8c5ed10b593efe"
+   "size": 9108,
+   "sha256": "baaa110368c7b53bfd12d8fb50d528406def95d9cc3191356389b6777e49205d"
   },
   {
    "path": "shaders/src/runtime/registry.js",
@@ -7132,8 +7132,8 @@
   },
   {
    "path": "shaders/src/runtime/tags.js",
-   "size": 12791,
-   "sha256": "ac4062de1e8134e79ea3e96e327443c8a677fe136830f269c5b9b5aed310cd0e"
+   "size": 12772,
+   "sha256": "6386e07f3ea6f373895b6cd1fa5fff6311f02471b8ab29b751729a5e519065f2"
   },
   {
    "path": "shaders/src/runtime/uniform-aliases.js",
@@ -7162,13 +7162,13 @@
   },
   {
    "path": "shaders/src/scene/linalg.js",
-   "size": 6209,
-   "sha256": "4aab9045c91a3b072c7de2a2d23f47a10ed02d2729c918a585a2dd2369dd47af"
+   "size": 7560,
+   "sha256": "27ee6494d62dc7460bde1f931aa816462826279447758aa25d961a28ef1349a6"
   },
   {
    "path": "shaders/src/scene/math.js",
-   "size": 10137,
-   "sha256": "20e1125d9fae7468b566b92079cfa07d43af6b72f94b75e306400e742a32bd9b"
+   "size": 12646,
+   "sha256": "7a90cedb38f3c5ea96ea267e4bf76bf45e506ae49b7b16875e3c0797f28cf9d9"
   },
   {
    "path": "shaders/src/scene/mesh-node.js",

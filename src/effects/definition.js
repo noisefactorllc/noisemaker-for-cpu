@@ -35,6 +35,10 @@ function colorValue(value, name) {
 }
 
 function normalizeValue(param, value, name, options) {
+  // An array literal may supply any parameter (upstream's ArrayLiteral branch
+  // precedes the per-type branches); the compile path has already checked its
+  // elements, so it passes through as an array.
+  if (options?.allowArrayLiteral && Array.isArray(value)) return cloneValue(value)
   // An `osc(...)` automation value (numeric params only, matching upstream's
   // uniformSpecs contract) is kept as-is here and resolved to a concrete number
   // per render in CpuRenderer.effectParams; static values validate as before.
@@ -68,8 +72,14 @@ function normalizeValue(param, value, name, options) {
     case 'vec3':
     case 'vec4': {
       const width = Number(param.type.at(-1))
-      if (!Array.isArray(value) || value.length !== width || value.some((item) => typeof item !== 'number')) {
+      // The validator keeps an array literal of any length and a hex color's
+      // component count, and leaves the vector shape to the runtime.
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'number')) {
         throw new TypeError(`Parameter "${name}" must be a ${param.type}`)
+      }
+      if (options?.padVectorArrays && value.length !== width) {
+        const fallback = Array.isArray(param.default) ? param.default : []
+        value = Array.from({ length: width }, (_, index) => value[index] ?? fallback[index] ?? 0)
       }
       break
     }

@@ -163,8 +163,10 @@ class Parser {
     this.consume('=')
     let value
     if (this.peek().type === 'identifier' && this.peek(1).lexeme === '(') {
-      value = this.parseCall()
-      if ((value.name === 'read' || value.name === 'read3d') && this.isPunctuation('.')) {
+      // A vector constructor is a value, not an effect partial.
+      if (['vec2', 'vec3', 'vec4'].includes(this.peek().lexeme)) value = this.parseValueExpression()
+      else value = this.parseCall()
+      if (value.kind === 'Call' && (value.name === 'read' || value.name === 'read3d') && this.isPunctuation('.')) {
         value = this.parseExpressionChain(value)
       }
     } else value = this.parseValueExpression()
