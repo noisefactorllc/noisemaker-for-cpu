@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 export const PINNED_UPSTREAM_REVISION = '0bd35aa1adf866a17d22f4cbff1a3d0597625f7c'
@@ -21,14 +21,27 @@ function sourceFiles(path, files) {
   }
 }
 
+// Pre-Hub snapshots retain their original digest and path order.
+export function sourcePaths(hasHubPin) {
+  return hasHubPin ? ['hub.json', 'shaders/effects', 'shaders/shared', 'shaders/src'] : PINNED_SOURCE_PATHS
+}
+
+function sortedSourceFiles(referenceRoot) {
+  const files = []
+  for (const sourcePath of sourcePaths(existsSync(join(referenceRoot, 'hub.json')))) {
+    const path = join(referenceRoot, sourcePath)
+    if (sourcePath === 'hub.json') files.push(path)
+    else sourceFiles(path, files)
+  }
+  return files.sort((left, right) => relative(referenceRoot, left).localeCompare(relative(referenceRoot, right)))
+}
+
 // Same traversal and ordering as computePinnedSourceDigest, but records each
 // file's identity (path, byte length, sha256) instead of hashing raw bytes, so
 // the manifest can be committed, machine-checked anywhere, and cross-checked
 // entry-by-entry against a reference checkout when one is available.
 export function computeSourceManifest(referenceRoot) {
-  const files = []
-  for (const sourcePath of PINNED_SOURCE_PATHS) sourceFiles(join(referenceRoot, sourcePath), files)
-  files.sort((left, right) => relative(referenceRoot, left).localeCompare(relative(referenceRoot, right)))
+  const files = sortedSourceFiles(referenceRoot)
   return files.map((file) => {
     const bytes = readFileSync(file)
     return {
@@ -52,9 +65,7 @@ export function sourceManifestDigest(entries) {
 }
 
 export function computePinnedSourceDigest(referenceRoot) {
-  const files = []
-  for (const sourcePath of PINNED_SOURCE_PATHS) sourceFiles(join(referenceRoot, sourcePath), files)
-  files.sort((left, right) => relative(referenceRoot, left).localeCompare(relative(referenceRoot, right)))
+  const files = sortedSourceFiles(referenceRoot)
 
   const hash = createHash('sha256')
   for (const file of files) {

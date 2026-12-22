@@ -1,19 +1,18 @@
 #!/usr/bin/env node
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { PORTABLE_FORMAT, PORTABLE_VERSION, validateTilingAndLoopMetadata } from '../../src/effects/definition.js'
-import { assertPinnedSource, computeSourceManifest, PINNED_SOURCE_MANIFEST_DIGEST, PINNED_SOURCE_MANIFEST_PATH, PINNED_SOURCE_PATHS, PINNED_UPSTREAM_REVISION, sourceManifestDigest } from './source-lock.js'
+import { assertPinnedSource, computeSourceManifest, PINNED_SOURCE_MANIFEST_DIGEST, PINNED_SOURCE_MANIFEST_PATH, PINNED_UPSTREAM_REVISION, sourceManifestDigest, sourcePaths } from './source-lock.js'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const referenceRoot = resolve(process.env.NM_REFERENCE_ROOT ?? resolve(projectRoot, '..', 'noisemaker'))
 const effectsRoot = resolve(referenceRoot, 'shaders', 'effects')
 const outputPath = resolve(projectRoot, 'src', 'effects', 'generated', 'upstream-snapshot.js')
 
-const namespaces = ['classicNoisedeck', 'filter', 'filter3d', 'mixer', 'points', 'render', 'synth', 'synth3d', 'tiles', 'vj']
 // The reactive (MIDI/audio) and mesh (OBJ) effects are imported into the catalog and
 // graded through host-fed external-input fixtures (the parity closure contract counts
 // them as expected cases); see src/runtime/external-input.js for the CPU-side state.
@@ -190,14 +189,15 @@ async function loadDefinition(namespace, directoryName) {
   return loadDefinitionFromDirectory(effectsRoot, namespace, directoryName)
 }
 
-async function sourceInventory() {
-  const ids = []
-  for (const namespace of namespaces) {
-    for (const directoryName of (await readdir(resolve(effectsRoot, namespace))).sort()) {
-      if (existsSync(resolve(effectsRoot, namespace, directoryName, 'definition.js'))) ids.push(`${namespace}/${directoryName}`)
-    }
+export function sourceInventory(root = effectsRoot) {
+  const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'))
+  const ids = Object.keys(manifest).sort()
+  if (!ids.length) throw new Error('Empty upstream effect manifest')
+  for (const id of ids) {
+    if (!/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Invalid effect ID: ${id}`)
+    if (!existsSync(resolve(root, id, 'definition.js'))) throw new Error(`Missing prepared definition for ${id}`)
   }
-  return ids.sort()
+  return ids
 }
 
 const RECORD_METADATA_KEYS = ['starter', 'tiling', 'tilingReason', 'samplingRadius', 'loopLevel', 'cooperatingGroups', 'includes']
@@ -245,19 +245,16 @@ export function projectDefinitionRecord(id, namespace, directoryName, definition
   return record
 }
 
-async function inventory() {
+export async function inventory(sourceEffectIds) {
   if (!existsSync(effectsRoot)) throw new Error(`No Noisemaker effect tree at ${effectsRoot}; set NM_REFERENCE_ROOT`)
   const { stdEnums } = await import(pathToFileURL(resolve(referenceRoot, 'shaders', 'src', 'lang', 'std_enums.js')).href)
   const records = []
-  for (const namespace of namespaces) {
-    for (const directoryName of (await readdir(resolve(effectsRoot, namespace))).sort()) {
-      if (namespace === 'render' && !renderAllowlist.has(directoryName)) continue
-      const id = `${namespace}/${directoryName}`
-      const definitionPath = resolve(effectsRoot, id, 'definition.js')
-      if (!existsSync(definitionPath) || excluded.has(id)) continue
-      const definition = await loadDefinition(namespace, directoryName)
-      records.push(projectDefinitionRecord(id, namespace, directoryName, definition, stdEnums))
-    }
+  for (const id of sourceEffectIds) {
+    const [namespace, directoryName] = id.split('/')
+    if (namespace === 'render' && !renderAllowlist.has(directoryName)) continue
+    if (excluded.has(id)) continue
+    const definition = await loadDefinition(namespace, directoryName)
+    records.push(projectDefinitionRecord(id, namespace, directoryName, definition, stdEnums))
   }
   records.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
   return records
@@ -265,8 +262,8 @@ async function inventory() {
 
 async function runCli() {
   const upstreamRevision = assertPinnedSource(referenceRoot)
-  const sourceEffectIds = await sourceInventory()
-  const effectRecords = await inventory()
+  const sourceEffectIds = sourceInventory()
+  const effectRecords = await inventory(sourceEffectIds)
   const manifest = computeSourceManifest(referenceRoot)
   const manifestDigest = sourceManifestDigest(manifest)
   if (manifestDigest !== PINNED_SOURCE_MANIFEST_DIGEST) {
@@ -283,7 +280,7 @@ async function runCli() {
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(outputPath, source)
   const manifestPath = resolve(projectRoot, 'scripts', 'upstream', PINNED_SOURCE_MANIFEST_PATH)
-  await writeFile(manifestPath, JSON.stringify({ revision: upstreamRevision, paths: [...PINNED_SOURCE_PATHS], entries: manifest }, null, 1) + '\n')
+  await writeFile(manifestPath, JSON.stringify({ revision: upstreamRevision, paths: sourcePaths(manifest.some(entry => entry.path === 'hub.json')), entries: manifest }, null, 1) + '\n')
   console.log(`Imported ${effectRecords.length} eligible effects from Noisemaker ${upstreamRevision}`)
 }
 

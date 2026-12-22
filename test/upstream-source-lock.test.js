@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
+import { sourceInventory } from '../scripts/upstream/inventory.js'
 import * as sourceLock from '../scripts/upstream/source-lock.js'
 
 const FIXTURE_DIGEST = '45042a4208785921f2b9068fd3fb4d1d57334436540cd23deb2dc123330c353b'
@@ -32,6 +33,44 @@ test('upstream source lock hashes pinned paths deterministically without requiri
   )
 })
 
+test('a Hub reference binds the engine pin and the assembled shared shaders', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'noisemaker-source-lock-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const path of ['effects', 'src', 'shared']) await mkdir(join(root, 'shaders', path), { recursive: true })
+  const pin = join(root, 'hub.json')
+  const include = join(root, 'shaders/shared/hash.glsl')
+  await writeFile(join(root, 'shaders/effects/manifest.json'), '{}')
+  await writeFile(join(root, 'shaders/src/runtime.js'), 'export {}')
+  await writeFile(pin, JSON.stringify({ commit: 'a'.repeat(40) }))
+  await writeFile(include, 'float h;')
+  const digest = sourceLock.computePinnedSourceDigest(root)
+  const paths = sourceLock.computeSourceManifest(root).map(entry => entry.path)
+  assert.deepEqual(paths, ['hub.json', 'shaders/effects/manifest.json', 'shaders/shared/hash.glsl', 'shaders/src/runtime.js'])
+  await writeFile(pin, JSON.stringify({ commit: 'b'.repeat(40) }))
+  assert.throws(() => sourceLock.assertPinnedSource(root, digest), /content digest mismatch/)
+  await writeFile(pin, JSON.stringify({ commit: 'a'.repeat(40) }))
+  await writeFile(include, 'float g;')
+  assert.throws(() => sourceLock.assertPinnedSource(root, digest), /content digest mismatch/)
+  await rm(join(root, 'shaders/shared'), { recursive: true })
+  assert.throws(() => sourceLock.computeSourceManifest(root), /shared/)
+})
+
+test('source inventory follows the prepared manifest and requires every wrapper', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'noisemaker-source-lock-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const manifest = join(root, 'manifest.json')
+  await writeFile(manifest, JSON.stringify({ 'flows/apertureInk': {}, 'abstract/almostCopper': {} }))
+  for (const id of ['abstract/almostCopper', 'flows/apertureInk']) {
+    await mkdir(join(root, id), { recursive: true })
+    await writeFile(join(root, id, 'definition.js'), 'export default {}')
+  }
+  assert.deepEqual(sourceInventory(root), ['abstract/almostCopper', 'flows/apertureInk'])
+  await rm(join(root, 'flows/apertureInk/definition.js'))
+  assert.throws(() => sourceInventory(root), /Missing prepared definition/)
+  await writeFile(manifest, JSON.stringify({ '../other': {} }))
+  assert.throws(() => sourceInventory(root), /Invalid effect ID/)
+})
+
 test('PINNED_UPSTREAM_REVISION is a valid 40-character hexadecimal git commit SHA', () => {
   assert.match(sourceLock.PINNED_UPSTREAM_REVISION, /^[0-9a-f]{40}$/)
 })
@@ -44,13 +83,13 @@ test('committed pinned-source manifest anchors the pin constants', async () => {
   const manifestPath = new URL(`../scripts/upstream/${sourceLock.PINNED_SOURCE_MANIFEST_PATH}`, import.meta.url)
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
   assert.equal(manifest.revision, sourceLock.PINNED_UPSTREAM_REVISION)
-  assert.deepEqual(manifest.paths, [...sourceLock.PINNED_SOURCE_PATHS])
+  assert.deepEqual(manifest.paths, sourceLock.sourcePaths(manifest.entries.some(entry => entry.path === 'hub.json')))
   assert.ok(Array.isArray(manifest.entries) && manifest.entries.length > 0)
   // Entries must be sorted and individually well-formed.
   const sorted = [...manifest.entries].sort((left, right) => left.path.localeCompare(right.path))
   assert.deepEqual(manifest.entries, sorted)
   for (const entry of manifest.entries) {
-    assert.match(entry.path, /^(shaders\/effects|shaders\/src)\//)
+    assert.match(entry.path, /^(hub\.json$|shaders\/(effects|src|shared)\/)/)
     assert.equal(typeof entry.size, 'number')
     assert.match(entry.sha256, /^[0-9a-f]{64}$/)
   }
@@ -120,7 +159,7 @@ test('committed kernel records match the pinned-source manifest hashes', async (
   const covered = new Set(coverageModule.programCoverage.map((record) => `shaders/effects/${record.effectId}/glsl/${record.file}`))
   for (const entry of manifest.entries) {
     if (!/\.(glsl|frag)$/.test(entry.path)) continue
-    if (entry.path.includes('/_shared/')) continue
+    if (entry.path.includes('/_shared/') || entry.path.startsWith('shaders/shared/')) continue
     const match = entry.path.match(/^shaders\/effects\/([^/]+\/[^/]+)\//)
     assert.ok(match, `Unexpected pinned source layout: ${entry.path}`)
     if (excludedIds.has(match[1])) continue
