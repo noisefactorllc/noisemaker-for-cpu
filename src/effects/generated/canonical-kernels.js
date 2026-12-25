@@ -1885,7 +1885,7 @@ function canonicalFactory4($bindings, $runtime) {
   	var blueOffset = mix(lensedCoords[0], clamp(lensedCoords[0] - aberrationOffset, 0, 1), lensedCoords[0]);
   	var blue = texture(inputTex, new $runtime.PooledFloat32Array([blueOffset, lensedCoords[1]]));
   	var hsv = new $runtime.PooledFloat32Array([1, 1, 1]);
-  	var t = modulate ? time : 0;
+  	var t = modulate ? (time instanceof Float32Array ? $runtime.copy(time) : time) : 0;
   	if (mode == 0) {
   	var cpu_vector_assignment_0 = new $runtime.PooledFloat32Array([red[0] - green[0], green[1] - green[1], blue[2] - green[2], color[3] - green[3]]);
   	(color[0] = cpu_vector_assignment_0[0], color[1] = cpu_vector_assignment_0[1], color[2] = cpu_vector_assignment_0[2], color[3] = cpu_vector_assignment_0[3], color);
@@ -2359,7 +2359,7 @@ function canonicalFactory5($bindings, $runtime) {
   	} else {
   	if ((LOOP_OFFSET >= 300) && (LOOP_OFFSET <= 370)) {
   	var idx = (LOOP_OFFSET - 300) / 10;
-  	var interp = idx <= 6 ? idx : idx + 3;
+  	var interp = idx <= 6 ? (idx instanceof Float32Array ? $runtime.copy(idx) : idx) : idx + 3;
   	d = 1 - value(st, freq, interp);
   	} else {
   	if (LOOP_OFFSET == 400) {
@@ -4259,7 +4259,7 @@ function canonicalFactory20($bindings, $runtime) {
   function main () {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var globalAspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var diff = new $runtime.PooledFloat32Array([0.5 * globalAspect - globalUV[0] * globalAspect, 0.5 - globalUV[1]]);
@@ -4469,7 +4469,7 @@ function canonicalFactory24($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var resolution = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var resolution = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], tileDims[0]), $runtime.fdiv(gl_FragCoord[1], tileDims[1])]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], resolution[0]), $runtime.fdiv(globalCoord[1], resolution[1])]);
   	var inputColor = texture(inputTex, uv);
@@ -4836,7 +4836,7 @@ function canonicalFactory29($bindings, $runtime) {
   };
   function main () {
   	var tileDims = textureSize(inputTex, 0);
-  	var resolution = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var resolution = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], resolution[0]), $runtime.fdiv(globalCoord[1], resolution[1])]);
   	var rs = max(renderScale, 1);
@@ -5387,7 +5387,7 @@ function canonicalFactory31($bindings, $runtime) {
   	return;
   	};
   	var rs = max(renderScale, 1);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var width_f = max($runtime.fdiv(fullRes[0], rs), 1);
   	var height_f = max($runtime.fdiv(fullRes[1], rs), 1);
   	var loop_time = fract(time);
@@ -5711,7 +5711,7 @@ function canonicalFactory32($bindings, $runtime) {
   	(fragColor[0] = original[0], fragColor[1] = original[1], fragColor[2] = original[2], fragColor[3] = original[3], fragColor);
   	return;
   	};
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var width_f = fullRes[0];
   	var height_f = fullRes[1];
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(((global_id[0]) + tileOffset[0] + 0.5), max(width_f, 1)), $runtime.fdiv(((global_id[1]) + tileOffset[1] + 0.5), max(height_f, 1))]);
@@ -6654,7 +6654,7 @@ function canonicalFactory37($bindings, $runtime) {
   	var texelSize = new $runtime.PooledFloat32Array([$runtime.fdiv(1, resolution[0]), $runtime.fdiv(1, resolution[1])]);
   	var origColor = texture(inputTex, new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]));
   	var fullFrame = (all(equal(tileOffset, new $runtime.PooledFloat32Array([0, 0])))) && (all(equal(fullResolution, resolution)));
-  	var colorTexelSize = fullFrame ? texelSize : new $runtime.PooledFloat32Array([$runtime.fdiv(1, fullResolution[0]), $runtime.fdiv(1, fullResolution[1])]);
+  	var colorTexelSize = fullFrame ? (texelSize instanceof Float32Array ? $runtime.copy(texelSize) : texelSize) : new $runtime.PooledFloat32Array([$runtime.fdiv(1, fullResolution[0]), $runtime.fdiv(1, fullResolution[1])]);
   	var result = new $runtime.PooledFloat32Array([0, 0, 0]);
   	if (STYLE == 0) {
   	if ((angle == 135) && (height == 1)) {
@@ -7322,7 +7322,7 @@ function canonicalFactory41($bindings, $runtime) {
   	return new $runtime.PooledFloat32Array([0, 0, 0, 0]);
   	};
   	var dp = vec2.subtract([], fract(gp), new $runtime.PooledFloat32Array([0.38999998569488525 + (cpu_float((h0 >> 19) & 63)) * (0.0034920633770525455), 0.38999998569488525 + (cpu_float(h0 >>> 25)) * (0.001732283504679799)]));
-  	var q = (h0 & 256) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : dp;
+  	var q = (h0 & 256) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : (dp instanceof Float32Array ? $runtime.copy(dp) : dp);
   	var sgn = (h0 & 512) != 0 ? 1 : -1;
   	var u = (h0 & 1024) != 0 ? (q[0] + sgn * q[1]) * 0.7071070075035095 : q[0];
   	var v = (h0 & 1024) != 0 ? (q[1] - sgn * q[0]) * 0.7071070075035095 : q[1];
@@ -8884,7 +8884,7 @@ function canonicalFactory50($bindings, $runtime) {
   function main () {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : texSize;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], texSize[0]), $runtime.fdiv(gl_FragCoord[1], texSize[1])]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
@@ -9165,7 +9165,7 @@ function canonicalFactory52($bindings, $runtime) {
   function main () {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var global_id = cpu_uvec3(gl_FragCoord[0]|0, gl_FragCoord[1]|0, 0);
-  	var res = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var res = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var u_width = max(as_u32(res[0]), 1);
   	var u_height = max(as_u32(res[1]), 1);
   	var global_pixel = cpu_uvec2(gl_FragCoord[0] + tileOffset[0]|0, gl_FragCoord[1] + tileOffset[1]|0);
@@ -9477,7 +9477,7 @@ function canonicalFactory54($bindings, $runtime) {
   function main () {
   	var texDims = textureSize(inputTex, 0);
   	var maxCoord = ivec2.subtract([], texDims, cpu_ivec2(1));
-  	var fullSize = fullResolution[0] > 0 ? fullResolution : texDims;
+  	var fullSize = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (texDims instanceof Float32Array ? $runtime.copy(texDims) : texDims);
   	var fullTexel = new $runtime.PooledFloat32Array([$runtime.fdiv(1, fullSize[0]), $runtime.fdiv(1, fullSize[1])]);
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var alpha = cpu_texelFetch_a(inputTex, clamp(cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), cpu_ivec2(0), maxCoord), 0);
@@ -10734,7 +10734,7 @@ function canonicalFactory61($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var dims = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var dims = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), dims[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), dims[1])]);
   	var zoom = (lensDisplacement < 0) ? (lensDisplacement * -0.25) : 0;
   	var aspect = $runtime.fdiv(dims[0], dims[1]);
@@ -11001,7 +11001,7 @@ function canonicalFactory63($bindings, $runtime) {
   	return val * 0.5 + 0.5;
   };
   function main () {
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var aspectRatio = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var loopT = fract(time);
@@ -11136,7 +11136,7 @@ function canonicalFactory64($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var coords = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
   	var tileDims = textureSize(inputTex, 0);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var base = texelFetch(inputTex, coords, 0);
   	var blend_alpha = clamp(alpha, 0, 1);
@@ -11312,7 +11312,7 @@ function canonicalFactory65($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
   	var resolution = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var texelSize = new $runtime.PooledFloat32Array([$runtime.fdiv(1, resolution[0]), $runtime.fdiv(1, resolution[1])]);
@@ -11420,7 +11420,7 @@ function canonicalFactory66($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var resolution = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var resolution = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], tileDims[0]), $runtime.fdiv(gl_FragCoord[1], tileDims[1])]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), resolution[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), resolution[1])]);
   	var n = max(102 - scale, 2);
@@ -11482,7 +11482,7 @@ function canonicalFactory66($bindings, $runtime) {
   	var edgeFactor = mix(edgeStrength, 0, edgeDist);
   	mix(new $runtime.PooledFloat32Array([cellColor[0], cellColor[1], cellColor[2]]), edgeColor, edgeFactor).reduce((res,el,i)=>(res[i] = el, res), result);
   	} else {
-  	var selectedDist = (mode == 2) ? secondDist : thirdDist;
+  	var selectedDist = (mode == 2) ? (secondDist instanceof Float32Array ? $runtime.copy(secondDist) : secondDist) : (thirdDist instanceof Float32Array ? $runtime.copy(thirdDist) : thirdDist);
   	var raw = clamp(selectedDist * n, 0, 1);
   	var distField = pow(raw, mix(0.5, 3, edgeStrength));
   	(result[0] = cellColor[0] * distField, result[1] = cellColor[1] * distField, result[2] = cellColor[2] * distField, result);
@@ -11532,7 +11532,7 @@ function canonicalFactory66($bindings, $runtime) {
   	var paneValue = max(max(modeResult[0], modeResult[1]), modeResult[2]);
   	var exposure = mix(1, 2.25, intensity);
   	var litValue = 1 - pow(max(1 - paneValue, 0), exposure);
-  	var litMode = paneValue > 9.999999974752427e-7 ? new $runtime.PooledFloat32Array([modeResult[0] * (litValue / paneValue), modeResult[1] * (litValue / paneValue), modeResult[2] * (litValue / paneValue)]) : modeResult;
+  	var litMode = paneValue > 9.999999974752427e-7 ? new $runtime.PooledFloat32Array([modeResult[0] * (litValue / paneValue), modeResult[1] * (litValue / paneValue), modeResult[2] * (litValue / paneValue)]) : (modeResult instanceof Float32Array ? $runtime.copy(modeResult) : modeResult);
   	mix(litMode, edgeColor, borderMask).reduce((res,el,i)=>(res[i] = el, res), result);
   	};
   	var original = texture(inputTex, uv);
@@ -12328,7 +12328,7 @@ function canonicalFactory78($bindings, $runtime) {
   	return norm * limit;
   };
   function main () {
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var dims = fullRes instanceof Float32Array ? $runtime.copy(fullRes) : fullRes;
   	var width = dims[0];
   	var height = dims[1];
@@ -12774,7 +12774,7 @@ function canonicalFactory81($bindings, $runtime) {
   	var PADDING = (BASE_PADDING) * renderScale|0;
   	var coord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]));
   	var texDims = textureSize(inputTex, 0);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : texDims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (texDims instanceof Float32Array ? $runtime.copy(texDims) : texDims);
   	var width = max(fullRes[0]|0, 1);
   	var height = max(fullRes[1]|0, 1);
   	var globalCoord = ivec2.add([], coord, cpu_ivec2_vec2(tileOffset));
@@ -13689,7 +13689,7 @@ function canonicalFactory97($bindings, $runtime) {
   function main () {
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var resolution = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var resolution = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], tileDims[0]), $runtime.fdiv(gl_FragCoord[1], tileDims[1])]);
   	if (size < 1) {
   	texture(inputTex, uv).reduce((res,el,i)=>(res[i] = el, res), fragColor);
@@ -13812,7 +13812,7 @@ function canonicalFactory100($bindings, $runtime) {
   	var strength = 10;
   	var n = normalize(new $runtime.PooledFloat32Array([-grad[0] * strength, -grad[1] * strength, 1]));
   	var lightLengthSq = dot(lightDirection, lightDirection);
-  	var operatorLight = lightLengthSq > 9.999999974752427e-7 ? lightDirection : new $runtime.PooledFloat32Array([-0.4000000059604645, 0.6000000238418579, 0.699999988079071]);
+  	var operatorLight = lightLengthSq > 9.999999974752427e-7 ? (lightDirection instanceof Float32Array ? $runtime.copy(lightDirection) : lightDirection) : new $runtime.PooledFloat32Array([-0.4000000059604645, 0.6000000238418579, 0.699999988079071]);
   	var controlledLight = new $runtime.PooledFloat32Array([-operatorLight[0], -operatorLight[1], operatorLight[2]]);
   	var L = normalize(controlledLight);
   	var V = new $runtime.PooledFloat32Array([0, 0, 1]);
@@ -13820,7 +13820,7 @@ function canonicalFactory100($bindings, $runtime) {
   	var halfLengthSq = dot(halfVector, halfVector);
   	var defaultL = normalize(new $runtime.PooledFloat32Array([0.4000000059604645, -0.6000000238418579, 0.699999988079071]));
   	var defaultHalf = normalize(new $runtime.PooledFloat32Array([defaultL[0] + V[0], defaultL[1] + V[1], defaultL[2] + V[2]]));
-  	var H = halfLengthSq > 9.999999974752427e-7 ? normalize(halfVector) : defaultHalf;
+  	var H = halfLengthSq > 9.999999974752427e-7 ? normalize(halfVector) : (defaultHalf instanceof Float32Array ? $runtime.copy(defaultHalf) : defaultHalf);
   	var gloss = mix(24, 6, smoothness / 100);
   	var flatSpec = pow(H[2], gloss);
   	var rawSpec = pow(clamp(dot(n, H), 0, 1), gloss);
@@ -13892,7 +13892,7 @@ function canonicalFactory101($bindings, $runtime) {
   function main () {
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var coord = new $runtime.PooledFloat32Array([0, 0]);
@@ -14172,7 +14172,7 @@ function canonicalFactory104($bindings, $runtime) {
   function main () {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var globalAspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var color = new $runtime.PooledFloat32Array([0, 0, 0, 1]);
@@ -14192,7 +14192,7 @@ function canonicalFactory104($bindings, $runtime) {
   	var blueLocalUV = new $runtime.PooledFloat32Array([(blueUV[0] * fullResolution[0] - tileOffset[0]) * texelSize[0], (blueUV[1] * fullResolution[1] - tileOffset[1]) * texelSize[1]]);
   	var blue = texture(inputTex, blueLocalUV);
   	var hsv = new $runtime.PooledFloat32Array([1, 1, 1]);
-  	var t = modulate ? time : 0;
+  	var t = modulate ? (time instanceof Float32Array ? $runtime.copy(time) : time) : 0;
   	var cpu_vector_assignment_0 = vec4.multiply([], new $runtime.PooledFloat32Array([length(new $runtime.PooledFloat32Array([red[0] - green[0], green[1] - green[1], blue[2] - green[2], color[3] - green[3]])), length(new $runtime.PooledFloat32Array([red[0] - green[0], green[1] - green[1], blue[2] - green[2], color[3] - green[3]])), length(new $runtime.PooledFloat32Array([red[0] - green[0], green[1] - green[1], blue[2] - green[2], color[3] - green[3]])), length(new $runtime.PooledFloat32Array([red[0] - green[0], green[1] - green[1], blue[2] - green[2], color[3] - green[3]]))]), green);
   	(color[0] = cpu_vector_assignment_0[0], color[1] = cpu_vector_assignment_0[1], color[2] = cpu_vector_assignment_0[2], color[3] = cpu_vector_assignment_0[3], color);
   	color[3] = green[3];
@@ -15326,7 +15326,7 @@ function canonicalFactory117($bindings, $runtime) {
   	(fragColor[0] = 0, fragColor[1] = 0, fragColor[2] = 0, fragColor[3] = 0, fragColor);
   	return;
   	};
-  	var fullRes = fullResolution[0] > 0 ? (new $runtime.PooledFloat32Array([$runtime.fdiv(fullResolution[0], renderScale), $runtime.fdiv(fullResolution[1], renderScale)])) : input_size;
+  	var fullRes = fullResolution[0] > 0 ? (new $runtime.PooledFloat32Array([$runtime.fdiv(fullResolution[0], renderScale), $runtime.fdiv(fullResolution[1], renderScale)])) : (input_size instanceof Float32Array ? $runtime.copy(input_size) : input_size);
   	var width_f = fullRes[0];
   	var height_f = fullRes[1];
   	var dims = new $runtime.PooledFloat32Array([width_f, height_f]);
@@ -15348,7 +15348,7 @@ function canonicalFactory117($bindings, $runtime) {
   	(scanFreq[0] = scanBase, scanFreq[1] = scanBase * ($runtime.fdiv(width_f, height_f)), scanFreq);
   	};
   	var scanDest = vhs_scanNoise(destCoord, scanFreq, time_value, speed_value * 100);
-  	var fullWidth = fullResolution[0] > 0 ? fullResolution[0] : width_f;
+  	var fullWidth = fullResolution[0] > 0 ? fullResolution[0] : (width_f instanceof Float32Array ? $runtime.copy(width_f) : width_f);
   	var shiftAmount = floor((((scanDest * fullWidth) * gradDest) * gradDest) * distortion);
   	var globalSampleX = (globalGid[0]) - shiftAmount;
   	var wrappedGlobalX = wrap_coord(globalSampleX|0, fullWidth|0);
@@ -15381,7 +15381,7 @@ function canonicalFactory117($bindings, $runtime) {
   	var white_base = compute_value_noise(coord_norm, freq_line, time_value, speed_value * 100, BASE_SEED_WHITE, TIME_SEED_WHITE);
   	var white_weighted = white_base * swerve_weight;
   	var combined_error = clamp01(line_weighted + white_weighted);
-  	var fullWidth = fullResolution[0] > 0 ? fullResolution[0] : width_f;
+  	var fullWidth = fullResolution[0] > 0 ? fullResolution[0] : (width_f instanceof Float32Array ? $runtime.copy(width_f) : width_f);
   	var shift_amount = ((combined_error * fullWidth) * 0.02500000037252903) * distortion;
   	var shift_pixels = floor(shift_amount)|0;
   	var globalSampleX = (globalGid[0]) - (shift_pixels);
@@ -15552,7 +15552,7 @@ function canonicalFactory120($bindings, $runtime) {
   	return;
   	};
   	var dp = vec2.subtract([], fract(gp), new $runtime.PooledFloat32Array([0.44999998807907104 + (cpu_float((h0 >> 19) & 63)) * (0.0015873016091063619), 0.44999998807907104 + (cpu_float(h0 >>> 25)) * (0.0007874015718698502)]));
-  	var q = (h0 & 256) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : dp;
+  	var q = (h0 & 256) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : (dp instanceof Float32Array ? $runtime.copy(dp) : dp);
   	var sgn = (h0 & 512) != 0 ? 1 : -1;
   	var u = (h0 & 1024) != 0 ? (q[0] + sgn * q[1]) * 0.7071070075035095 : q[0];
   	var v = (h0 & 1024) != 0 ? (q[1] - sgn * q[0]) * 0.7071070075035095 : q[1];
@@ -16406,7 +16406,7 @@ function canonicalFactory132($bindings, $runtime) {
   	var dims = textureSize(inputTex, 0);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], dims[0]), $runtime.fdiv(gl_FragCoord[1], dims[1])]);
   	var base = texture(inputTex, uv);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : dims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (dims instanceof Float32Array ? $runtime.copy(dims) : dims);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var nUV = new $runtime.PooledFloat32Array([globalUV[0] * aspect, globalUV[1]]);
@@ -16652,7 +16652,7 @@ function canonicalFactory135($bindings, $runtime) {
   	var sx = pixelX + offset;
   	var cellX = sx >= 0 ? Math.trunc(sx / CELL_W) : Math.trunc((sx - CELL_W + 1) / CELL_W);
   	var localX = sx - cellX * CELL_W;
-  	var wrappedCellX = loopCells > 0 ? ((cellX % loopCells) + loopCells) % loopCells : cellX;
+  	var wrappedCellX = loopCells > 0 ? ((cellX % loopCells) + loopCells) % loopCells : (cellX instanceof Float32Array ? $runtime.copy(cellX) : cellX);
   	var h = hash_mix((wrappedCellX|0) ^ ((rowSeed|0) * 997));
   	var digit = h % 10|0;
   	return sample_glyph(digit, localX, pixelY, iScale);
@@ -16663,7 +16663,7 @@ function canonicalFactory135($bindings, $runtime) {
   	var CELL_H = GLYPH_H * iScale;
   	var ROW_GAP = max((BASE_ROW_GAP) * renderScale|0, 1);
   	var dims = textureSize(inputTex, 0);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : dims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (dims instanceof Float32Array ? $runtime.copy(dims) : dims);
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var src = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), 0);
   	var loopT = fract(time);
@@ -17105,7 +17105,7 @@ function canonicalFactory141($bindings, $runtime) {
   	return;
   	};
   	(dp[0] = dp[0] * ($runtime.fdiv(0.11400000005960464, rPx)), dp[1] = dp[1] * ($runtime.fdiv(0.11400000005960464, rPx)), dp);
-  	var q = (h & 65536) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : dp;
+  	var q = (h & 65536) != 0 ? new $runtime.PooledFloat32Array([dp[1], dp[0]]) : (dp instanceof Float32Array ? $runtime.copy(dp) : dp);
   	var sgn = (h & 131072) != 0 ? 1 : -1;
   	var u = (h & 262144) != 0 ? (q[0] + sgn * q[1]) * 0.7071070075035095 : q[0];
   	var v = (h & 262144) != 0 ? (q[1] - sgn * q[0]) * 0.7071070075035095 : q[1];
@@ -17776,7 +17776,7 @@ function canonicalFactory146($bindings, $runtime) {
   	bw = (smoothAmount * gap) * 0.25;
   	};
   	if (bw > 0) {
-  	var d = (t > 0.5) ? (t - 1) : t;
+  	var d = (t > 0.5) ? (t - 1) : (t instanceof Float32Array ? $runtime.copy(t) : t);
   	var wrapFactor = smoothstep(-bw, bw, d);
   	var lastColor = rgbToColorSpace(getColor(count - 1), mode);
   	var firstColor = rgbToColorSpace(getColor(0), mode);
@@ -18306,7 +18306,7 @@ function canonicalFactory149($bindings, $runtime) {
   function main () {
   	var base_color = texture(inputTex, v_texCoord);
   	var dims = textureSize(inputTex, 0);
-  	var globalDims = fullResolution[0] > 0 ? fullResolution : dims;
+  	var globalDims = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (dims instanceof Float32Array ? $runtime.copy(dims) : dims);
   	var globalPixel = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var a = clamp(alpha, 0, 1);
   	if (a <= 0) {
@@ -18454,7 +18454,7 @@ function canonicalFactory151($bindings, $runtime) {
   	} else {
   	(st[0] = st[0] * rep[0], st[1] = st[1] * rep[1], st);
   	fract(st).reduce((res,el,i)=>(res[i] = el, res), st);
-  	var effectiveScale = symmetry == 0 ? scale * 0.5 : scale;
+  	var effectiveScale = symmetry == 0 ? scale * 0.5 : (scale instanceof Float32Array ? $runtime.copy(scale) : scale);
   	(st[0] = $runtime.fdiv((st[0] - 0.5), effectiveScale), st[1] = $runtime.fdiv((st[1] - 0.5), effectiveScale), st);
   	(st[0] += 0.5 + offsetX, st[1] += 0.5 + offsetY, st);
   	if (symmetry == 0) {
@@ -18635,7 +18635,7 @@ function canonicalFactory154($bindings, $runtime) {
   function main () {
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var centered = new $runtime.PooledFloat32Array([uv[0] - 0.5, uv[1] - 0.5]);
   	var aspectRatio = $runtime.fdiv(fullRes[0], fullRes[1]);
@@ -18829,7 +18829,7 @@ function canonicalFactory158($bindings, $runtime) {
   function main () {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var original = texelFetch(inputTex, cpu_ivec2_vec2(new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]])), 0);
   	var a = clamp(alpha, 0, 1);
@@ -18904,7 +18904,7 @@ function canonicalFactory159($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var dims = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var dims = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], tileDims[0]), $runtime.fdiv(gl_FragCoord[1], tileDims[1])]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), dims[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), dims[1])]);
   	var texel = texture(inputTex, uv);
@@ -19006,7 +19006,7 @@ function canonicalFactory160($bindings, $runtime) {
   	return val * 0.5 + 0.5;
   };
   function main () {
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var aspectRatio = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var noiseCoord = new $runtime.PooledFloat32Array([uv[0] * aspectRatio, uv[1]]);
@@ -19619,7 +19619,7 @@ function canonicalFactory170($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var texSize = textureSize(inputTex, 0);
   	var tileDims = texSize instanceof Float32Array ? $runtime.copy(texSize) : texSize;
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : tileDims;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (tileDims instanceof Float32Array ? $runtime.copy(tileDims) : tileDims);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], tileDims[0]), $runtime.fdiv(gl_FragCoord[1], tileDims[1])]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
@@ -20940,7 +20940,7 @@ function canonicalFactory178($bindings, $runtime) {
   	var color1 = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
   	var color2 = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
   	var amt = map(mixAmt, -100, 100, 0, 1);
-  	var opacity = mode == 8 ? amt : min(amt * 2, 1);
+  	var opacity = mode == 8 ? (amt instanceof Float32Array ? $runtime.copy(amt) : amt) : min(amt * 2, 1);
   	var sourceAlpha = color2[3] * opacity;
   	var source = new $runtime.PooledFloat32Array([color2[0] * opacity, color2[1] * opacity, color2[2] * opacity]);
   	if (mode != 8) {
@@ -21019,7 +21019,7 @@ function canonicalFactory179($bindings, $runtime) {
   	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
   	var colorA = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
   	var colorB = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var p = new $runtime.PooledFloat32Array([globalUV[0] * (31 - scale), globalUV[1] * (31 - scale)]);
@@ -21935,7 +21935,7 @@ function canonicalFactory184($bindings, $runtime) {
   function main () {
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]);
   	var texelSize = new $runtime.PooledFloat32Array([$runtime.fdiv(1, resolution[0]), $runtime.fdiv(1, resolution[1])]);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var color = new $runtime.PooledFloat32Array([0, 0, 0, 0]);
   	if (mode == 0) {
@@ -22119,12 +22119,12 @@ function canonicalFactory186($bindings, $runtime) {
   	var controlColor = texture(source, uv);
   	var lum = getLuminosity(new $runtime.PooledFloat32Array([controlColor[0], controlColor[1], controlColor[2]]));
   	var n = clamp(layers, 2, 8);
-  	var result = (layerActive(0) == 1) ? sampleLayer(0, uv) : controlColor;
+  	var result = (layerActive(0) == 1) ? sampleLayer(0, uv) : (controlColor instanceof Float32Array ? $runtime.copy(controlColor) : controlColor);
   	for (var k = 1; k < 8; k++) {
   	if (k >= n) {
   	break;
   	};
-  	var src = (layerActive(k) == 1) ? sampleLayer(k, uv) : controlColor;
+  	var src = (layerActive(k) == 1) ? sampleLayer(k, uv) : (controlColor instanceof Float32Array ? $runtime.copy(controlColor) : controlColor);
   	var boundary = $runtime.fdiv((k), (n));
   	var w = bandWeight(lum, boundary);
   	mix(result, src, w).reduce((res,el,i)=>(res[i] = el, res), result);
@@ -22201,7 +22201,7 @@ function canonicalFactory187($bindings, $runtime) {
   	var h = new $runtime.PooledFloat32Array([s[0] * 0.5, s[1] * 0.5]);
   	var a = vec2.subtract([], mod(p, s), h);
   	var b = vec2.subtract([], mod(new $runtime.PooledFloat32Array([p[0] + h[0], p[1] + h[1]]), s), h);
-  	var g = length(a) < length(b) ? a : b;
+  	var g = length(a) < length(b) ? (a instanceof Float32Array ? $runtime.copy(a) : a) : (b instanceof Float32Array ? $runtime.copy(b) : b);
   	var d = hexDist(g);
   	var edge = 0.5 * t;
   	return smoothstep(edge + smoothness, edge - smoothness, d);
@@ -22250,7 +22250,7 @@ function canonicalFactory187($bindings, $runtime) {
   	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
   	var colorA = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
   	var colorB = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var p = new $runtime.PooledFloat32Array([(globalUV[0] - 0.5) * 2, (globalUV[1] - 0.5) * 2]);
@@ -22482,7 +22482,7 @@ function canonicalFactory189($bindings, $runtime) {
   	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
   	var colorA = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
   	var colorB = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var p = new $runtime.PooledFloat32Array([(globalUV[0] - 0.5) * 2, (globalUV[1] - 0.5) * 2]);
@@ -22562,7 +22562,7 @@ function canonicalFactory190($bindings, $runtime) {
   	var st = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
   	var colorA = texture(inputTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(inputTex, 0)));
   	var colorB = texture(tex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(tex, 0)));
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var aspect = $runtime.fdiv(fullRes[0], fullRes[1]);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var centered = new $runtime.PooledFloat32Array([(globalUV[0] - 0.5) * 2, (globalUV[1] - 0.5) * 2]);
@@ -22712,7 +22712,7 @@ function canonicalFactory192($bindings, $runtime) {
   	var localUV = new $runtime.PooledFloat32Array([$runtime.fdiv(gl_FragCoord[0], resolution[0]), $runtime.fdiv(gl_FragCoord[1], resolution[1])]);
   	var colorA = texture(inputTex, localUV);
   	var colorB = texture(tex, localUV);
-  	var mapColor = (mapSource == 0) ? colorA : colorB;
+  	var mapColor = (mapSource == 0) ? (colorA instanceof Float32Array ? $runtime.copy(colorA) : colorA) : (colorB instanceof Float32Array ? $runtime.copy(colorB) : colorB);
   	var sampleFromB = (mapSource == 0) ? 1 : 0;
   	var rawUV = new $runtime.PooledFloat32Array([0, 0]);
   	if (channel == 0) {
@@ -25323,7 +25323,7 @@ function canonicalFactory225($bindings, $runtime) {
   var fragColor = new Float32Array([0, 0, 0, 0]);
   function main () {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var globalUV = new $runtime.PooledFloat32Array([$runtime.fdiv((gl_FragCoord[0] + tileOffset[0]), fullRes[0]), $runtime.fdiv((gl_FragCoord[1] + tileOffset[1]), fullRes[1])]);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(globalCoord[0], fullResolution[0]), $runtime.fdiv(globalCoord[1], fullResolution[1])]);
   	var pos = texture(positionsTex, vec2.divideMetal([], new $runtime.PooledFloat32Array([gl_FragCoord[0], gl_FragCoord[1]]), textureSize(positionsTex, 0)));
@@ -25545,7 +25545,7 @@ function canonicalFactory231($bindings, $runtime) {
   	};
   	var world = vec3.add([], rotateXYZ(new $runtime.PooledFloat32Array([p[0] / 40, p[1] / 40, p[2] / 40]), rotation), translation);
   	var depth = (viewMatrix[2] * world[0] + viewMatrix[6] * world[1] + viewMatrix[10] * world[2] + viewMatrix[14]);
-  	var key = (pos[3] >= 0.5) && (abs(depth) <= 3.4028234663852886e+38) ? depth : 3.4028234663852886e+38;
+  	var key = (pos[3] >= 0.5) && (abs(depth) <= 3.4028234663852886e+38) ? (depth instanceof Float32Array ? $runtime.copy(depth) : depth) : 3.4028234663852886e+38;
   	new $runtime.PooledFloat32Array([key, cpu_float(coord[1] * dims[0] + coord[0]), 0, 1]).reduce((res,el,i)=>(res[i] = el, res), fragColor);
   };
   return function canonicalKernel(context, out) {
@@ -25868,7 +25868,7 @@ function canonicalFactory236($bindings, $runtime) {
   	var texCoord = cpu_ivec2_vec2(new $runtime.PooledFloat32Array([newPos[0] * texDims[0], newPos[1] * texDims[1]]));
   	sampledCol = texelFetch(inputTex, texCoord, 0);
   	};
-  	var newCol = ((diffuseActive > 0.5) || (sampledCol[3] > 0)) ? sampledCol : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
+  	var newCol = ((diffuseActive > 0.5) || (sampledCol[3] > 0)) ? (sampledCol instanceof Float32Array ? $runtime.copy(sampledCol) : sampledCol) : new $runtime.PooledFloat32Array([1, 1, 1, 1]);
   	if (needsRespawn) {
   	var rotRand = hash(agentSeed + 100);
   	var strideRand = hash(agentSeed + 101) - 0.5;
@@ -26273,7 +26273,7 @@ function canonicalFactory241($bindings, $runtime) {
   	return new $runtime.PooledFloat32Array([baseColor[0] * (amb + diff * 0.699999988079071), baseColor[1] * (amb + diff * 0.699999988079071), baseColor[2] * (amb + diff * 0.699999988079071)]);
   };
   function main () {
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	if (fullRes[0] < 1) {
   	(fullRes[0] = 1024, fullRes[1] = 1024, fullRes);
   	};
@@ -26620,7 +26620,7 @@ function canonicalFactory242($bindings, $runtime) {
   	return new $runtime.PooledFloat32Array([baseColor[0] * (amb + diff * 0.699999988079071), baseColor[1] * (amb + diff * 0.699999988079071), baseColor[2] * (amb + diff * 0.699999988079071)]);
   };
   function main () {
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	if (fullRes[0] < 1) {
   	(fullRes[0] = 1024, fullRes[1] = 1024, fullRes);
   	};
@@ -26747,7 +26747,7 @@ function canonicalFactory243($bindings, $runtime) {
   	return new $runtime.PooledFloat32Array([tEnter, tExit]);
   };
   function main () {
-  	var res = (fullResolution[0] > 0) ? fullResolution : resolution;
+  	var res = (fullResolution[0] > 0) ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var uv = new $runtime.PooledFloat32Array([$runtime.fdiv(((gl_FragCoord[0] + tileOffset[0]) - 0.5 * res[0]), (0.5 * res[1])), $runtime.fdiv(((gl_FragCoord[1] + tileOffset[1]) - 0.5 * res[1]), (0.5 * res[1]))]);
   	var ro = new $runtime.PooledFloat32Array([0, 0, 0]);
   	var rd = normalize(new $runtime.PooledFloat32Array([cubeBasis[0] * uv[0] + cubeBasis[3] * -uv[1] + cubeBasis[6], cubeBasis[1] * uv[0] + cubeBasis[4] * -uv[1] + cubeBasis[7], cubeBasis[2] * uv[0] + cubeBasis[5] * -uv[1] + cubeBasis[8]]));
@@ -27161,7 +27161,7 @@ function canonicalFactory244($bindings, $runtime) {
   function main () {
   	(fragColor[0] = bgColor[0] * bgAlpha, fragColor[1] = bgColor[1] * bgAlpha, fragColor[2] = bgColor[2] * bgAlpha, fragColor[3] = bgAlpha, fragColor);
   	(geoOut[0] = 0.5, geoOut[1] = 0.5, geoOut[2] = 1, geoOut[3] = 1, geoOut);
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	var uv = new $runtime.PooledFloat32Array([divRound(pin(pin(gl_FragCoord[0] + tileOffset[0]) - pin(fullRes[0] * 0.5)), fullRes[1]), divRound(pin(pin(gl_FragCoord[1] + tileOffset[1]) - pin(fullRes[1] * 0.5)), fullRes[1])]);
   	renderView(uv);
   };
@@ -27503,7 +27503,7 @@ function canonicalFactory245($bindings, $runtime) {
   	return pin3(new $runtime.PooledFloat32Array([pin(pin(viewMatrix[0] * v[0]) + pin(viewMatrix[1] * v[1])) + pin(viewMatrix[2] * v[2]), pin(pin(viewMatrix[4] * v[0]) + pin(viewMatrix[5] * v[1])) + pin(viewMatrix[6] * v[2]), pin(pin(viewMatrix[8] * v[0]) + pin(viewMatrix[9] * v[1])) + pin(viewMatrix[10] * v[2])]));
   };
   function main () {
-  	var fullRes = fullResolution[0] > 0 ? fullResolution : resolution;
+  	var fullRes = fullResolution[0] > 0 ? (fullResolution instanceof Float32Array ? $runtime.copy(fullResolution) : fullResolution) : (resolution instanceof Float32Array ? $runtime.copy(resolution) : resolution);
   	if (fullRes[0] < 1) {
   	(fullRes[0] = 1024, fullRes[1] = 1024, fullRes);
   	};
@@ -28672,9 +28672,9 @@ function canonicalFactory252($bindings, $runtime) {
   	if (gradientType == 2) {
   	var cornerSt = rotate2D(st, angle);
   	var cTL = color1 instanceof Float32Array ? $runtime.copy(color1) : color1;
-  	var cTR = colorCount >= 3 ? color2 : color1;
-  	var cBL = colorCount >= 3 ? color3 : color2;
-  	var cBR = colorCount >= 4 ? color4 : cBL;
+  	var cTR = colorCount >= 3 ? (color2 instanceof Float32Array ? $runtime.copy(color2) : color2) : (color1 instanceof Float32Array ? $runtime.copy(color1) : color1);
+  	var cBL = colorCount >= 3 ? (color3 instanceof Float32Array ? $runtime.copy(color3) : color3) : (color2 instanceof Float32Array ? $runtime.copy(color2) : color2);
+  	var cBR = colorCount >= 4 ? (color4 instanceof Float32Array ? $runtime.copy(color4) : color4) : (cBL instanceof Float32Array ? $runtime.copy(cBL) : cBL);
   	var top = mix(cTL, cTR, cornerSt[0]);
   	var bottom = mix(cBL, cBR, cornerSt[0]);
   	mix(bottom, top, cornerSt[1]).reduce((res,el,i)=>(res[i] = el, res), color);
@@ -29163,7 +29163,7 @@ function canonicalFactory254($bindings, $runtime) {
   	var globalCoord = new $runtime.PooledFloat32Array([gl_FragCoord[0] + tileOffset[0], gl_FragCoord[1] + tileOffset[1]]);
   	var maxIter = min(iterations, MAX_ITER);
   	var effZoom = getEffectiveZoom(poi);
-  	var rot = (poi > 0) ? 0 : rotation;
+  	var rot = (poi > 0) ? 0 : (rotation instanceof Float32Array ? $runtime.copy(rotation) : rotation);
   	var _local_cX_df_1 = new $runtime.PooledFloat32Array([0, 0]), cY_df = new $runtime.PooledFloat32Array([0, 0]);
   	(getPOI(poi, _local_cX_df_1, cY_df), [_local_cX_df_1, cY_df] = getPOI.__out__, getPOI.__return__);
   	var value = 0;
@@ -29917,9 +29917,9 @@ function canonicalFactory258($bindings, $runtime) {
   	(p[0] += osc1, p[1] += 0, p);
   	};
   	var n1 = shape(shape1, p);
-  	var phase1 = (animMode == 2) ? anim : 0;
-  	var phase2 = (animMode == 2) ? anim : 0;
-  	var phase3 = (animMode == 2) ? anim : 0;
+  	var phase1 = (animMode == 2) ? (anim instanceof Float32Array ? $runtime.copy(anim) : anim) : 0;
+  	var phase2 = (animMode == 2) ? (anim instanceof Float32Array ? $runtime.copy(anim) : anim) : 0;
+  	var phase3 = (animMode == 2) ? (anim instanceof Float32Array ? $runtime.copy(anim) : anim) : 0;
   	var s2 = 10.100000381469727 - scale2;
   	abs(mod(new $runtime.PooledFloat32Array([p[0] * s2, p[1] * s2]), 2).map(function (_) {return _ - 1;})).reduce((res,el,i)=>(res[i] = el, res), p);
   	if (animMode == 1) {
@@ -29940,7 +29940,7 @@ function canonicalFactory258($bindings, $runtime) {
   	(p[0] += -osc3, p[1] += 0, p);
   	};
   	var n3 = shape(shape3, p);
-  	var shift = (animMode == 0) ? anim : 0;
+  	var shift = (animMode == 0) ? (anim instanceof Float32Array ? $runtime.copy(anim) : anim) : 0;
   	var color = new $runtime.PooledFloat32Array([0, 0, 0]);
   	if (blend < 1) {
   	smoothFract_vec3(new $runtime.PooledFloat32Array([fract(val + n3 * repeat3 + phase3 + shift), fract(val + n3 * repeat3 + phase3 + shift), fract(val + n3 * repeat3 + phase3 + shift)])).reduce((res,el,i)=>(res[i] = el, res), color);
@@ -31642,7 +31642,7 @@ function canonicalFactory269($bindings, $runtime) {
   	var h = new $runtime.PooledFloat32Array([s[0] * 0.5, s[1] * 0.5]);
   	var a = vec2.subtract([], mod(p, s), h);
   	var b = vec2.subtract([], mod(new $runtime.PooledFloat32Array([p[0] + h[0], p[1] + h[1]]), s), h);
-  	var g = length(a) < length(b) ? a : b;
+  	var g = length(a) < length(b) ? (a instanceof Float32Array ? $runtime.copy(a) : a) : (b instanceof Float32Array ? $runtime.copy(b) : b);
   	var d = hexDist(g);
   	var edge = 0.5 * t;
   	return smoothstep(edge + smoothness, edge - smoothness, d);
@@ -33521,8 +33521,8 @@ function canonicalFactory279($bindings, $runtime) {
   	} else {
   	if ((loopOffset >= 300) && (loopOffset <= 380)) {
   	var idx = (loopOffset - 300) / 10;
-  	var interp = idx <= 6 ? idx : idx + 3;
-  	var f = loopOffset == 300 ? map(freq, 1, 6, 1, 20) : freq;
+  	var interp = idx <= 6 ? (idx instanceof Float32Array ? $runtime.copy(idx) : idx) : idx + 3;
+  	var f = loopOffset == 300 ? map(freq, 1, 6, 1, 20) : (freq instanceof Float32Array ? $runtime.copy(freq) : freq);
   	return 1 - value(new $runtime.PooledFloat32Array([st[0] + seedVal, st[1] + seedVal]), f, interp, speed);
   	} else {
   	if (loopOffset == 400) {
@@ -34022,7 +34022,7 @@ function canonicalFactory283($bindings, $runtime) {
   	var isGlyph = renderNumber(cellNum, cellUV);
   	var cellColor = isWhiteCell ? 1 : 0;
   	var glyphColor = isWhiteCell ? 0 : 1;
-  	var finalColor = isGlyph ? glyphColor : cellColor;
+  	var finalColor = isGlyph ? (glyphColor instanceof Float32Array ? $runtime.copy(glyphColor) : glyphColor) : (cellColor instanceof Float32Array ? $runtime.copy(cellColor) : cellColor);
   	return new $runtime.PooledFloat32Array([finalColor, finalColor, finalColor, 1]);
   };
   function colorBars (uv) {

@@ -885,11 +885,84 @@ function preserveIntCastPrecedence(transpiled) {
   return output
 }
 
-// GLSL value semantics: `vecN v = u;` copies. The glsl-transpiler emits a bare alias
-// (`var z = pos;`), so a subsequent component write (mandelbulb's `z[0] = ...`) destroys
-// the aliased source and the `+= pos` recurrence collapses to `2 * z^8` — NaN volumes in
-// synth3d/fractal3d. Scalars pass through untouched; vectors get a pool-backed copy.
-function copyAliasedVectorDeclarations(transpiled) {
+const SIMPLE_VECTOR_IDENT_RE = /^[A-Za-z_$][\w.$]*$/
+const NON_VECTOR_IDENTIFIERS = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity'])
+
+function stripBalancedOuterParens(expr) {
+  let trimmed = expr.trim()
+  while (trimmed.startsWith('(') && trimmed.endsWith(')')) {
+    let depth = 0
+    let matchesEnd = true
+    for (let i = 0; i < trimmed.length; i += 1) {
+      const ch = trimmed[i]
+      if (ch === '(') depth += 1
+      else if (ch === ')') {
+        depth -= 1
+        if (depth === 0 && i < trimmed.length - 1) {
+          matchesEnd = false
+          break
+        }
+      }
+    }
+    if (!matchesEnd || depth !== 0) break
+    trimmed = trimmed.slice(1, -1).trim()
+  }
+  return trimmed
+}
+
+function splitTopLevelTernary(expr) {
+  const source = stripBalancedOuterParens(expr)
+  let depth = 0
+  let qIndex = -1
+  let nestedTernaries = 0
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i]
+    if ('([{'.includes(ch)) depth += 1
+    else if (')]}'.includes(ch)) depth -= 1
+    else if (depth === 0) {
+      if (ch === '?') {
+        if (qIndex === -1) qIndex = i
+        else nestedTernaries += 1
+      } else if (ch === ':' && qIndex !== -1) {
+        if (nestedTernaries === 0) {
+          return {
+            cond: source.slice(0, qIndex).trim(),
+            whenTrue: source.slice(qIndex + 1, i).trim(),
+            whenFalse: source.slice(i + 1).trim(),
+          }
+        }
+        nestedTernaries -= 1
+      }
+    }
+  }
+  return null
+}
+
+function copyTernaryInitializer(expr, targetName) {
+  const parts = splitTopLevelTernary(expr)
+  if (!parts) return null
+  const copyArm = (arm, wrapNested) => {
+    const nested = copyTernaryInitializer(arm, targetName)
+    if (nested !== null) return wrapNested ? `(${nested})` : nested
+    const unwrapped = stripBalancedOuterParens(arm)
+    if (SIMPLE_VECTOR_IDENT_RE.test(unwrapped) && unwrapped !== targetName && !NON_VECTOR_IDENTIFIERS.has(unwrapped)) {
+      return `(${unwrapped} instanceof Float32Array ? $runtime.copy(${unwrapped}) : ${unwrapped})`
+    }
+    return arm
+  }
+  const whenTrue = copyArm(parts.whenTrue, true)
+  const whenFalse = copyArm(parts.whenFalse, false)
+  if (whenTrue === parts.whenTrue && whenFalse === parts.whenFalse) return null
+  return `${parts.cond} ? ${whenTrue} : ${whenFalse}`
+}
+
+// GLSL value semantics: `vecN v = u;` and `vecN v = cond ? a : b;` copy. The
+// glsl-transpiler emits a bare alias (`var z = pos;` or `var result = cond ?
+// sampleLayer(0, uv) : controlColor;`), so a subsequent component write
+// destroys the aliased source (e.g., mandelbulb's `z[0] = ...` or mashup's
+// in-place `mix(result, src, w)` corrupting `controlColor`). Scalars pass
+// through untouched; vectors get a pool-backed copy.
+export function copyAliasedVectorDeclarations(transpiled) {
   let depth = 0
   return transpiled.split('\n').map((line) => {
     let copied = line
@@ -898,6 +971,14 @@ function copyAliasedVectorDeclarations(transpiled) {
         if (initializer === name) return match
         return `var ${name} = ${initializer} instanceof Float32Array ? $runtime.copy(${initializer}) : ${initializer};`
       })
+      if (!copied.includes('instanceof Float32Array')) {
+        const ternaryMatch = copied.match(/^(\s*)var ([A-Za-z_$][\w$]*) = ([^;]+);(\s*)$/)
+        if (ternaryMatch && ternaryMatch[3].includes('?') && ternaryMatch[3].includes(':')) {
+          const [, indent, name, rhs, trail] = ternaryMatch
+          const rewritten = copyTernaryInitializer(rhs, name)
+          if (rewritten !== null) copied = `${indent}var ${name} = ${rewritten};${trail}`
+        }
+      }
     }
     depth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length
     return copied

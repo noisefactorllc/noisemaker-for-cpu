@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { CpuRenderer, createDefaultRegistry, kernelFactories, kernels } from '../src/index.js'
-import { findUnparenthesizedTernaryReduces, transpile } from '../scripts/upstream/compile-glsl.js'
+import { copyAliasedVectorDeclarations, findUnparenthesizedTernaryReduces, transpile } from '../scripts/upstream/compile-glsl.js'
 
 const kernelsSource = () => readFile(new URL('../src/effects/generated/canonical-kernels.js', import.meta.url), 'utf8')
 
@@ -157,4 +157,70 @@ test('points/flow samples an active diffuseTex map instead of dropping the true 
   assert.equal(inactive.maxB, 255)
   assert.ok(inactive.bluePixels > 500, `expected blue pixels without diffuseTex, got ${inactive.bluePixels}`)
   assert.equal(inactive.redPixels, 0)
+})
+
+test('copyAliasedVectorDeclarations copies vector identifiers returned from ternary branches', () => {
+  const compileWithCopy = (glslSource, functionName) => {
+    const js = copyAliasedVectorDeclarations(transpile(glslSource))
+    const runtime = { copy: (v) => new Float32Array(v) }
+    const fn = new Function('$runtime', `${js}\nreturn ${functionName};`)(runtime)
+    return { js, fn }
+  }
+
+  const single = compileWithCopy(`
+    vec4 mutateSelected(bool takeA, vec4 a, vec4 b) {
+      vec4 cur = takeA ? a : b;
+      cur = vec4(9.0, 8.0, 7.0, 6.0);
+      return b;
+    }
+  `, 'mutateSelected')
+  const a1 = new Float32Array([1, 0, 0, 1])
+  const b1 = new Float32Array([0, 1, 0, 1])
+  assert.deepEqual([...single.fn(false, a1, b1)], [0, 1, 0, 1])
+
+  const nested = compileWithCopy(`
+    vec4 mutateNested(bool c1, bool c2, vec4 a, vec4 b, vec4 d) {
+      vec4 cur = c1 ? a : c2 ? b : d;
+      cur = vec4(9.0, 8.0, 7.0, 6.0);
+      return c2 ? b : d;
+    }
+  `, 'mutateNested')
+  assert.deepEqual(
+    [...nested.fn(false, true, new Float32Array([1, 0, 0, 1]), new Float32Array([0, 1, 0, 1]), new Float32Array([0, 0, 1, 1]))],
+    [0, 1, 0, 1],
+  )
+  assert.deepEqual(
+    [...nested.fn(false, false, new Float32Array([1, 0, 0, 1]), new Float32Array([0, 1, 0, 1]), new Float32Array([0, 0, 1, 1]))],
+    [0, 0, 1, 1],
+  )
+})
+
+test('mixer/mashup keeps unwired fallback bands equal to baseTex instead of mutating controlColor', () => {
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
+
+  // Pure green baseTex has luminance 0.587, which with layers=4 (default) and
+  // smoothness=0 selects band 2 (boundaries at 0.25, 0.5, 0.75). With only
+  // layer1Tex wired to red, band 0 and band 2 are unwired and must fall back
+  // to baseTex (green) rather than inheriting band 1's mutated red color.
+  const unwiredBand2 = [
+    'search synth, mixer',
+    'solid(color: #00ff00).write(o0)',
+    'solid(color: #ff0000).write(o1)',
+    'mashup(baseTex: read(o0), layer1Tex: read(o1), smoothness: 0).write(o2)',
+    'render(o2)',
+  ].join('\n')
+  const unwiredRgba = renderer.render(unwiredBand2, { width: 2, height: 2, seed: 1, time: 0 }).toRgba8()
+  assert.deepEqual([...unwiredRgba.slice(0, 4)], [0, 255, 0, 255])
+
+  // Control: with layers=3 (boundaries at 1/3, 2/3), green luminance 0.587
+  // selects wired band 1 (layer1Tex = red).
+  const wiredBand1 = [
+    'search synth, mixer',
+    'solid(color: #00ff00).write(o0)',
+    'solid(color: #ff0000).write(o1)',
+    'mashup(baseTex: read(o0), layer1Tex: read(o1), layers: 3, smoothness: 0).write(o2)',
+    'render(o2)',
+  ].join('\n')
+  const wiredRgba = renderer.render(wiredBand1, { width: 2, height: 2, seed: 1, time: 0 }).toRgba8()
+  assert.deepEqual([...wiredRgba.slice(0, 4)], [255, 0, 0, 255])
 })
