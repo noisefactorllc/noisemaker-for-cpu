@@ -140,6 +140,22 @@ test('unknown value calls warn with S002 and fall back to defaults instead of ha
     () => compileProgram('noise().blendMode(blendTex: hsv(1, 2, 3)).write(o0)'),
     (error) => error.code === 'S001' && /Unknown effect "hsv"/.test(error.message),
   )
+
+  // Surface parameters picking among effect chains still compile the chosen inline chain.
+  const pickedSurface = compileProgram('noise().blendMode(blendTex: pick(noise(), cell())).write(o0)')
+  assert.equal(stepParam(pickedSurface, 'mixer/blendMode', 'blendTex').kind, 'surface')
+  assert.deepEqual(pickedSurface.diagnostics, [])
+
+  // Non-surface parameters picking among unknown calls still emit S002 and fall back to default.
+  const pickedUnknown = compileProgram('solid(color: pick(hsv(1, 1, 1), rgb(1, 0, 0))).write(o0)')
+  assert.deepEqual(stepParam(pickedUnknown, 'synth/solid', 'color'), [0.5, 0.5, 0.5])
+  assert.deepEqual(pickedUnknown.diagnostics, [
+    {
+      code: 'S002',
+      severity: 'warning',
+      message: "Argument out of range for 'color' in solid()",
+    },
+  ])
 })
 
 test('tokenizeDsl matches the pinned upstream lexer on escapes and number forms when NM_REFERENCE_ROOT is set', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {

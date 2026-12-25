@@ -444,11 +444,12 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       const outer = bindings.deferChains
       if (defer) bindings.deferChains = true
       try {
-        if (itemMeta) {
-          itemMeta.tupleType = meta?.tupleType
-          if (value.name === 'pick') itemMeta.choices = meta?.choices
+        const effectiveMeta = itemMeta ?? (meta ? { tupleType: meta.tupleType } : null)
+        if (effectiveMeta) {
+          effectiveMeta.tupleType = meta?.tupleType
+          if (value.name === 'pick') effectiveMeta.choices = meta?.choices
         }
-        return evaluateValue(item, bindings, oscDepth, resolving, { key: at.key, path }, itemMeta)
+        return evaluateValue(item, bindings, oscDepth, resolving, { key: at.key, path }, effectiveMeta)
       } finally {
         bindings.deferChains = outer
       }

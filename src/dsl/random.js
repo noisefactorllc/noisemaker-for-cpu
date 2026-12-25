@@ -192,7 +192,7 @@ function resolvePick(call, ctx, path, evaluate) {
   if (items.length === 0) throw new DslError('pick() needs at least one value', call.loc, 'S012')
   const u = drawFor(call, ctx, path, evaluate)
   const chosen = items[pickIndex(u, items.length)]
-  if (chosen.value?.kind === 'Chain') return evaluate(chosen.value, path)
+  if (chosen.value?.kind === 'Chain') return evaluate(chosen.value, path, false, chosen.meta)
   if (ctx.onMeta && chosen.meta) ctx.onMeta(chosen.meta)
   return chosen.value
 }
