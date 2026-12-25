@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { compileCsl, clearCslCache } from '../src/csl/compiler.js'
+import { compileCsl, clearCslCache, CSL_CACHE_ENTRY_LIMIT } from '../src/csl/compiler.js'
 import { generateKernelSource } from '../src/csl/codegen.js'
 import { parseCsl } from '../src/csl/parser.js'
 import { checkCsl } from '../src/csl/types.js'
@@ -144,4 +144,28 @@ test('CSL compiler validates loop limits before emitting JavaScript', () => {
 
 test('CSL integer division truncates toward zero', () => {
   assert.deepEqual(run('vec4 main() { int positive = 5 / 2; int negative = -5 / 2; positive /= 2; return vec4(float(positive), float(negative), 0.0, 1.0); }'), [1, -2, 0, 1])
+})
+
+test('CSL compiler bounds the compile cache and evicts the least recently used entry', () => {
+  clearCslCache()
+  const source = (index) => `uniform float k = ${index}.0; vec4 main() { return vec4(k); }`
+  const first = compileCsl(source(0))
+  const second = compileCsl(source(1))
+  for (let index = 2; index < CSL_CACHE_ENTRY_LIMIT; index += 1) compileCsl(source(index))
+
+  // A repeat compile of the oldest resident entry refreshes it in place.
+  assert.equal(compileCsl(source(0)), first)
+
+  // Filling the cache past its limit evicts `source(1)` (now the least recently
+  // used entry) and keeps the refreshed `source(0)` resident.
+  compileCsl(source(CSL_CACHE_ENTRY_LIMIT))
+  assert.equal(compileCsl(source(0)), first)
+  assert.notEqual(compileCsl(source(1)), second)
+})
+
+test('clearCslCache releases every cached compilation', () => {
+  const source = 'vec4 main() { return vec4(0.5); }'
+  const first = compileCsl(source)
+  clearCslCache()
+  assert.notEqual(compileCsl(source), first)
 })

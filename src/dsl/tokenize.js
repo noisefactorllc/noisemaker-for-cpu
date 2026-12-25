@@ -81,11 +81,11 @@ export function tokenizeDsl(source, options = {}) {
       let value = ''
       while (index < source.length && source[index] !== quote) {
         if (source[index] === '\n') throw new DslError('Unterminated string', location)
-        if (source[index] === '\\') {
-          advance()
-          const escaped = advance()
-          value += escaped === 'n' ? '\n' : escaped === 't' ? '\t' : escaped
-        } else value += advance()
+        if (source[index] === '\\' && index + 1 < source.length) {
+          value += advance() + advance()
+        } else {
+          value += advance()
+        }
       }
       if (index >= source.length) throw new DslError('Unterminated string', location)
       advance()
@@ -95,13 +95,8 @@ export function tokenizeDsl(source, options = {}) {
     if (/\d/.test(char) || (char === '.' && /\d/.test(source[index + 1] ?? ''))) {
       let lexeme = ''
       while (/\d/.test(source[index] ?? '')) lexeme += advance()
-      if (source[index] === '.') {
+      if (source[index] === '.' && /\d/.test(source[index + 1] ?? '')) {
         lexeme += advance()
-        while (/\d/.test(source[index] ?? '')) lexeme += advance()
-      }
-      if (source[index] === 'e' || source[index] === 'E') {
-        lexeme += advance()
-        if (source[index] === '+' || source[index] === '-') lexeme += advance()
         while (/\d/.test(source[index] ?? '')) lexeme += advance()
       }
       push('number', lexeme, location, Number(lexeme))

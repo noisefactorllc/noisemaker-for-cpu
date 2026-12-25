@@ -228,7 +228,7 @@ function oscTypeOf(rawType, bindings) {
 // an identifier or member path, or the literal's value, with `[Type]` when the
 // value is falsy or the node has none.
 function oscTypeLabel(rawType, node) {
-  if (rawType === OSC_EFFECT_CALL) return 'osc'
+  if (isUnknownValueCall(rawType)) return rawType.name
   if (typeof rawType === 'string' || (typeof rawType === 'number' && rawType) || rawType === true) return String(rawType)
   if (typeof rawType === 'number') return '[Number]'
   if (rawType === false) return '[Boolean]'
@@ -239,12 +239,25 @@ function oscTypeLabel(rawType, node) {
   return `[${nodeType ?? 'unknown'}]`
 }
 
-// Upstream's parser makes osc() an oscillator only when it has a `type:` keyword,
-// an oscKind member as its first positional, no arguments at all, or keywords
-// that are all oscillator fields. Any other osc() stays a call to an effect named
-// `osc`, which a parameter gives its default with S002, without evaluating the
-// call's arguments.
-const OSC_EFFECT_CALL = Object.freeze({ kind: 'oscEffectCall' })
+// Sentinel for a non-automation Call value in a non-surface position (e.g. a
+// non-oscillator osc() call or an unknown call like hsv(...) or random()).
+// Non-surface parameters handle it like upstream validator.js (S002 warning +
+// default fallback on scalar/color/vector/bool params; S001 on string/enum).
+function unknownValueCall(name) {
+  return Object.freeze({ kind: 'unknownValueCall', name })
+}
+
+function isUnknownValueCall(value) {
+  return value?.kind === 'unknownValueCall'
+}
+
+function chainAsUnknownValueCall(chain) {
+  const first = chain?.calls?.[0]
+  if (first?.kind === 'Call' && first.name !== 'read' && first.name !== 'read3d') {
+    return unknownValueCall(first.name)
+  }
+  return null
+}
 
 function isOscillatorCall(call, legacy) {
   const positional = call.args.filter((arg) => arg.name === null)
@@ -442,9 +455,9 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     })
   }
   if (value.kind === 'Call') {
-    if (value.name === 'osc' && !isOscillatorCall(value, bindings.isLegacy1x)) return OSC_EFFECT_CALL
+    if (value.name === 'osc' && !isOscillatorCall(value, bindings.isLegacy1x)) return unknownValueCall('osc')
     if (VALUE_CALLS.has(value.name)) return compileAutomationCall(value, bindings, oscDepth, resolving, at, meta?.audioInput)
-    throw new DslError(`Unsupported DSL value ${value.kind} "${value.name}"`, value.loc)
+    return unknownValueCall(value.name)
   }
   if (value.kind === 'identifier') {
     // A bare member belongs to its typed slot, even when a let uses the
@@ -456,11 +469,19 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       const binding = bindings.boundOf(value) ?? bindings.get(value.name)
       if (binding.kind === 'chainLet') {
         if (bindings.deferChains || !bindings.pending) return binding.chain
+        if (meta?.tupleType !== 'surface') {
+          const fallback = chainAsUnknownValueCall(binding.chain)
+          if (fallback) return fallback
+        }
         return bindings.compileInlineChain(binding.chain, at, { count: false })
       }
       // A let that holds an effect, passed as a value, compiles as that effect,
       // under the let's key (upstream `let:<name>/<op>@<occurrence>`).
       if (binding.kind === 'partial') {
+        const readIdArg = binding.call?.name === 'read'
+        if (!bindings.deferChains && !readIdArg && meta?.tupleType !== 'surface') {
+          return unknownValueCall(binding.call.name)
+        }
         // The call carries the binding in force here, so a later let of the
         // same name does not change what it stands for.
         const call = { kind: 'Call', name: value.name, args: [], argMode: null, loc: value.loc }
@@ -472,7 +493,6 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         // the Read node), so its let-authored `_id:` is rejected where the value
         // is used as a surface, volume or geometry parameter, and not consumed
         // as this use's element id. A chain element keeps it (upstream S011).
-        const readIdArg = binding.call?.name === 'read'
         const idArg = readIdArg ? findLast(binding.call.args, (arg) => arg.name === '_id' && arg[ID_ORIGIN]) : undefined
         if (idArg) bindings.bind(call, { ...binding, call: { ...binding.call, args: binding.call.args.filter((arg) => !(arg.name === '_id' && arg[ID_ORIGIN])) } })
         const result = bindings.compileInlineChain(chain, at, { count: true })
@@ -498,6 +518,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
       // place's key, and is not counted as an element (upstream).
       if (binding.resolved && binding.value?.kind === 'Chain') {
         if (bindings.deferChains) return binding.value
+        if (meta?.tupleType !== 'surface') {
+          const fallback = chainAsUnknownValueCall(binding.value)
+          if (fallback) return fallback
+        }
         if (bindings.pending) {
           // Its chain reading the let again is a cycle.
           if (binding.evaluating) throw new DslError(`Automation cycle detected: ${value.name} -> ${value.name}`, value.loc, 'S001')
@@ -618,6 +642,10 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
   }
   // A value let keeps an effect it holds as written until it is used.
   if (value.kind === 'Chain' && bindings.deferChains) return value
+  if (value.kind === 'Chain' && meta?.tupleType !== 'surface') {
+    const fallback = chainAsUnknownValueCall(value)
+    if (fallback) return fallback
+  }
   if (value.kind === 'Chain' && bindings.pending) return bindings.compileInlineChain(value, at)
   throw new DslError(`Unsupported DSL value ${value.kind}`, value.loc)
 }
@@ -642,7 +670,7 @@ function isNonScalarFallbackValue(resolved, valueMeta) {
   return resolved?.kind === 'color' ||
     resolved?.kind === 'vector' ||
     resolved?.kind === 'surface' ||
-    resolved === OSC_EFFECT_CALL ||
+    isUnknownValueCall(resolved) ||
     Boolean(valueMeta.fromRead3d) ||
     (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved))
 }
@@ -868,7 +896,7 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
         }
       }
     } else if (param?.type === 'member' || param?.type === 'enum') {
-      if (!bindings.isLegacy1x && param.type === 'member' && param.enum && (resolved === OSC_EFFECT_CALL || isAutomationValue(resolved))) {
+      if (!bindings.isLegacy1x && param.type === 'member' && param.enum && (isUnknownValueCall(resolved) || isAutomationValue(resolved))) {
         throw new DslError(`Invalid enum value for '${name}' in ${call.name}()`, arg.value?.loc ?? arg.loc ?? call.loc, 'S001')
       }
       if (typeof resolved === 'string' && valueMeta.fromString) {
@@ -933,7 +961,7 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Color`, errorLoc, 'S001')
       } else if (!bindings.isLegacy1x && isAutomationValue(resolved)) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Oscillator`, errorLoc, 'S001')
-      } else if (resolved?.kind === 'vector' || resolved === OSC_EFFECT_CALL) {
+      } else if (resolved?.kind === 'vector' || isUnknownValueCall(resolved)) {
         throw new DslError(`String parameter '${name}' requires a quoted string literal, got Call`, errorLoc, 'S001')
       } else if (resolved?.kind === 'surface' && (resolved.fromRead || /^o\d+$/.test(resolved.name))) {
         const surfaceKind = resolved.fromRead ? 'Read' : 'OutputRef'
@@ -1023,7 +1051,7 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
           resolved?.kind === 'color' ||
           (resolved?.kind === 'vector' && (param.type === 'mat3' || resolved.vectorWidth !== 2 || resolved.length !== 2)) ||
           resolved?.kind === 'surface' ||
-          resolved === OSC_EFFECT_CALL ||
+          isUnknownValueCall(resolved) ||
           valueMeta.fromRead3d ||
           (typeof resolved === 'string' && !valueMeta.fromString && REFERENCE_NAME.test(resolved)))) {
         bindings.diagnostics.push(Object.freeze({
