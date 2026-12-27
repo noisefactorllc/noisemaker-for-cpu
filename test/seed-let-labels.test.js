@@ -31,6 +31,23 @@ test('a let label and a program label draw their seeds apart', () => {
   assert.deepEqual(program.inheritedSeeds, ['seed'])
 })
 
+test('binding a partial to another keeps its identity and inherited seed', () => {
+  // `b` is `a`'s element at `q`, so it draws where `a` would have drawn `q`.
+  const nested = compileDsl(dsl('let a = noise()\nlet b = a(_id: "q")\nb().write(o0)'), registry)
+  const [held] = effects(nested)
+  assert.equal(held._id, 'q')
+  assert.equal(held.stateKey, 'id_q@synth.noise')
+  assert.deepEqual([held.params.seed], [88])
+  assert.deepEqual(held.inheritedSeeds, ['seed'])
+  // Bound without an `_id:`, the element has no identity and no state key.
+  const plain = compileDsl(dsl('let a = noise()\nlet b = a()\nb().write(o0)'), registry)
+  const [unheld] = effects(plain)
+  assert.equal(unheld._id, undefined)
+  assert.equal(unheld.stateKey, undefined)
+  assert.deepEqual([unheld.params.seed], [22])
+  assert.deepEqual(unheld.inheritedSeeds, ['seed'])
+})
+
 test("calling the let with its own label draws under the let's key with '", () => {
   const compiled = compileDsl(dsl('let a = noise(_id: "k")\na(_id: "k").write(o0)'), registry)
   const [held] = effects(compiled)
