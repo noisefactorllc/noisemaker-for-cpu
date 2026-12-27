@@ -2535,6 +2535,15 @@ function declareBinding(binding, bindings) {
     }
     const element = ownName ? `${op}@${ownName}` : null
     const letKey = element ? bindings.letKey(binding.name, 'effect') : null
+    // A call of a let that holds a chain (`let b = a()`, and `let b = a(seed: 5)`
+    // or `let b = a(_id: "q")`) has no element of its own here, so it names no
+    // element; it is still counted once as a let of this name, as the plain
+    // copy of the same name is, so a later `let b = ...` takes the next index.
+    // Nothing about the called chain is copied: the let keeps the call, and a
+    // use where a chain is not accepted is still unknown.
+    if (!element && (previous?.kind === 'chainLet' || previous?.kind === 'partial')) {
+      bindings.letKey(binding.name, 'effect')
+    }
     const key = element ? joinKey(letKey, element) : null
     countLetValues(written, bindings)
     bindings.markLetIds(call)
