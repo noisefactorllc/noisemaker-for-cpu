@@ -104,3 +104,96 @@ test('chrome and rotate(30) alter the readback at 16x16, seed 1, time 0.25', (t)
     for (let pixel = 0; pixel < 16 * 16; pixel += 1) assert.equal(actual[pixel * 4 + 3], 255)
   }
 })
+
+// Second-quadrant rotate reference. rotate(135) is the case the 30 degree
+// coverage above never reaches, and it is the angle where the sign of the
+// rotation is observable: 135 and -45 differ by a 90 degree turn, so a kernel
+// that reversed the rotation while keeping the angle would land on -45's frame
+// rather than on 135's.
+const QUADRANT_OPTIONS = { width: 32, height: 32, time: 0.25, seed: 1, oneShot: 'initial' }
+
+const renderQuadrant = (source) => new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
+  .render(source, QUADRANT_OPTIONS)
+  .toRgba8()
+
+const QUADRANT_PROGRAMS = {
+  readback: 'search synth, filter\nnoise().write(o0)\nrender(o0)\n',
+  rotate135: 'search synth, filter\nnoise().rotate(rotation: 135).write(o0)\nrender(o0)\n',
+  rotate45: 'search synth, filter\nnoise().rotate(rotation: 45).write(o0)\nrender(o0)\n',
+  rotateNeg45: 'search synth, filter\nnoise().rotate(rotation: -45).write(o0)\nrender(o0)\n',
+}
+
+// Independent closed form of filter/rotate: the pass maps an output uv to
+// p = uv - 0.5, rotates p by +/-angle, re-centres, folds with wrap=1 and samples
+// the readback. `sign` is the only difference between the kernel and its
+// reversal, so the two oracles below bracket the direction question.
+const SIZE = 32
+const TAU_PI = Math.fround(3.14159265359)
+const fract32 = (value) => Math.fround(value - Math.floor(value))
+
+function rotateOracle (readback, degrees, sign) {
+  const angle = Math.fround(Math.fround(Math.fround(degrees) * TAU_PI) / 180)
+  const sine = Math.fround(sign * Math.sin(angle))
+  const cosine = Math.fround(Math.cos(angle))
+  const texel = (u, v) => {
+    const x = Math.min(SIZE - 1, Math.max(0, Math.floor(u * SIZE)))
+    const shaderY = Math.min(SIZE - 1, Math.max(0, Math.floor(v * SIZE)))
+    return ((SIZE - 1 - shaderY) * SIZE + x) * 4
+  }
+  const out = new Uint8ClampedArray(readback.length)
+  for (let row = 0; row < SIZE; row += 1) {
+    const py = Math.fround(Math.fround(Math.fround(SIZE - row - 0.5) * Math.fround(1 / SIZE)) - 0.5)
+    for (let column = 0; column < SIZE; column += 1) {
+      const px = Math.fround(Math.fround(Math.fround(column + 0.5) * Math.fround(1 / SIZE)) - 0.5)
+      const qx = fract32(Math.fround(Math.fround(Math.fround(px * cosine) - Math.fround(py * sine)) + 0.5))
+      const qy = fract32(Math.fround(Math.fround(Math.fround(px * sine) + Math.fround(py * cosine)) + 0.5))
+      const source = texel(qx, qy)
+      const destination = (row * SIZE + column) * 4
+      for (let channel = 0; channel < 4; channel += 1) out[destination + channel] = readback[source + channel]
+    }
+  }
+  return out
+}
+
+test('rotate(rotation: 135) renders the second quadrant and is not the reversed rotation', (t) => {
+  const readback = renderQuadrant(QUADRANT_PROGRAMS.readback)
+  const quadrant = renderQuadrant(QUADRANT_PROGRAMS.rotate135)
+  const firstQuadrant = renderQuadrant(QUADRANT_PROGRAMS.rotate45)
+  const oppositeQuadrant = renderQuadrant(QUADRANT_PROGRAMS.rotateNeg45)
+  assert.equal(quadrant.length, SIZE * SIZE * 4)
+
+  const colors = new Set()
+  for (let pixel = 0; pixel < SIZE * SIZE; pixel += 1) {
+    colors.add(`${quadrant[pixel * 4]},${quadrant[pixel * 4 + 1]},${quadrant[pixel * 4 + 2]}`)
+  }
+  t.diagnostic(`rotate135 rgba8 sha256 ${sha256(quadrant)}`)
+  t.diagnostic(`rotate135 distinct rgb triples ${colors.size}`)
+
+  // Nonconstant output: a working second-quadrant rotation moves the readback,
+  // and the frame it produces is neither flat nor a copy of the readback.
+  const vsReadback = stats(quadrant, readback)
+  t.diagnostic(`rotate135 vs readback ${JSON.stringify(vsReadback)}`)
+  assert.ok(colors.size > 1, 'rotate(135) output is nonconstant')
+  assert.ok(vsReadback.differingPixels > SIZE * SIZE / 2, 'rotate(135) moves most pixels')
+
+  // The second quadrant is not the first quadrant, nor the opposite quadrant.
+  assert.ok(stats(quadrant, firstQuadrant).differingPixels > 0, 'rotate(135) differs from rotate(45)')
+  assert.ok(stats(quadrant, oppositeQuadrant).differingPixels > 0, 'rotate(135) differs from rotate(-45)')
+  assert.notEqual(sha256(quadrant), sha256(firstQuadrant))
+  assert.notEqual(sha256(quadrant), sha256(oppositeQuadrant))
+
+  // Direction: the frame follows the forward-sign oracle and not its reversal.
+  // The forward form is allowed the nearest-texel rounding spread of the pass;
+  // the reversed form must not come within a quarter of the frame of it.
+  const forward = stats(quadrant, rotateOracle(readback, 135, 1))
+  const reversed = stats(quadrant, rotateOracle(readback, 135, -1))
+  t.diagnostic(`rotate135 vs forward oracle ${JSON.stringify(forward)}`)
+  t.diagnostic(`rotate135 vs reversed oracle ${JSON.stringify(reversed)}`)
+  assert.ok(forward.differingPixels < SIZE * SIZE / 16, `forward oracle ${forward.differingPixels}`)
+  assert.ok(reversed.differingPixels > SIZE * SIZE * 3 / 4, `reversed oracle ${reversed.differingPixels}`)
+  assert.ok(reversed.differingPixels > forward.differingPixels * 8, 'rotation direction is distinguishable')
+
+  for (let pixel = 0; pixel < SIZE * SIZE; pixel += 1) {
+    assert.equal(quadrant[pixel * 4 + 3], 255, 'rotate(135) keeps alpha opaque')
+  }
+})
