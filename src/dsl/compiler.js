@@ -356,6 +356,13 @@ function tupleNumber(value, fromLet) {
   return value
 }
 
+// A let whose chain is still compiling is read again here: upstream expands
+// textures eagerly, so a chain that reads itself through a texture parameter
+// never yields an image. Report the cycle instead of recursing.
+function recursiveTexture(name, loc) {
+  return new DslError(`Recursive texture reference: '${name}'`, loc, 'S005')
+}
+
 // `resolving` threads the chain of binding names currently being resolved so a
 // cyclic let set (`let a = b`, `let b = a`) fails instead of looping forever,
 // as upstream's validator substitution detects the same cycle.
@@ -1152,6 +1159,10 @@ class CompileScope extends Map {
     // Effects passed as values inside a let that holds an effect: counted once,
     // where the let is written, and not again where the let is called.
     this.letChains = new WeakSet()
+    // The chains currently being expanded, innermost last, with the let whose
+    // binding they stand for. A chain that reaches itself again is a recursive
+    // texture, not an expansion to repeat until the stack overflows.
+    this.expandingChains = []
     this.letClonedArrays = new WeakSet()
     this.letClonedArgs = new WeakSet()
     this.letElements = new WeakMap()
@@ -1505,6 +1516,27 @@ class CompileScope extends Map {
 
   // An effect passed as a value draws under the value's key: `<key>/e:<op>/...`.
   compileInlineChain(chain, at, { count = !this.letChains.has(chain) } = {}) {
+    // A chain reached again while it is still open reads itself, whether
+    // directly (`let c = blendMode(blendTex: c())`), mid-chain
+    // (`c().blur()`), through a mutual pair, or through a later element of an
+    // inline chain, so upstream reports the recursive texture (pre.27/pre.47)
+    // instead of recursing until the stack overflows. Chain identity, not a
+    // head name, tells a repeat apart: `subdivide(colorTex: subdivide(...))`
+    // nests fresh chains of one built-in name, and a use of a chain that has
+    // finished expanding is not open any more.
+    if (this.expandingChains.some((frame) => frame.chain === chain)) {
+      const head = chain.calls.find((call) => call?.kind === 'Call') ?? null
+      throw recursiveTexture(head?.name ?? 'texture', chain.loc)
+    }
+    this.expandingChains.push({ chain })
+    try {
+      return this.inlineChain(chain, at, count)
+    } finally {
+      this.expandingChains.pop()
+    }
+  }
+
+  inlineChain(chain, at, count) {
     const keyBase = at ? joinKey(at.key, ...at.path) : null
     const compiled = compileChain(chain, this, { inline: true, keyBase, count })
     const surface = `inline:${this.inlineCount++}`
