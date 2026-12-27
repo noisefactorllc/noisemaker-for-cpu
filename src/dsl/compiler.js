@@ -1213,7 +1213,9 @@ class CompileScope extends Map {
   takeId(arg, loc) {
     const origin = arg[ID_ORIGIN]
     if (!origin) return
-    if (origin.taken) throw new DslError(`_id: "${arg.value}" is in a 'let' value used more than once, so its uses would share one id`, loc, 'S011')
+    // The report names the label the let wrote, not the use that revisited it
+    // (upstream S011 at the original `_id:` value).
+    if (origin.taken) throw new DslError(`_id: "${arg.value}" is in a 'let' value used more than once, so its uses would share one id`, origin.loc ?? loc, 'S011')
     origin.taken = true
   }
 
@@ -1265,7 +1267,7 @@ class CompileScope extends Map {
     if (value.kind === 'Chain') return value.calls.forEach((call) => this.markLetIds(call.kind === 'Subchain' ? call.body : call))
     if (value.kind === 'Call') {
       for (const arg of value.args) {
-        if (arg.name === '_id' && !arg[ID_ORIGIN]) arg[ID_ORIGIN] = { taken: false }
+        if (arg.name === '_id' && !arg[ID_ORIGIN]) arg[ID_ORIGIN] = { taken: false, loc: arg.value?.loc ?? arg.loc }
         this.markLetIds(arg.value)
       }
     } else if (value.kind === 'binary') { this.markLetIds(value.left); this.markLetIds(value.right) }
