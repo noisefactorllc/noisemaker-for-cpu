@@ -2571,6 +2571,10 @@ function declareBinding(binding, bindings) {
         if (existing) bindings.bind(copy, existing)
         return copy
       }
+      // A partial with no element (a call of a let holding a chain, `let c = a()`)
+      // stands for the call it holds, so a copy of it declares that call again
+      // rather than a second partial that names no element.
+      if (!alias.element) return declareBinding({ ...binding, value: alias.call }, bindings)
       // A plain copy is still a let of this name, counted in declaration
       // order, but it keeps the alias's key, so it re-emits that occurrence.
       bindings.letKey(binding.name, 'effect')
