@@ -489,8 +489,6 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
         if (!bindings.deferChains && !readIdArg && meta?.tupleType !== 'surface') {
           return unknownValueCall(binding.call.name)
         }
-        // The call carries the binding in force here, so a later let of the
-        // same name does not change what it stands for.
         const call = { kind: 'Call', name: value.name, args: [], argMode: null, loc: value.loc }
         bindings.bind(call, binding)
         const chain = { kind: 'Chain', calls: [call], loc: value.loc }
@@ -1585,6 +1583,47 @@ function mergePartial(stored, call) {
   return merged
 }
 
+// A saved call of a let (`let c = a()`) keeps the stamp of the call it was
+// saved from, so every copy of it draws the one draw `c` stamped. A use of it
+// as a texture, after the callee's name was rebound, draws the rebinding under
+// the let it was saved in, reusing that stamp rather than taking a new
+// occurrence: `let:c/<op>@a_1/seed/inherit`.
+function savedTextureStamp(binding, op) {
+  const ownName = binding.unresolved?.occurrence
+  if (!op || !ownName) return null
+  const element = `${op}@${ownName}`
+  const letKey = binding.unresolved.letKey
+  return { element, op, ownName, letKey, key: joinKey(letKey, element),
+    ownNames: new Set([ownName]), unresolved: { ...binding.unresolved } }
+}
+
+// The single resolution of a saved call used as a texture, whether written as
+// `c` or called as `c()`: its callee is looked up where the saved call is
+// used. A callee now bound bare (`let a = noise`) or as a partial
+// (`let a = noise()`) resolves the saved call against it, keeping the options
+// saved with the call and the stamp of its declaration. Null when the callee
+// is not a bare alias or a partial, so the call stays as saved.
+function resolveSavedTexture(binding, bindings) {
+  if (binding?.kind !== 'partial' || binding.element || !binding.unresolved) return null
+  const name = binding.call?.name
+  const callee = name ? bindings.get(name) : null
+  if (!callee || callee === binding) return null
+  if (callee.kind === 'alias') {
+    const call = { ...binding.call, name: callee.name }
+    const definition = bindings.registry.resolve(call.name, call.namespace ? [call.namespace] : bindings.search)
+    const stamped = savedTextureStamp(binding, definition ? drawOperation(call, definition, bindings) : null)
+    return stamped ? { ...binding, call, ...stamped } : null
+  }
+  if (callee.kind === 'partial') {
+    // A partial draws under its own element and let key, with the options the
+    // saved call wrote merged over the partial's (`let a = noise()` keeps its
+    // own occurrence, `noise_3`, and its own key).
+    const call = mergePartial(callee.call, binding.call)
+    return { ...binding, ...callee, call, unresolved: callee.unresolved ?? null }
+  }
+  return null
+}
+
 function effectArguments(call, definition, bindings) {
   let args = call.args
   const copyArg = (arg, patch) => {
@@ -1731,7 +1770,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     if (call.kind === 'MaybeTail') return expandMaybeTail(call, index)
     const start = atStart()
     const letElement = bindings.letElements.get(call)
-    const binding = bindings.boundOf(call) ?? bindings.get(call.name)
+    // A saved call of a let (`let c = a()`) used as a chain argument, directly
+    // or called, is looked up where it is used: the name it saved may have
+    // been rebound since. This one step resolves it, so a direct `c` and a
+    // `c()` draw the same element. A statement element keeps the call it
+    // saved, so `c().write(o0)` stays an unknown effect.
+    const read = bindings.boundOf(call) ?? bindings.get(call.name)
+    const binding = (inline ? resolveSavedTexture(read, bindings) : null) ?? read
     const chosen = binding?.kind === 'value' && binding.resolved ? singleEffect(binding.value) : null
     if (chosen) call = mergePartial(chosen, call)
     const partial = chosen ? bindings.boundOf(chosen) : binding
