@@ -2545,22 +2545,32 @@ function declareBinding(binding, bindings) {
       const occurrence = bindings.nextOccurrence(drawFunc)
       ownName = writtenId ?? occurrence
     }
-    const element = ownName ? `${op}@${ownName}` : null
-    const letKey = element ? bindings.letKey(binding.name, 'effect') : null
+    const element = op && ownName ? `${op}@${ownName}` : null
+    let letKey = element ? bindings.letKey(binding.name, 'effect') : null
     // A call of a let that holds a chain (`let b = a()`, and `let b = a(seed: 5)`
     // or `let b = a(_id: "q")`) has no element of its own here, so it names no
     // element; it is still counted once as a let of this name, as the plain
     // copy of the same name is, so a later `let b = ...` takes the next index.
     // Nothing about the called chain is copied: the let keeps the call, and a
-    // use where a chain is not accepted is still unknown.
+    // use where a chain is not accepted is still unknown. The let key it was
+    // counted under, and the occurrence the callee's own name would take, are
+    // kept unresolved so a copy can draw the callee under this let instead.
+    let unresolved = null
     if (!element && (previous?.kind === 'chainLet' || previous?.kind === 'partial')) {
-      bindings.letKey(binding.name, 'effect')
+      // A copy of a saved call keeps the stamp of the call it was saved from,
+      // so every copy of `let c = a()` draws the one draw `c` stamped.
+      const counted = bindings.letKey(binding.name, 'effect')
+      unresolved = {
+        letKey: counted,
+        occurrence: writtenId ?? previous?.unresolved?.occurrence ?? bindings.nextOccurrence(own.name),
+      }
+      letKey = null
     }
     const key = element ? joinKey(letKey, element) : null
     countLetValues(written, bindings)
     bindings.markLetIds(call)
     markLetClonedArrays(call, bindings)
-    bindings.set(binding.name, { kind: 'partial', call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), body: bindings.partScope() })
+    bindings.set(binding.name, { kind: 'partial', call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), body: bindings.partScope(), unresolved })
     return
   }
   const alias = aliasBinding(binding.value, bindings)
@@ -2597,7 +2607,35 @@ function declareBinding(binding, bindings) {
       // A partial with no element (a call of a let holding a chain, `let c = a()`)
       // stands for the call it holds, so a copy of it declares that call again
       // rather than a second partial that names no element.
-      if (!alias.element) return declareBinding({ ...binding, value: alias.call }, bindings)
+      if (!alias.element) {
+        const callee = alias.call.name ? bindings.get(alias.call.name) : null
+        // When the callee's name was rebound bare (`let a = noise`), the copy
+        // keeps the call the let saved and draws it under the let it was saved
+        // in, reusing the occurrence stamped there rather than taking a new
+        // one: `let d = c` draws `let:c/<op>@a_1/seed/inherit`.
+        if (callee?.kind === 'alias' && alias.unresolved) {
+          const call = { ...alias.call, name: callee.name }
+          const definition = bindings.registry.resolve(call.name, call.namespace ? [call.namespace] : bindings.search)
+          const op = definition ? drawOperation(call, definition, bindings) : alias.op
+          // The copy is still a let of this name, counted in declaration order.
+          bindings.letKey(binding.name, 'effect')
+          const ownName = alias.unresolved.occurrence
+          const element = op && ownName ? `${op}@${ownName}` : null
+          const letKey = alias.unresolved.letKey
+          const key = element ? joinKey(letKey, element) : null
+          bindings.set(binding.name, { ...alias, call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), unresolved: { ...alias.unresolved } })
+          return
+        }
+        // The re-declared call is stamped where it is written, but a copy keeps
+        // the stamp of the saved call it was written from, so every copy of
+        // `let c = a()` draws the one draw `c` stamped, not a later occurrence.
+        declareBinding({ ...binding, value: alias.call }, bindings)
+        const declared = bindings.get(binding.name)
+        if (alias.unresolved && declared?.unresolved) {
+          bindings.set(binding.name, { ...declared, unresolved: { ...alias.unresolved } })
+        }
+        return
+      }
       // A plain copy is still a let of this name, counted in declaration
       // order, but it keeps the alias's key, so it re-emits that occurrence.
       bindings.letKey(binding.name, 'effect')
