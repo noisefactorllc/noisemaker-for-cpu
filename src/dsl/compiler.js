@@ -2560,6 +2560,9 @@ function declareBinding(binding, bindings) {
         if (existing) bindings.bind(copy, existing)
         return copy
       }
+      // A plain copy is still a let of this name, counted in declaration
+      // order, but it keeps the alias's key, so it re-emits that occurrence.
+      bindings.letKey(binding.name, 'effect')
       const call = cloneBound(alias.call)
       bindCalls(call, bindings)
       markLetClonedArrays(call, bindings)
