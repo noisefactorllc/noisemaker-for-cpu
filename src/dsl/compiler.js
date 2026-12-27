@@ -1717,7 +1717,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       // while a resolved multi-step chain value stays non-callable.
     } else if (target) {
       const partial = target
-      if (partial.kind !== 'partial') throw new DslError(`Binding "${call.name}" is not callable`, call.loc)
+      if (partial.kind !== 'partial') throw new DslError(`Binding "${call.name}" is not callable`, call.loc, 'S001')
       // An `_id:` written where the let is called names the element at this
       // use, with `'` added while it is one of the let's own names (upstream).
       // An id an earlier element claimed falls back to the let's name, and one
