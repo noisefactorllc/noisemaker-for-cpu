@@ -136,3 +136,35 @@ render(o0)`)
     assert.deepEqual(seeds(nested), [42])
   }
 })
+
+test('a copy of a binding that shadows its own effect draws under the copy name', () => {
+  for (const [binding, seed] of [
+    ['let noise = noise()', 50],
+    ['let c = noise()\nlet noise = c()', 50],
+    ['let c = noise()\nlet noise = c', 50],
+    ['let noise = noise(_id: "q")', 83],
+  ]) {
+    const { effects } = compile(`search synth, mixer
+seed 7
+${binding}
+let d = noise
+d().write(o0)
+render(o0)`)
+    assert.deepEqual(ids(effects), ['synth/noise'])
+    assert.deepEqual(seeds(effects), [seed], binding)
+  }
+})
+
+test('the original and a further copy keep their respective draws and options', () => {
+  for (const [name, seed] of [['noise', 21], ['d', 50], ['e', 20]]) {
+    const { effects } = compile(`search synth, mixer
+seed 7
+let noise = noise(octaves: 3)
+let d = noise
+let e = d
+${name}().write(o0)
+render(o0)`)
+    assert.deepEqual(seeds(effects), [seed], name)
+    assert.equal(effects[0].params.octaves, 3)
+  }
+})

@@ -2664,8 +2664,11 @@ function declareBinding(binding, bindings, savedStamp = null) {
       // that name now holds a partial, the copy is a call of the rebound
       // partial, emitted under this let's own key and the rebound element's
       // occurrence name, not under the key of the let it was copied from.
-      const rebound = alias.call.args.length === 0 ? (bindings.get(alias.call.name) ?? bindings.boundOf(alias.call)) : null
-      if (rebound?.kind === 'partial' && rebound !== alias) {
+      const rebound = bindings.get(alias.call.name) ?? bindings.boundOf(alias.call)
+      // A binding that shadows its own effect resolves to the same call.
+      // Its copies keep the arguments and element but draw under their own keys.
+      const sameCall = alias.element && rebound?.call === alias.call
+      if (rebound?.kind === 'partial' && (sameCall || (rebound !== alias && alias.call.args.length === 0))) {
         const letKey = bindings.letKey(binding.name, 'effect')
         const key = rebound.element ? joinKey(letKey, rebound.element) : null
         bindings.set(binding.name, { ...rebound, key, letKey })
