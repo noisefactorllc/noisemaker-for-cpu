@@ -1715,6 +1715,12 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       // Value bindings share a name with effects or built-in reads only in
       // value positions; calling that name still resolves the effect or read,
       // while a resolved multi-step chain value stays non-callable.
+    } else if (target?.kind === 'chainLet' &&
+        (call.name === 'read' || call.name === 'read3d' ||
+          registry.resolve(call.name, call.namespace ? [call.namespace] : search))) {
+      // A chain let's name that an effect also has still calls the effect:
+      // `let solid = noise().noise()` leaves `solid()` as builtin solid, since
+      // a chain is not callable. A name no effect has stays S001.
     } else if (target) {
       const partial = target
       if (partial.kind !== 'partial') throw new DslError(`Binding "${call.name}" is not callable`, call.loc, 'S001')
@@ -2554,6 +2560,17 @@ function declareBinding(binding, bindings) {
   const alias = aliasBinding(binding.value, bindings)
   if (alias) {
     if (alias.kind === 'partial') {
+      // A copied call looks its callee up again where the copy is written: if
+      // that name now holds a partial, the copy is a call of the rebound
+      // partial, emitted under this let's own key and the rebound element's
+      // occurrence name, not under the key of the let it was copied from.
+      const rebound = alias.call.args.length === 0 ? (bindings.get(alias.call.name) ?? bindings.boundOf(alias.call)) : null
+      if (rebound?.kind === 'partial' && rebound !== alias) {
+        const letKey = bindings.letKey(binding.name, 'effect')
+        const key = rebound.element ? joinKey(letKey, rebound.element) : null
+        bindings.set(binding.name, { ...rebound, key, letKey })
+        return
+      }
       const cloneBound = (node) => {
         if (Array.isArray(node)) return node.map(cloneBound)
         if (!node || typeof node !== 'object') return node
