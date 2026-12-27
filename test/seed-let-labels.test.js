@@ -55,3 +55,26 @@ test("calling the let with its own label draws under the let's key with '", () =
   assert.equal(held._id, 'k')
   assert.deepEqual(held.inheritedSeeds, ['seed'])
 })
+
+test('an inline label is reserved before a later output claims it', () => {
+  // No `let` here: the label inside a value is still a label, so the inline
+  // `noise(_id: "z")` draws under `synth.noise@z` and the later program element
+  // at `_id: "z"` draws separately. Each draws its own seed: the direct
+  // element 8, the inline element 93 and the later element 61 -- not a seed
+  // an earlier element already took.
+  const source = 'search synth, mixer\nseed 7\n'
+    + 'noise().blendMode(blendTex: noise(_id: "z")).write(o0)\n'
+    + 'noise(_id: "z").write(o1)\n'
+    + 'render(o0)'
+  const compiled = compileDsl(source, registry)
+  const [direct, blend] = effects(compiled)
+  const inline = blend.inlineChains[0].chain.steps.filter((step) => step.kind === 'effect')
+  const later = compiled.chains[1].steps.filter((step) => step.kind === 'effect')
+  assert.deepEqual([direct.params.seed], [8])
+  assert.deepEqual(inline.map((step) => step.params.seed), [93])
+  assert.deepEqual(later.map((step) => step.params.seed), [61])
+  assert.deepEqual([inline[0]._id, later[0]._id], ['z', 'z'])
+  assert.deepEqual(direct.inheritedSeeds, ['seed'])
+  assert.deepEqual(inline[0].inheritedSeeds, ['seed'])
+  assert.deepEqual(later[0].inheritedSeeds, ['seed'])
+})
