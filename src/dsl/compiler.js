@@ -2456,6 +2456,9 @@ function checkLetCycles(value, bindings, resolving, inExpanded = false) {
     const next = [...resolving, value.name]
     if (binding.kind === 'partial') checkLetCycles(binding.call, bindings, next, true)
     else if (binding.kind === 'chainLet') checkLetCycles(binding.chain, bindings, next, true)
+    // A bare alias substitutes the name it stands for, so `let a = noise` then
+    // `let noise = a` closes a cycle on the effect's own name.
+    else if (binding.kind === 'alias') checkLetCycles({ kind: 'identifier', name: binding.name, loc: value.loc }, bindings, next, inExpanded)
     else if (binding.kind === 'value') checkLetCycles(binding.resolved ? binding.value : binding.expr, bindings, next, true)
     return
   }
