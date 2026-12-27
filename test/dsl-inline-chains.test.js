@@ -161,6 +161,28 @@ test('a chain argument that the authority rejects still fails', () => {
   for (const [source, error] of REJECTED) assert.throws(() => compileDsl(source, registry), error, source)
 })
 
+// A 2D starter is a plain image effect, so its replacement of the current
+// volume drops volume availability: a volume renderer later in the chain has
+// no volume input. Line 2 column 34 is the renderLandscape3d call of that
+// replaced chain. The same chain without the 2D replacement still compiles.
+test('a 2D replacement drops the volume a later volume renderer needs', () => {
+  const registry = createDefaultRegistry()
+  const replaced = 'search synth, synth3d, render\nnoise3d(volumeSize: x16).solid().renderLandscape3d().write(o0)\nrender(o0)\n'
+  assert.throws(
+    () => compileDsl(replaced, registry),
+    (error) => {
+      assert.match(error.message, /volume renderer render\/renderLandscape3d requires a volume input/)
+      assert.match(error.message, /:2:34:/)
+      return true
+    },
+    replaced,
+  )
+  assert.doesNotThrow(() => compileDsl(
+    'search synth, synth3d, render\nnoise3d(volumeSize: x16).renderLandscape3d().write(o0)\nrender(o0)\n',
+    registry,
+  ))
+})
+
 test('the pinned authority accepts the case programs and chain arguments and rejects the same failures when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
   const root = process.env.NM_REFERENCE_ROOT
   const reference = await loadReferenceCompiler(root)
