@@ -145,3 +145,19 @@ test('calling the saved call or a copy of it stays S001', () => {
     assert.throws(() => compile(body), (error) => error.code === 'S001')
   }
 })
+
+test('a labelled saved call counts once and copying a saved call takes no occurrence', () => {
+  for (const first of ['a(_id: "q")', 'a()']) {
+    for (const copy of ['', 'let x = b']) {
+      const { noiseSeeds, draws } = compile(`let a = noise().noise()
+let b = ${first}
+${copy}
+let c = a()
+let a = noise
+let d = c
+d().write(o0)`)
+      assert.deepEqual(noiseSeeds, [[66]])
+      assert.deepEqual(draws, ['let:c/synth.noise@a_2/seed/inherit'])
+    }
+  }
+})

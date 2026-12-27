@@ -2514,7 +2514,7 @@ function namesChosenEffect(value, bindings) {
 // name reassigns it for later statements; reading a pending name reports S003.
 // A bare identifier value must name something resolvable now (an earlier
 // binding, an alias, or an effect), as upstream's declareVar requires.
-function declareBinding(binding, bindings) {
+function declareBinding(binding, bindings, savedStamp = null) {
   if (binding.value?.kind === 'identifier') {
     checkLetCycles(binding.value, bindings, [binding.name])
   }
@@ -2641,9 +2641,12 @@ function declareBinding(binding, bindings) {
     let unresolved = null
     if (!element) {
       const counted = bindings.letKey(binding.name, 'effect')
-      unresolved = {
-        letKey: counted,
-        occurrence: writtenId ?? previous?.unresolved?.occurrence ?? bindings.nextOccurrence(own.name),
+      if (savedStamp) {
+        unresolved = { ...savedStamp }
+      } else {
+        // A label replaces the generated name but still consumes the occurrence.
+        const occurrence = previous?.unresolved?.occurrence ?? bindings.nextOccurrence(own.name)
+        unresolved = { letKey: counted, occurrence: writtenId ?? occurrence }
       }
       letKey = null
     }
@@ -2707,14 +2710,8 @@ function declareBinding(binding, bindings) {
           bindings.set(binding.name, { ...alias, call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), unresolved: { ...alias.unresolved } })
           return
         }
-        // The re-declared call is stamped where it is written, but a copy keeps
-        // the stamp of the saved call it was written from, so every copy of
-        // `let c = a()` draws the one draw `c` stamped, not a later occurrence.
-        declareBinding({ ...binding, value: alias.call }, bindings)
-        const declared = bindings.get(binding.name)
-        if (alias.unresolved && declared?.unresolved) {
-          bindings.set(binding.name, { ...declared, unresolved: { ...alias.unresolved } })
-        }
+        // Count the new let, but reuse the saved call's occurrence.
+        declareBinding({ ...binding, value: alias.call }, bindings, alias.unresolved)
         return
       }
       // A plain copy is still a let of this name, counted in declaration
