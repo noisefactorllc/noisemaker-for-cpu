@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+import { decodePng } from '../src/node/png.js'
+
+// The intake test drives the same entry point the export kit ships:
+// export-kit/kit.config.json maps bin/noisemaker-cpu.js to the kit's
+// engine/bin/noisemaker-cpu.js and injects its program at inject.target.
+const config = JSON.parse(await readFile(resolve('export-kit/kit.config.json'), 'utf8'))
+const pkg = JSON.parse(await readFile(resolve('package.json'), 'utf8'))
+
+const engineBin = config.subtrees.find((entry) => entry.to === 'engine/bin/noisemaker-cpu.js')
+const cli = resolve(engineBin.from)
+
+function render(cliPath, programPath, outputPath) {
+  return spawnSync(
+    process.execPath,
+    [cliPath, 'render', programPath, '--width', '2', '--height', '2', '--output', outputPath],
+    { encoding: 'utf8' },
+  )
+}
+
+test('the export kit targets a 2.x series and injects a DSL program file', () => {
+  assert.match(String(config.series), /^2\./, 'the kit must export the 2.x series')
+  assert.equal(config.inject.type, 'dsl-file')
+  assert.equal(config.inject.target, 'program.dsl')
+  assert.ok(engineBin, 'the kit must ship bin/noisemaker-cpu.js as its engine entry point')
+  assert.equal(pkg.bin['noisemaker-cpu'], './bin/noisemaker-cpu.js')
+  assert.ok(existsSync(cli), `missing export entry point ${cli}`)
+})
+
+test('an injected program renders green pixels through the exported CPU command', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'noisemaker-kit-intake-'))
+  try {
+    const program = [
+      'search synth',
+      'migration 12',
+      'solid(color: #00ff00, _id: "paint").write(o0)',
+      'render(o0)',
+      '',
+    ].join('\n')
+    const programPath = join(dir, config.inject.target)
+    const outputPath = join(dir, 'out.png')
+    await writeFile(programPath, program)
+
+    const result = render(cli, programPath, outputPath)
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /Rendered 2x2 CPU frame/)
+
+    const image = decodePng(await readFile(outputPath))
+    assert.equal(image.width, 2)
+    assert.equal(image.height, 2)
+    for (let pixel = 0; pixel < image.width * image.height; pixel += 1) {
+      const offset = pixel * 4
+      assert.deepEqual(
+        Array.from(image.data.subarray(offset, offset + 4)),
+        [0, 255, 0, 255],
+        `pixel ${pixel} is not opaque green`,
+      )
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('a malformed injected program fails and writes no output', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'noisemaker-kit-intake-'))
+  try {
+    const program = [
+      'search synth',
+      'shaders 99',
+      'solid(color: #00ff00, _id: "paint").write(o0)',
+      'render(o0)',
+      '',
+    ].join('\n')
+    const programPath = join(dir, config.inject.target)
+    const outputPath = join(dir, 'out.png')
+    await writeFile(programPath, program)
+
+    const result = render(cli, programPath, outputPath)
+    assert.notEqual(result.status, 0, 'a malformed shaders directive must fail')
+    assert.match(result.stderr, /99/)
+    assert.equal(existsSync(outputPath), false, 'a failed render must not create output')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
