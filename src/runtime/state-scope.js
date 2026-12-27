@@ -189,6 +189,13 @@ export function assignPlanStateScopes(chains, { legacy1x = false } = {}) {
       if (createsParticleTextures) {
         currentParticlePipelineId = stateKey ?? `${chainScopeId}_${nodeId}`
         currentParticleOwner = { ownerOp: op, ownerIdentity: identity, ownerKey: stateKey }
+      } else if (step.inlineStarter && step._skip !== true) {
+        // Upstream compiles an inline 2.x starter as a fresh chain head, so it replaces
+        // the chain image. A particle pipeline opened upstream no longer owns anything
+        // the steps after it read; leaving the owner in place leaks `global_xyz_id_*`.
+        // A skipped starter never runs, so the chain keeps the owner it inherited.
+        currentParticlePipelineId = null
+        currentParticleOwner = null
       }
 
       const nodePrivateScopes = new Map()
