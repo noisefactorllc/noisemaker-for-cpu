@@ -1907,9 +1907,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
         if (!bindings.isLegacy1x) isInlineStarter = true
       }
       if (start) startsWithGenerator = true
-      hasInput = true
-      hasVolume = true
-      if (isInlineStarter) hasImage = false
+      // A skipped inline starter never runs (upstream), so the chain keeps the
+      // image and volume it arrived with instead of starting a fresh chain.
+      if (!isInlineStarter || !skipped) {
+        hasInput = true
+        hasVolume = true
+        if (isInlineStarter) hasImage = false
+      }
     } else if (definition.domain === 'volume-filter') {
       if (!skipped) {
         if (!hasVolume) throw new DslError(`volume filter ${definition.id} requires a volume input`, call.loc)
@@ -1942,9 +1946,11 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       } else {
         startsWithGenerator = true
       }
-      hasInput = true
-      hasImage = true
-      if (isInlineStarter) hasVolume = false
+      if (!isInlineStarter || !skipped) {
+        hasInput = true
+        hasImage = true
+        if (isInlineStarter) hasVolume = false
+      }
     } else if (!hasImage) {
       const requiresInputTex = definition.passes.some((pass) => Object.values(pass.inputs ?? {}).includes('inputTex'))
       if (requiresInputTex) {
