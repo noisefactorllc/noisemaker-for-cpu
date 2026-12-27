@@ -356,9 +356,8 @@ function tupleNumber(value, fromLet) {
   return value
 }
 
-// A let whose chain is still compiling is read again here: upstream expands
-// textures eagerly, so a chain that reads itself through a texture parameter
-// never yields an image. Report the cycle instead of recursing.
+// A let whose chain is still compiling is read again here: the port returns
+// S005 without overflowing, rather than expanding the chain again.
 function recursiveTexture(name, loc) {
   return new DslError(`Recursive texture reference: '${name}'`, loc, 'S005')
 }
@@ -1159,9 +1158,9 @@ class CompileScope extends Map {
     // Effects passed as values inside a let that holds an effect: counted once,
     // where the let is written, and not again where the let is called.
     this.letChains = new WeakSet()
-    // The chains currently being expanded, innermost last, with the let whose
-    // binding they stand for. A chain that reaches itself again is a recursive
-    // texture, not an expansion to repeat until the stack overflows.
+    // The chains currently being expanded, innermost last; a frame holds just
+    // the chain it expands. A chain that reaches itself again is a recursive
+    // texture, reported as S005 rather than expanded again.
     this.expandingChains = []
     this.letClonedArrays = new WeakSet()
     this.letClonedArgs = new WeakSet()
@@ -1516,17 +1515,15 @@ class CompileScope extends Map {
 
   // An effect passed as a value draws under the value's key: `<key>/e:<op>/...`.
   compileInlineChain(chain, at, { count = !this.letChains.has(chain) } = {}) {
-    // A chain reached again while it is still open reads itself, whether
-    // directly (`let c = blendMode(blendTex: c())`), mid-chain
-    // (`c().blur()`), through a mutual pair, or through a later element of an
-    // inline chain, so upstream reports the recursive texture (pre.27/pre.47)
-    // instead of recursing until the stack overflows. Chain identity, not a
-    // head name, tells a repeat apart: `subdivide(colorTex: subdivide(...))`
-    // nests fresh chains of one built-in name, and a use of a chain that has
-    // finished expanding is not open any more.
+    // A chain reached again while it is still open is a recursive texture: the
+    // port returns S005 here, without overflowing. Chain identity, not a head
+    // name, tells a repeat apart: `subdivide(colorTex: subdivide(...))` nests
+    // fresh chains of one built-in name, and a chain that has finished expanding
+    // is not open any more. The error names the saved binding the chain reads,
+    // not the built-in it happens to start with.
     if (this.expandingChains.some((frame) => frame.chain === chain)) {
-      const head = chain.calls.find((call) => call?.kind === 'Call') ?? null
-      throw recursiveTexture(head?.name ?? 'texture', chain.loc)
+      const saved = this.savedBindingIn([chain]) ?? this.savedBindingIn(this.expandingChains.map((frame) => frame.chain).reverse())
+      throw recursiveTexture(saved ?? 'texture', chain.loc)
     }
     this.expandingChains.push({ chain })
     try {
@@ -1534,6 +1531,18 @@ class CompileScope extends Map {
     } finally {
       this.expandingChains.pop()
     }
+  }
+
+  // The saved binding a cycle reads: the first call in these chains whose name
+  // is a let in scope, the repeated chain before the open chains, innermost
+  // first.
+  savedBindingIn(chains) {
+    for (const chain of chains) {
+      for (const call of chain.calls) {
+        if (call?.kind === 'Call' && this.has(call.name)) return call.name
+      }
+    }
+    return null
   }
 
   inlineChain(chain, at, count) {

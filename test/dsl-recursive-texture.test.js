@@ -23,12 +23,25 @@ function assertRecursiveS005(source, name) {
   )
 }
 
-// A let that reads itself through a texture parameter expands its own chain
-// while that chain compiles, so upstream rejects the cycle (pre.27/pre.47)
-// instead of recursing until the compiler stack overflows.
+// A let that reads itself through a texture parameter has its own chain open
+// while that chain compiles, so the port returns S005 without overflowing.
 test('a let reading itself through blendTex reports S005, not RangeError', () => {
   assertRecursiveS005(
     'search synth, mixer\nseed 7\nlet c = blendMode(blendTex: c())\nnoise().c().write(o0)\nrender(o0)',
+    'c',
+  )
+})
+
+test('a let whose repeated chain starts with a built-in names the saved binding', () => {
+  assertRecursiveS005(
+    'search synth, mixer\nseed 7\nlet c = blendMode(blendTex: noise().c())\nnoise().c().write(o0)\nrender(o0)',
+    'c',
+  )
+})
+
+test('a nested texture around the repeated chain still names the saved binding', () => {
+  assertRecursiveS005(
+    'search synth, mixer\nseed 7\nlet c = blendMode(blendTex: blendMode(blendTex: noise().c()))\nnoise().c().write(o0)\nrender(o0)',
     'c',
   )
 })
