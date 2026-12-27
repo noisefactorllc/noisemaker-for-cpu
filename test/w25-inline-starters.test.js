@@ -83,6 +83,33 @@ test('2.x allows starters inline after upstream steps while shaders 1 rejects th
   }
 })
 
+test('2.x inline starter that replaces a volume reaches later CPU passes without it', () => {
+  // solid() starts its own 2D chain, so the upstream x16 volume must not survive it:
+  // the volume renderer downstream rejects the chain instead of rendering a stale volume.
+  assert.throws(
+    () => compileDsl('search synth, synth3d, render\nnoise3d(volumeSize: x16).solid(color: #00ff00).render3d().write(o0)\nrender(o0)', registry),
+    (err) => err?.name === 'DslError' &&
+      err.line === 2 &&
+      err.column === 48 &&
+      /volume renderer render\/render3d requires a volume input/.test(err.message),
+  )
+
+  // The same replacement through a subchain drops the volume too.
+  assert.throws(
+    () => compileDsl('search synth, synth3d, render\nnoise3d(volumeSize: x16).subchain() { .solid() }.render3d().write(o0)\nrender(o0)', registry),
+    /volume renderer render\/render3d requires a volume input/,
+  )
+
+  // Positive control: without the replacing starter the volume chain still compiles and renders.
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const res = renderer.render(
+    'search synth, synth3d, render\nnoise3d(volumeSize: x16).render3d().write(o0)\nrender(o0)',
+    { width: 4, height: 4 },
+  )
+  assert.equal(res.width, 4)
+  assert.equal(res.height, 4)
+})
+
 test('inline starter seeded draw keys use chain occurrence name and inherit seed without e:<op> nesting', () => {
   const draws = []
   const plan = compileDsl(
