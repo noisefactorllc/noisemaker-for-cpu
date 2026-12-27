@@ -5,6 +5,7 @@ import { createDefaultRegistry, kernelFactories } from '../src/effects/catalog.j
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
+import { compileDsl } from '../src/index.js'
 
 const registry = createDefaultRegistry()
 
@@ -256,4 +257,56 @@ test('inline emitter surface subchains stay live through downstream consumers in
   await renderer.renderAsync(dsl, { width: 2, height: 2 })
   assert.deepEqual(recorded.find((e) => e.op === 'flow').heightRgb, expectedHeight)
   assert.deepEqual(recorded.find((e) => e.op === 'flock').diffuseRgb, expectedDiffuse)
+})
+
+test('a keyed pointsEmit keeps particle texture ownership through points/life and pointsRender', () => {
+  const plan = (emitArgs) => compileDsl(
+    `search synth, render, points\nnoise().pointsEmit(${emitArgs}).life().pointsRender().write(o0)\nrender(o0)`,
+    registry,
+  )
+
+  const keyed = plan('_id: "emit"')
+  const control = plan('')
+  assert.deepEqual(keyed.diagnostics, [])
+
+  const emit = keyed.stepStateKeys[1]
+  const life = keyed.stepStateKeys[2]
+  const render = keyed.stepStateKeys[3]
+  assert.equal(emit.op, 'render.pointsEmit')
+  assert.equal(life.op, 'points.life')
+  assert.equal(render.op, 'render.pointsRender')
+
+  // Emitter-owned particle textures keep the _id key, matching the unkeyed control's node_1.
+  assert.equal(emit.key, 'id_emit@render.pointsEmit')
+  assert.equal(control.stepStateKeys[1].key, 'node_1')
+  assert.deepEqual(emit.state, {
+    global_xyz: 'global_xyz_id_emit@render.pointsEmit',
+    global_vel: 'global_vel_id_emit@render.pointsEmit',
+    global_rgba: 'global_rgba_id_emit@render.pointsEmit',
+  })
+  assert.deepEqual(control.stepStateKeys[1].state, {
+    global_xyz: 'global_xyz_chain_0_node_1',
+    global_vel: 'global_vel_chain_0_node_1',
+    global_rgba: 'global_rgba_chain_0_node_1',
+  })
+
+  // life reads and writes the emitter's XYZ/velocity, not its own copies.
+  assert.equal(life.shared.global_xyz.key, emit.state.global_xyz)
+  assert.equal(life.shared.global_vel.key, emit.state.global_vel)
+  assert.equal(life.shared.global_vel.ownerKey, 'id_emit@render.pointsEmit')
+  assert.equal(life.shared.global_vel.ownerIdentity, 'emit')
+  assert.equal(control.stepStateKeys[2].shared.global_vel.key, control.stepStateKeys[1].state.global_vel)
+
+  // life's own data stays chain-scoped and separate from the emitter's textures.
+  assert.deepEqual(life.state, {
+    global_life_data: 'global_life_data_chain_0',
+    global_life_base_color: 'global_life_base_color_chain_0',
+  })
+  assert.notEqual(life.state.global_life_data, emit.state.global_vel)
+  assert.equal(Object.values(emit.state).includes(life.state.global_life_data), false)
+
+  // pointsRender consumes the same emitter-owned XYZ/RGBA.
+  assert.equal(render.shared.global_xyz.key, emit.state.global_xyz)
+  assert.equal(render.shared.global_rgba.key, emit.state.global_rgba)
+  assert.equal(control.stepStateKeys[3].shared.global_xyz.key, control.stepStateKeys[1].state.global_xyz)
 })
