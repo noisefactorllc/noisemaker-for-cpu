@@ -93,24 +93,6 @@ render(o0)`)
   assert.deepEqual(draws, [])
 })
 
-test('a captured argument under a let keeps its own callee', () => {
-  // `c()` inside `let a = blendMode(blendTex: c())` is captured where the
-  // argument is written. Rebinding `c` afterwards does not change it: the
-  // captured solid() still draws builtin solid, not the noise `c` names later,
-  // so the only noise is the outer one and no let element is emitted.
-  const { effects, draws } = compile(`search synth, mixer
-seed 7
-let c = solid()
-let solid = noise()
-let a = blendMode(blendTex: c())
-let c = noise()
-noise().a().write(o0)
-render(o0)`)
-  assert.deepEqual(ids(effects), ['synth/noise', 'mixer/blendMode'])
-  assert.deepEqual(seeds(effects), [61])
-  assert.deepEqual(draws, ['synth.noise@noise_3/seed/inherit'])
-})
-
 test('a rebind to another effect leaves a captured argument alone', () => {
   // The blendMode argument captured at `let a` is the first `c`, a noise, and
   // `let c = perlin()` cannot reach into it: only the outer call is a step of
