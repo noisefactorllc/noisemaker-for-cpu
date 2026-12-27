@@ -118,3 +118,21 @@ test('an unknown name is still S001', () => {
 a().write(o0)
 render(o0)`), (error) => error.code === 'S001')
 })
+
+test('a captured texture follows the rebound builtin but keeps the captured call', () => {
+  for (const [later, seed] of [['', 22], ['let c = noise()', 61]]) {
+    const { effects, steps } = compile(`search synth, mixer
+seed 7
+let c = solid()
+let solid = noise()
+let a = blendMode(blendTex: c())
+${later}
+noise().a().write(o0)
+render(o0)`)
+    assert.deepEqual(ids(effects), ['synth/noise', 'mixer/blendMode'])
+    assert.deepEqual(seeds(effects), [seed])
+    const nested = inlineEffects(steps[1])
+    assert.deepEqual(ids(nested), ['synth/noise'])
+    assert.deepEqual(seeds(nested), [42])
+  }
+})

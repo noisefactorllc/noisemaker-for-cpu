@@ -1604,7 +1604,7 @@ function savedTextureStamp(binding, op) {
 // saved with the call and the stamp of its declaration. Null when the callee
 // is not a bare alias or a partial, so the call stays as saved.
 function resolveSavedTexture(binding, bindings) {
-  if (binding?.kind !== 'partial' || binding.element || !binding.unresolved) return null
+  if (binding?.kind !== 'partial') return null
   const name = binding.call?.name
   const callee = name ? bindings.get(name) : null
   if (!callee || callee === binding) return null
@@ -1619,6 +1619,8 @@ function resolveSavedTexture(binding, bindings) {
     // saved call wrote merged over the partial's (`let a = noise()` keeps its
     // own occurrence, `noise_3`, and its own key).
     const call = mergePartial(callee.call, binding.call)
+    // A callee that leads back to the saved binding leaves its original call in place.
+    if (bindings.get(call.name) === binding) return null
     return { ...binding, ...callee, call, unresolved: callee.unresolved ?? null }
   }
   return null
@@ -2633,18 +2635,11 @@ function declareBinding(binding, bindings) {
     }
     const element = op && ownName ? `${op}@${ownName}` : null
     let letKey = element ? bindings.letKey(binding.name, 'effect') : null
-    // A call of a let that holds a chain (`let b = a()`, and `let b = a(seed: 5)`
-    // or `let b = a(_id: "q")`) has no element of its own here, so it names no
-    // element; it is still counted once as a let of this name, as the plain
-    // copy of the same name is, so a later `let b = ...` takes the next index.
-    // Nothing about the called chain is copied: the let keeps the call, and a
-    // use where a chain is not accepted is still unknown. The let key it was
-    // counted under, and the occurrence the callee's own name would take, are
-    // kept unresolved so a copy can draw the callee under this let instead.
+    // Even a call whose callee is still unknown counts as a declaration.
+    // Keep its stamp so a texture can resolve the name later without taking
+    // another occurrence or changing the saved call at a statement.
     let unresolved = null
-    if (!element && (previous?.kind === 'chainLet' || previous?.kind === 'partial')) {
-      // A copy of a saved call keeps the stamp of the call it was saved from,
-      // so every copy of `let c = a()` draws the one draw `c` stamped.
+    if (!element) {
       const counted = bindings.letKey(binding.name, 'effect')
       unresolved = {
         letKey: counted,
