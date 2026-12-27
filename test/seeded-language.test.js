@@ -1027,3 +1027,32 @@ test('choices() excludes UI group header labels ending in :', () => {
     /has no choices/,
   )
 })
+
+// A particle emitter's draw keys are scoped by its _id: (upstream names the
+// occurrence after the id, so it numbers separately), while an inherited seed
+// reaches the emitter's seed param the same way either way.
+test('pointsEmit keeps inherited draws under its id, and an explicit seed wins', () => {
+  const drawsFor = (body) => {
+    const draws = []
+    const compiled = compile(`search synth, render\nseed 7\n${body}\nrender(o0)`, { onDraw: (draw) => draws.push(draw) })
+    return { draws, steps: compiled.chains[0].steps }
+  }
+  const unnamed = drawsFor('noise().pointsEmit().write(o0)')
+  assert.deepEqual(unnamed.draws, [
+    { seed: 7, key: 'synth.noise@noise_1/seed/inherit', u: 3207707207 },
+    { seed: 7, key: 'render.pointsEmit@pointsEmit_1/seed/inherit', u: 4023436699 },
+  ])
+  assert.equal(unnamed.steps[0].params.seed, 8)
+  assert.equal(unnamed.steps[1].params.seed, 93)
+  const named = drawsFor('noise().pointsEmit(_id: "emit").write(o0)')
+  assert.deepEqual(named.draws, [
+    { seed: 7, key: 'synth.noise@noise_1/seed/inherit', u: 3207707207 },
+    { seed: 7, key: 'render.pointsEmit@emit/seed/inherit', u: 1234289325 },
+  ])
+  assert.equal(named.steps[0].params.seed, 8)
+  assert.equal(named.steps[1].params.seed, 39)
+  const explicit = drawsFor('noise(seed: 5).pointsEmit(seed: 3, _id: "emit").write(o0)')
+  assert.deepEqual(explicit.draws, [])
+  assert.equal(explicit.steps[0].params.seed, 5)
+  assert.equal(explicit.steps[1].params.seed, 3)
+})
