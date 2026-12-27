@@ -2563,6 +2563,9 @@ function declareBinding(binding, bindings) {
       const call = cloneBound(alias.call)
       bindCalls(call, bindings)
       markLetClonedArrays(call, bindings)
+      // The clone is the same partial, so its inline argument chains are the
+      // ones counted where `alias` was written; each use draws them, uncounted.
+      markLetChains(call, bindings)
       bindings.set(binding.name, { ...alias, call })
       return
     }

@@ -70,3 +70,54 @@ test('a repeated partial counts its inline argument chain once', () => {
   // outer occurrence numbers and so their inherited seeds.
   for (const calls of [2, 3]) assert.equal(seen.get(calls), seen.get(1), `${calls} call(s)`)
 })
+
+// A plain copy of an earlier partial (`let b = a`) clones a's call, inline
+// argument chains included. Those chains were counted where `a` was written, so
+// the copy's uses must reach the same one element and not count it again.
+const COPY_HEADER = `search synth, mixer, filter\nseed 7\nlet a = blendMode(blendTex: noise())\n`
+
+function compileSource(text) {
+  const draws = []
+  const compiled = compileDsl(text, registry, { onDraw: (draw) => draws.push(draw) })
+  const steps = compiled.chains[0].steps
+  return {
+    outer: steps.filter((step) => step.definition?.id === 'synth/noise').map((step) => step.params.seed),
+    inline: steps.flatMap((step) => step.inlineChains ?? []).map(({ chain }) => chain.steps.map((step) => step.params.seed)),
+    draws,
+  }
+}
+
+test('a plain copy of a partial counts its inline argument chain once', () => {
+  // The control: using a directly.
+  const direct = compileSource(`${COPY_HEADER}noise().a().noise().write(o0)\nrender(o0)`)
+  assert.deepEqual(direct.outer, [22, 61], 'direct .a()')
+  assert.deepEqual(direct.inline, [[61]], 'direct .a()')
+
+  const copied = compileSource(`${COPY_HEADER}let b = a\nnoise().b().noise().write(o0)\nrender(o0)`)
+  assert.deepEqual(copied.outer, [22, 61], 'copy .b()')
+  assert.deepEqual(copied.inline, [[61]], 'copy .b()')
+  // The copy reaches a's one element, drawn under a's key.
+  assert.deepEqual(copied.draws, direct.draws, 'copy .b()')
+
+  // Each use of the copy draws that element again, and the copy is not counted
+  // twice: the last noise keeps the seed the control gave it.
+  const twice = compileSource(`${COPY_HEADER}let b = a\nnoise().b().b().noise().write(o0)\nrender(o0)`)
+  assert.deepEqual(twice.outer, [22, 61], 'copy .b().b()')
+  assert.deepEqual(twice.inline, [[61], [61]], 'copy .b().b()')
+  const letDraws = twice.draws.filter((draw) => draw.key.startsWith('let:a/'))
+  assert.deepEqual(
+    letDraws,
+    Array(2).fill(direct.draws.find((draw) => draw.key.startsWith('let:a/'))),
+    'copy .b().b()',
+  )
+})
+
+// A call-site argument written on the copy still overrides a's, and it does not
+// count the cloned argument again.
+test('a copy of a partial keeps call-site overrides', () => {
+  const copied = compileSource(`${COPY_HEADER}let b = a\nnoise().b(mix: 0.5).noise().write(o0)\nrender(o0)`)
+  assert.deepEqual(copied.outer, [22, 61])
+  assert.deepEqual(copied.inline, [[61]])
+  assert.deepEqual(copied.draws, compileSource(`${COPY_HEADER}noise().a().noise().write(o0)\nrender(o0)`).draws)
+})
+
