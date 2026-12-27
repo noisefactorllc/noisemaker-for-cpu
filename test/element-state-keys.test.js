@@ -120,3 +120,15 @@ test('positional media bindings count surface reads and writes in upstream step 
   assert.deepEqual([...(await renderer.renderAsync(source, options)).toRgba8()], [255, 0, 0, 255])
   assert.equal(compileDsl(source, registry).mediaSteps[0].textureId, 'imageTex_step_5')
 })
+
+test('a keyed feedback element keeps its key when another output is inserted before it', () => {
+  const before = compile('noise().feedback(_id: "hero").write(o0)\nrender(o0)')
+  const after = compile('noise().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nrender(o0)')
+
+  const heroKey = before.elementKeys.hero.key
+  assert.equal(heroKey, 'id_hero@filter.feedback')
+  assert.equal(after.elementKeys.hero.key, heroKey)
+  assert.equal(Object.values(after.stepStateKeys).find((step) => step.key === heroKey).op, 'filter.feedback')
+  assert.equal(after.stepStateKeys[0].key, 'node_0')
+  assert.notEqual(heroKey, after.stepStateKeys[0].key)
+})
