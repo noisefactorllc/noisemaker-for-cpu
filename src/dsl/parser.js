@@ -626,8 +626,11 @@ class Parser {
         const keyToken = this.identifier()
         const key = keyToken.lexeme
         this.consume(':')
-        // A value that is not a string ends the arguments, so the closing ')'
-        // check below reports it.
+        // Every key requires a value. Only an absent value is reported here:
+        // ')' and ',' cannot start one, and reporting them where they sit
+        // keeps the argument from being dropped silently. Any other token
+        // ends the arguments, so the closing ')' check below reports it.
+        if (this.check(')') || this.check(',')) throw new DslError('Expected DSL value', location(this.peek()))
         if (this.peek().type !== 'string') break
         const value = this.tokens[this.current++].value
         if (key !== 'name' && key !== 'id') {
