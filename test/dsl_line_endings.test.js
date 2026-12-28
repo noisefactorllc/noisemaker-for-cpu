@@ -104,11 +104,12 @@ test('lone CR occupies one column and never advances the line', () => {
   )
 })
 
-test('// comments consume until LF only; block comments count LF only', () => {
-  // `b` follows a CR that is inside the comment, so it stays commented out and
-  // only the LF ends the comment.
+test('// comments end at CR or LF; block comments count LF only', () => {
+  // A lone CR ends the comment (so `b` is code), but only the LF advances the
+  // line, so `b` stays on line 1 after the CR's column.
   assert.deepEqual(tokensOf('a // c\rb\nc'), [
     ['identifier', 'a', 1, 1],
+    ['identifier', 'b', 1, 8],
     ['identifier', 'c', 2, 1],
     ['eof', '', 2, 2],
   ])

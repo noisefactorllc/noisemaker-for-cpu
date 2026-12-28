@@ -48,7 +48,9 @@ export function tokenizeCsl(source, options = {}) {
   const advance = () => {
     const char = source[index]
     index += 1
-    if (char === '\n') {
+    // A lone `\r` is a legal line break in GLSL/CSL source text; count it as one
+    // line ending but not twice when it is part of a `\r\n` pair.
+    if (char === '\n' || (char === '\r' && source[index] !== '\n')) {
       line += 1
       column = 1
     } else {
@@ -71,7 +73,9 @@ export function tokenizeCsl(source, options = {}) {
     if (char === '/' && source[index + 1] === '/') {
       advance()
       advance()
-      while (index < source.length && source[index] !== '\n') advance()
+      // A lone `\r` also ends a line comment; without it a CR-only source
+      // would swallow every following token into the comment.
+      while (index < source.length && source[index] !== '\n' && source[index] !== '\r') advance()
       continue
     }
 

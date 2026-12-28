@@ -42,7 +42,10 @@ export function tokenizeDsl(source, options = {}) {
     }
     if (char === '/' && source[index + 1] === '/') {
       commentBefore = true
-      while (index < source.length && source[index] !== '\n') advance()
+      // A lone `\r` ends a line comment like `\n` does, so a CR-only program
+      // does not have everything after its first comment swallowed. Line and
+      // column counting stay LF-only (see advance()).
+      while (index < source.length && source[index] !== '\n' && source[index] !== '\r') advance()
       continue
     }
     if (char === '/' && source[index + 1] === '*') {
