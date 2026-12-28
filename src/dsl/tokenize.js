@@ -11,7 +11,9 @@ export function tokenizeDsl(source, options = {}) {
   if (typeof source !== 'string') throw new TypeError('DSL source must be a string')
   const sourceName = options.sourceName ?? '<dsl>'
   const tokens = []
-  let index = 0
+  // A leading UTF-8 BOM (U+FEFF) is encoding signature, not program text: skip
+  // it without advancing line/column so the first token stays at 1:1.
+  let index = source.charCodeAt(0) === 0xfeff ? 1 : 0
   let line = 1
   let column = 1
   let commentBefore = false

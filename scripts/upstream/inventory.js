@@ -162,6 +162,13 @@ function inferDomain(id, namespace) {
 
 const OUTPUT_KEYS = ['outputTex', 'outputTex3d', 'outputGeo', 'outputXyz', 'outputVel', 'outputRgba']
 
+// A leading UTF-8 BOM (U+FEFF) is an encoding signature, not JSON text, and
+// JSON.parse rejects it as an unexpected token. Editors on Windows write the
+// upstream manifest/definition files with one, so drop it before parsing.
+function parseJsonSource(text) {
+  return JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)
+}
+
 export async function loadDefinitionFromDirectory(rootDir, namespace, directoryName) {
   const dir = resolve(rootDir, namespace, directoryName)
   const jsPath = resolve(dir, 'definition.js')
@@ -170,7 +177,7 @@ export async function loadDefinitionFromDirectory(rootDir, namespace, directoryN
   if (!definition) throw new Error(`${namespace}/${directoryName} has no default effect definition`)
   const jsonPath = resolve(dir, 'definition.json')
   if (existsSync(jsonPath)) {
-    const jsonMeta = JSON.parse(readFileSync(jsonPath, 'utf8'))
+    const jsonMeta = parseJsonSource(readFileSync(jsonPath, 'utf8'))
     const merged = { ...definition }
     for (const key of ['format', 'version', 'includes']) {
       if (merged[key] === undefined && jsonMeta[key] !== undefined) {
@@ -190,7 +197,7 @@ async function loadDefinition(namespace, directoryName) {
 }
 
 export function sourceInventory(root = effectsRoot) {
-  const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'))
+  const manifest = parseJsonSource(readFileSync(resolve(root, 'manifest.json'), 'utf8'))
   const ids = Object.keys(manifest).sort()
   if (!ids.length) throw new Error('Empty upstream effect manifest')
   for (const id of ids) {
