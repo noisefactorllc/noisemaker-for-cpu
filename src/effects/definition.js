@@ -191,7 +191,9 @@ function cloneValue(value) {
 function enumValue(param, value, name) {
   if (typeof value === 'string') {
     const key = value.includes('.') ? value.split('.').at(-1) : value
-    if (!(key in (param.choices ?? {})) || param.choices[key] === null) {
+    // Own keys only: inherited Object.prototype members (__proto__,
+    // constructor, toString, ...) are not choices.
+    if (!Object.hasOwn(param.choices ?? {}, key) || param.choices[key] === null) {
       const choices = Object.entries(param.choices ?? {}).filter(([, item]) => item !== null).map(([choice]) => choice)
       throw new TypeError(`Parameter "${name}" must be one of ${choices.join(', ')}`)
     }
@@ -295,7 +297,9 @@ function normalizeValue(param, value, name, options) {
       if (typeof value !== 'string') throw new TypeError(`Parameter "${name}" must be a string`)
       if (param.choices) {
         const key = value.includes('.') ? value.split('.').at(-1) : value
-        if (key in param.choices) value = param.choices[key]
+        // Own keys only: inherited Object.prototype members (__proto__,
+        // constructor, toString, ...) are not choices.
+        if (Object.hasOwn(param.choices, key)) value = param.choices[key]
         else if (!Object.values(param.choices).includes(value)) throw new TypeError(`Parameter "${name}" must be one of ${Object.keys(param.choices).join(', ')}`)
       }
       break
@@ -396,10 +400,16 @@ export class EffectDefinition {
   }
 
   normalizeArguments(args, options) {
+    // A declared `__proto__` parameter must stay an ordinary own key instead of
+    // setting the prototype, so it is written as a data property.
     const values = {}
+    const setValue = (key, value) => {
+      if (key === '__proto__') Object.defineProperty(values, key, { value, writable: true, enumerable: true, configurable: true })
+      else values[key] = value
+    }
     for (const name of this.paramNames) {
       const param = this.params[name]
-      if ('default' in param) values[name] = normalizeValue(param, param.default, name, options)
+      if ('default' in param) setValue(name, normalizeValue(param, param.default, name, options))
     }
     const named = args.length > 0 && args[0].name !== null
     // Deprecated aliases resolve exactly as upstream's resolveParamAliases: an
@@ -416,7 +426,9 @@ export class EffectDefinition {
     for (let index = 0; index < args.length; index += 1) {
       const suppliedName = named ? args[index].name : this.paramNames[index]
       const name = named ? (this.paramAliases?.[suppliedName] ?? suppliedName) : suppliedName
-      if (!name || !(name in this.params)) {
+      // Own keys only: inherited Object.prototype members (__proto__,
+      // constructor, toString, ...) are not parameters.
+      if (!name || !Object.hasOwn(this.params, name)) {
         const badName = suppliedName ?? `argument ${index + 1}`
         throw new TypeError(`Unknown parameter "${badName}" for ${this.id}; accepted: ${this.paramNames.join(', ')}`)
       }
@@ -429,20 +441,20 @@ export class EffectDefinition {
             aliasWarned.add(suppliedName)
             console.warn(`param '${suppliedName}' is deprecated, use '${name}' instead. Aliases will be removed on ${ALIAS_EOL_DATE}.`)
             if (!canonicalSupplied.has(name)) {
-              values[name] = normalizeValue(this.params[name], args[index].value, name, options)
+              setValue(name, normalizeValue(this.params[name], args[index].value, name, options))
             }
           }
           continue
         }
         if (args[index].value === undefined) continue
-        values[name] = normalizeValue(this.params[name], args[index].value, name, options)
+        setValue(name, normalizeValue(this.params[name], args[index].value, name, options))
         continue
       }
       if (args[index].value === undefined) continue
-      values[name] = normalizeValue(this.params[name], args[index].value, name, options)
+      setValue(name, normalizeValue(this.params[name], args[index].value, name, options))
     }
     for (const name of this.paramNames) {
-      if (!(name in values)) throw new TypeError(`Missing required parameter "${name}" for ${this.id}`)
+      if (!Object.hasOwn(values, name)) throw new TypeError(`Missing required parameter "${name}" for ${this.id}`)
     }
     return Object.freeze(values)
   }
