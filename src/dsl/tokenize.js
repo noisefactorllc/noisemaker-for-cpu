@@ -66,9 +66,17 @@ export function tokenizeDsl(source, options = {}) {
 
     const location = start()
     if (char === '#') {
+      // Upstream only recognizes `#` plus exactly 3, 6, or 8 hex digits that are
+      // not followed by an identifier character. Anything else never reaches a
+      // color token: its hex run is not a match, so the `#` is a stray character
+      // and the lexer reports L001 at it. `#123g` fails as a unit rather than
+      // splitting into a color plus an identifier.
       let lexeme = advance()
       while (/[0-9a-fA-F]/.test(source[index] ?? '')) lexeme += advance()
-      if (![4, 7, 9].includes(lexeme.length)) throw new DslError('Colors must use #RGB, #RRGGBB, or #RRGGBBAA', location)
+      const followedByIdentifierChar = /[A-Za-z0-9_]/.test(source[index] ?? '')
+      if (followedByIdentifierChar || ![4, 7, 9].includes(lexeme.length)) {
+        throw new DslError(`Unexpected character ${JSON.stringify(char)}`, location, 'L001')
+      }
       push('color', lexeme, location)
       continue
     }

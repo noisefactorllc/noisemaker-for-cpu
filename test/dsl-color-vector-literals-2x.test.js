@@ -65,33 +65,38 @@ test('valid hex colors parse to exact byte-over-255 values', () => {
 
 // --- 2. malformed hex ------------------------------------------------------
 
-const MALFORMED_HEX = ['#', '#1', '#12', '#1234', '#12345', '#1234567', '#123456789', '#ggg']
+// Upstream's lexer only accepts `#` plus exactly 3, 6, or 8 hex digits not
+// followed by an identifier character. Every other form leaves the `#` as a
+// stray character, so the diagnostic is L001 at the literal's start.
+const MALFORMED_HEX = ['#', '#1', '#12', '#1234', '#12345', '#1234567', '#123456789', '#ggg', '#123g', '#123456z', '#123_']
 
-test('malformed hex lengths and non-hex characters throw a located DslError', () => {
+test('malformed hex lengths and non-hex characters throw a located L001', () => {
   for (const literal of MALFORMED_HEX) {
     const error = locatedError(() => tokenizeDsl(literal, { sourceName: 'bad.dsl' }))
+    assert.equal(error.code, 'L001', literal)
     assert.equal(error.sourceName, 'bad.dsl', literal)
     assert.equal(error.line, 1, literal)
     assert.equal(error.column, 1, literal)
-    assert.equal(error.message, `bad.dsl:1:1: Colors must use #RGB, #RRGGBB, or #RRGGBBAA`, literal)
+    assert.equal(error.message, `bad.dsl:1:1: Unexpected character "#"`, literal)
 
     // Same rejection in a program, reported where the literal starts.
     const inProgram = locatedError(() => parseDsl(program(`solid(color: ${literal}).write(o0)`)))
     assert.equal(inProgram.line, 2, literal)
     assert.equal(inProgram.column, 14, literal)
-    assert.match(inProgram.message, /^<\.?dsl>:2:14: Colors must use #RGB, #RRGGBB, or #RRGGBBAA$/, literal)
+    assert.match(inProgram.message, /^<\.?dsl>:2:14: Unexpected character "#"$/, literal)
 
     const compiled = locatedError(() => compileDsl(program(`solid(color: ${literal}).write(o0)`), registry))
+    assert.equal(compiled.code, 'L001', literal)
     assert.equal(compiled.column, 14, literal)
   }
 })
 
-test('an unseparated non-hex suffix is not silently truncated into a color', () => {
-  assert.deepEqual(tokens('#abcxyz'), ['color:#abc@1:1', 'identifier:xyz@1:5', 'eof:@1:8'])
+test('an unseparated non-hex suffix rejects the whole literal instead of truncating', () => {
   const error = locatedError(() => compileDsl(program('solid(color: #abcxyz).write(o0)'), registry))
+  assert.equal(error.code, 'L001')
   assert.equal(error.line, 2)
-  assert.equal(error.column, 18)
-  assert.match(error.message, /Expected "\)"$/)
+  assert.equal(error.column, 14)
+  assert.match(error.message, /Unexpected character "#"$/)
 })
 
 test('malformed hex is rejected before any color value escapes', () => {
