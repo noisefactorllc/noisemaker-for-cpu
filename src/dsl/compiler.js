@@ -3225,7 +3225,7 @@ function withHostUserEffects(editionRegistry, hostRegistry) {
 
 export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
-  if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc)
+  if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc, 'P004')
 
   const shadersVersion = ast.shaders?.value ?? null
   const hasExplicitProvider = Object.hasOwn(options, 'legacyShadersProvider') || Object.hasOwn(options, 'legacyEditions')

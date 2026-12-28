@@ -31,7 +31,7 @@ test('a second search directive is a located parse error, not a silent merge', (
   ]) {
     const error = parseError(source)
     assert.equal(error.name, 'DslError', source)
-    assert.match(error.message, /Expected effect or IO function name/, source)
+    assert.match(error.message, /Only one search directive is allowed per program|'search' directive must appear before other statements/, source)
   }
 
   const error = parseError('search synth\nsearch noise\nnoise().write(o0)')
@@ -53,7 +53,7 @@ test('search must precede every other statement, so a late search is a parse err
   ]) {
     const error = parseError(source)
     assert.equal(error.name, 'DslError', source)
-    assert.match(error.message, /Expected effect or IO function name/, source)
+    assert.match(error.message, /Only one search directive is allowed per program|'search' directive must appear before other statements/, source)
   }
 
   const late = parseError('search synth\nnoise().write(o0)\nsearch synth')
@@ -77,7 +77,7 @@ test('a repeated namespace inside one search list is kept in order and changes n
 
   // A duplicate of the keyword that also owns a namespace is still a directive error.
   const error = parseError('search synth, render\nsearch render\nperlin().pointsEmit().write(o0)')
-  assert.match(error.message, /Expected effect or IO function name/)
+  assert.match(error.message, /Only one search directive is allowed per program|'search' directive must appear before other statements/)
 })
 
 test('a second seed directive is a P011 error and the first seed stays in force', () => {

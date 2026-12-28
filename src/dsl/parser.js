@@ -173,13 +173,18 @@ class Parser {
         Object.defineProperty(binding, 'planIndex', { value: ast.chains.length, enumerable: false, writable: true, configurable: true })
         ast.bindings.push(binding)
       } else if (this.match('render')) {
-        if (ast.render) throw new DslError('Program may only declare one render surface', location(this.previous()))
+        if (ast.render) throw new DslError('Program may only declare one render surface', location(this.previous()), 'P005')
         const start = this.previous()
         this.consume('(')
         ast.render = this.parseSurface()
         ast.render.loc = location(start)
         this.consume(')')
         this.match(';')
+      } else if (this.check('search')) {
+        // Upstream: `search` is the leading directive only. A second one, or one
+        // written after any other statement, is rejected here rather than being
+        // parsed as a chain and reported as an unknown effect.
+        throw new DslError(ast.search.length ? 'Only one search directive is allowed per program' : "'search' directive must appear before other statements", location(this.peek()), 'P004')
       } else {
         const chain = this.parseChain()
         this.match(';')
