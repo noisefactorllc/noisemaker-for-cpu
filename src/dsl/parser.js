@@ -1032,7 +1032,7 @@ class Parser {
     if (token.type !== 'surface') throw new DslError('Expected surface reference', location(token))
     this.current += 1
     const index = Number(token.lexeme.slice(1))
-    if (index < 0 || index > 7) throw new DslError('Surface reference must be o0 through o7', location(token))
+    if (index < 0 || index > 7) throw new DslError('Surface reference must be o0 through o7', location(token), 'L004')
     return { kind: 'surface', name: token.lexeme, loc: location(token) }
   }
 }

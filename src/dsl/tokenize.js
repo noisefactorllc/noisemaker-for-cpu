@@ -130,7 +130,7 @@ export function tokenizeDsl(source, options = {}) {
       push('operator', char, location)
       continue
     }
-    throw new DslError(`Unexpected character ${JSON.stringify(char)}`, location)
+    throw new DslError(`Unexpected character ${JSON.stringify(char)}`, location, 'L001')
   }
   tokens.push({ type: 'eof', lexeme: '', sourceName, line, column, index })
   return tokens
