@@ -1160,6 +1160,10 @@ class CompileScope extends Map {
     // the chain it expands. A chain that reaches itself again is a recursive
     // texture, reported as S005 rather than expanded again.
     this.expandingChains = []
+    // The effect a let holds, for each open chain (#1211: a chain built from a
+    // call of a let is a fresh chain each expansion, so chain identity alone
+    // does not tell the repeat apart; the held effect does).
+    this.expandingBindings = []
     this.letClonedArrays = new WeakSet()
     this.letClonedArgs = new WeakSet()
     this.letElements = new WeakMap()
@@ -1523,11 +1527,23 @@ class CompileScope extends Map {
       const saved = this.savedBindingIn([chain]) ?? this.savedBindingIn(this.expandingChains.map((frame) => frame.chain).reverse())
       throw recursiveTexture(saved ?? 'texture', chain.loc)
     }
+    // A let of a call (`let c = a()`, `let a = blendMode(blendTex: c)`) expands
+    // to a chain built fresh from its held call each time it is read as a
+    // texture, so an alias cycle through it never repeats a chain node. The
+    // held effect is the same object on every expansion, and is what tells the
+    // repeat apart here (#1211), as upstream's substitution does.
+    const head = chain.calls[0]
+    const held = head?.kind === 'Call' ? this.boundOf(head) : null
+    if (held?.kind === 'partial' && this.expandingBindings.includes(held)) {
+      throw recursiveTexture(head.name, chain.loc)
+    }
     this.expandingChains.push({ chain })
+    this.expandingBindings.push(held)
     try {
       return this.inlineChain(chain, at, count)
     } finally {
       this.expandingChains.pop()
+      this.expandingBindings.pop()
     }
   }
 
