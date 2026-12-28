@@ -135,3 +135,86 @@ test('the CLI reports an unterminated string once and exits 1 without a stack tr
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+// --- Escape-parity coverage added for the string-escape card -----------------
+// Canonical noisemaker 2.x (shaders/src/lang/lexer.js) keeps a quoted string's
+// escapes raw: `\n` is stored as backslash + 'n', not as U+000A. The shaders
+// submodule is empty in this checkout, so the contract is pinned against this
+// repo's own end-to-end evidence (test/dsl-grammar-forms.test.js maps
+// `"""Hello\nWorld"""` to `"Hello\\nWorld"`) and against src/dsl/tokenize.js.
+// The assertions below therefore check the exact canonical characters - the
+// backslash plus the escaped letter - rather than C-style decoded controls.
+
+const codePoints = (text) => Array.from(text, (char) => `U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
+
+test('standard escapes decode to the exact canonical escape pair', () => {
+  const cases = [
+    [String.raw`"a\nb"`, String.raw`a\nb`, ['U+0061', 'U+005C', 'U+006E', 'U+0062']],
+    [String.raw`"a\tb"`, String.raw`a\tb`, ['U+0061', 'U+005C', 'U+0074', 'U+0062']],
+    [String.raw`"a\rb"`, String.raw`a\rb`, ['U+0061', 'U+005C', 'U+0072', 'U+0062']],
+    [String.raw`"a\\b"`, String.raw`a\\b`, ['U+0061', 'U+005C', 'U+005C', 'U+0062']],
+    [String.raw`"a\"b"`, String.raw`a\"b`, ['U+0061', 'U+005C', 'U+0022', 'U+0062']],
+    [String.raw`"a\'b"`, String.raw`a\'b`, ['U+0061', 'U+005C', 'U+0027', 'U+0062']],
+    [String.raw`'a\'b'`, String.raw`a\'b`, ['U+0061', 'U+005C', 'U+0027', 'U+0062']],
+    [String.raw`'a\"b'`, String.raw`a\"b`, ['U+0061', 'U+005C', 'U+0022', 'U+0062']],
+  ]
+  for (const [source, expected, points] of cases) {
+    const value = tokenizeDsl(source).find((token) => token.type === 'string').value
+    assert.equal(value, expected, source)
+    assert.deepEqual(codePoints(value), points, source)
+    // No escape is folded into a control character.
+    assert.equal(/[\u0000-\u001f]/.test(value), false, source)
+  }
+  // The compiled effect parameter carries the same characters, unchanged.
+  assert.equal(textParam(program(String.raw`noise(seed: 1).text(text: "a\nb\tc\rd\\e\"f\'g").write(o0)`)), String.raw`a\nb\tc\rd\\e\"f\'g`)
+})
+
+test('an escaped backslash before the closing quote terminates the literal cleanly', () => {
+  // `"foo\\"` ends in one logical backslash: the quote closes, and the next
+  // token starts right after it.
+  assert.deepEqual(
+    tokenizeDsl(String.raw`"foo\\" x`).map(({ type, value, line, column }) => [type, value, line, column]),
+    [['string', String.raw`foo\\`, 1, 1], ['identifier', undefined, 1, 9], ['eof', undefined, 1, 10]],
+  )
+  // An odd backslash run escapes its quote, so the later quote closes instead.
+  assert.deepEqual(
+    tokenizeDsl(String.raw`"foo\"bar" tail`).map(({ type, value, column }) => [type, value, column]),
+    [['string', String.raw`foo\"bar`, 1], ['identifier', undefined, 12], ['eof', undefined, 16]],
+  )
+  assert.equal(textParam(program(String.raw`noise(seed: 1).text(text: "back\\").write(o0)`)), String.raw`back\\`)
+})
+
+test('non-ASCII and astral literals survive with accurate token positions', () => {
+  // BMP text (é, →) plus an escape, carried through the compiler untouched.
+  assert.equal(textParam(program(String.raw`noise(seed: 1).text(text: "héllo→\t").write(o0)`)), String.raw`héllo→\t`)
+  assert.deepEqual(
+    tokenizeDsl('"héllo→" x').map(({ type, value, line, column }) => [type, value, line, column]),
+    [['string', 'héllo→', 1, 1], ['identifier', undefined, 1, 10], ['eof', undefined, 1, 11]],
+  )
+  // An astral character is two UTF-16 code units, exactly like the lexer's
+  // column counter, so the identifier after it starts at column 8.
+  assert.deepEqual(
+    tokenizeDsl('"a😀b" x').map(({ type, value, line, column }) => [type, value, line, column]),
+    [['string', 'a😀b', 1, 1], ['identifier', undefined, 1, 8], ['eof', undefined, 1, 9]],
+  )
+  assert.deepEqual(codePoints(tokenizeDsl('"a😀b"').find((token) => token.type === 'string').value), ['U+0061', 'U+1F600', 'U+0062'])
+  assert.equal(tokenizeDsl('"héllo→"').find((token) => token.type === 'string').value, 'héllo→')
+})
+
+test('a trailing backslash before EOF is a clean L002, not a crash', () => {
+  for (const [source, line, column] of [
+    ["\"abc\\", 1, 1],
+    ["'abc\\", 1, 1],
+    ["seed 3 \"abc\\", 1, 8],
+  ]) {
+    const error = unterminated(() => tokenizeDsl(source))
+    assert.equal(error.name, 'DslError', source)
+    assert.ok(error instanceof SyntaxError, source)
+    assert.equal(error.code, 'L002', source)
+    assert.equal(error.message, `<dsl>:${line}:${column}: Unterminated string`, source)
+    assert.equal(error.line, line, source)
+    assert.equal(error.column, column, source)
+  }
+  const compiled = unterminated(() => compileDsl(program('noise(seed: 1).text(text: "abc' + String.fromCharCode(92)), createDefaultRegistry()))
+  assert.equal(compiled.message, '<dsl>:3:27: Unterminated string')
+})
