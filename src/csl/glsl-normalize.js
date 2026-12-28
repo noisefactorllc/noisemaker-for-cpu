@@ -162,10 +162,17 @@ export function normalizeCanonicalGlsl(source, options = {}) {
 
   const blockLoweredSource = source.replace(
     /layout\s*\([^)]*\)\s*uniform\s+[A-Za-z_]\w*\s*\{([\s\S]*?)\}\s*;/g,
-    (_, body) => body.split(/\r?\n/).map((line) => {
-      const trimmed = line.trim()
-      return trimmed && !trimmed.startsWith('//') ? `uniform ${trimmed}` : line
-    }).join('\n'),
+    // CR-only shader sources are legal GLSL line breaks: split on them too so a
+    // uniform-block member after a `\r` still gets its `uniform` prefix. Rejoin
+    // with the body's own terminator so a `\r` source does not become an
+    // accidental CRLF (which the LF normalization below would collapse).
+    (_, body) => {
+      const eol = body.match(/\r\n|\r|\n/)?.[0] ?? '\n'
+      return body.split(/\r\n|\r|\n/).map((line) => {
+        const trimmed = line.trim()
+        return trimmed && !trimmed.startsWith('//') ? `uniform ${trimmed}` : line
+      }).join(eol)
+    },
   )
 
   const normalizedLines = blockLoweredSource.replace(/\r\n?/g, '\n').split('\n').map((line) => {
