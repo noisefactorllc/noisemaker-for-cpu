@@ -97,7 +97,7 @@ function parseColor(lexeme) {
   return values
 }
 
-const VALUE_PRECEDENCE = { '+': 1, '-': 1, '*': 2, '/': 2 }
+const VALUE_PRECEDENCE = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2 }
 const FUNCTION_PRECEDENCE = { ...VALUE_PRECEDENCE, '%': 2, '<': 0, '>': 0 }
 const DELIMITER_CLOSERS = new Set([')', ']', '}'])
 
@@ -812,7 +812,17 @@ class Parser {
       }
       const l = toNumber(left, opLoc)
       const r = toNumber(right, opLoc)
-      left = operator.lexeme === '+' ? l + r : operator.lexeme === '-' ? l - r : operator.lexeme === '*' ? l * r : l / r
+      // A zero divisor is kept as an operation instead of folding: upstream's
+      // constant fold would raise, so `x % 0` stays a deferred Binary node
+      // rather than collapsing to NaN.
+      if (operator.lexeme === '%' && r === 0) {
+        left = { kind: 'binary', operator: '%', left, right, loc: opLoc }
+        continue
+      }
+      // `%` is the truncating remainder (`math.fmod`), which is what JavaScript's
+      // `%` computes: -7 % 3 is -1, not the floored 2.
+      left = operator.lexeme === '+' ? l + r : operator.lexeme === '-' ? l - r
+        : operator.lexeme === '*' ? l * r : operator.lexeme === '%' ? l % r : l / r
     }
     return left
   }

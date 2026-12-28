@@ -643,6 +643,8 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
     if (value.operator === '+') return left + right
     if (value.operator === '-') return left - right
     if (value.operator === '*') return left * right
+    // `%` is the truncating remainder, as JavaScript computes it.
+    if (value.operator === '%') return left % right
     return left / right
   }
   // A value let keeps an effect it holds as written until it is used.
@@ -2217,6 +2219,9 @@ function foldConstant(value) {
     const left = foldConstant(value.left)
     const right = foldConstant(value.right)
     if (left === undefined || right === undefined) return undefined
+    // A remainder by zero does not fold (upstream's constant fold cannot
+    // compute it), so the value stays unfolded rather than becoming NaN.
+    if (value.operator === '%') return right === 0 ? undefined : left % right
     return value.operator === '+' ? left + right : value.operator === '-' ? left - right : value.operator === '*' ? left * right : left / right
   }
   return undefined
