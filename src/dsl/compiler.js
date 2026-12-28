@@ -1728,15 +1728,39 @@ function effectArguments(call, definition, bindings) {
   return args
 }
 
+// Names a volume, geometry or surface target may never take: `Object.prototype`'s
+// own members are inherited by every plain object, and `kind` is the runtime's own
+// step discriminator. Binding either names an existing property instead of a
+// stored surface, and read3d() then fails late with a non-DSL Error.
+const RESERVED_TARGET_NAMES = new Set(['kind'])
+
+// One target name, or null when the argument is not a target at all. `none` stores
+// nothing but is a valid slot (compiler messages: `expected vol0-vol7 or none`);
+// volN/geoN (0..7), named surfaces and let-named identifiers name real surfaces.
+function volumeTargetName(value) {
+  if (value?.kind === 'surface') return value.name
+  if (value?.kind !== 'identifier') return null
+  const { name } = value
+  if (name === 'none' || /^(vol|geo)[0-7]$/.test(name)) return name
+  // A reference outside vol0-vol7/geo0-geo7 (vol8) is malformed, not a target.
+  if (REFERENCE_NAME.test(name)) return null
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return null
+  if (RESERVED_TARGET_NAMES.has(name) || Object.hasOwn(Object.prototype, name)) return null
+  return name
+}
+
 // `read3d(vol, geo)` and `write3d(vol, geo)` take two positional references:
 // identifiers such as vol0 and geo0, or surface references (upstream parseWriteCall
-// and the validator's Read3D handling).
+// and the validator's Read3D handling). A rejected identifier is reported here so
+// it becomes a DSL diagnostic instead of an inherited-key binding.
 function volumeReferences(call) {
   if (call.argMode !== 'positional' || call.args.length !== 2) return null
   const names = call.args.map(({ value }) => {
-    if (value?.kind === 'surface') return value.name
-    if (value?.kind === 'identifier' && !value.name.includes('.')) return value.name
-    return null
+    const name = volumeTargetName(value)
+    if (name === null && value?.kind === 'identifier') {
+      throw new DslError(`Expected surface reference - '${value.name}' is not a volume or geometry target`, value.loc ?? call.loc, 'S001')
+    }
+    return name
   })
   return names.includes(null) ? null : names
 }
