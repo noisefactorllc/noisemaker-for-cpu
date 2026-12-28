@@ -75,6 +75,7 @@ function parseColor(lexeme) {
 
 const VALUE_PRECEDENCE = { '+': 1, '-': 1, '*': 2, '/': 2 }
 const FUNCTION_PRECEDENCE = { ...VALUE_PRECEDENCE, '%': 2, '<': 0, '>': 0 }
+const DELIMITER_CLOSERS = new Set([')', ']', '}'])
 
 class Parser {
   constructor(tokens) {
@@ -95,13 +96,22 @@ class Parser {
     this.current += 1
     return true
   }
+  // A closing delimiter that is owed but not written (P002) is told apart from a
+  // closing delimiter that does not match the one open (P001): both report at
+  // the token where the closer was expected.
   consume(lexeme, message = `Expected ${JSON.stringify(lexeme)}`) {
-    if (!this.check(lexeme)) throw new DslError(message, location(this.peek()))
+    if (!this.check(lexeme)) {
+      const token = this.peek()
+      const closing = DELIMITER_CLOSERS.has(lexeme)
+      throw new DslError(message, location(token), closing ? (DELIMITER_CLOSERS.has(token.lexeme) ? 'P001' : 'P002') : undefined)
+    }
     return this.tokens[this.current++]
   }
   identifier(message = 'Expected identifier') {
     const token = this.peek()
-    if (token.type !== 'identifier') throw new DslError(message, location(token))
+    if (token.type !== 'identifier') {
+      throw new DslError(message, location(token), DELIMITER_CLOSERS.has(token.lexeme) ? 'P001' : undefined)
+    }
     this.current += 1
     return token
   }
@@ -860,6 +870,7 @@ class Parser {
       return parseColor(token.lexeme)
     }
     if (token.type === 'surface') return this.parseSurface()
+    if (this.check('{')) this.rejectUnclosedBrace()
     if (this.match('[')) {
       const values = []
       if (!this.check(']')) {
@@ -954,7 +965,32 @@ class Parser {
       }
       return { kind: 'identifier', name: path, loc: location(token) }
     }
-    throw new DslError('Expected DSL value', location(token))
+    throw new DslError('Expected DSL value', location(token), DELIMITER_CLOSERS.has(token.lexeme) ? 'P001' : undefined)
+  }
+
+  // `{` in a value position opens no value: it is either a dict literal the
+  // grammar lacks (report at the brace) or a brace left open where the value
+  // ended (report where its closer was owed, P001).
+  rejectUnclosedBrace() {
+    const open = this.current
+    const expectedCloser = { '(': ')', '[': ']', '{': '}' }
+    const stack = []
+    for (let cursor = open; cursor < this.tokens.length; cursor += 1) {
+      const token = this.tokens[cursor]
+      if (token.type !== 'punctuation') continue
+      if (token.lexeme === '(' || token.lexeme === '[' || token.lexeme === '{') {
+        stack.push(token.lexeme)
+        continue
+      }
+      if (!DELIMITER_CLOSERS.has(token.lexeme)) continue
+      const closer = expectedCloser[stack.pop()]
+      if (closer !== undefined && token.lexeme !== closer) {
+        throw new DslError(`Expected ${JSON.stringify(closer)}`, location(token), 'P001')
+      }
+      if (stack.length === 0) break
+    }
+    // A `{ ... }` that closes itself is still a dict literal the grammar lacks.
+    throw new DslError('Expected DSL value', location(this.tokens[open]), DELIMITER_CLOSERS.has(this.tokens[open].lexeme) ? 'P001' : undefined)
   }
 
   parseSurface() {
