@@ -1033,7 +1033,10 @@ class Parser {
     this.current += 1
     const index = Number(token.lexeme.slice(1))
     if (index < 0 || index > 7) throw new DslError('Surface reference must be o0 through o7', location(token), 'L004')
-    return { kind: 'surface', name: token.lexeme, loc: location(token) }
+    // The index is what the reference means, so the name is rebuilt from it: a
+    // padded `o00`/`o07` names the same surface as `o0`/`o7` instead of becoming
+    // a second, unreachable slot that `render(o0)` can never see.
+    return { kind: 'surface', name: `o${index}`, loc: location(token) }
   }
 }
 
