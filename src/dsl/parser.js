@@ -124,6 +124,10 @@ class Parser {
 
   parseProgram() {
     const ast = { kind: 'DslProgram', search: [], shaders: null, seed: null, gamut: null, migration: null, bindings: [], chains: [], parts: [], render: null, loc: location(this.peek()) }
+    // `;` is a statement separator, so separators written before the leading
+    // `search` are empty statements, not statements that push `search` out of
+    // its leading position.
+    while (this.match(';')) continue
     if (this.match('search')) {
       do ast.search.push(this.searchNamespace().lexeme)
       while (this.match(','))
