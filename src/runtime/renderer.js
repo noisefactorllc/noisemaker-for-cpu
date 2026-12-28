@@ -470,6 +470,9 @@ function textureDimension(spec, axis, ctx, min = 1) {
       if (hasTransform && ctx.params?.[spec.param] === undefined && spec.default !== undefined) {
         value = spec.default
       }
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < min) {
+        throw new RangeError(`texture dimension parameter "${spec.param}" must be a finite integer >= ${min}, received ${String(value)}`)
+      }
       return Math.max(min, Math.round(value))
     }
     if ('screenDivide' in spec) {

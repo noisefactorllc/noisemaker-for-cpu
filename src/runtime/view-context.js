@@ -119,6 +119,13 @@ export class ViewContext {
   }
 
   latch(width, height, tileRegion = null, camera = this.camera) {
+    // A zero, negative, or non-finite size would make `aspect` NaN/Infinity and
+    // silently poison every projection matrix, so reject it at the boundary.
+    for (const [name, value] of [['width', width], ['height', height]]) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+        throw new TypeError(`ViewContext.latch requires a finite positive ${name}, received ${String(value)}`)
+      }
+    }
     this.camera = camera
     const state = programCameraState(camera)
     this.width = width
