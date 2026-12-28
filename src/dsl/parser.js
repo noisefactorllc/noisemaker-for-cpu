@@ -259,6 +259,19 @@ class Parser {
     return !(next.type === 'punctuation' && (next.lexeme === '(' || next.lexeme === '.'))
   }
 
+  // The lexer ends a number literal at its last digit, so a malformed literal
+  // such as `1e`, `1e-3`, or `1.2.3` leaves its tail behind as a separate token
+  // that starts exactly where the digits stop. Report that tail in place: a
+  // directive that consumed only the digits would otherwise accept a truncated
+  // number and let the leftover token (or the next line) parse as a statement.
+  rejectAdjacentNumberTail(number, directive, code) {
+    const next = this.peek()
+    if (next.type === 'eof' || next.line !== number.line) return
+    if (next.type === 'punctuation' && next.lexeme === ';') return
+    if (next.column !== number.column + number.lexeme.length) return
+    throw new DslError(`Unexpected token '${next.lexeme}' in ${directive} directive`, location(next), code)
+  }
+
   // Upstream parseSeedDirective: `seed <uint32>`, once, after the search
   // directive and before every statement.
   parseSeedDirective(ast) {
@@ -273,6 +286,7 @@ class Parser {
       throw new DslError('The seed must be a whole number from 0 to 4294967295', location(value), 'P011')
     }
     this.current += 1
+    this.rejectAdjacentNumberTail(value, 'seed', 'P011')
     ast.seed = { value: Number(value.lexeme), loc: location(start) }
     while (this.match(';')) continue
   }
@@ -327,6 +341,7 @@ class Parser {
       throw new DslError('The migration revision must be a whole number from 1 to 4294967295', location(value), 'P013')
     }
     this.current += 1
+    this.rejectAdjacentNumberTail(value, 'migration', 'P013')
     ast.migration = { value: Number(value.lexeme), loc: location(start) }
     while (this.match(';')) continue
   }
