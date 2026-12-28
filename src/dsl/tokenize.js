@@ -75,7 +75,7 @@ export function tokenizeDsl(source, options = {}) {
     // unparser writes a multi-line string in this form.
     if (char === '"' && source[index + 1] === '"' && source[index + 2] === '"') {
       const end = source.indexOf('"""', index + 3)
-      if (end < 0) throw new DslError('Unterminated string', location)
+      if (end < 0) throw new DslError('Unterminated string', location, 'L002')
       const value = source.slice(index + 3, end)
       while (index < end + 3) advance()
       push('string', value, location, value)
@@ -85,14 +85,14 @@ export function tokenizeDsl(source, options = {}) {
       const quote = advance()
       let value = ''
       while (index < source.length && source[index] !== quote) {
-        if (source[index] === '\n') throw new DslError('Unterminated string', location)
+        if (source[index] === '\n') throw new DslError('Unterminated string', location, 'L002')
         if (source[index] === '\\' && index + 1 < source.length) {
           value += advance() + advance()
         } else {
           value += advance()
         }
       }
-      if (index >= source.length) throw new DslError('Unterminated string', location)
+      if (index >= source.length) throw new DslError('Unterminated string', location, 'L002')
       advance()
       push('string', value, location, value)
       continue
