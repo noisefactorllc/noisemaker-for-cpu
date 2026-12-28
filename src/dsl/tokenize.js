@@ -56,7 +56,9 @@ export function tokenizeDsl(source, options = {}) {
       advance()
       advance()
       while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) advance()
-      if (index >= source.length) throw new DslError('Unterminated block comment', location)
+      // Upstream's lexer reports an unterminated block comment as L003 at the
+      // opening `/*`, the way L002 marks an unterminated string.
+      if (index >= source.length) throw new DslError('Unterminated block comment', location, 'L003')
       advance()
       advance()
       continue
