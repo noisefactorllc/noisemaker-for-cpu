@@ -6,11 +6,35 @@ import { tokenizeDsl } from './tokenize.js'
 const MAX_SEED = 4294967295
 const SHADERS_VERSION_RE = /^1(?:\.(?:0|[1-9][0-9]*)){0,2}$/
 
-// Upstream's parser defers an arithmetic operation only when an operand is a
-// random call or another deferred arithmetic node (isDeferred, toNumber).
+// A dotted name is a member reference (`i.index`, the per-instance iterator
+// members of the scene-composition grammar), never a folded literal, so
+// arithmetic on one is kept as an operation: `1.7 * cos(i.index / i.count)`.
+function isMemberReference(node) {
+  return node?.kind === 'identifier' && node.name.includes('.')
+}
+
+// Whether a value holds a member reference anywhere, so that a call reading one
+// (`cos(i.index / i.count)`) is itself no longer foldable.
+function holdsMemberReference(node) {
+  if (node == null || typeof node !== 'object') return false
+  if (isMemberReference(node)) return true
+  if (node.kind === 'binary') return holdsMemberReference(node.left) || holdsMemberReference(node.right)
+  if (node.kind === 'unary') return holdsMemberReference(node.argument)
+  if (node.kind === 'vector') return (node.values ?? []).some(holdsMemberReference)
+  if (node.kind === 'Call') return (node.args ?? []).some((arg) => holdsMemberReference(arg.value))
+  if (node.kind === 'Chain') return (node.calls ?? []).some(holdsMemberReference)
+  if (node.kind === 'Subchain') return (node.body ?? []).some(holdsMemberReference)
+  return false
+}
+
+// Upstream's parser defers an arithmetic operation when an operand is a random
+// call, a member reference (or a call reading one), or another deferred
+// arithmetic node (isDeferred, toNumber).
 function isDeferred(node) {
   return node != null && typeof node === 'object' &&
-    ((node.kind === 'Call' && RANDOM_FUNCTIONS.has(node.name)) || node.kind === 'binary' || node.kind === 'unary')
+    ((node.kind === 'Call' && (RANDOM_FUNCTIONS.has(node.name) || holdsMemberReference(node))) ||
+      node.kind === 'binary' || node.kind === 'unary' || isMemberReference(node) ||
+      ((node.kind === 'Chain' || node.kind === 'Subchain') && holdsMemberReference(node)))
 }
 
 function toNumber(node, loc) {
