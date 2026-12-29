@@ -100,8 +100,13 @@ export function tokenizeDsl(source, options = {}) {
         while (cursor < source.length && source[cursor] !== char) {
           // An unclosed quote before the body's end (a newline, or the end of
           // input) is the same L002 the main loop reports for it.
-          if (source[cursor] === '\n') throw new DslError('Unterminated string', location, 'L002')
-          if (source[cursor] === '\\' && cursor + 1 < source.length) walk()
+          if (source[cursor] === '\n' || source[cursor] === '\r') throw new DslError('Unterminated string', location, 'L002')
+          if (source[cursor] === '\\' && cursor + 1 < source.length) {
+            walk()
+            // `\` + CRLF continues the literal over both characters, exactly as
+            // the main string rule treats it; line counting stays LF-driven.
+            if (source[cursor] === '\r' && source[cursor + 1] === '\n') walk()
+          }
           walk()
         }
         if (cursor >= source.length) throw new DslError('Unterminated string', location, 'L002')
@@ -196,12 +201,22 @@ export function tokenizeDsl(source, options = {}) {
       const quote = advance()
       let value = ''
       while (index < source.length && source[index] !== quote) {
-        if (source[index] === '\n') throw new DslError('Unterminated string', location, 'L002')
-        if (source[index] === '\\' && index + 1 < source.length) {
-          value += advance() + advance()
-        } else {
+        if (source[index] === '\\') {
+          // An escape stays a raw pair; `\` before CRLF continues the literal
+          // over both characters, like `\` + LF, so line counting is LF-driven.
           value += advance()
+          if (index < source.length) {
+            const escaped = advance()
+            value += escaped
+            if (escaped === '\r' && source[index] === '\n') value += advance()
+          }
+          continue
         }
+        // A bare CR or LF ends the line, so it cannot appear in a literal.
+        if (source[index] === '\n' || source[index] === '\r') {
+          throw new DslError('Unterminated string', location, 'L002')
+        }
+        value += advance()
       }
       if (index >= source.length) throw new DslError('Unterminated string', location, 'L002')
       advance()

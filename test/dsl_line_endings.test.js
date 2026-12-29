@@ -190,7 +190,9 @@ test('escaped line breaks inside single-line strings follow the LF-only rule', (
     assert.equal(outcome.error.column, 1)
     assert.equal(outcome.error.message, '<dsl>:1:1: Unterminated string')
   } else {
-    assert.deepEqual(outcome.tokens, tokensOf('"a\\\nb" x'))
+    // Accepted: the lexeme keeps the raw CRLF, as the pinned lexer keeps every
+    // escape raw, while the token type/value and line fit the positions below.
+    assert.deepEqual(outcome.tokens, [['string', 'a\\\r\nb', 1, 1], ['identifier', 'x', 2, 4], ['eof', '', 2, 5]])
   }
   // CRLF elsewhere in a program must not disturb escapes or later positions.
   assert.deepEqual(tokensOf('"a\\"b"\r\nc'), [
