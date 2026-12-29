@@ -154,6 +154,53 @@ test('array literals and let-cloned arrays with a non-finite component report it
   assert.deepEqual(matrix.diagnostics, [warning('cubeBasis', 'renderCubemap3d', got('Infinity'))])
 })
 
+for (const [label, expression, component] of [
+  ['infinity', '1 / 0', 'Infinity'],
+  ['negative infinity', '-1 / 0', '-Infinity'],
+  ['not a number', '0 / 0', 'NaN'],
+]) {
+  test(`solid color defaults an inline array with ${label} at any position`, () => {
+    for (const components of [[expression, '0.5', '0'], ['1', expression, '0'], ['1', '0.5', expression]]) {
+      const compiled = compileProgram(`solid(color: [${components.join(', ')}]).write(o0)`, 'synth')
+      assert.deepEqual(stepParam(compiled, 'synth/solid', 'color'), [0.5, 0.5, 0.5])
+      assert.deepEqual(compiled.diagnostics, [warning('color', 'solid', got(component))])
+    }
+
+    const finite = compileProgram('solid(color: [0.25, 0.5, 0.75]).write(o0)', 'synth')
+    assert.deepEqual(stepParam(finite, 'synth/solid', 'color'), [0.25, 0.5, 0.75])
+    assert.deepEqual(finite.diagnostics, [])
+  })
+
+  test(`renderCubemap3d cubeBasis defaults an inline array with ${label} at any position`, () => {
+    for (const index of [0, 4, 8]) {
+      const components = ['1', '0', '0', '0', '1', '0', '0', '0', '1']
+      components[index] = expression
+      const compiled = compileProgram(
+        `cellularAutomata3d().renderCubemap3d(cubeBasis: [${components.join(', ')}]).write(o0)`,
+        'synth3d, render',
+      )
+      assert.deepEqual(stepParam(compiled, 'render/renderCubemap3d', 'cubeBasis'), [1, 0, 0, 0, 1, 0, 0, 0, 1])
+      assert.deepEqual(compiled.diagnostics, [warning('cubeBasis', 'renderCubemap3d', got(component))])
+    }
+
+    const finite = compileProgram(
+      'cellularAutomata3d().renderCubemap3d(cubeBasis: [2, 0, 0, 0, 0.5, 0, 0, 0, 3]).write(o0)',
+      'synth3d, render',
+    )
+    assert.deepEqual(stepParam(finite, 'render/renderCubemap3d', 'cubeBasis'), [2, 0, 0, 0, 0.5, 0, 0, 0, 3])
+    assert.deepEqual(finite.diagnostics, [])
+  })
+}
+
+test('an inline color array reports each non-finite component in order and defaults once', () => {
+  const compiled = compileProgram('solid(color: [1 / 0, 0 / 0, 0]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(compiled, 'synth/solid', 'color'), [0.5, 0.5, 0.5])
+  assert.deepEqual(compiled.diagnostics, [
+    warning('color', 'solid', got('Infinity')),
+    warning('color', 'solid', got('NaN')),
+  ])
+})
+
 test('fractal paletteOffset defaults a non-finite component from an array literal', () => {
   const compiled = compileProgram('fractal(paletteOffset: [1 / 0, 0, 0]).write(o0)', 'classicNoisedeck')
   assert.deepEqual(stepParam(compiled, 'classicNoisedeck/fractal', 'paletteOffset'), [0.5, 0.5, 0.5])
