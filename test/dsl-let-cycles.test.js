@@ -35,6 +35,12 @@ const CYCLIC_CASES = [
   ['let b = noise(scaleX: a)\nlet c = noise(scaleX: b)\nlet a = pick(c, solid())', 'a -> c -> a'],
   ['let a = pick(noise(scaleX: b), solid())\nlet b = noise(scaleX: c)\nlet c = noise(scaleX: a)', 'c -> a -> b -> c'],
   ['noise().write(o0)\nlet a = pick(noise(scaleX: a), solid())', 'a -> a'],
+  ['let a = noise\nlet a = a', 'a -> a'],
+  ['let a = noise\nlet b = a\nlet b = b', 'b -> b'],
+  ['let b = noise(scaleX: a)\nlet c = b\nlet d = c\nlet a = pick(d, solid())', 'a -> d -> a'],
+  ['let b = noise(scaleX: c)\nlet c = b()', 'c -> c'],
+  ['let a = noise(scaleX: 1)\nlet b = a(scaleY: b)', 'b -> b'],
+  ['let a = noise(scaleX: b)\nlet b = pick(a, solid())', 'b -> a -> b'],
 ]
 
 const ACCEPTED_CASES = [
@@ -49,6 +55,13 @@ const ACCEPTED_CASES = [
   'let b = noise(scaleX: a)\nlet c = b(scaleX: 3)\nlet a = pick(c, solid())',
   'let b = noise(scaleX: a)\nlet a = 1\nlet c = b\nlet a = pick(c, solid())',
   'let a = pick(blur().subchain() { .tint(amount: a) }, solid())',
+  // A later let that reuses an earlier let keeps the bindings in force where
+  // the reused let was written, so `a` in b's argument names the `let a = 1`
+  // above rather than the name now being declared.
+  'let a = 1\nlet b = noise(scaleX: a)\nlet a = b()',
+  'let a = 1\nlet b = noise(scaleX: a)\nlet a = b(scaleY: 2)',
+  'let a = 1\nlet b = noise(scaleX: a)\nlet c = b\nlet a = c(scaleY: 2)',
+  'let a = 2\nlet b = noise(scaleX: a)\nlet a = b(scaleY: 3)\nlet d = b()',
 ]
 
 test('partial and call lets refuse declaration-time self-references and indirect cycles', () => {
@@ -59,6 +72,34 @@ test('partial and call lets refuse declaration-time self-references and indirect
       body,
     )
   }
+})
+
+test('cycle diagnostics name the code S001 and point at the argument that closes the chain', () => {
+  // Self-reference through a partial call reports the reuse's own argument.
+  assert.throws(
+    () => compileDsl(wrapProgram('let a = noise\nlet b = a\nlet b = b'), registry),
+    (error) => error.code === 'S001' && error.line === 4 && error.column === 9
+      && error.message.includes('Automation cycle detected: b -> b'),
+  )
+  // The closing identifier, not the let, carries the location: column 23 is the
+  // `d` argument inside `pick(d, solid())` on line 5.
+  assert.throws(
+    () => compileDsl(wrapProgram('let b = noise(scaleX: a)\nlet c = b\nlet d = c\nlet a = pick(d, solid())'), registry),
+    (error) => error.code === 'S001' && error.line === 2 && error.column === 23
+      && error.message.includes('Automation cycle detected: a -> d -> a'),
+  )
+  // A rebound partial called under a new name closes on the callee itself.
+  assert.throws(
+    () => compileDsl(wrapProgram('let b = noise(scaleX: c)\nlet c = b()'), registry),
+    (error) => error.code === 'S001' && error.line === 2 && error.column === 23
+      && error.message.includes('Automation cycle detected: c -> c'),
+  )
+  // A let calling itself in its own arguments.
+  assert.throws(
+    () => compileDsl(wrapProgram('let a = noise(scaleX: 1)\nlet b = a(scaleY: b)'), registry),
+    (error) => error.code === 'S001' && error.line === 3 && error.column === 19
+      && error.message.includes('Automation cycle detected: b -> b'),
+  )
 })
 
 test('non-cyclic partial lets, shadowed rebindings, overridden kwargs, and array literals stay accepted', () => {

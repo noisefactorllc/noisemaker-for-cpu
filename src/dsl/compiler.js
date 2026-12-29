@@ -2507,8 +2507,12 @@ function checkLetCycles(value, bindings, resolving, inExpanded = false) {
     const bound = bindings.boundOf(value)
     // Inside an already-declared let, an identifier bound when that let was
     // declared has already been substituted in upstream's AST, so it expands
-    // inline under the same resolving stack rather than naming a symbol.
-    if (inExpanded && bound) {
+    // inline under the same resolving stack rather than naming a symbol. That
+    // holds when the let holding the identifier is reused, too: a chosen effect
+    // copied into a later `let a = b` carries b's arguments, whose identifiers
+    // name the bindings in force where b was written (`let a = 1` above), not
+    // the name now being declared.
+    if (bound) {
       if (bound.kind === 'partial') checkLetCycles(bound.call, bindings, resolving, true)
       else if (bound.kind === 'chainLet') checkLetCycles(bound.chain, bindings, resolving, true)
       else if (bound.kind === 'value') checkLetCycles(bound.resolved ? bound.value : bound.expr, bindings, resolving, true)

@@ -19,6 +19,12 @@ const CYCLIC_CASES = [
   ['let c = perlin\nlet perlin = c', 'perlin -> c -> perlin'],
   ['let a = noise\nlet b = a\nlet noise = b', 'noise -> b -> noise'],
   ['let noise = perlin\nlet a = noise\nlet perlin = a', 'perlin -> a -> perlin'],
+  ['let noise = noise', 'noise -> noise'],
+  ['let p = perlin\nlet q = p\nlet perlin = q', 'perlin -> q -> perlin'],
+  ['let noise = perlin\nlet a = noise\nlet b = a\nlet perlin = b', 'perlin -> b -> perlin'],
+  ['let a = noise\nlet noise = a\nlet a = noise', 'noise -> a -> noise'],
+  ['seed 7\nlet b = noise\nlet c = b\nlet b = c\nlet noise = b', 'noise -> b -> noise'],
+  ['let a = noise\nlet b = a\nlet c = b\nlet noise = c', 'noise -> c -> noise'],
 ]
 
 // Ordinary bare aliases, earlier resolved values and partial calls of aliases
@@ -72,6 +78,40 @@ test('the first declaration of the rebound name reports the cycle', () => {
     () => compileDsl(wrapProgram('let c = perlin\nlet perlin = c'), registry),
     (error) => error.code === 'S001' && error.message.includes('perlin -> c -> perlin') && error.line === 3,
   )
+})
+
+test('a self-alias and a four-hop rebinding report S001 at the closing identifier', () => {
+  // `let noise = noise` closes on itself at the right-hand `noise` (line 2,
+  // column 13), not at the effect name's first use.
+  assert.throws(
+    () => compileDsl(wrapProgram('let noise = noise'), registry),
+    (error) => error.code === 'S001' && error.line === 2 && error.column === 13
+      && error.message.includes('Automation cycle detected: noise -> noise'),
+  )
+  // Four hops through distinct names; the chain still closes on `perlin` and
+  // the location is the `b` in `let perlin = b` (line 5, column 14).
+  assert.throws(
+    () => compileDsl(wrapProgram('let noise = perlin\nlet a = noise\nlet b = a\nlet perlin = b'), registry),
+    (error) => error.code === 'S001' && error.line === 5 && error.column === 14
+      && error.message.includes('Automation cycle detected: perlin -> b -> perlin'),
+  )
+  // A second rebinding of an already-cyclic name is not required to re-report:
+  // the first close wins, at line 3.
+  assert.throws(
+    () => compileDsl(wrapProgram('let a = noise\nlet noise = a\nlet a = noise'), registry),
+    (error) => error.code === 'S001' && error.line === 3 && error.column === 13
+      && error.message.includes('Automation cycle detected: noise -> a -> noise'),
+  )
+})
+
+test('a long alias chain that closes still fails, and stays accepted when it does not', () => {
+  const deep = Array.from({ length: 40 }, (_, i) => `let v${i} = ${i === 0 ? 'noise' : `v${i - 1}`}`).join('\n')
+  assert.throws(
+    () => compileDsl(wrapProgram(`${deep}\nlet noise = v39`), registry),
+    (error) => error.code === 'S001' && error.line === 42
+      && error.message.includes('Automation cycle detected: noise -> v39 -> noise'),
+  )
+  assert.ok(compileDsl(wrapProgram(deep), registry))
 })
 
 test('aliases under distinct names, resolved values and partial calls stay accepted', () => {
