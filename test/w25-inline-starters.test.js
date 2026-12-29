@@ -27,6 +27,23 @@ function registryWithProbeStarters() {
   return custom
 }
 
+function registryWithAliasedStarter() {
+  const custom = registryWithProbeStarters()
+  custom.register(new EffectDefinition({
+    namespace: 'user',
+    func: 'aliasInputStarter',
+    kind: 'generator',
+    starter: true,
+    params: {
+      firstTex: { type: 'surface', default: 'none', texture: 'firstTex', colorModeUniform: 'firstActive' },
+      secondTex: { type: 'surface', default: 'none', texture: 'secondTex', colorModeUniform: 'secondActive' },
+    },
+    paramAliases: { first: 'firstTex', second: 'secondTex' },
+    passes: [{ name: 'main', program: 'main', inputs: { firstTex: 'firstTex', secondTex: 'secondTex' }, outputs: { fragColor: 'outputTex' } }],
+  }))
+  return custom
+}
+
 test('2.x allows starters inline after upstream steps while shaders 1 rejects them with S005', () => {
   assert.equal(isStarterDefinition(registry.get('synth', 'solid')), true)
   assert.equal(isStarterDefinition(registry.get('synth', 'noise')), true)
@@ -201,4 +218,142 @@ test('inline 3D starter isolates volumeSize from parent chain and binds unset vo
   )
   assert.equal(res.width, 4)
   assert.equal(res.height, 4)
+})
+
+test('inline starter authored inputs resolve through deprecated surface aliases', () => {
+  const custom = registryWithAliasedStarter()
+  const observed = []
+  const customFactories = new Map(kernelFactories)
+  customFactories.set('user/aliasInputStarter:main', (bindings) => {
+    observed.push({
+      firstActive: bindings.firstActive,
+      secondActive: bindings.secondActive,
+      firstB: bindings.firstTex.data[2],
+      secondR: bindings.secondTex.data[0],
+    })
+    return (_ctx, out) => {
+      out[0] = bindings.firstTex.data[0]
+      out[1] = bindings.secondTex.data[0]
+      out[2] = bindings.firstTex.data[2]
+      out[3] = 1
+    }
+  })
+  const renderer = new CpuRenderer({ registry: custom, kernelFactories: customFactories })
+
+  // An alias-authored surface counts as authored: firstTex keeps o1 (blue) and the
+  // upstream red binds the first still-unset surface, secondTex.
+  const res = renderer.render(
+    'search synth, user\nsolid(color: #0000ff).write(o1)\nsolid(color: #ff0000).aliasInputStarter(first: read(o1)).write(o0)\nrender(o0)',
+    { width: 2, height: 2 },
+  )
+  assert.equal(observed[0].firstB, 1)
+  assert.equal(observed[0].secondR, 1)
+  assert.deepEqual([...res.toRgba8().slice(0, 4)], [0, 255, 255, 255])
+
+  // `none` through the alias is still an authored input: nothing is substituted
+  // into firstTex and the upstream image binds secondTex instead.
+  const plan = compileDsl(
+    'search synth, user\nsolid(color: #ff0000).aliasInputStarter(first: none).write(o0)\nrender(o0)',
+    custom,
+  )
+  const step = plan.chains[0].steps[1]
+  assert.deepEqual([...step.authoredInputs], ['firstTex'])
+  assert.deepEqual([...step.explicitParams], ['firstTex'])
+  assert.equal(step.params.firstTex, null)
+})
+
+test('a canonical and aliased inline-starter surface supplied together keep the canonical value', () => {
+  const custom = registryWithAliasedStarter()
+  for (const src of [
+    'search synth, user\nsolid(color: #0000ff).write(o1)\nsolid(color: #00ff00).write(o2)\nsolid(color: #ff0000).aliasInputStarter(first: read(o1), firstTex: read(o2)).write(o0)\nrender(o0)',
+    'search synth, user\nsolid(color: #0000ff).write(o1)\nsolid(color: #00ff00).write(o2)\nsolid(color: #ff0000).aliasInputStarter(firstTex: read(o2), first: read(o1)).write(o0)\nrender(o0)',
+  ]) {
+    const plan = compileDsl(src, custom)
+    const step = plan.chains[2].steps[1]
+    assert.equal(step.params.firstTex.name, 'o2', src)
+    assert.deepEqual([...step.authoredInputs], ['firstTex'], src)
+    assert.deepEqual([...step.explicitParams], ['firstTex'], src)
+    assert.equal(plan.diagnostics.filter((d) => d.code === 'S007').length, 1, src)
+  }
+})
+
+test('3D inline starters resolve volume and geometry aliases to the canonical slots', () => {
+  const plan = (call) => compileDsl(
+    `search synth3d, synth, render\nnoise3d(volumeSize: x16).write3d(vol1, geo1)\n` +
+    `noise3d(volumeSize: x16, seed: 9).write3d(vol2, geo2)\n` +
+    `noise3d(volumeSize: x16).reactionDiffusion3d(${call}).write3d(vol0, geo0).render3d().write(o0)\nrender(o0)`,
+    registry,
+  )
+  const step = (compiled) => compiled.chains.flatMap((c) => c.steps).find((s) => s.definition?.func === 'reactionDiffusion3d')
+  const s007 = (compiled) => compiled.diagnostics.filter((d) => d.code === 'S007').length
+
+  // Alias-only call migrates to the canonical volume slot and keeps the starter inline.
+  const aliased = plan('source: vol1')
+  assert.equal(step(aliased).params.seedVol, 'vol1')
+  assert.deepEqual([...step(aliased).explicitParams], ['seedVol'])
+  assert.equal(step(aliased).inlineStarter, true)
+  assert.equal(s007(aliased), 1)
+
+  // Canonical volume supplied beside the alias wins regardless of order.
+  for (const call of ['source: vol1, seedVol: vol2', 'seedVol: vol2, source: vol1']) {
+    const canonical = plan(call)
+    assert.equal(step(canonical).params.seedVol, 'vol2', call)
+    assert.equal(s007(canonical), 1, call)
+  }
+
+  // Geometry alias is independent of the volume slot and leaves the volume to the upstream image.
+  const geo = plan('geoSource: geo1')
+  assert.equal(step(geo).params.seedGeo, 'geo1')
+  assert.equal(step(geo).params.seedVol, 'vol0')
+  assert.deepEqual([...step(geo).explicitParams], ['seedGeo'])
+  assert.equal(s007(geo), 1)
+})
+
+test('a repeated canonical surface keyword on an inline starter keeps the last value and drops the earlier chain', () => {
+  const custom = registryWithProbeStarters()
+  const draws = []
+  const plan = compileDsl(
+    'search synth, user\nnoise().write(o1)\n' +
+    'solid(color: #ff0000).twoInputStarter(firstTex: noise(scaleX: rand(1, 9)), firstTex: read(o1)).write(o0)\nrender(o0)',
+    custom,
+    { onDraw: (d) => draws.push(d.key) },
+  )
+  const step = plan.chains[1].steps[1]
+  assert.equal(step.params.firstTex.name, 'o1')
+  assert.deepEqual([...step.authoredInputs], ['firstTex'])
+  assert.equal((step.inlineChains ?? []).length, 0)
+  assert.deepEqual(draws.filter((key) => key.startsWith('user.twoInputStarter@')), [])
+  assert.equal(plan.diagnostics.filter((d) => d.code === 'S007').length, 0)
+})
+
+test('a keyword alias on an inline starter claims its slot so a positional fills the next free one', () => {
+  const custom = registryWithAliasedStarter()
+  const plan = compileDsl(
+    'search synth, user\nsolid(color: #00ff00).write(o1)\nsolid(color: #0000ff).write(o2)\n' +
+    'solid(color: #ff0000).aliasInputStarter(read(o1), first: read(o2)).write(o0)\nrender(o0)',
+    custom,
+  )
+  const step = plan.chains[2].steps[1]
+  assert.equal(step.params.firstTex.name, 'o2')
+  assert.equal(step.params.secondTex.name, 'o1')
+  assert.deepEqual([...step.authoredInputs], ['firstTex', 'secondTex'])
+  assert.equal(plan.diagnostics.filter((d) => d.code === 'S007').length, 1)
+})
+
+test('chained inline starters reset the received image to the nearest upstream starter', () => {
+  const custom = registryWithAliasedStarter()
+  const observed = []
+  const customFactories = new Map(kernelFactories)
+  customFactories.set('user/aliasInputStarter:main', (bindings) => {
+    observed.push({ firstG: bindings.firstTex.data[1], secondActive: bindings.secondActive })
+    return (_ctx, out) => { out[0] = bindings.firstTex.data[0]; out[1] = bindings.firstTex.data[1]; out[2] = 0; out[3] = 1 }
+  })
+  const renderer = new CpuRenderer({ registry: custom, kernelFactories: customFactories })
+  const res = renderer.render(
+    'search synth, user\nsolid(color: #ff0000).solid(color: #00ff00).aliasInputStarter().write(o0)\nrender(o0)',
+    { width: 2, height: 2 },
+  )
+  assert.equal(observed[0].firstG, 1)
+  assert.equal(observed[0].secondActive, 0)
+  assert.deepEqual([...res.toRgba8().slice(0, 4)], [0, 255, 0, 255])
 })
