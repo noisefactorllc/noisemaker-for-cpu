@@ -72,6 +72,27 @@ test('array literals reach a parameter with their elements intact', () => {
   assert.deepEqual(scaleX('let a = [4, 5]\nnoise(scaleX: a).write(o0)'), [4, 5])
 })
 
+test('argument expressions, strings, hex colors and unary operators bind as elements', () => {
+  assert.deepEqual(bound('[#ff0000]'), [[1, 0, 0]])
+  assert.deepEqual(bound('[#ff0000, #00ff00]'), [[1, 0, 0], [0, 1, 0]])
+  assert.deepEqual(bound('["a", "b"]'), ['a', 'b'])
+  assert.deepEqual(bound('[-1, +2]'), [-1, 2])
+  assert.deepEqual(bound('[1 + 2, 3 * 4]'), [3, 12])
+  assert.deepEqual(bound('[(1 + 2) * 3]'), [9])
+  assert.deepEqual(bound('[Math.PI]'), [Math.PI])
+  assert.deepEqual(bound('[1, [#f00, "c"], -2 * 3]'), [1, [[1, 0, 0], 'c'], -6])
+})
+
+test('comments before elements and before the closing ] do not break parsing', () => {
+  assert.deepEqual(bound('[/* c */ 1, 2]'), [1, 2])
+  assert.deepEqual(bound('[1, /* mid */ 2]'), [1, 2])
+  assert.deepEqual(bound('[1, 2 /* tail */]'), [1, 2])
+  assert.deepEqual(bound('[1,\n// line\n2]'), [1, 2])
+  assert.deepEqual(bound('[1,\n// before closer\n]'), [1])
+  assert.deepEqual(bound('[ /*a*/ 1, \n 2 /*b*/ \n // c\n ]'), [1, 2])
+  assert.deepEqual(bound('[1, // tail\n 2]'), [1, 2])
+})
+
 test('an empty slot between commas is a located parse error', () => {
   for (const [literal, column] of [['[,]', 10], ['[,1]', 10], ['[1,,2]', 12], ['[1,,]', 12]]) {
     const error = rejection(`let a = ${literal}`)
@@ -79,6 +100,12 @@ test('an empty slot between commas is a located parse error', () => {
     assert.equal(error.column, column, literal)
     assert.match(error.message, /: Expected DSL value$/, literal)
   }
+  // A comment does not fill the slot either: the value diagnostic stays put.
+  const afterComment = rejection('let a = [/* c */ ,]')
+  assert.equal(afterComment.code, undefined)
+  assert.equal(afterComment.line, 1)
+  assert.equal(afterComment.column, 18)
+  assert.equal(afterComment.message, '<dsl>:1:18: Expected DSL value')
 })
 
 test('an unclosed array literal is a located parse error at end of input', () => {
@@ -93,6 +120,27 @@ test('an unclosed array literal is a located parse error at end of input', () =>
     assert.equal(error.column, column, source)
     assert.match(error.message, /(?:: Expected "\]"|: Expected DSL value)$/, source)
   }
+  // P002 is the owed-closer code (no closer written); P001 is the mismatched
+  // closer code. `[` left open with elements owes its `]` and reports P002 where
+  // it was expected; the same rule the other delimiter suites pin.
+  const owed = `Expected ${JSON.stringify(']')}`
+  for (const [source, at] of [
+    ['let a = [1, 2', '1:14'],
+    ['let a = [[1, 2]', '1:16'],
+    ['let a = [1' + '\n', '2:1'],
+  ]) {
+    const error = rejection(source)
+    assert.equal(error.code, 'P002', source)
+    assert.equal(error.message, `<dsl>:${at}: ${owed}`, source)
+  }
+  // `[` with nothing in it stops at the missing value, before any closer is owed.
+  const empty = rejection('let a = [')
+  assert.equal(empty.code, undefined)
+  assert.equal(empty.message, '<dsl>:1:10: Expected DSL value')
+  // A mismatched closer is P001: a paren where the `]` was owed.
+  const mismatched = rejection('let a = [1)')
+  assert.equal(mismatched.code, 'P001')
+  assert.equal(mismatched.message, `<dsl>:1:11: ${owed}`)
 })
 
 test('a stray closing bracket is a located parse error', () => {
@@ -107,7 +155,9 @@ test('a stray closing bracket is a located parse error', () => {
     assert.equal(error.column, column, source)
   }
   // An array literal that is closed one bracket too early stops at the extra ']'.
-  assert.equal(rejection('let a = [1, 2]]').message, '<dsl>:1:15: Expected effect or IO function name')
+  const stray = rejection('let a = [1, 2]]')
+  assert.equal(stray.code, 'P001')
+  assert.equal(stray.message, '<dsl>:1:15: Expected effect or IO function name')
   // A ']' where a value is required keeps the value diagnostic.
   assert.equal(rejection('search synth\nnoise(scaleX: ]).write(o0)').message, '<dsl>:2:15: Expected DSL value')
 })
