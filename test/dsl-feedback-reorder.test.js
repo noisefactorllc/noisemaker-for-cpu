@@ -64,3 +64,30 @@ test('a second labelled feedback keeps its own independent state key', () => {
   assert.equal(swapped.stepStateKeys[1].key, 'id_hero@filter.feedback')
   assert.equal(swapped.stepStateKeys[7].key, 'id_sky@filter.feedback')
 })
+
+// A labelled feedback key depends on its `_id:` alone: it survives several
+// inserted elements at once, and a `_skip: true` label still owns the key its
+// element would take (the flag suppresses the step, not its identity).
+test('a labelled feedback keeps its key under multi-step reorder and while skipped', () => {
+  const shifted = compile('noise().invert().blur().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nrender(o0)')
+  assert.deepEqual(shifted.diagnostics, [])
+  assert.equal(shifted.elementKeys.hero.key, 'id_hero@filter.feedback')
+  assert.deepEqual(feedbackSteps(shifted), [['5', 'id_hero@filter.feedback']])
+  assert.equal(shifted.stepStateKeys[5].key, shifted.elementKeys.hero.key)
+
+  const skipped = compile('noise().blur().write(o1)\nnoise().feedback(_id: "hero", _skip: true).write(o0)\nrender(o0)')
+  assert.deepEqual(skipped.diagnostics, [])
+  assert.equal(skipped.elementKeys.hero.key, 'id_hero@filter.feedback')
+  assert.deepEqual(feedbackSteps(skipped), [['4', 'id_hero@filter.feedback']])
+  assert.equal(skipped.stepStateKeys[4].key, skipped.elementKeys.hero.key)
+})
+
+// A labelled feedback inside a part takes each use's scope, so two instances
+// never share one feedback state key (they would otherwise read one buffer).
+test('a part-scoped feedback label keys each use instance apart', () => {
+  const plan = compile('part p {\n  noise().feedback(_id: "hero").write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")\nrender(o0)')
+  assert.deepEqual(plan.diagnostics, [])
+  assert.deepEqual(Object.keys(plan.elementKeys), ['u1/hero', 'u2/hero'])
+  assert.deepEqual(feedbackSteps(plan), [['1', 'id_u1/hero@filter.feedback'], ['4', 'id_u2/hero@filter.feedback']])
+  assert.notEqual(plan.elementKeys['u1/hero'].key, plan.elementKeys['u2/hero'].key)
+})

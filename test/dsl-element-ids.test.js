@@ -350,3 +350,34 @@ test('a repeated _id: on use() keeps the last value and scopes the instance', ()
   assert.deepEqual(plan.chains.map(({ steps }) => steps[0].stateKey), ['id_y/a@synth.noise', 'id_use_2/a@synth.noise'])
   assert.deepEqual(plan.diagnostics, [])
 })
+
+// Every `_id:` on an effect step, in any scope, resolves to exactly one
+// identity: `elementKeys[<scope>/]<id>` holds the same key the step reports in
+// `stepStateKeys`, and a positional (unlabelled) step never borrows one.
+test('each keyed step agrees with its elementKeys entry and its stepStateKeys slot', () => {
+  for (const body of [
+    'noise(_id: "a").invert().blur(_id: "b").write(o0)',
+    'part p {\n  noise(_id: "a").invert(_id: "b")\n}\nuse(p, _id: "u1").write(o0)\nuse(p, _id: "u2").write(o1)',
+    'noise(_id: "a").subchain(id: "s") { .invert(_id: "i") }.write(o0)',
+    'maybe(0) {\n  noise(_id: "a").write(o0)\n}\nnoise().write(o1)',
+  ]) {
+    const plan = compile(body)
+    for (const step of plan.chains.flatMap(({ steps }) => steps)) {
+      if (step.kind !== 'effect' || step._id === undefined) continue
+      if (step.idDuplicate) {
+        assert.equal(step.stateKey, undefined, body)
+        continue
+      }
+      const identity = step.idScope ? `${step.idScope}/${step._id}` : step._id
+      const entry = plan.elementKeys?.[identity]
+      assert.ok(entry, `${body}: ${identity}`)
+      assert.equal(entry.key, step.stateKey, identity)
+      assert.equal(entry.op, `${step.definition.namespace}.${step.definition.func}`, identity)
+      assert.equal(plan.stepStateKeys[step.stepIndex].key, entry.key, identity)
+      assert.equal(plan.stepStateKeys[step.stepIndex].op, entry.op, identity)
+    }
+    const keyed = plan.chains.flatMap(({ steps }) => steps)
+      .filter(step => step.kind === 'effect' && step._id !== undefined && !step.idDuplicate)
+    assert.equal(keyed.length, Object.keys(plan.elementKeys ?? {}).length, body)
+  }
+})
