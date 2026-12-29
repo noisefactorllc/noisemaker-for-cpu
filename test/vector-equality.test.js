@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
+import { GlslCpuRuntime } from '../src/csl/glsl-runtime.js'
 import { CpuRenderer, createDefaultRegistry, kernelFactories } from '../src/index.js'
 
 const kernelsSource = () => readFile(new URL('../src/effects/generated/canonical-kernels.js', import.meta.url), 'utf8')
@@ -37,4 +38,37 @@ test('non-default vector-comparison and round paths match the M4 authority', asy
     for (let index = 0; index < rgba8.length; index += 1) maxError = Math.max(maxError, Math.abs(actual[index] - rgba8[index]))
     assert.ok(maxError <= 2, `${name}: max error ${maxError} exceeds the ±2 contract`)
   }
+})
+
+// IEEE semantics at the component level: NaN is unequal to itself and -0
+// compares equal to 0. `all`/`any` then fold the component-wise result, so
+// NaN reaches a branch as `false` and signed zero does not split an equality.
+test('component-wise equal/notEqual follow IEEE NaN and signed-zero rules', () => {
+  const runtime = new GlslCpuRuntime()
+  runtime.beginPixel({ fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0, 0]) })
+  const stdlib = runtime.stdlib
+  const vec = (values) => new Float32Array(values)
+
+  assert.deepEqual([...stdlib.equal(vec([NaN, 0, 1]), vec([NaN, 0, 1]))], [0, 1, 1])
+  assert.deepEqual([...stdlib.notEqual(vec([NaN]), vec([NaN]))], [1])
+  assert.equal(stdlib.all(stdlib.equal(vec([0, 0]), vec([NaN, 0]))), false)
+  assert.equal(stdlib.any(stdlib.notEqual(vec([0, 0]), vec([NaN, 0]))), true)
+
+  assert.deepEqual([...stdlib.equal(vec([-0, 1]), vec([0, 1]))], [1, 1])
+  assert.deepEqual([...stdlib.notEqual(vec([-0]), vec([0]))], [0])
+  assert.equal(stdlib.all(stdlib.equal(vec([-0, -0]), vec([0, 0]))), true)
+
+  assert.equal(stdlib.all(vec([])), true)
+  assert.equal(stdlib.any(vec([])), false)
+  assert.deepEqual([...stdlib.equal(vec([Infinity]), vec([Infinity]))], [1])
+})
+
+// A scalar operand broadcasts across the vector, and the fold-result vector is
+// an allocation the caller can read back as 0/1 floats.
+test('vector equality broadcasts a scalar operand across components', () => {
+  const runtime = new GlslCpuRuntime()
+  runtime.beginPixel({ fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0, 0]) })
+  const stdlib = runtime.stdlib
+  assert.deepEqual([...stdlib.equal(1, new Float32Array([1, 2]))], [1, 0])
+  assert.deepEqual([...stdlib.equal(new Float32Array([1, 2]), 2)], [0, 1])
 })

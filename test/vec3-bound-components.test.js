@@ -5,7 +5,7 @@ import { compileDsl } from '../src/dsl/compiler.js'
 import { createDefaultRegistry, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
-import { isAutomationValue } from '../src/runtime/automation.js'
+import { isAutomationValue, resolveAutomationUniform } from '../src/runtime/automation.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 
 function createVec3ProbeEnv() {
@@ -199,4 +199,30 @@ test('catalog vec3 effects accept bound components and render across times', () 
   )
   assert.deepEqual(litPlan.diagnostics, [])
   assert.equal(isAutomationValue(litPlan.chains[0].steps[1].params.translation[0]), true)
+})
+
+// Upstream's expander maps each bound component through the consumer's declared
+// range and leaves literals untouched, so a literal -0 must survive resolution
+// with its sign and a scalar-range malformed osc must not turn a component NaN.
+test('bound vec3 resolution preserves literal signs and non-finite components', () => {
+  const env = createVec3ProbeEnv()
+  const src = 'search probe\nvecBound(dir: vec3(osc(type: oscKind.saw), -0, 0.5)).write(o0)\nrender(o0)'
+  env.renderer.render(src, { width: 2, height: 2, time: 0.25 })
+  assert.equal(Object.is(env.lastUniforms.dir[0], -0.5), true)
+  assert.equal(Object.is(env.lastUniforms.dir[1], -0), true)
+  assert.equal(env.lastUniforms.dir[2], 0.5)
+
+  // Non-finite oscillator fields are unreachable from the DSL (numberField
+  // throws), so a host-built descriptor must fall back to finite defaults
+  // rather than leaking NaN into a uniform component.
+  const nanOsc = { type: 'Oscillator', oscType: 2, min: 0, max: NaN, speed: Infinity, offset: 0, seed: 0 }
+  const resolved = resolveAutomationUniform([nanOsc, 1, 0], 0.25, { type: 'vec3', min: [0, 0, 0], max: [1, 1, 1] })
+  for (const component of resolved) assert.equal(Number.isFinite(component), true)
+})
+
+test('a scalar binding on a vec3 parameter falls back to the whole default', () => {
+  const { registry } = createVec3ProbeEnv()
+  const plan = compileDsl('search probe\nvecBound(dir: osc(type: oscKind.saw)).write(o0)\nrender(o0)', registry)
+  assert.ok(plan.diagnostics.some((diag) => diag.code === 'S002'))
+  assert.deepEqual(plan.chains[0].steps[0].params.dir, [0, 1, 0])
 })
