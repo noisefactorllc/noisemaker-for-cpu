@@ -3,6 +3,8 @@ export { CslError } from './csl/error.js'
 export { parseCsl } from './csl/parser.js'
 export { tokenizeCsl } from './csl/tokenize.js'
 
+export { formatDiagnostic, formatDiagnosticFrame } from './diagnostic/format.js'
+
 export { DslError } from './dsl/error.js'
 export { compileDsl } from './dsl/compiler.js'
 export { parseDsl } from './dsl/parser.js'
