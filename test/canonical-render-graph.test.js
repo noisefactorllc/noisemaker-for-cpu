@@ -313,6 +313,15 @@ function fixture() {
         { name: 'inset', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: 0, y: 0, w: 32, h: 32 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
       ],
     }),
+    // A viewport entirely past the attachment's right/top edges: every edge clamps
+    // into an empty span, so no texel is rasterized and the base fill must survive.
+    new EffectDefinition({
+      namespace: 'filter', func: 'viewportOutside', kind: 'filter', params: {},
+      passes: [
+        { name: 'base', program: 'fill', uniforms: { value: 0 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'outside', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: 96, y: 96, w: 16, h: 16 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+    }),
     // A null viewport origin resolves to 0,0 like an omitted one
     new EffectDefinition({
       namespace: 'filter', func: 'viewportNullOrigin', kind: 'filter', params: {},
@@ -405,6 +414,7 @@ function fixture() {
       ['filter/viewportScale:copy', copyFactory],
       ['filter/viewportBox:fill', fillFactory],
       ['filter/viewportNullOrigin:fill', fillFactory],
+      ['filter/viewportOutside:fill', fillFactory],
       ['test/blendClear:red', constantFactory(1, 0)],
       ['test/blendClear:green', constantFactory(0, 1)],
       ['test/blendViewport:halfRed', constantFactory(0.5, 0)],
@@ -565,6 +575,21 @@ test('a null viewport origin resolves to 0,0', () => {
   assert.deepEqual(at(16, 63), [0, 0, 0, 1])
   assert.deepEqual(at(0, 47), [0, 0, 0, 1])
   assert.deepEqual(at(0, 0), [0, 0, 0, 1])
+})
+
+test('a viewport fully outside the attachment rasterizes zero texels and reports zero pixels', async () => {
+  const program = 'search filter\nviewportOutside().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(program, { width: 64, height: 64 }),
+    await fixture().renderAsync(program, { width: 64, height: 64 }),
+  ]) {
+    // Only the 64x64 base fill contributes coverage; the clamped box is empty.
+    assert.equal(result.stats.passes, 2)
+    assert.equal(result.stats.pixels, 64 * 64)
+    for (const [x, y] of [[0, 0], [63, 0], [0, 63], [63, 63], [32, 32]]) {
+      assert.deepEqual(pixelAt(result.surface, x, y), [0, 0, 0, 1])
+    }
+  }
 })
 
 test('a clearing additive pass blends against transparent black on sync and async renders', async () => {

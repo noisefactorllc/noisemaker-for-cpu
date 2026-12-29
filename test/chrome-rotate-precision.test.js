@@ -105,6 +105,54 @@ test('chrome and rotate(30) alter the readback at 16x16, seed 1, time 0.25', (t)
   }
 })
 
+test('quarter-turn rotations resample as a lossless pixel permutation', (t) => {
+  // At a quarter, half or three-quarter turn every rotated sample lands exactly
+  // on a source texel centre, so rotate must permute the readback rather than
+  // blend it: the frame keeps the same multiset of RGBA values, stays opaque,
+  // and is not the identity. The angles stay inside the declared -180..180
+  // window, because an out-of-range rotation is clamped, not wrapped.
+  const options = { width: 32, height: 32, time: 0.25, seed: 1, oneShot: 'initial' }
+  const pixel = (bytes, index) => `${bytes[index]},${bytes[index + 1]},${bytes[index + 2]},${bytes[index + 3]}`
+  const histogram = (bytes) => {
+    const counts = new Map()
+    for (let index = 0; index < bytes.length; index += 4) {
+      const key = pixel(bytes, index)
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return counts
+  }
+  const program = (degrees) => degrees == null
+    ? 'search synth, filter\nnoise().write(o0)\nrender(o0)\n'
+    : `search synth, filter\nnoise().rotate(rotation: ${degrees}).write(o0)\nrender(o0)\n`
+  const readback = renderQuadrant(program(null))
+  const expected = histogram(readback)
+
+  const frames = new Map()
+  for (const degrees of [90, 180, -90]) {
+    const frame = renderQuadrant(program(degrees))
+    frames.set(degrees, frame)
+    t.diagnostic(`rotate${degrees} rgba8 sha256 ${sha256(frame)}`)
+    assert.equal(frame.length, readback.length)
+
+    const actual = histogram(frame)
+    assert.equal(actual.size, expected.size, `rotate(${degrees}) keeps ${expected.size} distinct values`)
+    for (const [key, count] of expected) {
+      assert.equal(actual.get(key) ?? 0, count, `rotate(${degrees}) keeps ${count} of ${key}`)
+    }
+    for (let index = 3; index < frame.length; index += 4) assert.equal(frame[index], 255)
+
+    // Same multiset, different arrangement: the rotation is not the identity.
+    assert.ok(stats(frame, readback).differingPixels > 0, `rotate(${degrees}) moves pixels`)
+  }
+
+  // A quarter turn is not its own inverse (the two signs differ), a half turn is
+  // one picture either way, and the frame is reproducible for a fixed angle.
+  assert.notEqual(sha256(frames.get(90)), sha256(frames.get(-90)))
+  assert.equal(sha256(frames.get(180)), sha256(renderQuadrant(program(-180))))
+  assert.notEqual(sha256(frames.get(90)), sha256(frames.get(180)))
+  assert.equal(sha256(renderQuadrant(program(90))), sha256(frames.get(90)))
+})
+
 // Second-quadrant rotate reference. rotate(135) is the case the 30 degree
 // coverage above never reaches, and it is the angle where the sign of the
 // rotation is observable: 135 and -45 differ by a 90 degree turn, so a kernel

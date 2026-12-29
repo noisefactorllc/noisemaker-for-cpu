@@ -968,7 +968,9 @@ export class CpuRenderer {
       }
     }
 
-    return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
+    // A viewport can extend past the attachment, leaving the clamped span empty;
+    // report that as zero covered texels instead of a negative product.
+    return { pixels: Math.max(0, colEnd - colStart) * Math.max(0, rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
   }
 
   async runCanonicalMrtPassAsync({ kernel, destinations, uniforms = {}, textures = {}, time = 0, seed = 1, tileRows = 32, scheduler, viewport = null }) {
@@ -1016,7 +1018,9 @@ export class CpuRenderer {
       await scheduler()
     }
 
-    return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
+    // A viewport can extend past the attachment, leaving the clamped span empty;
+    // report that as zero covered texels instead of a negative product.
+    return { pixels: Math.max(0, colEnd - colStart) * Math.max(0, rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
   }
 
   // Allocates one destination per MRT output name (location-ascending, per `factory.outputNames`).

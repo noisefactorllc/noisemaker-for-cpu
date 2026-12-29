@@ -107,7 +107,9 @@ export function runPass(options) {
     }
   }
 
-  return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
+  // A viewport can extend past the attachment, leaving the clamped span empty;
+  // report that as zero covered texels instead of a negative product.
+  return { pixels: Math.max(0, colEnd - colStart) * Math.max(0, rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
 }
 
 export async function runPassAsync(options) {
@@ -171,5 +173,7 @@ export async function runPassAsync(options) {
     await scheduler()
   }
 
-  return { pixels: (colEnd - colStart) * (rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
+  // A viewport can extend past the attachment, leaving the clamped span empty;
+  // report that as zero covered texels instead of a negative product.
+  return { pixels: Math.max(0, colEnd - colStart) * Math.max(0, rowEnd - rowStart), tiles, elapsedMs: performance.now() - start }
 }
