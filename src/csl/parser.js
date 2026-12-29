@@ -2,6 +2,16 @@ import { CslError } from './error.js'
 import { tokenizeCsl } from './tokenize.js'
 
 const TYPES = new Set(['void', 'bool', 'int', 'float', 'sampler2D', 'vec2', 'vec3', 'vec4'])
+// The grammar descends recursively through blocks, `if`/`for` bodies,
+// parentheses, call arguments, array indices, unary chains, assignments and
+// conditional branches, so a pathologically nested program can outrun the
+// JavaScript call stack and surface as an uncaught `RangeError` rather than a
+// located diagnostic. The descent is budgeted the same way `src/dsl/parser.js`
+// budgets the DSL value grammar: a shared counter over the nesting constructs
+// open right now, so the construct past the budget is a `CslError` at its own
+// token. Balance is restored by the constructs themselves, so ordinary code of
+// any length stays well inside the budget.
+const MAX_NESTING = 512
 const ASSIGNMENT_OPERATORS = new Set(['=', '+=', '-=', '*=', '/=', '%='])
 const PRECEDENCE = new Map([
   ['||', 1],
@@ -37,6 +47,24 @@ class Parser {
   constructor(tokens) {
     this.tokens = tokens
     this.current = 0
+    this.nesting = 0
+  }
+
+  // Every construct that recurses into the statement or expression grammar
+  // passes through here, so the depth of the descent is bounded by a budget
+  // instead of by the call stack. The error is a located `CslError` at the
+  // opening token of the construct that overflows, never an uncaught
+  // `RangeError` whose message is "Maximum call stack size exceeded".
+  bounded(token, body) {
+    if (this.nesting >= MAX_NESTING) {
+      throw new CslError(`Nesting exceeds the maximum depth of ${MAX_NESTING}`, loc(token))
+    }
+    this.nesting += 1
+    try {
+      return body()
+    } finally {
+      this.nesting -= 1
+    }
   }
 
   peek(offset = 0) {
@@ -126,10 +154,12 @@ class Parser {
 
   parseBlock() {
     const start = this.consume('{')
-    const statements = []
-    while (!this.check('}') && !this.atEnd()) statements.push(this.parseStatement())
-    this.consume('}', 'Expected "}" after block')
-    return { kind: 'BlockStatement', statements, loc: loc(start) }
+    return this.bounded(start, () => {
+      const statements = []
+      while (!this.check('}') && !this.atEnd()) statements.push(this.parseStatement())
+      this.consume('}', 'Expected "}" after block')
+      return { kind: 'BlockStatement', statements, loc: loc(start) }
+    })
   }
 
   parseStatement() {
@@ -176,8 +206,14 @@ class Parser {
     this.consume('(')
     const test = this.parseExpression()
     this.consume(')')
-    const consequent = this.parseStatement()
-    const alternate = this.match('else') ? (this.match('if') ? this.parseIf(this.previous()) : this.parseStatement()) : null
+    // `if`/`else` branches recurse through `parseStatement`, so a braceless
+    // chain such as `if (a) if (a) ...` descends once per `if`. Both branches
+    // are budgeted at the `if` token that opens them.
+    const consequent = this.bounded(start, () => this.parseStatement())
+    let alternate = null
+    if (this.match('else')) {
+      alternate = this.match('if') ? this.bounded(start, () => this.parseIf(this.previous())) : this.bounded(start, () => this.parseStatement())
+    }
     return { kind: 'IfStatement', test, consequent, alternate, loc: loc(start) }
   }
 
@@ -194,7 +230,8 @@ class Parser {
     this.consume(';')
     const update = this.check(')') ? null : this.parseExpression()
     this.consume(')')
-    const body = this.parseStatement()
+    // Like `if`, a braceless `for` body is another statement in the descent.
+    const body = this.bounded(start, () => this.parseStatement())
     return { kind: 'ForStatement', init, test, update, body, loc: loc(start) }
   }
 
@@ -211,19 +248,24 @@ class Parser {
   parseAssignment() {
     const left = this.parseConditional()
     if (!ASSIGNMENT_OPERATORS.has(this.peek().lexeme)) return left
-    const operator = this.peek().lexeme
+    const operatorToken = this.peek()
     this.current += 1
-    const right = this.parseAssignment()
-    return { kind: 'AssignmentExpression', operator, left, right, loc: left.loc }
+    return this.bounded(operatorToken, () => {
+      const right = this.parseAssignment()
+      return { kind: 'AssignmentExpression', operator: operatorToken.lexeme, left, right, loc: left.loc }
+    })
   }
 
   parseConditional() {
     const test = this.parseBinary(1)
     if (!this.match('?')) return test
-    const consequent = this.parseExpression()
-    this.consume(':', 'Expected ":" in conditional expression')
-    const alternate = this.parseAssignment()
-    return { kind: 'ConditionalExpression', test, consequent, alternate, loc: test.loc }
+    const question = this.previous()
+    return this.bounded(question, () => {
+      const consequent = this.parseExpression()
+      this.consume(':', 'Expected ":" in conditional expression')
+      const alternate = this.parseAssignment()
+      return { kind: 'ConditionalExpression', test, consequent, alternate, loc: test.loc }
+    })
   }
 
   parseBinary(minPrecedence) {
@@ -240,13 +282,16 @@ class Parser {
   }
 
   parseUnary() {
-    if (this.match('!', '-', '+')) {
+    if (this.match('!', '-', '+', '++', '--')) {
       const operator = this.previous()
-      return { kind: 'UnaryExpression', operator: operator.lexeme, argument: this.parseUnary(), prefix: true, loc: loc(operator) }
-    }
-    if (this.match('++', '--')) {
-      const operator = this.previous()
-      return { kind: 'UpdateExpression', operator: operator.lexeme, argument: this.parseUnary(), prefix: true, loc: loc(operator) }
+      const prefix = operator.lexeme === '++' || operator.lexeme === '--' ? 'UpdateExpression' : 'UnaryExpression'
+      return this.bounded(operator, () => ({
+        kind: prefix,
+        operator: operator.lexeme,
+        argument: this.parseUnary(),
+        prefix: true,
+        loc: loc(operator),
+      }))
     }
     return this.parsePostfix()
   }
@@ -254,21 +299,27 @@ class Parser {
   parsePostfix() {
     let expression = this.parsePrimary()
     while (true) {
-      if (this.match('(')) {
-        const args = []
-        if (!this.check(')')) {
-          do args.push(this.parseExpression())
-          while (this.match(','))
-        }
-        this.consume(')')
-        expression = { kind: 'CallExpression', callee: expression, arguments: args, loc: expression.loc }
+      if (this.check('(')) {
+        const open = this.consume('(')
+        expression = this.bounded(open, () => {
+          const args = []
+          if (!this.check(')')) {
+            do args.push(this.parseExpression())
+            while (this.match(','))
+          }
+          this.consume(')')
+          return { kind: 'CallExpression', callee: expression, arguments: args, loc: expression.loc }
+        })
       } else if (this.match('.')) {
         const property = this.consumeIdentifier('Expected member name after "."')
         expression = { kind: 'MemberExpression', object: expression, property: property.lexeme, loc: expression.loc }
-      } else if (this.match('[')) {
-        const index = this.parseExpression()
-        this.consume(']')
-        expression = { kind: 'IndexExpression', object: expression, index, loc: expression.loc }
+      } else if (this.check('[')) {
+        const open = this.consume('[')
+        expression = this.bounded(open, () => {
+          const index = this.parseExpression()
+          this.consume(']')
+          return { kind: 'IndexExpression', object: expression, index, loc: expression.loc }
+        })
       } else if (this.match('++', '--')) {
         expression = {
           kind: 'UpdateExpression',
@@ -298,10 +349,13 @@ class Parser {
       this.current += 1
       return { kind: 'Identifier', name: token.lexeme, loc: loc(token) }
     }
-    if (this.match('(')) {
-      const expression = this.parseExpression()
-      this.consume(')')
-      return expression
+    if (this.check('(')) {
+      const open = this.consume('(')
+      return this.bounded(open, () => {
+        const expression = this.parseExpression()
+        this.consume(')')
+        return expression
+      })
     }
     throw new CslError('Expected expression', loc(token))
   }
