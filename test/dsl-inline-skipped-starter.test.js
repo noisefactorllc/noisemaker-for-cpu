@@ -121,6 +121,31 @@ test('a skipped starter nested in a chain argument is isolated to its own chain'
   assert.notEqual(await pixels(outer), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2), mode: screen).write(o0)'))
 })
 
+// Only the last `_skip:` keyword is read, so a trailing `_skip: false` un-skips
+// the starter (it runs and replaces the incoming input) and a trailing
+// `_skip: true` keeps it dropped.
+test('duplicate _skip keywords decide the skipped starter by their last value', async () => {
+  // A 3D starter that ends up running leaves write() without an image.
+  assert.throws(
+    () => compileProgram('noise().noise3d(volumeSize: x16, _skip: true, _skip: false).write(o0)'),
+    (err) => err?.name === 'DslError' && /write\(surface\) requires a current image/.test(err.message),
+  )
+
+  const runs = 'noise3d(volumeSize: x16).noise3d(volumeSize: x16, _skip: true, _skip: false).render3d().write(o0)'
+  const plain = 'noise3d(volumeSize: x16).noise3d(volumeSize: x16).render3d().write(o0)'
+  const runsPlan = compileProgram(runs)
+  assert.deepEqual(runsPlan.diagnostics, [])
+  assert.equal(runsPlan.chains[0].steps[1].inlineStarter, true)
+  assert.equal(runsPlan.chains[0].steps[1]._skip, undefined)
+  assert.equal(await pixels(runs), await pixels(plain))
+
+  const skipped = 'noise3d(volumeSize: x16).noise3d(volumeSize: x16, _skip: false, _skip: true).render3d().write(o0)'
+  const kept = 'noise3d(volumeSize: x16).render3d().write(o0)'
+  assert.equal(compileProgram(skipped).chains[0].steps[1]._skip, true)
+  assert.equal(await pixels(skipped), await pixels(kept))
+  assert.equal(await pixels(skipped, 'renderAsync'), await pixels(kept, 'renderAsync'))
+})
+
 test('skipped inline starter bundles pass through unchanged in async renders', async () => {
   const body = 'noise3d(volumeSize: x16).solid(_skip: true).render3d().write(o0)'
   assert.equal(await pixels(body, 'renderAsync'), await pixels('noise3d(volumeSize: x16).render3d().write(o0)'))

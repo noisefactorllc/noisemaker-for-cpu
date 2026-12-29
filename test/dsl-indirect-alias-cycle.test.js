@@ -120,6 +120,29 @@ test('aliases under distinct names, resolved values and partial calls stay accep
   }
 })
 
+// Bindings are keyed by name, so a name that collides with an Object prototype
+// key is still an ordinary binding: its cycle closes, and a value bound to it
+// resolves instead of picking up the prototype member.
+test('alias cycles and value bindings honour names that collide with prototype keys', () => {
+  for (const [body, cycle] of [
+    ['let __proto__ = noise\nlet noise = __proto__', 'noise -> __proto__ -> noise'],
+    ['let constructor = perlin\nlet perlin = constructor', 'perlin -> constructor -> perlin'],
+    ['let toString = noise\nlet a = toString\nlet noise = a', 'noise -> a -> noise'],
+  ]) {
+    assert.throws(
+      () => compileDsl(wrapProgram(body), registry),
+      (error) => error.code === 'S001' && error.message.includes(`Automation cycle detected: ${cycle}`),
+      body,
+    )
+  }
+
+  for (const [name, value] of [['__proto__', 3], ['constructor', 4], ['toString', 5]]) {
+    const plan = compileDsl(`search synth, mixer\nlet ${name} = ${value}\nnoise(scaleX: ${name}).write(o0)\nrender(o0)`, registry)
+    assert.deepEqual(plan.diagnostics, [], name)
+    assert.equal(plan.chains[0].steps[0].params.scaleX, value, name)
+  }
+})
+
 test('an alias rebound to a call of itself is not a declaration cycle', () => {
   // `noise` here is a partial, not a bare alias, so the call is ordinary.
   assert.ok(compileDsl(wrapProgram('seed 7\nlet noise = noise(scaleX: 3)'), registry))
