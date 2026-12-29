@@ -102,13 +102,30 @@ test('a trailing comma or an empty search list is an invalid-namespace diagnosti
   ]) {
     const error = parseError(source)
     assert.equal(error.name, 'DslError', source)
+    assert.equal(error.code, 'P004', source)
     assert.match(error.message, /Expected namespace after search|invalid namespace/i, source)
   }
-  // No empty or `undefined` namespace ever reaches the AST or the planner.
-  for (const source of ['search synth,\nnoise().write(o0)', 'search\nnoise().write(o0)']) {
-    assert.throws(() => parseDsl(source), (error) => error.name === 'DslError' && error.line >= 1, source)
-    assert.throws(() => compileDsl(source, registry), (error) => error.name === 'DslError', source)
+  // No empty or `undefined` namespace ever reaches the AST or the planner. A
+  // comma that trails its line must not reach across the newline and accept the
+  // next statement's head (`noise`) as a namespace: that is a P004, not a chain.
+  for (const source of [
+    'search synth,\nnoise().write(o0)',
+    'search synth, // c\nnoise().write(o0)',
+    'search synth,\nfilter\nnoise().write(o0)',
+  ]) {
+    const error = parseError(source)
+    assert.equal(error.code, 'P004', source)
+    assert.equal(error.line, 2, source)
+    assert.equal(error.column, 1, source)
+    assert.equal(compileError(source).code, 'P004', source)
   }
+  // A comma that opens the next line is a written continuation, so it still joins.
+  assert.deepEqual(parseDsl('search synth\n, filter\nnoise().write(o0)').search, ['synth', 'filter'])
+
+  // An unknown namespace is a P004 from the planner, which owns the catalog.
+  const unknown = compileError('search bogus\nnoise().write(o0)')
+  assert.equal(unknown.code, 'P004')
+  assert.match(unknown.message, /Unknown namespace "bogus" in search directive/)
 })
 
 test('render(o7) targets OutputRef o7 while bad render arguments are diagnostics', () => {

@@ -153,7 +153,7 @@ class Parser {
       this.current += 1
       return token
     }
-    throw new DslError(message, location(token))
+    throw new DslError(message, location(token), 'P004')
   }
 
   parseProgram() {
@@ -163,8 +163,22 @@ class Parser {
     // its leading position.
     while (this.match(';')) continue
     if (this.match('search')) {
-      do ast.search.push(this.searchNamespace().lexeme)
-      while (this.match(','))
+      for (;;) {
+        const namespace = this.searchNamespace()
+        ast.search.push(namespace.lexeme)
+        if (!this.check(',')) break
+        const comma = this.peek()
+        this.current += 1
+        // A namespace after a comma must be written on that comma's own line, so
+        // a comma that trails its line cannot reach across the newline to claim
+        // the next statement's head as a namespace: `search synth,` followed by
+        // `noise().write(o0)` is a trailing-comma diagnostic, not a silent
+        // second namespace. A comma that itself opens the next line still
+        // continues the list, since the comma is the written continuation mark.
+        if (this.peek().line !== comma.line) {
+          throw new DslError('Expected namespace after search', location(this.peek()), 'P004')
+        }
+      }
       this.match(';')
     }
     while (!this.atEnd()) {

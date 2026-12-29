@@ -3231,6 +3231,15 @@ function withHostUserEffects(editionRegistry, hostRegistry) {
 export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
   if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc, 'P004')
+  // Upstream: a search namespace must name a catalog namespace. The parser only
+  // records the written order, so the catalog is consulted here, where the
+  // registry (and any host-provided `user` effects) is known.
+  const knownNamespaces = new Set(registry.list().map((effect) => effect.namespace))
+  for (const namespace of ast.search) {
+    if (!knownNamespaces.has(namespace)) {
+      throw new DslError(`Unknown namespace "${namespace}" in search directive`, ast.loc, 'P004')
+    }
+  }
 
   const shadersVersion = ast.shaders?.value ?? null
   const hasExplicitProvider = Object.hasOwn(options, 'legacyShadersProvider') || Object.hasOwn(options, 'legacyEditions')
