@@ -279,7 +279,7 @@ class Parser {
     }
     const first = this.peek()
     if (first.type !== 'number' || first.line !== start.line) {
-      throw new DslError('The shaders version must be a 1.x version (1, 1.0, or 1.0.353)', location(first), 'P014')
+      throw new DslError('The shaders version must be a 1.x version', location(first), 'P014')
     }
     let prev = this.tokens[this.current++]
     let version = prev.lexeme
@@ -301,7 +301,7 @@ class Parser {
       throw new DslError(`Unexpected token '${trailing.lexeme}' in shaders directive`, location(trailing), 'P014')
     }
     if (!SHADERS_VERSION_RE.test(version)) {
-      throw new DslError(`The shaders version '${version}' must be a 1.x version (1, 1.0, or 1.0.353)`, location(first), 'P014')
+      throw new DslError(`The shaders version '${version}' must be a 1.x version`, location(first), 'P014')
     }
     ast.shaders = { value: version, loc: location(start) }
     while (this.match(';')) continue
