@@ -269,6 +269,56 @@ for (const [effectId, parameter, , search, tail] of tupleCases.slice(0, 3)) {
   })
 }
 
+// fractal.paletteOffset accepts finite constructor values unchanged, but a
+// matching-width vec3 carrying a non-finite component is unbounded: it raises
+// one S002 naming the offending value (Infinity inline, null once the
+// constructor is routed through a `let`) and falls back to the neutral default.
+// A wrong-width or wrong-arity constructor keeps the suffix-free whole-parameter
+// S002 and the same default, so the two fallbacks stay distinguishable.
+test('classicNoisedeck/fractal.paletteOffset reconciles finite and unbounded constructors', () => {
+  const effectId = 'classicNoisedeck/fractal'
+  const effect = (argument) => `fractal(paletteOffset: ${argument}).write(o0)`
+  const nonFiniteWarning = (got) => ({
+    code: 'S002',
+    severity: 'warning',
+    message: `Argument out of range for 'paletteOffset' in fractal() (got ${got}, requires a finite number)`,
+  })
+
+  const inline = compileProgram(effect('vec3(1 / 0, 2, 3)'), 'classicNoisedeck')
+  assert.deepEqual(inline.diagnostics, [nonFiniteWarning(Infinity)])
+  assert.deepEqual(stepParam(inline, effectId, 'paletteOffset'), [0.5, 0.5, 0.5])
+
+  const cloned = compileProgram(`let components = vec3(1 / 0, 2, 3)\n${effect('components')}`, 'classicNoisedeck')
+  assert.deepEqual(cloned.diagnostics, [nonFiniteWarning(null)])
+  assert.deepEqual(stepParam(cloned, effectId, 'paletteOffset'), [0.5, 0.5, 0.5])
+
+  for (const [label, body, expected] of [
+    ['inline vec3', effect('vec3(1, 2, 3)'), [1, 2, 3]],
+    ['cloned vec3', `let components = vec3(1, 2, 3)\n${effect('components')}`, [1, 2, 3]],
+    ['let-bound scalar component', `let value = 1\n${effect('vec3(value, 2, 3)')}`, [1, 2, 3]],
+    ['let-bound -0 component', `let value = -0\n${effect('vec3(value, 2, 3)')}`, [-0, 2, 3]],
+  ]) {
+    const program = compileProgram(body, 'classicNoisedeck')
+    assert.deepEqual(stepParam(program, effectId, 'paletteOffset'), expected, label)
+    assert.deepEqual(program.diagnostics, [], label)
+  }
+
+  for (const [label, body] of [
+    ['inline vec2', effect('vec2(1, 2)')],
+    ['cloned vec2', `let components = vec2(1, 2)\n${effect('components')}`],
+    ['inline vec4', effect('vec4(1, 2, 3, 4)')],
+    ['cloned vec4', `let components = vec4(1, 2, 3, 4)\n${effect('components')}`],
+  ]) {
+    const program = compileProgram(body, 'classicNoisedeck')
+    assert.deepEqual(stepParam(program, effectId, 'paletteOffset'), [0.5, 0.5, 0.5], label)
+    assert.deepEqual(program.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: "Argument out of range for 'paletteOffset' in fractal()",
+    }], label)
+  }
+})
+
 test('GAP-091 scalar component cloning preserves neighboring inline numbers and part overrides', () => {
   const inline = compileProgram('let value = 1 / 0\nmedia(imageSize: vec2(+value, 1 / 0)).write(o0)', 'synth')
   const part = compileProgram(
