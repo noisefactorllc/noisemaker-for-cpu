@@ -118,6 +118,74 @@ test('an unknown float choice reports S003 with the unresolved name', () => {
   }
 })
 
+test('a parenthesized float choice name resolves to its numeric value for every rotation parameter', () => {
+  const registry = createDefaultRegistry()
+  for (const { id, name, choice, value } of cases()) {
+    const plan = compileDsl(PROGRAMS[id].replace('%', `(${choice})`), registry)
+    const step = plan.chains[0].steps.find((entry) => entry.definition?.id === id)
+    assert.equal(step.params[name], value, `${id} ${name}: (${choice})`)
+    assert.deepEqual(plan.diagnostics, [], `${id} ${name}: (${choice})`)
+  }
+})
+
+test('a quoted float choice name is rejected with S001 for every rotation parameter', () => {
+  const registry = createDefaultRegistry()
+  for (const id of Object.keys(PROGRAMS)) {
+    assert.throws(() => compileDsl(PROGRAMS[id].replace('%', '"fwd"'), registry), {
+      code: 'S001',
+      message: /: String literal not allowed for numeric parameter 'rotation' - strings are only valid for type: "string" parameters$/,
+    }, id)
+  }
+})
+
+test('float choice names are case sensitive', () => {
+  const registry = createDefaultRegistry()
+  for (const id of Object.keys(PROGRAMS)) {
+    assert.throws(() => compileDsl(PROGRAMS[id].replace('%', 'FWD'), registry), {
+      code: 'S003',
+      message: /: Unknown value 'FWD' for 'rotation'\. Valid values: none, fwd, back$/,
+    }, id)
+  }
+})
+
+test('an authored -0.0 keeps its sign with no diagnostic and renders as the none choice', () => {
+  const registry = createDefaultRegistry()
+  const seen = new Set()
+  for (const { id, name } of cases()) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    const plan = compileDsl(PROGRAMS[id].replace('%', '-0.0'), registry)
+    const step = plan.chains[0].steps.find((entry) => entry.definition?.id === id)
+    assert.ok(Object.is(step.params[name], -0), `${id} ${name} keeps negative zero`)
+    assert.deepEqual(plan.diagnostics, [], id)
+  }
+  assert.deepEqual(
+    renderBytes(PROGRAMS['filter/palette'].replace('%', '-0.0')),
+    renderBytes(PROGRAMS['filter/palette'].replace('%', 'none')),
+  )
+})
+
+test('a non-finite authored float choice value falls back to the default with S002', () => {
+  const registry = createDefaultRegistry()
+  const plan = compileDsl(PROGRAMS['filter/palette'].replace('%', '1 / 0'), registry)
+  const step = plan.chains[0].steps.find((entry) => entry.definition?.id === 'filter/palette')
+  assert.equal(step.params.rotation, 0)
+  assert.deepEqual(plan.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'rotation' in palette() (got Infinity, requires a finite number)" },
+  ])
+})
+
+test('a bounded float parameter clamps an out-of-range value with S002', () => {
+  const registry = createDefaultRegistry()
+  const source = 'search classicNoisedeck, synth\nseed 1\nnoise(seed: 1).bitEffects(rotation: 181).write(o0)\nrender(o0)\n'
+  const plan = compileDsl(source, registry)
+  const step = plan.chains[0].steps.find((entry) => entry.definition?.id === 'classicNoisedeck/bitEffects')
+  assert.equal(step.params.rotation, 180)
+  assert.deepEqual(plan.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'rotation' in bitEffects() (got 181, clamped to 180)" },
+  ])
+})
+
 test('the pinned authority compiler accepts and rejects the same float choice programs when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
   const reference = await loadReferenceCompiler(process.env.NM_REFERENCE_ROOT)
   for (const { id, choice, source, numeric } of cases()) {

@@ -122,3 +122,52 @@ test('GAP-073 controls: booleans, chance(), unselected pick branches, and S003 u
     (error) => error.code === 'S003' && error.message.endsWith(": Variable used before assignment: 'zzz'"),
   )
 })
+
+// GAP-073 additional boundaries: a signed zero and a negative quotient both
+// coerce by truthiness with no diagnostic, on either default.
+for (const [label, body, parameter, expected] of [
+  ['wrap: -0.0', 'noise(wrap: -0.0).write(o0)', 'wrap', false],
+  ['wrap: -1 / 0', 'noise(wrap: -1 / 0).write(o0)', 'wrap', true],
+  ['ridges: -0', 'noise(ridges: -0).write(o0)', 'ridges', false],
+]) {
+  test(`GAP-073 boolean signed-zero coercion (${label}) accepts with no diagnostics`, () => {
+    const compiled = compileProgram(body)
+    assert.equal(compiled.chains[0].steps[0].params[parameter], expected)
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+}
+
+test('GAP-073 both boolean arguments accept a signed zero without diagnostics', () => {
+  const compiled = compileProgram('noise(wrap: -0.0, ridges: -0.0).write(o0)')
+  const { params } = compiled.chains[0].steps[0]
+  assert.equal(params.wrap, false)
+  assert.equal(params.ridges, false)
+  assert.deepEqual(compiled.diagnostics, [])
+})
+
+test('GAP-073 a surface read on the true-default boolean parameter falls back to true with S002', () => {
+  const compiled = compileProgram('noise(wrap: read(o0)).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.wrap, true)
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'wrap' in noise()" },
+  ])
+})
+
+test('GAP-073 a dotted path in an unselected pick branch still falls back on a false-default boolean', () => {
+  const compiled = compileProgram('noise(ridges: pick(foo.bar, 0)).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.ridges, false)
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'ridges' in noise()" },
+  ])
+})
+
+test('GAP-073 two dotted boolean arguments report one S002 each, in argument order', () => {
+  const compiled = compileProgram('noise(wrap: foo.bar, ridges: baz.qux).write(o0)')
+  const { params } = compiled.chains[0].steps[0]
+  assert.equal(params.wrap, true)
+  assert.equal(params.ridges, false)
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'wrap' in noise()" },
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'ridges' in noise()" },
+  ])
+})
