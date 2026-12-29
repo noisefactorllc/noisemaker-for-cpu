@@ -107,8 +107,12 @@ const FUNCTION_PRECEDENCE = { ...VALUE_PRECEDENCE, '%': 2, '<': 0, '>': 0 }
 const DELIMITER_CLOSERS = new Set([')', ']', '}'])
 
 class Parser {
-  constructor(tokens) {
+  constructor(tokens, source = '') {
     this.tokens = tokens
+    // The program text, so a gap between two tokens can be inspected for the
+    // comment that sits in it (branch attachment) without widening the token
+    // shape the lexer publishes.
+    this.source = source
     this.current = 0
     // How many nesting constructs (parentheses, array brackets, unary
     // operators) are open right now.
@@ -447,7 +451,16 @@ class Parser {
 
   parseBinding(start, inPartBody = false) {
     const name = this.identifier('Expected binding name after let')
+    this.rejectBindingComment()
     this.consume('=')
+    this.rejectBindingComment()
+    // A binding whose value never arrives (`let x =` then the next statement) is
+    // P001 at the token that should have started the expression, not an uncoded
+    // value diagnostic further down.
+    const afterEq = this.peek()
+    if (afterEq.type === 'eof' || (afterEq.type === 'keyword' && afterEq.lexeme !== 'true' && afterEq.lexeme !== 'false')) {
+      throw new DslError("Expected expression after '='", location(afterEq), 'P001')
+    }
     const previousPartLetExpression = this.parsingPartLetExpression
     const previousPartLetExpressionStart = this.partLetExpressionStart
     this.parsingPartLetExpression = inPartBody
@@ -487,6 +500,19 @@ class Parser {
     }
     this.match(';')
     return { kind: 'Binding', name: name.lexeme, value, loc: location(start) }
+  }
+
+  // A comment is not whitespace between the binding name and its `=` or value:
+  // upstream reads those as adjacent tokens, so a comment before either is P001
+  // on the token it precedes. (A comment straight after `let` stays accepted:
+  // `let/*c*/x=1` is pinned by test/dsl-block-comment-sep-2x.test.js.)
+  rejectBindingComment() {
+    const token = this.peek()
+    if (!token.commentBefore) return
+    const message = token.type === 'punctuation' && token.lexeme === '='
+      ? "Expected '='"
+      : 'Expected DSL value'
+    throw new DslError(message, location(token), 'P001')
   }
 
   parseChain() {
@@ -576,7 +602,9 @@ class Parser {
     this.consume('{')
     const body = []
     while (!this.check('}')) {
-      if (this.atEnd()) throw new DslError("Expect '}'", location(this.peek()))
+      // A block brace left owed at end of input is P001, like every other
+      // delimiter closer the grammar still expects here.
+      if (this.atEnd()) throw new DslError("Expect '}'", location(this.peek()), 'P001')
       if (this.match(';')) continue
       if (part && (this.isPunctuation('.') || (this.atMaybe() && this.maybeBodyIsTail()))) {
         const start = this.peek()
@@ -604,10 +632,31 @@ class Parser {
   }
 
   parseCondition() {
+    // A control-flow condition without its '(' is a P001 at the token that
+    // should have opened the group, not an uncoded diagnostic.
+    if (!this.check('(')) {
+      throw new DslError("Expect '('", location(this.peek()), 'P001')
+    }
     this.consume('(')
     const condition = this.parseValueExpression()
     this.consume(')')
     return condition
+  }
+
+  // A branch keyword continues the chain when nothing intervenes but a comment
+  // that trails the `if` (`} // c` then `elif`, or `} /*c*/ elif`). A comment on
+  // a line of its own opens a new statement, so the branch there is stray and
+  // reported, which is how the surrounding statements read.
+  branchFollows(lexeme) {
+    const token = this.peek()
+    if (token.type !== 'keyword' || token.lexeme !== lexeme) return false
+    if (!token.commentBefore) return true
+    // The comment run begins in the gap after the block's `}`. Only blanks
+    // between that brace and the first `/` make the comment trail the block
+    // (`} // c` / `} /*c*/`); a newline first means the comment owns its line.
+    const previous = this.tokens[this.current - 1]
+    const gap = this.source.slice(previous.index + previous.lexeme.length, token.index)
+    return /^[ \t]*\/[/*]/.test(gap)
   }
 
   parseControlFlow() {
@@ -628,13 +677,13 @@ class Parser {
     const condition = this.parseCondition()
     const then = this.parseBlock(false)
     const elif = []
-    while (!this.peek().commentBefore && this.peek().type === 'keyword' && this.peek().lexeme === 'elif') {
+    while (this.branchFollows('elif')) {
       this.current += 1
       const branchCondition = this.parseCondition()
       elif.push({ condition: branchCondition, then: this.parseBlock(false) })
     }
     let otherwise = null
-    if (!this.peek().commentBefore && this.peek().type === 'keyword' && this.peek().lexeme === 'else') {
+    if (this.branchFollows('else')) {
       this.current += 1
       otherwise = this.parseBlock(false)
     }
@@ -807,6 +856,11 @@ class Parser {
   }
 
   parseCall(allowWrite = false) {
+    // `elif`/`else` are reserved words, so neither can open a statement: a
+    // branch keyword with no `if` in front of it is P001, not an uncoded name.
+    if (this.peek().type === 'keyword' && ['elif', 'else'].includes(this.peek().lexeme)) {
+      throw new DslError('Expected effect or IO function name', location(this.peek()), 'P001')
+    }
     const name = allowWrite && this.peek().type === 'keyword' && this.check('write')
       ? this.tokens[this.current++]
       : this.identifier('Expected effect or IO function name')
@@ -1144,5 +1198,5 @@ function namedSurface(value) {
 }
 
 export function parseDsl(source, options = {}) {
-  return new Parser(tokenizeDsl(source, options)).parseProgram()
+  return new Parser(tokenizeDsl(source, options), source).parseProgram()
 }
