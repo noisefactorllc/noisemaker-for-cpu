@@ -4,6 +4,7 @@ import test from 'node:test'
 import { parseDsl } from '../src/dsl/parser.js'
 import { compileDsl } from '../src/dsl/compiler.js'
 import { createDefaultRegistry } from '../src/effects/catalog.js'
+import { EffectDefinition } from '../src/effects/definition.js'
 
 // Parity target: upstream 2.x reference parser `shaders/src/lang/parser.js`
 // (parseSearchDirective / parseRenderDirective), whose rules are reproduced by
@@ -126,6 +127,62 @@ test('a trailing comma or an empty search list is an invalid-namespace diagnosti
   const unknown = compileError('search bogus\nnoise().write(o0)')
   assert.equal(unknown.code, 'P004')
   assert.match(unknown.message, /Unknown namespace "bogus" in search directive/)
+})
+
+test('every search namespace is validated on its own: a known sibling excuses nothing', () => {
+  // Upstream validates each written namespace against its built-in list plus the
+  // registered ones, so the FIRST unknown entry is P004 at that entry, in
+  // written order — a known entry earlier in the list never rescues a later one.
+  for (const [source, namespace, column] of [
+    ['search synth, bogus\nnoise().write(o0)', 'bogus', 15],
+    ['search synth, synth3\nnoise().write(o0)', 'synth3', 15],
+    ['search synth,filter,bogus\nnoise().write(o0)', 'bogus', 21],
+    ['search synth, pts, bogus, nope\nnoise().write(o0)', 'pts', 15],
+  ]) {
+    const error = compileError(source)
+    assert.equal(error.name, 'DslError', source)
+    assert.equal(error.code, 'P004', source)
+    assert.match(error.message, new RegExp(`Unknown namespace "${namespace}" in search directive`), source)
+    assert.deepEqual({ line: error.line, column: error.column }, { line: 1, column }, source)
+  }
+  // Only the first unknown entry is reported; `bogus` follows it.
+  assert.doesNotMatch(compileError('search synth, pts, bogus\nnoise().write(o0)').message, /bogus/)
+
+  // A host/custom namespace resolves only when the active registry registers it,
+  // and the unknown entry after it is still reported at its own token.
+  const host = createDefaultRegistry().register(new EffectDefinition({
+    namespace: 'pts', func: 'probe', kind: 'generator', params: {},
+    passes: [{ kernel: 'pts/probe/main' }],
+  }))
+  const plan = compileDsl('search pts, synth, filter, render\nnoise().write(o0)', host)
+  assert.deepEqual(plan.search, ['pts', 'synth', 'filter', 'render'])
+  const registered = (() => {
+    try {
+      compileDsl('search synth, pts, bogus, nope\nnoise().write(o0)', host)
+    } catch (error) {
+      return error
+    }
+    throw new Error('expected a DslError for the unregistered entry')
+  })()
+  assert.equal(registered.code, 'P004')
+  assert.match(registered.message, /Unknown namespace "bogus" in search directive/)
+  assert.deepEqual({ line: registered.line, column: registered.column }, { line: 1, column: 20 })
+  // Without the registration the same name is unknown, at its own token.
+  const unregistered = compileError('search pts, synth, filter, render\nnoise().write(o0)')
+  assert.equal(unregistered.code, 'P004')
+  assert.match(unregistered.message, /Unknown namespace "pts" in search directive/)
+  assert.deepEqual({ line: unregistered.line, column: unregistered.column }, { line: 1, column: 8 })
+})
+
+test('built-in namespaces resolve individually even outside the default registry', () => {
+  // io, user and nano are reference built-ins the default catalog does not
+  // register, so naming one alone must still be a valid directive.
+  for (const namespace of ['io', 'user', 'nano', 'points', 'synth', 'classicNoisedeck']) {
+    const plan = compileDsl(`search ${namespace}\nrender(o0)`, registry)
+    assert.deepEqual(plan.search, [namespace])
+    assert.equal(plan.renderSurface, 'o0')
+  }
+  assert.deepEqual(compileDsl('search io, user, nano\nrender(o0)', registry).search, ['io', 'user', 'nano'])
 })
 
 test('render(o7) targets OutputRef o7 while bad render arguments are diagnostics', () => {

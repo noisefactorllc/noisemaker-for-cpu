@@ -3217,6 +3217,54 @@ function compileProgramCameraCall(call, bindings) {
   return Object.freeze({ source: 'statement', fields: Object.freeze(fields), bound: Object.freeze(bound) })
 }
 
+// The namespaces the reference 2.x runtime always knows (shaders/src/runtime/
+// tags.js). A search entry naming one of these is valid even when the registry
+// handed to the compiler is a narrowed or isolated one (an edition registry, or
+// a host subset), exactly as upstream validates against its built-in list.
+const BUILTIN_NAMESPACES = Object.freeze([
+  'io', 'classicNoisedeck', 'synth', 'mixer', 'filter', 'render', 'points',
+  'synth3d', 'filter3d', 'vj', 'tiles', 'nano', 'materials', 'flows', 'clouds',
+  'fractals', 'abstract', 'retro', 'scenery', 'user',
+])
+
+// `sourceName` is the only tokenizer option `parseDsl` uses, so the tokens are
+// re-collected with the same one; passing compile options through would hand
+// `tokenizeDsl` entries it does not read.
+function searchTokenizerOptions(options) {
+  return options?.sourceName === undefined ? {} : { sourceName: options.sourceName }
+}
+
+// Positions of the written search namespaces, in the same order `parseDsl`
+// recorded them, so an unknown entry is reported at its own token rather than
+// at the program's first line. The parser keeps only lexemes in the AST, so the
+// tokens are collected again here under the parser's own rule: an entry follows
+// the `search` keyword or a comma, and a comma that trails its line cannot
+// reach across the newline for the next entry.
+function searchNamespaceLocations(source, options, expected) {
+  let tokens = null
+  try {
+    tokens = tokenizeDsl(source, searchTokenizerOptions(options))
+  } catch {
+    return []
+  }
+  const locations = []
+  let start = tokens.findIndex((token) => token.lexeme === 'search' && token.type === 'keyword')
+  if (start < 0) return []
+  start += 1
+  for (;;) {
+    const entry = tokens[start]
+    if (!entry) return []
+    if (entry.type !== 'identifier' && !(entry.type === 'keyword' && entry.lexeme === 'render')) return []
+    locations.push({ sourceName: entry.sourceName, line: entry.line, column: entry.column, index: entry.index })
+    const comma = tokens[start + 1]
+    if (!comma || comma.lexeme !== ',') break
+    const next = tokens[start + 2]
+    if (!next || next.line !== comma.line) break
+    start += 2
+  }
+  return locations.length === expected ? locations : []
+}
+
 function withHostUserEffects(editionRegistry, hostRegistry) {
   if (!hostRegistry || hostRegistry === editionRegistry || typeof hostRegistry.list !== 'function') {
     return editionRegistry
@@ -3231,16 +3279,6 @@ function withHostUserEffects(editionRegistry, hostRegistry) {
 export function compileDsl(source, registry, options = {}) {
   const ast = parseDsl(source, options)
   if (ast.search.length === 0) throw new DslError('Missing required search directive', ast.loc, 'P004')
-  // Upstream: a search namespace must name a catalog namespace. The parser only
-  // records the written order, so the catalog is consulted here, where the
-  // registry (and any host-provided `user` effects) is known.
-  const knownNamespaces = new Set(registry.list().map((effect) => effect.namespace))
-  for (const namespace of ast.search) {
-    if (!knownNamespaces.has(namespace)) {
-      throw new DslError(`Unknown namespace "${namespace}" in search directive`, ast.loc, 'P004')
-    }
-  }
-
   const shadersVersion = ast.shaders?.value ?? null
   const hasExplicitProvider = Object.hasOwn(options, 'legacyShadersProvider') || Object.hasOwn(options, 'legacyEditions')
   const legacyProvider = hasExplicitProvider
@@ -3259,6 +3297,28 @@ export function compileDsl(source, registry, options = {}) {
       }
       activeRegistry = withHostUserEffects(shadersEdition.registry, registry)
     }
+  }
+
+  // Upstream (shaders/src/lang/parser.js parseSearchDirective and
+  // shaders/src/runtime/tags.js namespace resolution): every written namespace
+  // is validated on its own, against the built-in namespace list plus the
+  // namespaces the active registry registers, and the FIRST unknown entry is a
+  // P004 at that entry. A known sibling never excuses an unknown one, so
+  // `search synth, bogus` fails on `bogus` instead of compiling, and a host or
+  // edition namespace (`pts` registered by a host app, an edition's own
+  // namespace under `shaders 1`) resolves only because the active registry
+  // really registers it.
+  const activeNamespaces = new Set(BUILTIN_NAMESPACES)
+  for (const effect of activeRegistry.list()) activeNamespaces.add(effect.namespace)
+  const searchLocations = searchNamespaceLocations(source, options, ast.search.length)
+  for (let index = 0; index < ast.search.length; index += 1) {
+    const namespace = ast.search[index]
+    if (activeNamespaces.has(namespace)) continue
+    throw new DslError(
+      `Unknown namespace "${namespace}" in search directive`,
+      searchLocations[index] ?? ast.loc,
+      'P004',
+    )
   }
 
   const bindings = new CompileScope(activeRegistry, ast.search, drawContext(ast.seed?.value ?? null, options.onDraw))

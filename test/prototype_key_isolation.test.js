@@ -12,7 +12,12 @@ import { createDefaultRegistry } from '../src/effects/catalog.js'
 // clean diagnostic (DslError / TypeError), never an uncaught engine fault.
 const PROTO_KEYS = ['__proto__', 'constructor', 'toString', 'valueOf', 'hasOwnProperty']
 const HEADER = 'search pts, synth, filter, render\n'
-const registry = createDefaultRegistry()
+// `pts` is a host/custom namespace, not a built-in one: the DSL header only
+// resolves it because this registry registers it, exactly as a host app would.
+const registry = createDefaultRegistry().register(new EffectDefinition({
+  namespace: 'pts', func: 'probe', kind: 'generator', params: {},
+  passes: [{ kernel: 'pts/probe/main' }],
+}))
 
 // A definition with a deprecated alias, exercised through both APIs.
 function aliasedRegistry() {
