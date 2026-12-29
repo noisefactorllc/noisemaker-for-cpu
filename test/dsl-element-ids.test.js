@@ -210,6 +210,34 @@ test('a let-bound read chain reports the use parameter at the stored read', () =
   })
 })
 
+// `_id:` on an I/O step is validated like an effect's: the same S001 at the
+// call, and the accepted value stays on the read/write step.
+test('an invalid id on write, write3d and read is refused with S001', () => {
+  for (const body of [
+    'noise().write(o0, _id: "9a")',
+    'noise().write(o0, _id: "a-b")',
+    'noise3d().write3d(vol0, geo0, _id: "a b").render3d().write(o0)',
+    'read(o0, _id: "").invert().write(o0)',
+    'read3d(vol0, geo0, _id: "_r").render3d().write(o0)',
+  ]) {
+    assert.throws(() => compile(body), {
+      name: 'DslError',
+      code: 'S001',
+      message: /_id: takes a string literal of letters, digits and '_' that starts with a letter/,
+    }, body)
+  }
+  assert.deepEqual(compile('noise().write(o0, _id: "out_1")').chains[0].steps[1]._id, 'out_1')
+})
+
+// A part's `_id:` names one element per instance, so each use compiles its own
+// copy under that use's scope instead of colliding with the other instance.
+test('a part body id keeps one element per use instance and one S010 each', () => {
+  const plan = compile('part p {\n  noise(_id: "a").invert(_id: "a")\n}\nuse(p, _id: "u1").write(o0)\nuse(p, _id: "u2").write(o1)')
+  assert.deepEqual(plan.chains.map(({ steps }) => steps.map(step => step._id)), [['a', 'a', undefined], ['a', 'a', undefined]])
+  assert.deepEqual(plan.chains.map(({ steps }) => steps.map(step => step.idScope)), [['u1', 'u1', undefined], ['u2', 'u2', undefined]])
+  assert.deepEqual(plan.diagnostics.map(({ code }) => code), ['S010', 'S010'])
+})
+
 test('upstream-saved element ids and let expressions recompile to the same pixels and ids', {
   skip: !process.env.NM_REFERENCE_ROOT,
 }, async () => {
@@ -230,4 +258,95 @@ test('upstream-saved element ids and let expressions recompile to the same pixel
     ])).filter(id => id !== undefined)
     assert.deepEqual(ids(saved), ids(source), saved)
   }
+})
+
+// An `_id:` on an inline chain's element and on a subchain body element takes
+// the enclosing use's scope, so each instance keys its state separately and no
+// duplicate warning fires across instances (element-state-keys: `id_<idScope>/<id>`).
+test('inline and subchain element ids take the enclosing use scope per instance', () => {
+  const inline = compile('part p {\n  noise().blendMode(blendTex: noise(_id: "a")).write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")')
+  const inlineSteps = inline.chains.map(({ steps }) => steps[1].inlineChains[0].chain.steps[0])
+  assert.deepEqual(inlineSteps.map(step => step.idScope), ['u1', 'u2'])
+  assert.deepEqual(inlineSteps.map(step => step.stateKey), ['id_u1/a@synth.noise', 'id_u2/a@synth.noise'])
+  assert.deepEqual(Object.keys(inline.elementKeys), ['u1/a', 'u2/a'])
+  assert.deepEqual(inline.diagnostics, [])
+
+  const subchain = compile('part p {\n  noise().subchain(id: "s") { .invert(_id: "i") }.write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")')
+  const bodySteps = subchain.chains.map(({ steps }) => steps.filter(step => step._id === 'i'))
+  assert.deepEqual(bodySteps.map(([step]) => step.idScope), ['u1', 'u2'])
+  assert.deepEqual(bodySteps.map(([step]) => step.stateKey), ['id_u1/i@filter.invert', 'id_u2/i@filter.invert'])
+  assert.deepEqual(subchain.diagnostics, [])
+})
+
+// Two uses of one part with the same `_id:` do not share a scope: the second use
+// takes the renamed key `use_2`, so its elements keep distinct identities.
+test('repeated part uses with one explicit _id: still key each instance apart', () => {
+  const plan = compile('part p {\n  noise(_id: "a")\n}\nuse(p, _id: "u1").write(o0)\nuse(p, _id: "u1").write(o1)')
+  assert.deepEqual(plan.chains.map(({ steps }) => steps[0].idScope), ['u1', 'use_2'])
+  assert.deepEqual(plan.chains.map(({ steps }) => steps[0].stateKey), ['id_u1/a@synth.noise', 'id_use_2/a@synth.noise'])
+  assert.deepEqual(plan.diagnostics, [])
+})
+
+// Nested part uses join their scope names outermost first, so the innermost
+// element of two outer instances keeps one identity per outer instance.
+test('nested part scopes join outermost first and stay unique per outer use', () => {
+  const plan = compile('part inner {\n  noise(_id: "a")\n}\npart outer {\n  use(inner, _id: "in1")\n}\nuse(outer, _id: "o1").write(o0)\nuse(outer, _id: "o2").write(o1)')
+  assert.deepEqual(plan.chains.map(({ steps }) => steps[0].idScope), ['o1/in1', 'o2/in1'])
+  assert.deepEqual(plan.chains.map(({ steps }) => steps[0].stateKey), ['id_o1/in1/a@synth.noise', 'id_o2/in1/a@synth.noise'])
+  assert.deepEqual(Object.keys(plan.elementKeys), ['o1/in1/a', 'o2/in1/a'])
+  assert.deepEqual(plan.diagnostics, [])
+})
+
+// A duplicate `_id:` (the S010 loser) does not become a state key: only the
+// first compiled element of a (scope, id) group owns `id_<identity>@<op>`.
+test('a duplicate id keeps its authored _id but claims no state key', () => {
+  const plan = compile('noise(_id: "a").invert(_id: "a").write(o0)\nnoise(_id: "a").write(o1)')
+  const [first, second] = plan.chains[0].steps
+  assert.equal(first.stateKey, 'id_a@synth.noise')
+  assert.equal(second.idDuplicate, true)
+  assert.equal(second.stateKey, undefined)
+  assert.equal(plan.chains[1].steps[0].idDuplicate, true)
+  assert.equal(plan.chains[1].steps[0].stateKey, undefined)
+  assert.deepEqual(Object.keys(plan.elementKeys), ['a'])
+})
+
+// GAP-085 boundary: an `_id:` on an I/O step (read/write/write3d) is not an
+// element identity in the state-key sense — I/O steps carry no `idScope` and
+// claim no `elementKeys` entry, unlike effect steps in the same chain.
+test('I/O step ids claim no idScope and no elementKeys entry beside effect ids', () => {
+  const plan = compile('noise(_id: "n").write(o1, _id: "w")\nread(o1, _id: "r").invert(_id: "i").write(o0, _id: "o")')
+  assert.deepEqual(Object.keys(plan.elementKeys), ['n', 'i'])
+  assert.deepEqual(plan.chains.map(({ steps }) => steps.map(step => step._id)),
+    [['n', 'w'], ['r', 'i', 'o']])
+  for (const step of plan.chains.flatMap(({ steps }) => steps)) {
+    if (['read', 'write', 'read3d', 'write3d'].includes(step.kind)) {
+      assert.equal(step.idScope, undefined, step.kind)
+      assert.equal(step.stateKey, undefined, step.kind)
+    }
+  }
+  assert.equal(plan.chains[0].steps[0].stateKey, 'id_n@synth.noise')
+  assert.equal(plan.chains[1].steps[1].stateKey, 'id_i@filter.invert')
+})
+
+// GAP-085 boundary: an I/O step id inside a part body is excluded from the
+// "every use needs an _id:" rule (S001), while an effect id in the same body
+// still requires one — the same part body checked at both poles.
+test('I/O step ids inside a part body skip the use-_id requirement that effect ids keep', () => {
+  const ioOnly = compile('part p {\n  noise().write(o1, _id: "w")\n}\nuse(p)')
+  assert.deepEqual(ioOnly.diagnostics, [])
+  assert.deepEqual(ioOnly.chains[0].steps[1]._id, 'w')
+
+  assert.throws(
+    () => compile('part p {\n  noise(_id: "a").write(o1, _id: "w")\n}\nuse(p)'),
+    (error) => error.code === 'S001' && error.message.endsWith(": an _id: inside a part needs an _id: on every use of that part: 'noise'"),
+  )
+})
+
+// GAP-085 boundary: a repeated `_id:` on a use() keeps the last value, and the
+// surviving name scopes the instance; a later use of that same id is renamed.
+test('a repeated _id: on use() keeps the last value and scopes the instance', () => {
+  const plan = compile('part p {\n  noise(_id: "a")\n}\nuse(p, _id: "x", _id: "y").write(o0)\nuse(p, _id: "y").write(o1)')
+  assert.deepEqual(plan.chains.map(({ steps }) => steps[0].idScope), ['y', 'use_2'])
+  assert.deepEqual(plan.chains.map(({ steps }) => steps[0].stateKey), ['id_y/a@synth.noise', 'id_use_2/a@synth.noise'])
+  assert.deepEqual(plan.diagnostics, [])
 })

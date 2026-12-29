@@ -254,3 +254,46 @@ test('GAP-085 controls: distinct scopes, untaken maybe branches, and unique _id 
     assert.deepEqual(compileProgram(body).diagnostics, [], body)
   }
 })
+
+// An `_id:` on an I/O step inside a part body stays per instance and raises no
+// S010 across uses, while the same duplication at top level does warn.
+test('GAP-085 I/O step ids inside a part body raise no cross-instance S010', () => {
+  const inPart = compileProgram('part p {\n  noise().write(o1, _id: "w")\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")')
+  assert.deepEqual(inPart.diagnostics, [])
+  assert.deepEqual(inPart.chains.map(({ steps }) => steps[1]._id), ['w', 'w'])
+  assert.deepEqual(inPart.chains.map(({ steps }) => steps[1].idDuplicate ?? false), [false, false])
+
+  const topLevel = compileProgram('noise().write(o1, _id: "w")\nnoise().write(o2, _id: "w")')
+  assert.deepEqual(topLevel.diagnostics, [s010('w')])
+  assert.equal(topLevel.chains[1].steps[1].idDuplicate, true)
+})
+
+// GAP-085 boundary: an `_id:` authored only inside an untaken `maybe(0)` block
+// never compiles, so it claims no identity and collides with nothing — while the
+// same id in a taken `maybe(1)` block does collide with a later element.
+for (const [label, body, expected] of [
+  ['untaken block id does not collide with a later element', 'maybe(0) {\n  noise(_id: "a").write(o0)\n}\nnoise(_id: "a").write(o1)', []],
+  ['untaken block dedupes its own repeated ids', 'maybe(0) {\n  noise(_id: "a").write(o0)\n  noise(_id: "a").write(o1)\n}\nnoise().write(o2)', []],
+  ['untaken block id still loses to an earlier taken element', 'noise(_id: "a").write(o0)\nmaybe(0) {\n  noise(_id: "a").write(o1)\n}\nnoise(_id: "a").write(o2)', [s010('a')]],
+  ['taken block collides with a later element', 'maybe(1) {\n  noise(_id: "a").write(o0)\n}\nnoise(_id: "a").write(o1)', [s010('a')]],
+]) {
+  test(`GAP-085 S010 untaken branch (${label})`, () => {
+    assert.deepEqual(compileProgram(body).diagnostics, expected)
+  })
+}
+
+// GAP-085 boundary: a part-body `_id:` collision reports once per use instance,
+// one warning each, in instance order — not one deduplicated warning.
+test('GAP-085 S010 inside a part body reports once per use instance', () => {
+  const compiled = compileProgram('part p {\n  noise(_id: "a").invert(_id: "a")\n}\nuse(p, _id: "u1").write(o0)\nuse(p, _id: "u2").write(o1)')
+  assert.deepEqual(compiled.diagnostics, [s010('a'), s010('a')])
+  assert.deepEqual(compiled.chains.map(({ steps }) => steps.map(step => step.idScope)), [['u1', 'u1', undefined], ['u2', 'u2', undefined]])
+})
+
+// GAP-085 boundary: a skipped (`_skip: true`) element still claims its `_id:`,
+// so a later element with that id is the duplicate loser.
+test('GAP-085 S010 a skipped element still keeps its id against a later one', () => {
+  const compiled = compileProgram('noise(_id: "a", _skip: true).write(o0)\nnoise(_id: "a").write(o1)')
+  assert.deepEqual(compiled.diagnostics, [s010('a')])
+  assert.deepEqual(compiled.chains.map(({ steps }) => steps[0].idDuplicate), [undefined, true])
+})
