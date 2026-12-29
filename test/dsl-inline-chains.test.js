@@ -68,6 +68,12 @@ const PAIRS = [
     'search synth\nlet tuned = noise(seed: 1, scaleX: osc(type: oscKind.sine, min: 0.25, max: 0.75, speed: 0))\ntuned().write(o0)\nrender(o0)\n',
     'search synth\nnoise(seed: 1, scaleX: 25.75).write(o0)\nrender(o0)\n',
   ],
+  // Three levels of nesting: a chain argument inside a chain argument inside a
+  // chain argument. Each level keeps its own hidden surface.
+  [
+    'search synth, filter, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).blendMode(blendTex: solid(color: #0000ff).invert(), mode: add), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nsolid(color: #0000ff).invert().write(o3)\nsolid(color: #ff0000).blendMode(blendTex: read(o3), mode: add).write(o2)\nnoise(seed: 1).blendMode(blendTex: read(o2), mode: screen).write(o0)\nrender(o0)\n',
+  ],
   // Chain arguments of a volume generator.
   [
     'search synth, filter, synth3d, render\nheightmap3d(heightTex: solid(color: #00ff00).invert(), tex: solid(color: #ff0000), volumeSize: x16).renderLandscape3d().write(o0)\nrender(o0)\n',
@@ -153,6 +159,41 @@ test('the CLI renders a chain argument program to the same PNG as the two-statem
     }
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+// A starter reached through a chain argument still receives the surface the
+// argument was authored with, and an implicit one is bound to the chain's own
+// incoming image. Compared against the same chain written to an unused surface.
+const FORWARDING_PAIRS = [
+  // Authored surface argument on the nested starter.
+  [
+    'search synth, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).channelCombine(gTex: solid(color: #00ff00)), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nsolid(color: #ff0000).channelCombine(gTex: solid(color: #00ff00)).write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    null,
+  ],
+  // A mixer starter that consumes the image its chain arrived with.
+  [
+    'search synth, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).mashup(), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nsolid(color: #ff0000).mashup().write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, mixer\nnoise(seed: 1).blendMode(blendTex: mashup(), mode: screen).write(o0)\nrender(o0)\n',
+  ],
+  // An implicit starter inside a starter's own chain argument, two levels deep:
+  // noise(seed: 2).mashup() must consume the second-level image, not the one
+  // the outer chain arrived with.
+  [
+    'search synth, filter, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).blendMode(blendTex: noise(seed: 2).mashup(), mode: add), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nnoise(seed: 2).mashup().write(o2)\nsolid(color: #ff0000).blendMode(blendTex: read(o2), mode: add).write(o1)\nnoise(seed: 1).blendMode(blendTex: read(o1), mode: screen).write(o0)\nrender(o0)\n',
+    'search synth, filter, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).blendMode(blendTex: mashup(), mode: add), mode: screen).write(o0)\nrender(o0)\n',
+  ],
+]
+
+test('parameter forwarding into a nested inline starter matches the written-out chain', () => {
+  for (const [inline, flat, unbound] of FORWARDING_PAIRS) {
+    assert.deepEqual(renderBytes(inline), renderBytes(flat), inline)
+    // Where an unbound form exists, the pair must differ from it: otherwise the
+    // parity above holds without the forwarded image.
+    if (unbound) assert.notDeepEqual(renderBytes(inline), renderBytes(unbound), inline)
   }
 })
 

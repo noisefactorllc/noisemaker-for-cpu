@@ -7,7 +7,7 @@ import { CpuRenderer } from '../src/runtime/renderer.js'
 
 const registry = createDefaultRegistry()
 const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
-const SEARCH = 'search synth, synth3d, mixer, render'
+const SEARCH = 'search synth, synth3d, filter, mixer, render'
 
 function compileProgram(body) {
   return compileDsl(`${SEARCH}\nseed 3\n${body}\nrender(o0)`, registry)
@@ -78,6 +78,47 @@ test('skipped generators at the chain head keep their existing behavior', async 
 
   assert.equal(await pixels('noise3d(volumeSize: 4, _skip: true).render3d().write(o0)'),
     await pixels('noise3d(volumeSize: 4, _skip: true).render3d().write(o0)', 'renderAsync'))
+})
+
+// Isolation across nesting: a skipped starter inside a chain argument is
+// dropped in place, so later steps of that inner chain still run and the outer
+// chain keeps the image it arrived with.
+test('a skipped starter nested in a chain argument is isolated to its own chain', async () => {
+  const body = 'noise(seed: 1).blendMode(blendTex: noise(seed: 2).solid(_skip: true), mode: screen).write(o0)'
+  const plan = compileProgram(body)
+  assert.deepEqual(plan.diagnostics, [])
+  const call = plan.chains[0].steps[1]
+  assert.equal(call.definition.id, 'mixer/blendMode')
+  const inner = call.inlineChains[0].chain.steps
+  assert.equal(inner[1].definition.id, 'synth/solid')
+  assert.equal(inner[1].inlineStarter, true)
+  assert.equal(inner[1]._skip, true)
+  // The skipped starter is not the chain head, so the inner chain's own image
+  // is what it would have replaced; dropping it leaves that image intact.
+  assert.equal(await pixels(body), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2), mode: screen).write(o0)'))
+
+  // A step after the skipped starter in the same inner chain still runs.
+  const later = 'noise(seed: 1).blendMode(blendTex: noise(seed: 2).solid(_skip: true).invert(), mode: screen).write(o0)'
+  const laterPlan = compileProgram(later)
+  assert.deepEqual(laterPlan.diagnostics, [])
+  assert.equal(laterPlan.chains[0].steps[1].inlineChains[0].chain.steps[2].definition.id, 'filter/invert')
+  // Dropping the skipped starter leaves noise(seed: 2) as the inner chain's
+  // image, so invert() reads that image, not a starter's fresh surface.
+  assert.equal(await pixels(later), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2).invert(), mode: screen).write(o0)'))
+  assert.notEqual(await pixels(later), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2), mode: screen).write(o0)'))
+
+  // The same at two levels of nesting: the outer image survives the inner
+  // skip, and the inner survival reaches the render.
+  const deep = 'noise(seed: 1).blendMode(blendTex: noise(seed: 2).blendMode(blendTex: noise(seed: 4).solid(_skip: true), mode: multiply), mode: screen).write(o0)'
+  assert.deepEqual(compileProgram(deep).diagnostics, [])
+  assert.equal(await pixels(deep), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2).blendMode(blendTex: noise(seed: 4), mode: multiply), mode: screen).write(o0)'))
+  assert.notEqual(await pixels(deep), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2).blendMode(blendTex: solid(color: #ff0000), mode: multiply), mode: screen).write(o0)'))
+
+  // The outer chain continues after the call, so skipping does not leak out.
+  const outer = 'noise(seed: 1).blendMode(blendTex: noise(seed: 2).blendMode(_skip: true), mode: screen).invert().write(o0)'
+  assert.equal(await pixels(outer), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2), mode: screen).invert().write(o0)'))
+  // ...and the outer invert still runs: the skip did not drop it too.
+  assert.notEqual(await pixels(outer), await pixels('noise(seed: 1).blendMode(blendTex: noise(seed: 2), mode: screen).write(o0)'))
 })
 
 test('skipped inline starter bundles pass through unchanged in async renders', async () => {
