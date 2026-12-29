@@ -11,6 +11,10 @@ function compileProgram(body, search = 'synth, filter') {
   return compileDsl(source, registry)
 }
 
+function stepParam(compiled, effectId, parameter) {
+  return compiled.chains.flatMap((chain) => chain.steps).find((step) => step.definition?.id === effectId).params[parameter]
+}
+
 function assertAuthorityS001(body, message, search = 'synth, filter') {
   assert.throws(
     () => compileProgram(body, search),
@@ -135,3 +139,84 @@ test('GAP-074 controls: hex colors, vectors, randColor(), and unselected pick br
   assert.deepEqual(compileProgram('media(imageSize: vec2(64, 64)).write(o0)').chains[0].steps[0].params.imageSize, [64, 64])
   assert.deepEqual(compileProgram('media(imageSize: pick("x", vec2(64, 64))).write(o0)').chains[0].steps[0].params.imageSize, [64, 64])
 })
+
+// Hex widths: #RGB and #RRGGBB expand to 3 components, #RRGGBBAA keeps alpha.
+// Every other '#<hex>' length is not a color token at all (L001 at the '#'),
+// including 4- and 7-digit forms and a run followed by an identifier char.
+test('hex color literals accept only 3, 6, or 8 digits and expand by width', () => {
+  const color = (body) => compileProgram(body).chains[0].steps[0].params.color
+  assert.deepEqual(color('solid(color: #f00).write(o0)'), [1, 0, 0])
+  assert.deepEqual(color('solid(color: #F0A).write(o0)'), [1, 0, 2 / 3])
+  assert.deepEqual(color('solid(color: #aabbcc).write(o0)'), [0xaa / 255, 0xbb / 255, 0xcc / 255])
+  assert.deepEqual(color('solid(color: #11223344).write(o0)'), [0x11 / 255, 0x22 / 255, 0x33 / 255, 0x44 / 255])
+  assert.deepEqual(color('solid(color: #00000000).write(o0)'), [0, 0, 0, 0])
+  assert.deepEqual(compileProgram('remap(zone0_bounds: #abc).write(o0)').chains[0].steps[0].params.zone0_bounds, [0xaa / 255, 0xbb / 255, 0xcc / 255, 1])
+  assert.deepEqual(compileProgram('cellNoise(paletteOffset: #11223344).write(o0)', 'classicNoisedeck\nshaders 1').chains[0].steps[0].params.paletteOffset, [0x11 / 255, 0x22 / 255, 0x33 / 255])
+  for (const literal of ['#ff', '#abcd', '#ff000', '#ff0000f', '#ff0000fff', '#f00z']) {
+    assert.throws(
+      () => compileProgram(`solid(color: ${literal}).write(o0)`),
+      (error) => error.code === 'L001' && error.message.endsWith(': Unexpected character "#"'),
+      literal,
+    )
+  }
+})
+
+// A vector constructor whose arity does not match, or whose component is not a
+// number, warns S002 once and falls back to the registered default.
+for (const [label, body, effectId, parameter, expected, search = 'synth, filter'] of [
+  ['vec2 with one component on media.imageSize', 'media(imageSize: vec2(7)).write(o0)', 'synth/media', 'imageSize', [1024, 1024]],
+  ['vec2 with three components on media.imageSize', 'media(imageSize: vec2(1, 2, 3)).write(o0)', 'synth/media', 'imageSize', [1024, 1024]],
+  ['empty vec2 on media.imageSize', 'media(imageSize: vec2()).write(o0)', 'synth/media', 'imageSize', [1024, 1024]],
+  ['vec3 on media.imageSize', 'media(imageSize: vec3(1, 2, 3)).write(o0)', 'synth/media', 'imageSize', [1024, 1024]],
+  ['vec4 with three components on remap.zone0_bounds', 'remap(zone0_bounds: vec4(0, 0, 1)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1]],
+  ['empty vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4()).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1]],
+  ['vec3 with four components on solid.color', 'solid(color: vec3(1, 2, 3, 4)).write(o0)', 'synth/solid', 'color', [0.5, 0.5, 0.5]],
+  ['vec4 with three components on solid.color', 'solid(color: vec4(1, 0, 0)).write(o0)', 'synth/solid', 'color', [0.5, 0.5, 0.5]],
+  ['vec2 on text.color', 'noise().text(color: vec2(1, 2)).write(o0)', 'filter/text', 'color', [1, 1, 1]],
+  ['vec3 with two components on grade.shadowTint', 'noise().grade(shadowTint: vec3(1, 2)).write(o0)', 'filter/grade', 'shadowTint', [0.5, 0.5, 0.5]],
+  ['vec3 with two components on cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec3(1, 2)).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [0.5, 0.5, 0.5], 'classicNoisedeck\nshaders 1'],
+]) {
+  test(`vector arity diagnostics (${label}) warns S002 and resolves to the default`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(compiled.diagnostics.map(({ code, severity }) => ({ code, severity })), [{ code: 'S002', severity: 'warning' }])
+  })
+}
+
+// A non-numeric component inside a correctly-sized vecN (null keyword, bool, hex,
+// quoted string, dotted identifier) zeroes only that component: one S002 per
+// offending component naming the effect, the slot count is preserved and the
+// parameter is not replaced by its default. A non-finite number (or a non-finite
+// scalar routed through a `let`, which clones to null) instead reports each
+// offending component with its value and then falls back to the registered
+// default once for the whole tuple - see dsl-vector-defaults.test.js and
+// dsl-vector-array-elements.test.js GAP-091. Wrong arity also replaces the whole
+// parameter (covered above).
+
+for (const [label, body, effectId, parameter, expected, warnings, callName, detail = '', search = 'synth, filter'] of [
+  ['null component in vec2 on media.imageSize', 'media(imageSize: vec2(null, 8)).write(o0)', 'synth/media', 'imageSize', [0, 8], 1, 'media'],
+  ['boolean component in vec2 on media.imageSize', 'media(imageSize: vec2(true, 8)).write(o0)', 'synth/media', 'imageSize', [0, 8], 1, 'media'],
+  ['numeric then null in vec2 on media.imageSize', 'media(imageSize: vec2(8, null)).write(o0)', 'synth/media', 'imageSize', [8, 0], 1, 'media'],
+  ['boolean component in vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4(false, 0, 0, 1)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 0, 1], 1, 'remap'],
+  ['null component in vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4(0, null, 0, 1)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 0, 1], 1, 'remap'],
+  ['two non-numeric components in vec3 on cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec3(true, 1, null)).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [0, 1, 0], 2, 'cellNoise', '', 'classicNoisedeck\nshaders 1'],
+  ['hex component in vec2 on media.imageSize', 'media(imageSize: vec2(#abc, 1)).write(o0)', 'synth/media', 'imageSize', [0, 1], 1, 'media'],
+  ['quoted component in vec3 on cellNoise.paletteOffset', 'cellNoise(paletteOffset: vec3("x", 0, 0)).write(o0)', 'classicNoisedeck/cellNoise', 'paletteOffset', [0, 0, 0], 1, 'cellNoise', '', 'classicNoisedeck\nshaders 1'],
+  ['dotted component in vec3 on grade.shadowTint', 'noise().grade(shadowTint: vec3(foo.bar, 0, 0)).write(o0)', 'filter/grade', 'shadowTint', [0, 0, 0], 1, 'grade'],
+  ['infinite component in vec3 on grade.shadowTint', 'noise().grade(shadowTint: vec3(1, 2, 1/0)).write(o0)', 'filter/grade', 'shadowTint', [0.5, 0.5, 0.5], 1, 'grade', ' (got Infinity, requires a finite number)'],
+  ['NaN component in vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4(0, 0, 1, 0/0)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1], 1, 'remap', ' (got NaN, requires a finite number)'],
+]) {
+  test(`non-numeric vector component (${label}) warns once per offending component`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.equal(stepParam(compiled, effectId, parameter).length, expected.length)
+    assert.deepEqual(
+      compiled.diagnostics,
+      Array.from({ length: warnings }, () => ({
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${parameter}' in ${callName}()${detail}`,
+      })),
+    )
+  })
+}
