@@ -115,11 +115,9 @@ class Parser {
     this.source = source
     this.current = 0
     // How many nesting constructs (parentheses, array brackets, unary
-    // operators) are open right now.
+    // operators, argument lists) are open right now. One budget, one counter:
+    // an enclosing call is a construct like any other.
     this.valueNesting = 0
-    // How many argument lists (a call, vecN() or Math.x()) are open right
-    // now, so nested calls are bounded too.
-    this.callNesting = 0
     this.parsingPartLetExpression = false
     this.partLetExpressionStart = null
   }
@@ -144,15 +142,13 @@ class Parser {
     try { return body() } finally { this.leaveValueNesting() }
   }
 
-  // An argument list nests on its own counter: it makes the parser recurse
-  // (a call inside a call argument) but is not one of the counted value
-  // constructs, and a program written within the value budget stays valid.
+  // An argument list nests on the same counter: it makes the parser recurse
+  // (a call inside a call argument) and it encloses the values written in it,
+  // so `noise(1)` already spends one unit of the shared budget. A flat chain
+  // (`noise().blur().blur()`) opens one argument list at a time and so stays
+  // within the budget however long it is.
   boundedCall(token, body) {
-    if (this.callNesting >= MAX_VALUE_NESTING) {
-      throw new DslError(`Nesting exceeds the maximum depth of ${MAX_VALUE_NESTING}`, location(token))
-    }
-    this.callNesting += 1
-    try { return body() } finally { this.callNesting -= 1 }
+    return this.bounded(token, body)
   }
 
   peek(offset = 0) { return this.tokens[Math.min(this.current + offset, this.tokens.length - 1)] }
