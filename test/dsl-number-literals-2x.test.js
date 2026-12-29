@@ -79,6 +79,48 @@ test('malformed numeric literals report the offending column, not a silent cut',
   assert.equal(params('noise(scaleX: 1.2).write(o0)').scaleX, 1.2)
 })
 
+// Upstream's lexer requires a digit immediately after `.`, so a trailing dot
+// ends the literal. `12.` is NUMBER("12") + DOT, not a float, and `12.foo` is
+// that dot opening a chain rather than a fractional literal.
+test('a trailing dot is not absorbed into the number token', () => {
+  assert.deepEqual(tokens('12.'), ['number:12@1:1', 'punctuation:.@1:3', 'eof:@1:4'])
+  assert.deepEqual(tokens('12.foo'), ['number:12@1:1', 'punctuation:.@1:3', 'identifier:foo@1:4', 'eof:@1:7'])
+  assert.deepEqual(tokens('0.'), ['number:0@1:1', 'punctuation:.@1:2', 'eof:@1:3'])
+  assert.equal(tokenizeDsl('12.')[0].value, 12)
+
+  // In expression position the leftover DOT is refused where it starts.
+  for (const [source, column] of [['noise(scaleX: 12.).write(o0)', 17], ['noise(scaleX: 12.foo).write(o0)', 17], ['solid(alpha: 12.).write(o0)', 16]]) {
+    const error = rejection(source)
+    assert.equal(error.code, 'P002', source)
+    assert.equal(error.line, 2, source)
+    assert.equal(error.column, column, source)
+    assert.match(error.message, /Expected "\)"/, source)
+  }
+})
+
+// Leading-dot floats and integer literals keep their offset and float value on a
+// later line, so a multi-line program reports the literal where it is written.
+test('leading-dot and integer literals keep line and column offsets', () => {
+  assert.deepEqual(tokens('a\n  .25'), ['identifier:a@1:1', 'number:.25@2:3', 'eof:@2:6'])
+  assert.deepEqual(tokens('a\n  42'), ['identifier:a@1:1', 'number:42@2:3', 'eof:@2:5'])
+  const located = tokenizeDsl('a\n .5').filter((token) => token.type === 'number')
+  assert.deepEqual(located.map((token) => [token.lexeme, token.value, token.line, token.column]), [['.5', 0.5, 2, 2]])
+  assert.equal(solid('solid(alpha: .25).write(o0)').params.alpha, 0.25)
+})
+
+// No exponent suffix exists in the 2.x grammar, so `1e5` is a number plus the
+// identifier `e5` even when no sign follows it.
+test('a bare exponent suffix splits into a number and an identifier', () => {
+  assert.deepEqual(tokens('1e5'), ['number:1@1:1', 'identifier:e5@1:2', 'eof:@1:4'])
+  assert.deepEqual(tokens('1.5e-3'), ['number:1.5@1:1', 'identifier:e@1:4', 'operator:-@1:5', 'number:3@1:6', 'eof:@1:7'])
+  for (const [source, column] of [['noise(scaleX: 1e5).write(o0)', 16], ['noise(scaleX: 1.5e-3).write(o0)', 18]]) {
+    const error = rejection(source)
+    assert.equal(error.code, 'P002', source)
+    assert.equal(error.line, 2, source)
+    assert.equal(error.column, column, source)
+  }
+})
+
 // A malformed directive value must be reported at the tail's own column, not
 // where a later statement happens to start, and it must not be truncated into
 // an accepted seed/migration.
