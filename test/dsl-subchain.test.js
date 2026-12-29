@@ -66,7 +66,8 @@ const REJECTED = [
   ['search synth, filter\nnoise(seed: 1).subchain("look", id: "sc1") { .invert() }.write(o0)\nrender(o0)\n', /Expected "\)"/],
   ['search synth, filter\nnoise(seed: 1).subchain(look) { .invert() }.write(o0)\nrender(o0)\n', /Expected "\)"/],
   ['search synth, filter\nnoise(seed: 1).subchain() .invert().write(o0)\nrender(o0)\n', /Expected "\{"/],
-  ['search synth, filter\nnoise(seed: 1).subchain() { .invert()\n', /Expected "\."/],
+  // A body left open at EOF is the unclosed brace it is (P001), not a body dot.
+  ['search synth, filter\nnoise(seed: 1).subchain() { .invert()\n', /Expected "}"/],
 ]
 
 function renderBytes(source) {

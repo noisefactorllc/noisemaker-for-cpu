@@ -703,7 +703,12 @@ class Parser {
         // keeps the argument from being dropped silently. Any other token
         // ends the arguments, so the closing ')' check below reports it.
         if (this.check(')') || this.check(',')) throw new DslError('Expected DSL value', location(this.peek()))
-        if (this.peek().type !== 'string') break
+        // The value must be a string literal; anything else is a hard error (P006)
+        // at the value token rather than a silently dropped argument. The message
+        // stays the one the closing ')' check would give, so only the code moves.
+        if (this.peek().type !== 'string') {
+          throw new DslError('Expected ")"', location(this.peek()), 'P006')
+        }
         const value = this.tokens[this.current++].value
         if (key !== 'name' && key !== 'id') {
           diagnostics.push(Object.freeze({
@@ -733,11 +738,17 @@ class Parser {
     }
     this.consume(')')
     this.consume('{')
-    // The body holds at least one element, so an empty block fails on its
-    // missing '.'.
+    // The body holds at least one `.effect()`. An empty block and a body call
+    // written without its leading '.' are hard errors (P006) reported where the
+    // body element should have started; a body whose '}' is owed at EOF is
+    // reported as the unclosed brace it is (P001).
     const body = []
     do {
-      this.consume('.')
+      if (this.atEnd()) throw new DslError('Expected "}"', location(this.peek()), 'P001')
+      // Consumed here rather than by consume() so a missing dot is P006 instead
+      // of the P002 an unexpected token would otherwise carry.
+      if (!this.check('.')) throw new DslError('Expected "."', location(this.peek()), 'P006')
+      this.current += 1
       const call = this.parseCall()
       if (call.name === 'write' || call.name === 'write3d') throw new DslError('Expected effect or IO function name', call.loc)
       body.push(call)
