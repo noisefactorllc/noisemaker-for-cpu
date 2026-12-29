@@ -86,6 +86,32 @@ for (const [label, body, parameter, expectedDefault] of [
   })
 }
 
+// GAP-073 edge values: a boolean parameter coerces any number by truthiness, so
+// a non-finite quotient and a signed zero follow the numeric matrix above
+// (0 / 0 and 1 / 0 are true, -0 is false) with no diagnostic, directly and
+// through a let.
+for (const [label, body, expected] of [
+  ['wrap: 0 / 0', 'noise(wrap: 0 / 0).write(o0)', true],
+  ['wrap: 1 / 0', 'noise(wrap: 1 / 0).write(o0)', true],
+  ['wrap: -0', 'noise(wrap: -0).write(o0)', false],
+  ['let-bound 0 / 0 on wrap', 'let b = 0 / 0\nnoise(wrap: b).write(o0)', true],
+  ['let-bound -0 on wrap', 'let b = -0\nnoise(wrap: b).write(o0)', false],
+]) {
+  test(`GAP-073 boolean non-finite and -0 coercion (${label}) accepts with no diagnostics`, () => {
+    const compiled = compileProgram(body)
+    assert.equal(compiled.chains[0].steps[0].params.wrap, expected)
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+}
+
+test('GAP-073 a surface read on a false-default boolean parameter falls back to false with S002', () => {
+  const compiled = compileProgram('noise(ridges: read(o0)).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.ridges, false)
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'ridges' in noise()" },
+  ])
+})
+
 test('GAP-073 controls: booleans, chance(), unselected pick branches, and S003 unknown identifiers remain unchanged', () => {
   assert.equal(compileProgram('noise(wrap: true).write(o0)').chains[0].steps[0].params.wrap, true)
   assert.equal(compileProgram('noise(wrap: false).write(o0)').chains[0].steps[0].params.wrap, false)

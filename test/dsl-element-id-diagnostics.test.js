@@ -211,6 +211,36 @@ test('GAP-085 S011 part-local let _id does not leak across separate part uses', 
   assert.deepEqual(compiled.diagnostics, [])
 })
 
+test('GAP-085 a repeated _id: argument keeps the last value and S010 follows it', () => {
+  const compiled = compileProgram('noise(_id: "a", _id: "b").write(o0)\nnoise(_id: "a").write(o1)')
+  assert.deepEqual(compiled.diagnostics, [])
+  assert.deepEqual(compiled.chains.map((chain) => chain.steps[0]._id), ['b', 'a'])
+})
+
+test('GAP-085 a repeated identical _id: argument still counts twice for S010', () => {
+  const compiled = compileProgram('noise(_id: "a", _id: "a").write(o0)\nnoise(_id: "a").write(o1)')
+  assert.deepEqual(compiled.diagnostics, [s010('a')])
+  assert.equal(compiled.chains[1].steps[0].idDuplicate, true)
+})
+
+test('GAP-085 S010 in an untaken if branch flags the element compiled before it', () => {
+  const compiled = compileProgram('if (false) {\n  noise(_id: "a").write(o0)\n}\nnoise(_id: "a").write(o1)')
+  assert.deepEqual(compiled.diagnostics, [s010('a')])
+  assert.equal(compiled.chains[0].steps[0].idDuplicate, true)
+})
+
+test('GAP-085 S011 counts a let _id used again in an untaken maybe(0) block', () => {
+  assert.throws(
+    () => compileProgram('let n = noise(_id: "a")\nmaybe(0) {\n  n().write(o0)\n}\nn().write(o1)'),
+    (error) => error.code === 'S011' && error.message.endsWith(': _id: "a" is in a \'let\' value used more than once, so its uses would share one id'),
+  )
+})
+
+test('GAP-085 a let _id reached once only, inside an untaken maybe(0), stays accepted', () => {
+  const compiled = compileProgram('let n = noise(_id: "a")\nmaybe(0) {\n  n().write(o0)\n}\nnoise().write(o1)')
+  assert.deepEqual(compiled.diagnostics, [])
+})
+
 test('GAP-085 controls: distinct scopes, untaken maybe branches, and unique _id values produce no diagnostics', () => {
   for (const body of [
     'noise(_id: "a").write(o1, _id: "w1")\nread(o1, _id: "r1").invert(_id: "b").write(o0, _id: "w2")',
