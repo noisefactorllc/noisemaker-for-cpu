@@ -744,7 +744,9 @@ export class CpuRenderer {
       const external = (step?.mediaTextureId && Object.hasOwn(extMap, step.mediaTextureId) ? extMap[step.mediaTextureId] : null)
         ?? (step?.stateKey && Object.hasOwn(extMap, `${step.stateKey}_${definition.externalTexture}`) ? extMap[`${step.stateKey}_${definition.externalTexture}`] : null)
         ?? (Number.isInteger(step?.stepIndex) && Object.hasOwn(extMap, `${definition.externalTexture}_step_${step.stepIndex}`) ? extMap[`${definition.externalTexture}_step_${step.stepIndex}`] : null)
-        ?? extMap[definition.externalTexture]
+        // The bare name is guarded like the keyed slots: an inherited member is
+        // not a supplied texture, and reading it here would smuggle one in.
+        ?? (Object.hasOwn(extMap, definition.externalTexture) ? extMap[definition.externalTexture] : null)
       if (!external?.data) throw new Error(`${definition.id} requires external texture "${definition.externalTexture}"`)
       let data = external.data
       if (renderOptions.gamut === 'p3' && external.colorSpace === 'display-p3') {

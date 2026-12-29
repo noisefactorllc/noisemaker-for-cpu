@@ -261,3 +261,23 @@ test('prototype-property names lex as identifiers and bind as let variables', ()
   const program = compileDsl('search synth\nlet constructor = 2\nnoise(scale: constructor).write(o0)\nrender(o0)', registry())
   assert.equal(program.chains[0].steps[0].params.scale, 2)
 })
+
+test('surface references accept leading-zero indices up to o7 and reject anything past it', () => {
+  // Arguments are `{ name, value }` entries; the surface node is `arg.value`.
+  for (const [written, surface] of [['o00', 'o0'], ['o07', 'o7'], ['o7', 'o7']]) {
+    const arg = parseDsl(`search synth\nsolid().write(${written})`).chains[0].calls.at(-1).args[0]
+    assert.equal(arg.name, null, written)
+    assert.deepEqual([arg.value.kind, arg.value.name], ['surface', surface], written)
+  }
+  const named = compileDsl('search synth\nsolid().write(o07)\nrender(o7)', registry())
+  assert.equal(named.renderSurface, 'o7')
+  for (const ref of ['o8', 'o08', 'o10']) {
+    assert.throws(() => parseDsl(`search synth\nsolid().write(${ref})`), /Surface reference must be o0 through o7/)
+  }
+})
+
+test('a repeated named argument is last-wins and never drops the earlier value into a positional slot', () => {
+  const program = compileDsl('search synth\nnoise(scale: 2, scale: 6).write(o0)', registry())
+  assert.equal(program.chains[0].steps[0].params.scale, 6)
+  assert.equal(program.chains[0].steps[0].params.seed, 1)
+})

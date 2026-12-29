@@ -88,3 +88,35 @@ test('external texture inputs are pixel surfaces; the port has no canvas context
   assert.ok(compareRgba8(actual, reference.data, fixture.tolerance).pass)
   assert.deepEqual((await renderer().renderAsync(fixture.program, options)).toRgba8(), actual)
 })
+
+test('external texture lookup uses own properties only and rejects texture objects without pixel data', async () => {
+  const fixture = JSON.parse(await readFile(new URL('capture.json', fixtures), 'utf8'))
+  const input = decodePng(await readFile(new URL(fixture.input.image, fixtures)))
+  const { width, height, time, seed } = fixture
+  const texture = Surface.fromRgba8(width, height, input.data)
+  const renderer = () => new CpuRenderer({ registry: createDefaultRegistry(), kernelFactories })
+  const base = { width, height, time, seed }
+  const lookup = (externalTextures) => renderer().render(fixture.program, { ...base, externalTextures }).toRgba8()
+  const golden = lookup({ imageTex: texture })
+
+  // An inherited `imageTex` must not stand in for a supplied texture. Before the
+  // guard on the bare-name slot this lookup walked the prototype and rendered
+  // identical pixels, ignoring the own-property rule the keyed slots follow.
+  const inherited = Object.create({ imageTex: texture })
+  assert.equal(Object.hasOwn(inherited, 'imageTex'), false)
+  assert.throws(() => lookup(inherited), /requires external texture "imageTex"/)
+
+  // Anything without pixel data is a miss, not a zero-filled texture.
+  for (const fake of [{ width, height }, { width, height, data: null }, { data: null }]) {
+    assert.throws(() => lookup({ imageTex: fake }), /requires external texture "imageTex"/)
+  }
+  assert.throws(() => lookup({}), /requires external texture "imageTex"/)
+
+  // Geometry is never resampled: a byte buffer of the wrong size is a caller error.
+  assert.throws(() => Surface.fromRgba8(width, height, input.data.subarray(0, input.data.length - 4)),
+    new RegExp(`bytes must have length ${width * height * 4}`))
+  assert.throws(() => Surface.fromRgba8(width, height, new Uint16Array(width * height * 4)),
+    /bytes must be a Uint8Array or Uint8ClampedArray/)
+  assert.equal(lookup({ imageTex: texture }).length, golden.length)
+  assert.deepEqual(lookup({ imageTex: texture }), golden)
+})
