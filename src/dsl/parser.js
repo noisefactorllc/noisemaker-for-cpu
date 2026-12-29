@@ -804,6 +804,15 @@ class Parser {
       } while (this.match(',') && !this.check(')'))
     }
     this.consume(')')
+    // Named intermediate surfaces (`write(tex0)`, `read(tex: tex1)`) name their
+    // target with an identifier rather than an o0..o7 surface token.
+    if (name.lexeme === 'read' || name.lexeme === 'write') {
+      for (const arg of args) {
+        if (arg.name === '_id') continue
+        const surface = namedSurface(arg.value)
+        if (surface !== arg.value) arg.value = surface
+      }
+    }
     const call = { kind: 'Call', name: name.lexeme, args, argMode: mode, loc: location(name) }
     return call.name === 'from' ? this.fromCall(call) : call
   }
@@ -975,13 +984,16 @@ class Parser {
           }
           return this.parseExpressionChain(call)
         }
-        if (targets.length !== 1 || targets[0].value?.kind !== 'surface') {
+        // A bare `texN` identifier is a named intermediate surface, so read(texN)
+        // reads it exactly like read(oN) reads an output surface.
+        const target = namedSurface(targets[0]?.value)
+        if (targets.length !== 1 || target?.kind !== 'surface') {
           throw new DslError('Expected surface reference', call.loc)
         }
         if (targets[0].name !== null && !['surface', 'tex'].includes(targets[0].name)) {
           throw new DslError('read() surface argument must be named "surface" or "tex"', targets[0].loc)
         }
-        const surface = { ...targets[0].value }
+        const surface = { ...target }
         Object.defineProperty(surface, 'fromRead', { value: true })
         if (idArg) Object.defineProperty(surface, 'valueId', { value: { value: idArg.value, loc: idArg.loc ?? call.loc } })
         return surface
@@ -1063,6 +1075,16 @@ class Parser {
     // a second, unreachable slot that `render(o0)` can never see.
     return { kind: 'surface', name: `o${index}`, loc: location(token) }
   }
+}
+
+// A named intermediate surface is a bare `texN` identifier used by write()/read().
+// Only that spelling is promoted, so `write(state)` stays an argument error and a
+// named surface can never collide with an o0..o7 output reference.
+export const NAMED_SURFACE_NAME = /^tex([1-9]\d*|0)$/
+
+function namedSurface(value) {
+  if (value?.kind !== 'identifier' || !NAMED_SURFACE_NAME.test(value.name)) return value
+  return { kind: 'surface', name: value.name, loc: value.loc, named: true }
 }
 
 export function parseDsl(source, options = {}) {
