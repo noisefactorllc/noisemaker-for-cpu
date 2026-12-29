@@ -101,3 +101,78 @@ test('GAP-068: direct EffectDefinition.normalizeArguments validation remains unc
   assert.throws(() => definition.normalizeArguments([{ name: 'scaleX', value: 'oscKind.sine' }]), /must be a finite number/)
   assert.throws(() => definition.normalizeArguments([{ name: 'scaleX', value: 0 }]), /must be at least 1/)
 })
+
+test('int parameters reject NaN and Infinity fail-closed with S016', () => {
+  for (const expression of ['0 / 0', '1 / 0', '-1 / 0', '5 % 0']) {
+    assert.throws(
+      () => compileProgram(`noise(octaves: ${expression}).write(o0)`),
+      (err) => err?.code === 'S016' && /requires a finite number/.test(err.message),
+      expression,
+    )
+  }
+  // A let-bound non-finite value is unset before admission and reports `null`.
+  for (const expression of ['0 / 0', '1 / 0']) {
+    assert.throws(
+      () => compileProgram(`let n = ${expression}\nnoise(octaves: n).write(o0)`),
+      (err) => err?.code === 'S016' && /\(got null\)/.test(err.message),
+      expression,
+    )
+  }
+  // The same non-finite inputs on a float parameter warn and fall back to the default.
+  for (const [expression, got] of [['0 / 0', 'NaN'], ['1 / 0', 'Infinity'], ['-1 / 0', '-Infinity']]) {
+    const compiled = compileProgram(`noise(scaleX: ${expression}).write(o0)`)
+    assert.equal(compiled.chains[0].steps[0].params.scaleX, 75, expression)
+    assert.deepEqual(compiled.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: `Argument out of range for 'scaleX' in noise() (got ${got}, requires a finite number)`,
+    }], expression)
+  }
+})
+
+test('int parameters reject 2^24 and admit 2^24 - 1 before clamping', () => {
+  for (const expression of ['16777216', '-16777216', '2 * 8388608', '16777215.5']) {
+    assert.throws(
+      () => compileProgram(`noise(octaves: ${expression}).write(o0)`),
+      (err) => err?.code === 'S016' && /must round to an exact integer within/.test(err.message),
+      expression,
+    )
+  }
+  const below = compileProgram('noise(octaves: 16777215).write(o0)')
+  assert.equal(below.chains[0].steps[0].params.octaves, 8)
+  assert.deepEqual(below.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'octaves' in noise() (got 16777215, clamped to 8)",
+  }])
+})
+
+test('negative zero is canonicalized for int parameters and preserved for float parameters', () => {
+  for (const body of ['noise(octaves: -0).write(o0)', 'let n = -0\nnoise(octaves: n).write(o0)']) {
+    const compiled = compileProgram(body)
+    const value = compiled.chains[0].steps[0].params.octaves
+    assert.equal(Object.is(value, -0), false, body)
+    assert.equal(value, 1, body)
+    assert.deepEqual(compiled.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: "Argument out of range for 'octaves' in noise() (got 0, clamped to 1)",
+    }], body)
+  }
+  // filter/blur.radiusX is [0, 50]: a rounded -0 lands on the in-range edge as +0.
+  const blur = compileProgram('noise().blur(radiusX: -0.5).write(o0)')
+  assert.equal(Object.is(blur.chains[0].steps[1].params.radiusX, -0), false)
+  assert.equal(blur.chains[0].steps[1].params.radiusX, 0)
+  assert.deepEqual(blur.diagnostics, [])
+  // Float parameters keep the sign of a negative zero carried through a binding.
+  for (const [body, got] of [
+    ['noise().tint(alpha: -0).write(o0)', '-0'],
+    ['let a = -0\nnoise().tint(alpha: a).write(o0)', '-0'],
+    ['let a = 0 * -1\nnoise().tint(alpha: a).write(o0)', '-0'],
+  ]) {
+    const compiled = compileProgram(body)
+    const value = compiled.chains[0].steps[1].params.alpha
+    assert.equal(Object.is(value, -0), true, `${body} (${got})`)
+    assert.deepEqual(compiled.diagnostics, [], body)
+  }
+})

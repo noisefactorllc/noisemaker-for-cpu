@@ -69,3 +69,78 @@ test('inline-chain range warnings retain their parameter position', () => {
     { code: 'S002', severity: 'warning', message: "Argument out of range for 'mix' in blendMode() (got 1000, clamped to 100)" },
   ])
 })
+
+function compileStep(body, stepIndex, parameter) {
+  const compiled = compileDsl(`search synth, filter, mixer\nseed 3\n${body}\nrender(o0)`, registry)
+  return {
+    value: compiled.chains[0].steps[stepIndex].params[parameter],
+    warnings: compiled.diagnostics.map((entry) => entry.message),
+  }
+}
+
+test('float bounds are inclusive at both edges and clamp only beyond them', () => {
+  // filter/tint.alpha is [0, 1]; the endpoints themselves are in range.
+  for (const [expression, expected] of [['0', 0], ['1', 1], ['0.5', 0.5], ['0.9999999999', 0.9999999999]]) {
+    const { value, warnings } = compileStep(`noise().tint(alpha: ${expression}).write(o0)`, 1, 'alpha')
+    assert.equal(value, expected, expression)
+    assert.deepEqual(warnings, [], expression)
+  }
+  for (const [expression, expected, got] of [
+    ['0 - 0.0000001', 0, '-1e-7'],
+    ['1 + 0.0000001', 1, '1.0000001'],
+    ['1.0000000000000002', 1, '1.0000000000000002'],
+  ]) {
+    const { value, warnings } = compileStep(`noise().tint(alpha: ${expression}).write(o0)`, 1, 'alpha')
+    assert.equal(value, expected, expression)
+    assert.deepEqual(warnings, [
+      `Argument out of range for 'alpha' in tint() (got ${got}, clamped to ${expected})`,
+    ], expression)
+  }
+})
+
+test('int clamping applies to the rounded value and reports the rounded value', () => {
+  // synth/noise.octaves is [1, 8]; rounding precedes the range check.
+  for (const [expression, expected, warning] of [
+    ['7.5', 8, null],
+    ['2.5', 3, null],
+    ['3.0000001', 3, null],
+    ['8.5', 8, "Argument out of range for 'octaves' in noise() (got 9, clamped to 8)"],
+    ['-3.5', 1, "Argument out of range for 'octaves' in noise() (got -3, clamped to 1)"],
+    ['-2.5', 1, "Argument out of range for 'octaves' in noise() (got -2, clamped to 1)"],
+    ['0.4999999999', 1, "Argument out of range for 'octaves' in noise() (got 0, clamped to 1)"],
+    ['16777215', 8, "Argument out of range for 'octaves' in noise() (got 16777215, clamped to 8)"],
+  ]) {
+    const { value, warnings } = compileStep(`noise(octaves: ${expression}).write(o0)`, 0, 'octaves')
+    assert.equal(value, expected, expression)
+    assert.deepEqual(warnings, warning ? [warning] : [], expression)
+  }
+})
+
+test('int bounds reach the edge without a warning and canonicalize a rounded negative zero', () => {
+  // filter/blur.radiusX is [0, 50].
+  for (const [expression, expected, warning] of [
+    ['49.5', 50, null],
+    ['50', 50, null],
+    ['0.4', 0, null],
+    ['-0.5', 0, null],
+    ['50.5', 50, "Argument out of range for 'radiusX' in blur() (got 51, clamped to 50)"],
+    ['-0.6', 0, "Argument out of range for 'radiusX' in blur() (got -1, clamped to 0)"],
+  ]) {
+    const { value, warnings } = compileStep(`noise().blur(radiusX: ${expression}).write(o0)`, 1, 'radiusX')
+    assert.equal(value, expected, expression)
+    assert.equal(Object.is(value, -0), false, expression)
+    assert.deepEqual(warnings, warning ? [warning] : [], expression)
+  }
+})
+
+test('negative bounds clamp upward and stay watch-free at the edge', () => {
+  // mixer/blendMode.mix is [-100, 100].
+  const edge = compileStep('solid().blendMode(mix: -100, blendTex: noise()).write(o0)', 1, 'mix')
+  assert.equal(edge.value, -100)
+  assert.deepEqual(edge.warnings, [])
+  const beyond = compileStep('solid().blendMode(mix: -100.0001, blendTex: noise()).write(o0)', 1, 'mix')
+  assert.equal(beyond.value, -100)
+  assert.deepEqual(beyond.warnings, [
+    "Argument out of range for 'mix' in blendMode() (got -100.0001, clamped to -100)",
+  ])
+})
