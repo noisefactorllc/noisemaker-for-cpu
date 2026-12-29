@@ -27,6 +27,107 @@ export function tokenizeDsl(source, options = {}) {
     } else column += 1
     return char
   }
+  // A nested delimiter a scanner leaves open, with the closer it owes and the
+  // location to report when that closer is never written.
+  const unclosed = (lexeme, location) => new DslError(`Unclosed ${JSON.stringify(lexeme)}`, location, 'L001')
+
+  // Upstream's lexer scans an arrow body (`() => expr`) as one FUNC token that
+  // runs to the first top-level `,`, `;`, newline or closing delimiter, skipping
+  // nested delimiters, quoted strings and comments. This tokenizer emits the
+  // body's tokens normally, so the same walk here only records where the body
+  // ends (`bodyEnd`) and rejects an empty body or a delimiter left open or
+  // mismatched inside it, which upstream reports as L001.
+  const scanArrowBody = (arrow, requiresBody) => {
+    const stack = []
+    let cursor = index
+    // The scan runs ahead of the main loop, so it carries its own line/column:
+    // a body may span lines through a triple-quoted string or block comment,
+    // and an error after it must name the line its character is on.
+    let scanLine = line
+    let scanColumn = column
+    let end = -1
+    let sawToken = false
+    const here = () => ({ sourceName, line: scanLine, column: scanColumn, index: cursor })
+    // Moves over one character of the body, keeping the scan's position exact.
+    const walk = (count = 1) => {
+      for (let step = 0; step < count; step += 1) {
+        if (source[cursor] === '\n') {
+          scanLine += 1
+          scanColumn = 1
+        } else scanColumn += 1
+        cursor += 1
+      }
+    }
+    while (cursor < source.length) {
+      const char = source[cursor]
+      if (char === '\n') break
+      if (/\s/.test(char)) {
+        walk()
+        continue
+      }
+      if (char === '/' && source[cursor + 1] === '/') {
+        while (cursor < source.length && source[cursor] !== '\n' && source[cursor] !== '\r') walk()
+        continue
+      }
+      if (char === '/' && source[cursor + 1] === '*') {
+        const location = here()
+        walk(2)
+        while (cursor < source.length && !(source[cursor] === '*' && source[cursor + 1] === '/')) walk()
+        if (cursor >= source.length) throw new DslError('Unterminated block comment', location, 'L003')
+        walk(2)
+        continue
+      }
+      // At depth 0 any closer belongs to whatever encloses the arrow — a call's
+      // `)`, an array literal's `]`, a block's `}` — so it ends the body instead
+      // of counting as a mismatch. Only a closer that the body itself opened can
+      // be mismatched, and those are at depth > 0.
+      if (stack.length === 0 && (char === ',' || char === ';' || char === ')' || char === ']' || char === '}')) {
+        end = cursor
+        break
+      }
+      if (char === '"' && source[cursor + 1] === '"' && source[cursor + 2] === '"') {
+        const location = here()
+        const close = source.indexOf('"""', cursor + 3)
+        if (close < 0) throw new DslError('Unterminated string', location, 'L002')
+        const length = close + 3 - cursor
+        walk(length)
+        sawToken = true
+        continue
+      }
+      if (char === '"' || char === "'") {
+        const location = here()
+        walk()
+        while (cursor < source.length && source[cursor] !== char) {
+          // An unclosed quote before the body's end (a newline, or the end of
+          // input) is the same L002 the main loop reports for it.
+          if (source[cursor] === '\n') throw new DslError('Unterminated string', location, 'L002')
+          if (source[cursor] === '\\' && cursor + 1 < source.length) walk()
+          walk()
+        }
+        if (cursor >= source.length) throw new DslError('Unterminated string', location, 'L002')
+        walk()
+        sawToken = true
+        continue
+      }
+      if (char === '(' || char === '[' || char === '{') {
+        stack.push({ lexeme: char, location: here() })
+      } else if (char === ')' || char === ']' || char === '}') {
+        const expected = { ')': '(', ']': '[', '}': '{' }[char]
+        const opened = stack.pop()
+        if (opened?.lexeme !== expected) throw new DslError(`Mismatched ${JSON.stringify(char)}`, here(), 'L001')
+      }
+      sawToken = true
+      walk()
+    }
+    // A body that ends (a newline or the end of input) with one of its own
+    // delimiters still open never gets the closer it owes.
+    if (stack.length > 0) throw unclosed(stack[stack.length - 1].lexeme, stack[stack.length - 1].location)
+    // Only an arrow written as `() => ...` has a body to check; a bare `=>`
+    // (which upstream never produces from a valid program) keeps lexing.
+    if (!sawToken && requiresBody) throw new DslError('Expected a scalar function expression', arrow, 'L001')
+    return end < 0 ? cursor : end
+  }
+
   const push = (type, lexeme, location, value = undefined) => {
     const token = { type, lexeme, value, ...location }
     // Comments stay out of the public token shape but delimit return values
@@ -125,7 +226,14 @@ export function tokenizeDsl(source, options = {}) {
       continue
     }
     if (char === '=' && source[index + 1] === '>') {
-      push('punctuation', advance() + advance(), location)
+      const arrow = location
+      advance()
+      advance()
+      push('punctuation', '=>', arrow)
+      // `) =>` opens a scalar function, whose body must not be empty.
+      const previous = tokens[tokens.length - 2]
+      const requiresBody = previous?.type === 'punctuation' && previous.lexeme === ')'
+      tokens[tokens.length - 1].bodyEnd = scanArrowBody(arrow, requiresBody)
       continue
     }
     if (PUNCTUATION.has(char)) {
