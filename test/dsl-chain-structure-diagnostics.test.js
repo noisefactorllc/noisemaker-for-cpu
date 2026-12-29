@@ -51,3 +51,81 @@ test('GAP-088 controls: valid chains, inline chains, iterated 3D generators, and
   assert.doesNotThrow(() => compileProgram('part p {\n  noise().write(o0)\n}\nuse(p)'))
   assert.doesNotThrow(() => compileProgram('cellularAutomata3d().render3d().write(o0)'))
 })
+
+// Exact-span regressions for chain placement. The expected line and column are
+// fixed oracles, and the blamed character is re-derived from the program text so
+// a column that drifts with the indentation fails instead of silently agreeing
+// with error.line/error.column.
+function spanProgram(body) {
+  return `search synth, synth3d, filter, mixer, render\nseed 3\n${body}\nrender(o0)`
+}
+
+function assertChainSpan(body, expected) {
+  const source = spanProgram(body)
+  assert.throws(
+    () => compileDsl(source, registry),
+    (error) => {
+      const { code, message, line, column, token } = expected
+      assert.equal(error.code, code, `${body}: expected ${code}, got ${error.code ?? 'null'} (${error.message})`)
+      assert.equal(error.line, line, `${body}: line`)
+      assert.equal(error.column, column, `${body}: column`)
+      assert.equal(error.message, `<dsl>:${line}:${column}: ${message}`, body)
+      const text = source.split('\n')[line - 1]
+      assert.equal(
+        text.slice(column - 1, column - 1 + token.length),
+        token,
+        `${body}: column ${column} of ${JSON.stringify(text)} does not start ${JSON.stringify(token)}`,
+      )
+      return true
+    },
+    body,
+  )
+}
+
+for (const [label, body, expected] of [
+  ['2D generator mid-chain, indented', 'shaders 1\n    noise().noise().write(o0)', {
+    code: 'S005', message: 'Generator synth/noise must begin a chain', line: 4, column: 13, token: 'noise',
+  }],
+  ['3D generator mid-chain, indented', 'shaders 1\n    noise3d().noise3d().render3d().write(o0)', {
+    code: 'S005', message: 'Generator synth3d/noise3d must begin a chain', line: 4, column: 15, token: 'noise3d',
+  }],
+  ['read() mid-chain, indented', '    noise().read(o0).write(o0)', {
+    code: 'S001', message: 'read(surface) must begin a chain', line: 3, column: 13, token: 'read',
+  }],
+  ['filter at chain start, indented', '    invert().write(o0)', {
+    code: 'S005', message: 'filter filter/invert requires an input; begin with a generator or read(oN)',
+    line: 3, column: 5, token: 'invert',
+  }],
+  ['chain-fragment part used standalone, indented', 'part p {\n  .tint()\n}\n  use(p)', {
+    code: 'S005', message: "part 'p' continues a chain; use it in a chain", line: 6, column: 3, token: 'use',
+  }],
+  ['statement part used mid-chain, indented', 'part p {\n  noise().write(o0)\n}\n    noise().use(p).write(o1)', {
+    code: 'S005', message: "part 'p' holds statements; use it on its own, as use(p)",
+    line: 6, column: 13, token: 'use',
+  }],
+  ['generator chain missing write(), indented', '    noise()', {
+    code: 'S006', message: 'Generator chain must end with write(oN)', line: 3, column: 5, token: 'noise',
+  }],
+  ['part chain missing write(), indented', 'part p {\n  .tint()\n}\n    noise().use(p)', {
+    code: 'S006', message: 'Chain must have explicit write()', line: 6, column: 5, token: 'noise',
+  }],
+]) {
+  test(`chain placement span (${label})`, () => {
+    assertChainSpan(body, expected)
+  })
+}
+
+test('chain placement span controls: indented valid chains keep exact step locations', () => {
+  const chainSource = spanProgram('  noise().invert().write(o0)')
+  const chain = compileDsl(chainSource, registry).chains[0]
+  assert.deepEqual(
+    chain.steps.map((step) => [step.kind, step.loc.line, step.loc.column]),
+    [['effect', 3, 3], ['effect', 3, 11], ['write', 3, 20]],
+  )
+  const shadersSource = spanProgram('shaders 1\n  noise().write(o0)')
+  const shadersChain = compileDsl(shadersSource, registry).chains[0]
+  assert.deepEqual(
+    shadersChain.steps.map((step) => [step.kind, step.loc.line, step.loc.column]),
+    [['effect', 4, 3], ['write', 4, 11]],
+  )
+})

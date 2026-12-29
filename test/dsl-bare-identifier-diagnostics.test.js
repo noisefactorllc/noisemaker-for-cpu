@@ -186,3 +186,86 @@ test('GAP-071 controls: valid bare choices, state values, quoted strings in cond
     2,
   )
 })
+
+// Exact-span regressions for undefined bare identifiers after indentation. The
+// expected line/column are fixed oracles and the identifier is re-located in the
+// raw line text, so the assertion cannot be satisfied by echoing error.line and
+// error.column back (which the GAP-071 matrix above does).
+function assertBareIdentifierSpan(body, expected) {
+  const source = `search synth, filter\nseed 3\n${body}\nrender(o0)`
+  assert.throws(
+    () => compileDsl(source, registry),
+    (error) => {
+      const { code, name, line, column, at = name } = expected
+      assert.equal(error.code, code, `${body}: expected ${code}, got ${error.code ?? 'none'} (${error.message})`)
+      assert.equal(error.line, line, `${body}: line`)
+      assert.equal(error.column, column, `${body}: column`)
+      assert.equal(
+        error.message,
+        `<dsl>:${line}:${column}: Variable used before assignment: '${name}'`,
+        body,
+      )
+      const text = source.split('\n')[line - 1]
+      assert.equal(
+        text.slice(column - 1, column - 1 + at.length),
+        at,
+        `${body}: column ${column} of ${JSON.stringify(text)} does not start ${JSON.stringify(at)}`,
+      )
+      return true
+    },
+    body,
+  )
+}
+
+for (const [label, body, expected] of [
+  ['direct argument, two-space indent', '  noise(scaleX: zzz).write(o0)', {
+    code: 'S003', name: 'zzz', line: 3, column: 17,
+  }],
+  ['direct argument, eight-space indent', '        noise(scaleX: zzz).write(o0)', {
+    code: 'S003', name: 'zzz', line: 3, column: 23,
+  }],
+  ['direct argument, tab indent', '\tnoise(scaleX: zzz).write(o0)', {
+    code: 'S003', name: 'zzz', line: 3, column: 16,
+  }],
+  ['inside if body, four-space indent', 'if (1) {\n    noise(scaleX: zzz).write(o0)\n}', {
+    code: 'S003', name: 'zzz', line: 4, column: 19,
+  }],
+  ['inside part body, four-space indent', 'part p {\n    noise(scaleX: zzz).write(o0)\n}\nuse(p)', {
+    code: 'S003', name: 'zzz', line: 4, column: 19,
+  }],
+  ['second line of a multiline call', 'noise(\n      scaleX: zzz\n).write(o0)', {
+    code: 'S003', name: 'zzz', line: 4, column: 15,
+  }],
+  // A picked branch reaches the parameter as a bare name, so its own location is
+  // gone; the diagnostic is blamed on the pick() value expression that is
+  // retained. The oracle below is that expression's start, and the trailing
+  // assertion still proves the named identifier is on the blamed line.
+  ['pick argument, two-space indent', '  noise(scaleX: pick(4, zzz)).write(o0)', {
+    code: 'S003', name: 'zzz', line: 3, column: 17, at: 'pick(',
+  }],
+  ['unary plus argument, four-space indent', '    noise(scaleX: +zzz).write(o0)', {
+    code: 'S003', name: 'zzz', line: 3, column: 20,
+  }],
+]) {
+  test(`bare identifier span (${label})`, () => {
+    assertBareIdentifierSpan(body, expected)
+  })
+}
+
+test('bare identifier span controls: indented resolvable names stay valid', () => {
+  assert.equal(
+    compileDsl('search synth, filter\nseed 3\n    let k = 2\n    noise(scaleX: k).write(o0)\nrender(o0)', registry)
+      .chains[0].steps[0].params.scaleX,
+    2,
+  )
+  assert.equal(
+    compileDsl('search synth, filter\nseed 3\n  noise(colorMode: rgb).write(o0)\nrender(o0)', registry)
+      .chains[0].steps[0].params.colorMode,
+    1,
+  )
+  assert.equal(
+    compileDsl('search synth, filter\nseed 3\n\tnoise(scaleX: 3).write(o0)\nrender(o0)', registry)
+      .chains[0].steps[0].params.scaleX,
+    3,
+  )
+})
