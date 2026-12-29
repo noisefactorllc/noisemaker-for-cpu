@@ -3,7 +3,19 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { CpuRenderer, createDefaultRegistry, kernelFactories, kernels } from '../src/index.js'
-import { copyAliasedVectorDeclarations, findUnparenthesizedTernaryReduces, transpile } from '../scripts/upstream/compile-glsl.js'
+import {
+  copyAliasedVectorDeclarations,
+  findUnparenthesizedTernaryReduces,
+  parenthesizedTernaryAssign,
+} from '../scripts/upstream/vector-assign.js'
+
+// The two source-to-source rewrites under test are transpiler-free and come from
+// ./vector-assign.js, so they always run. Only the cases that need actual
+// glsl-transpiler output load compile-glsl.js, which imports that dev-only
+// package; they are skipped, not failed, where it is not installed.
+const compiler = await import('../scripts/upstream/compile-glsl.js').catch(() => null)
+const transpile = compiler?.transpile
+const needsTranspiler = transpile ? false : 'the dev-only glsl-transpiler package is not installed'
 
 const kernelsSource = () => readFile(new URL('../src/effects/generated/canonical-kernels.js', import.meta.url), 'utf8')
 
@@ -13,7 +25,7 @@ function compileHelper(glslSource, functionName) {
   return { js, fn }
 }
 
-test('transpile parenthesizes ternary vector assignments so every branch writes target', () => {
+test('transpile parenthesizes ternary vector assignments so every branch writes target', { skip: needsTranspiler }, () => {
   const simple = compileHelper(`
     vec3 pick(bool c, vec3 a, vec3 b) {
       vec3 outV = vec3(9.0);
@@ -84,7 +96,89 @@ test('transpile parenthesizes ternary vector assignments so every branch writes 
   assert.deepEqual([...nestedInCtor.fn(false, new Float32Array([1, 2, 3]), new Float32Array([4, 5, 6]))], [4, 5, 6, 1])
 })
 
-test('no compiled canonical kernel contains an unparenthesized ternary .reduce assignment', async () => {
+// `outV = c ? a : b;` lowers to `c ? a : b.reduce((res,el,i)=>(res[i] = el, res), outV)`;
+// member access binds to `b` alone, so only the false branch writes outV. The
+// rewrite must parenthesize the whole right-hand side.
+test('parenthesizedTernaryAssign wraps a whole-vector ternary assignment', () => {
+  const lowered = 'c ? a : b.reduce((res,el,i)=>(res[i] = el, res), outV)'
+  assert.equal(parenthesizedTernaryAssign(lowered).rewritten,
+    '(c ? a : b).reduce((res,el,i)=>(res[i] = el, res), outV)')
+
+  // Evaluate the emitted statement both ways: only the rewritten form writes
+  // outV on the true branch, so the assignment must land for every condition.
+  const run = (statement, c, a, b) => {
+    const outV = new Float32Array([9, 9, 9])
+    new Function('c', 'a', 'b', 'outV', statement)(c, a, b, outV)
+    return [...outV]
+  }
+  const left = new Float32Array([1, 2, 3])
+  const right = new Float32Array([4, 5, 6])
+  assert.deepEqual(run(lowered, true, left, right), [9, 9, 9])
+  assert.deepEqual(run(parenthesizedTernaryAssign(lowered).rewritten, true, left, right), [1, 2, 3])
+  assert.deepEqual(run(parenthesizedTernaryAssign(lowered).rewritten, false, left, right), [4, 5, 6])
+
+  // A chained ternary: the inner `c2 ? b : d` binds `.reduce` to `d` only.
+  const chained = 'c1 ? a : c2 ? b : d.reduce((res,el,i)=>(res[i] = el, res), outV)'
+  assert.equal(parenthesizedTernaryAssign(chained).rewritten,
+    '(c1 ? a : c2 ? b : d).reduce((res,el,i)=>(res[i] = el, res), outV)')
+  const runChained = (statement, c1, c2, a, b, d) => {
+    const outV = new Float32Array([9, 9, 9])
+    new Function('c1', 'c2', 'a', 'b', 'd', 'outV', statement)(c1, c2, a, b, d, outV)
+    return [...outV]
+  }
+  const deep = new Float32Array([7, 8, 9])
+  const fixedChained = parenthesizedTernaryAssign(chained).rewritten
+  assert.deepEqual(runChained(fixedChained, false, true, left, right, deep), [4, 5, 6])
+  assert.deepEqual(runChained(fixedChained, false, false, left, right, deep), [7, 8, 9])
+  assert.deepEqual(runChained(fixedChained, true, false, left, right, deep), [1, 2, 3])
+  assert.deepEqual(runChained(chained, true, false, left, right, deep), [9, 9, 9])
+
+  // A ternary inside a constructor argument is already grouped by the parens.
+  const inCtor = '(c ? a : b).reduce((res,el,i)=>(res[i] = el, res), outV)'
+  assert.equal(parenthesizedTernaryAssign(inCtor), null)
+
+  // Nothing to rewrite: a plain right-hand side, and a `.reduce` that is not the
+  // trailing call of the assignment.
+  assert.equal(parenthesizedTernaryAssign('a.add(b).reduce((res,el,i)=>(res[i] = el, res), outV)'), null)
+  assert.equal(parenthesizedTernaryAssign('a.reduce((res,el,i)=>(res[i] = el, res), outV).add(b)'), null)
+
+  // The detector must agree: rewritten text is no longer reported.
+  const fixed = parenthesizedTernaryAssign(lowered).rewritten + ';'
+  assert.deepEqual(findUnparenthesizedTernaryReduces(fixed), [])
+  assert.equal(findUnparenthesizedTernaryReduces(lowered + ';').length, 1)
+})
+
+test('parenthesizedTernaryAssign keeps every branch writing when the target is read on the right', () => {
+  // Compound form: `outV += c ? a : outV;` must read the original outV in both
+  // branches instead of the partially written accumulator.
+  const compound = 'c ? a : outV.reduce((res,el,i)=>(res[i] += el, res), outV)'
+  const rewrite = parenthesizedTernaryAssign(compound, true)
+  assert.equal(rewrite.rewritten,
+    '(c ? a : outV).reduce((res,el,i)=>(res[i] += el, res), outV)')
+  // The transpiler marks a ternary node; a text-only scan must reach the same
+  // conclusion for this input, or the two paths disagree on real kernels.
+  assert.equal(parenthesizedTernaryAssign(compound).rewritten, rewrite.rewritten)
+})
+
+test('parenthesizedTernaryAssign groups nested ternaries in any arm or condition', () => {
+  const R = '.reduce((res,el,i)=>(res[i] = el, res), outV)'
+  // A ternary chained in the false arm binds `.reduce` to the last identifier.
+  assert.equal(parenthesizedTernaryAssign(`c1 ? b : c2 ? a : d${R}`).rewritten,
+    `(c1 ? b : c2 ? a : d)${R}`)
+  // A nested ternary grouped in the true arm must not paired-paren-match away.
+  assert.equal(parenthesizedTernaryAssign(`c1 ? (c2 ? a : b) : d${R}`).rewritten,
+    `(c1 ? (c2 ? a : b) : d)${R}`)
+  // A ternary in the condition is a top-level `?` too.
+  assert.equal(parenthesizedTernaryAssign(`(k ? c1 : c2) ? a : b${R}`).rewritten,
+    `((k ? c1 : c2) ? a : b)${R}`)
+  // Detector agreement: each ungrouped form is flagged, and the rewrite clears it.
+  for (const expression of [`c1 ? b : c2 ? a : d${R}`, `c1 ? (c2 ? a : b) : d${R}`]) {
+    assert.equal(findUnparenthesizedTernaryReduces(`${expression};`).length, 1, expression)
+    assert.deepEqual(findUnparenthesizedTernaryReduces(`${parenthesizedTernaryAssign(expression).rewritten};`), [], expression)
+  }
+})
+
+test('findUnparenthesizedTernaryReduces flags a ternary branch and ignores a parenthesized one', () => {
   assert.equal(
     findUnparenthesizedTernaryReduces('(s[3] < 0.5) ? cur : s.reduce((res,el,i)=>(res[i] = el, res), slots[1]);').length,
     1,
@@ -97,6 +191,20 @@ test('no compiled canonical kernel contains an unparenthesized ternary .reduce a
     findUnparenthesizedTernaryReduces('new Float32Array([...cond ? a : b, 1]).reduce((res,el,i)=>(res[i] = el, res), out);'),
     [],
   )
+  // The rewrite's own output must not be flagged, or the detector would report a
+  // defect on code the compiler already fixed.
+  assert.deepEqual(
+    findUnparenthesizedTernaryReduces('result = (cond ? a : b).reduce((res,el,i)=>(res[i] = el, res), result);'),
+    [],
+  )
+  // A `?` after the assignment's own comma is in a later statement, not the RHS.
+  assert.deepEqual(
+    findUnparenthesizedTernaryReduces('a.reduce((res,el,i)=>(res[i] = el, res), t); b = c ? d : e;'),
+    [],
+  )
+})
+
+test('no compiled canonical kernel contains an unparenthesized ternary .reduce assignment', async () => {
   assert.deepEqual(findUnparenthesizedTernaryReduces(await kernelsSource()), [])
 })
 
@@ -159,7 +267,7 @@ test('points/flow samples an active diffuseTex map instead of dropping the true 
   assert.equal(inactive.redPixels, 0)
 })
 
-test('copyAliasedVectorDeclarations copies vector identifiers returned from ternary branches', () => {
+test('copyAliasedVectorDeclarations copies vector identifiers returned from ternary branches', { skip: needsTranspiler }, () => {
   const compileWithCopy = (glslSource, functionName) => {
     const js = copyAliasedVectorDeclarations(transpile(glslSource))
     const runtime = { copy: (v) => new Float32Array(v) }

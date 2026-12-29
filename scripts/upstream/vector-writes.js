@@ -114,7 +114,13 @@ export function stageVectorComponentWrites(source, { compound = false } = {}) {
       if (close < 0) continue
       const parsed = parseComponentWrite(text.slice(match.index + 1, close))
       if (!parsed) continue
-      // Stage any nested writes inside the component expressions first.
+      // Stage any nested writes inside the component expressions first. A
+      // component expression that writes the target itself (for example
+      // `p[0] = (p[1] = 7, p[1] + 1)`) keeps its side effect on the temporary's
+      // right-hand side, so the nested write still runs before the component
+      // assignments, in source order, exactly like a GLSL vector constructor.
+      // Leaving such a site unstaged would let a later component expression read
+      // a written component.
       const writes = parsed.writes.map((write) => ({ ...write, expression: stage(write.expression) }))
       const nestedChanged = writes.some((write, index) => write.expression !== parsed.writes[index].expression)
       let replacement

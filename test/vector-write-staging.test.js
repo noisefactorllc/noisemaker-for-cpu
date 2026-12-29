@@ -48,6 +48,22 @@ test('a read of an earlier written component is staged', () => {
   assert.deepEqual(result, new Float32Array([(3 - 2 * 5) / 2, (-2 * 3 - 5) / 2]))
 })
 
+test('a swizzle that reverses components reads the pre-write vector', () => {
+  // GLSL: v.xy = v.yx; Both components read the original vector, so a naive
+  // sequential write yields [y, y] instead of [y, x].
+  const source = 'function run (v) { return (v[0] = v[1], v[1] = v[0], v); }'
+  const staged = stageVectorComponentWrites(source)
+  assert.notEqual(staged, source)
+  assert.deepEqual(evaluate(staged, new Float32Array([1, 2, 3])), new Float32Array([2, 1, 3]))
+  // The unstaged order loses v[0]'s original value.
+  assert.deepEqual(evaluate(source, new Float32Array([1, 2, 3])), new Float32Array([2, 2, 3]))
+  assert.deepEqual(findComponentWrites(staged).filter((write) => write.hazard), [])
+
+  // A three-component rotation: v.xyz = v.zxy.
+  const rotate = 'function run (c) { return (c[0] = c[2], c[1] = c[1], c[2] = c[0], c); }'
+  assert.deepEqual(evaluate(stageVectorComponentWrites(rotate), new Float32Array([1, 2, 3])), new Float32Array([3, 2, 1]))
+})
+
 test('component-wise writes that read only their own component stay unchanged', () => {
   for (const source of [
     '(color[0] = color[0] * lev, color[1] = color[1] * lev, color[2] = color[2] * lev, color);',
@@ -65,6 +81,59 @@ test('staging declares one temporary per staged component and keeps the expressi
   const x = new Function('v', `${staged}\nreturn x;`)(v)
   assert.equal(x, v)
   assert.deepEqual(v, new Float32Array([2, 1]))
+})
+
+test('a nested write of the target inside a component expression keeps source order', () => {
+  // GLSL: a = vec2((a.y = 7.0, a.y + 1.0), a.x * 2.0);
+  // Both arguments are evaluated, nested side effect included, before the vector
+  // assignment: a.y = 7.0 while a.x is read, then a = vec2(8.0, 2.0).
+  const source = 'function run (a) { return (a[0] = (a[1] = 7, a[1] + 1), a[1] = a[0] * 2, a); }'
+  const expected = new Float32Array([8, 2])
+  const staged = stageVectorComponentWrites(source)
+  assert.notEqual(staged, source)
+  assert.deepEqual(evaluate(staged, new Float32Array([1, 2])), expected)
+  assert.deepEqual(findComponentWrites(staged).filter((write) => write.hazard), [])
+  // The emitted order reads the assignment's own a[0] = 8.0, so a.y becomes 16.0.
+  assert.deepEqual(evaluate(source, new Float32Array([1, 2])), new Float32Array([8, 16]))
+
+  const plus = 'function run (a) { return (a[0] = (a[1] = 7, a[1] + 1), a[1] = a[0] + 5, a); }'
+  assert.deepEqual(evaluate(stageVectorComponentWrites(plus), new Float32Array([1, 2])), new Float32Array([8, 6]))
+})
+
+test('a nested write in a trailing component expression does not leak into the assignment', () => {
+  // GLSL: a = vec2(9.0, (a.x = 3.0, a.x + 1.0));
+  // The nested write happens while the argument is evaluated, then the whole
+  // vector assignment replaces it: a.x is 9.0 and a.y is 4.0.
+  const last = 'function run (a) { return (a[0] = 9, a[1] = (a[0] = 3, a[0] + 1), a); }'
+  const staged = stageVectorComponentWrites(last)
+  assert.deepEqual(evaluate(staged, new Float32Array([1, 2])), new Float32Array([9, 4]))
+  assert.deepEqual(findComponentWrites(staged).filter((write) => write.hazard), [])
+  // Emitted order applies the nested write last, so it must be staged.
+  assert.deepEqual(evaluate(last, new Float32Array([1, 2])), new Float32Array([3, 4]))
+
+  // GLSL: a = vec2(a.y * 2.0, (a.x = 5.0, a.x + 1.0)); both reads use the
+  // original a, and the assignment wins over the nested write of a.x.
+  const mixed = 'function run (a) { return (a[0] = a[1] * 2, a[1] = (a[0] = 5, a[0] + 1), a); }'
+  const mixedStaged = stageVectorComponentWrites(mixed)
+  assert.deepEqual(evaluate(mixedStaged, new Float32Array([1, 2])), new Float32Array([4, 6]))
+  assert.deepEqual(findComponentWrites(mixedStaged).filter((write) => write.hazard), [])
+})
+
+test('a ternary component expression reads the pre-write components', () => {
+  // GLSL: a = vec2(c ? a.y : 0.0, a.x + 5.0); both components read the original a.
+  const source = 'function run (a, c) { return (a[0] = c ? a[1] : 0, a[1] = a[0] + 5, a); }'
+  const staged = stageVectorComponentWrites(source)
+  assert.notEqual(staged, source)
+  assert.deepEqual(evaluate(staged, new Float32Array([1, 2]), true), new Float32Array([2, 6]))
+  assert.deepEqual(evaluate(staged, new Float32Array([1, 2]), false), new Float32Array([0, 6]))
+  assert.notDeepEqual(evaluate(source, new Float32Array([1, 2]), true), new Float32Array([2, 6]))
+  assert.deepEqual(findComponentWrites(staged).filter((write) => write.hazard), [])
+})
+
+test('staging does not touch a ternary whole-vector reduce assignment', () => {
+  // transpiler output for `v = c ? a : b;` must survive staging unchanged.
+  const source = 'function run (v, c, a, b) { return (c ? a : b).reduce((res,el,i)=>(res[i] = el, res), v); }'
+  assert.equal(stageVectorComponentWrites(source), source)
 })
 
 test('a reserved temporary prefix in the input is refused', () => {
