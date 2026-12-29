@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { compileDsl } from '../src/dsl/compiler.js'
+import { parseDsl } from '../src/dsl/parser.js'
 import { createDefaultRegistry, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 
@@ -113,4 +114,54 @@ test('CRLF line endings compile a multiline chain the same way as LF', () => {
   const lf = PROGRAMS('noise(seed: 1)\n  .blur()\n  .write(o0)')
   const crlf = PROGRAMS('noise(seed: 1).blur().write(o0)').replace(/\n/g, '\r\n')
   assert.deepEqual(plan(lf.replace(/\n/g, '\r\n')), plan(crlf))
+})
+
+// Comments are whitespace to the tokenizer, so a comment written between two
+// steps of a newline-split chain must not end the chain and must not shift a
+// later call: one chain plan, identical to the single-line spelling.
+const SINGLE = 'noise(seed: 1).blur().write(o0)'
+
+const COMMENTS = [
+  ['a line comment before a newline-led dot',
+    'noise(seed: 1)\n  // mid\n  .blur()\n  .write(o0)'],
+  ['a block comment before a newline-led dot',
+    'noise(seed: 1)\n  /* block */\n  .blur()\n  .write(o0)'],
+  ['line and block comments alternating between every step',
+    'noise(seed: 1)\n  // mid\n  .blur()\n  /* block */\n  .write(o0)'],
+  ['a comment trailing a newline-led dot',
+    'noise(seed: 1).\n  // mid\n  blur().\n  write(o0)'],
+  ['a comment between a trailing dot and its call',
+    'noise(seed: 1).\n  /* block */\n  blur().write(o0)'],
+  ['an inline comment after a call',
+    'noise(seed: 1) // mid\n  .blur() /* block */ .write(o0)'],
+]
+
+for (const [label, multiline] of COMMENTS) {
+  test(`a chain with ${label} stays one chain`, () => {
+    assert.deepEqual(plan(PROGRAMS(multiline)), plan(PROGRAMS(SINGLE)), label)
+    assert.equal(compileDsl(PROGRAMS(multiline), registry).chains.length, 1, label)
+  })
+}
+
+// A multiline argument list combined with multiline chaining keeps every call
+// on the line it is actually written on: the calls are found by name order, and
+// the reported lines pin the tokenizer's newline accounting (not just the AST
+// shape, which is location-free in `plan`).
+test('multiline arguments plus multiline chaining keep accurate LF line numbers', () => {
+  const source = 'noise(seed: 1,\n  2)\n  .blur(\n    radiusX: 1\n  )\n  .write(o0)'
+  const calls = parseDsl(source).chains[0].calls
+  assert.deepEqual(calls.map((call) => call.name ?? call.kind), ['noise', 'blur', 'write'])
+  assert.deepEqual(calls.map((call) => [call.loc.line, call.loc.column]), [[1, 1], [3, 4], [6, 4]])
+})
+
+test('multiline arguments plus multiline chaining keep accurate CRLF line numbers', () => {
+  const lf = 'noise(seed: 1,\n  2)\n  .blur(\n    radiusX: 1\n  )\n  .write(o0)'
+  const crlf = lf.replace(/\n/g, '\r\n')
+  const calls = parseDsl(crlf).chains[0].calls
+  assert.deepEqual(calls.map((call) => call.name ?? call.kind), ['noise', 'blur', 'write'])
+  // A CRLF pair advances the line once, so CRLF reports the same lines as LF...
+  assert.deepEqual(calls.map((call) => call.loc.line), parseDsl(lf).chains[0].calls.map((call) => call.loc.line))
+  // ...and the columns match too: `\r` is consumed with its `\n`, not counted.
+  assert.deepEqual(calls.map((call) => call.loc.column), parseDsl(lf).chains[0].calls.map((call) => call.loc.column))
+  assert.deepEqual(plan(PROGRAMS(crlf)), plan(PROGRAMS(lf)))
 })
