@@ -206,6 +206,102 @@ test('an unclosed argument list is P002 and an unclosed body brace is P001', () 
   assertDiagnostic('search synth, filter\nnoise().subchain("n") { .invert()\n', 'P001', 3, 1, 'Expected "}"')
 })
 
+// The owed ')' is blamed where the trailing comment run opens, not on the token
+// the comment hides: a comment is no token, so the line comment's `// tail)`
+// leaves the EOF token at the end of the line, which is where the list used to
+// be blamed. Nothing but blanks may stand before the run, so a run on a line of
+// its own still leads the EOF token and keeps the list-end location.
+for (const [label, suffix] of [
+  ['a line comment hiding a whole tail', ' // tail) { .blur() }.write(o1)'],
+  ['a block comment then a line comment', ' /*x*/ // tail'],
+  ['a block comment at EOF', ' /*x*/'],
+]) {
+  test(`a trailing comment at EOF blames the comment for a missing ')' (${label})`, () => {
+    assertDiagnostic(`search synth, filter\nread(o0).subchain(name: "a", id: "b"${suffix}`, 'P002', 2, 38, 'Expected ")"')
+  })
+}
+
+test('a comment before a real following token keeps that token as the location', () => {
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b" /*x*/ { .blur() }', 'P002', 2, 44, 'Expected ")"')
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b" // tail\n{ .blur() }', 'P002', 3, 1, 'Expected ")"')
+  // A run that opens on a later line still leads nothing but EOF, so it names
+  // its own first character rather than the end of the line it sits on.
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b"\n  // tail', 'P002', 3, 3, 'Expected ")"')
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b"\n\n/*x*/', 'P002', 4, 1, 'Expected ")"')
+  // Blank lines alone are no run, so the EOF token keeps the list-end location.
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b"\n', 'P002', 3, 1, 'Expected ")"')
+  // A real token after the later-line run is still the blamed token.
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b"\n// tail\n{ .blur() }', 'P002', 4, 1, 'Expected ")"')
+})
+
+test('a missing subchain ")" with no comment keeps the list-end and closer diagnostics', () => {
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a", id: "b"', 'P002', 2, 37, 'Expected ")"')
+  assertDiagnostic('search synth, filter\nread(o0).subchain("a" }', 'P001', 2, 23, 'Expected ")"')
+  // A closer standing after the comment run is still a mismatched delimiter.
+  assertDiagnostic('search synth, filter\nread(o0).subchain(name: "a" /*x*/ }', 'P001', 2, 35, 'Expected ")"')
+  // A closing ')' before the comment is read normally, so the body opens there.
+  const brace = rejection('search synth, filter\nread(o0).subchain(name: "a", id: "b") // tail')
+  assert.equal(brace.code, undefined)
+  assert.deepEqual([brace.line, brace.column], [2, 46])
+  assert.equal(brace.message, '<dsl>:2:46: Expected "{"')
+})
+
+// The blame is the first character of the comment run, whatever the gap's
+// blanks are and whatever the last argument's source text costs: a string
+// token's lexeme is its value, so its quotes are measured from the source.
+for (const [label, source, column] of [
+  ['no blank before the block comment', 'search synth, filter\nread(o0).subchain(name: "a", id: "b"/*x*/', 37],
+  ['two blanks before the line comment', 'search synth, filter\nread(o0).subchain(name: "a", id: "b"  // c', 39],
+  ['a tab before the block comment', 'search synth, filter\nread(o0).subchain(name: "a", id: "b"\t/*x*/', 38],
+  ['an escaped string argument', 'search synth, filter\nread(o0).subchain(name: "a", id: "b\\"c" /*x*/', 41],
+]) {
+  test(`a trailing comment at EOF blames its first character (${label})`, () => {
+    assertDiagnostic(source, 'P002', 2, column, 'Expected ")"')
+  })
+}
+
+// Only a keyword value ends the argument list with a comment behind it: a leading
+// string is the name and a ',' opens another argument, so both shapes report at
+// the token where the ')' was expected, comment or not.
+for (const [label, source, column] of [
+  ['a single-quoted positional argument', "search synth, filter\nnoise().subchain('a' // c", 26],
+  ['a triple-quoted positional argument', 'search synth, filter\nnoise().subchain("""a""" /*x*/', 31],
+  ['a trailing comma before the comment', 'search synth, filter\nnoise().subchain(name: "a", /*x*/', 34],
+]) {
+  test(`a comment does not move the list end (${label})`, () => {
+    assertDiagnostic(source, 'P002', 2, column, 'Expected ")"')
+  })
+}
+
+// The blamed character is located from the source, so a run whose block comment
+// spans lines still names the comment's own line and column rather than a
+// column shifted back from the EOF token.
+for (const [label, suffix, line, column] of [
+  ['a block comment spanning lines', ' /*x\ny*/', 2, 38],
+  ['a spanning block comment then a line comment', ' /*x\ny*/ // t', 2, 38],
+  ['a block comment before a CRLF line end', ' /*x*/\r\n', 2, 38],
+  ['a block comment and blanks before a line comment', ' /*x*/   // y', 2, 38],
+]) {
+  test(`a trailing comment run locates its first character from the source (${label})`, () => {
+    assertDiagnostic(`search synth\nread(o0).subchain(name: "a", id: "b"${suffix}`, 'P002', line, column, 'Expected ")"')
+  })
+}
+
+// A leading BOM is encoding signature, so it costs no column: the blamed comment
+// and the EOF token around it keep the columns they have without the BOM.
+test('a leading BOM does not shift the blamed comment column', () => {
+  const source = 'search synth, filter\nread(o0).subchain(name: "a" /*x*/'
+  assertDiagnostic(source, 'P002', 2, 29, 'Expected ")"')
+  assertDiagnostic(`\uFEFF${source}`, 'P002', 2, 29, 'Expected ")"')
+})
+
+test('a comment after a written ")" does not move the body-brace diagnostic', () => {
+  const brace = rejection('search synth, filter\nread(o0).subchain(name: "a", id: "b") /*x*/')
+  assert.equal(brace.code, undefined)
+  assert.deepEqual([brace.line, brace.column], [2, 44])
+  assert.equal(brace.message, '<dsl>:2:44: Expected "{"')
+})
+
 test('a subchain argument list still rejects positional-plus-keyword mixes and bare words', () => {
   assertDiagnostic(
     'search synth, filter\nnoise().subchain("look", id: "sc1") { .invert() }',

@@ -778,6 +778,9 @@ class Parser {
     const meta = { name: null, id: null }
     const diagnostics = []
     const seen = new Set()
+    // Whether the token just read is a keyword value with no ',' behind it, the
+    // only shape a trailing comment run can follow.
+    let afterKeywordValue = false
     if (this.peek().type === 'string') {
       meta.name = this.tokens[this.current++].value
     } else {
@@ -813,7 +816,8 @@ class Parser {
           seen.add(key)
         }
         if (key === 'name' || key === 'id') meta[key] = value
-        if (!this.match(',') && this.peek().type === 'identifier' && this.peek(1).lexeme === ':') {
+        afterKeywordValue = !this.match(',')
+        if (afterKeywordValue && this.peek().type === 'identifier' && this.peek(1).lexeme === ':') {
           const next = this.peek()
           diagnostics.push(Object.freeze({
             code: 'P010',
@@ -823,7 +827,7 @@ class Parser {
         }
       }
     }
-    this.consume(')')
+    this.consumeSubchainCloser(afterKeywordValue)
     this.consume('{')
     // The body holds at least one `.effect()`. An empty block and a body call
     // written without its leading '.' are hard errors (P006) reported where the
@@ -849,6 +853,93 @@ class Parser {
       ...(diagnostics.length > 0 ? { diagnostics: Object.freeze(diagnostics) } : {}),
       loc: location(start),
     }
+  }
+
+  // The closing ')' of a subchain's argument list. Upstream blames it on the
+  // first comment of a run that trails the last argument when nothing but that
+  // run stands between the argument and EOF: a comment is no token, so
+  // consume(')') would otherwise blame the EOF token's own position, which a
+  // line comment moves to the end of its line. Only a keyword value with no
+  // ',' after it can be followed by such a run (a positional string is read as
+  // the name and a ',' opens another argument), so calling this with the flag
+  // clear keeps every other shape at the token where the ')' was expected.
+  consumeSubchainCloser(afterKeywordValue = false) {
+    const token = this.peek()
+    if (this.check(')')) return this.tokens[this.current++]
+    const index = afterKeywordValue ? this.trailingCommentStart() : null
+    if (index !== null) {
+      throw new DslError('Expected ")"',
+        { ...location(token), ...this.positionAt(index), index }, 'P002')
+    }
+    throw new DslError('Expected ")"', location(token),
+      DELIMITER_CLOSERS.has(token.lexeme) ? 'P001' : 'P002')
+  }
+
+  // The source index of the first comment in a run that trails the value just
+  // read when that run is all that is left, or null. A run that still leaves a
+  // token (the brace of a body, a closer) blames that token instead, so it
+  // keeps the list end.
+  trailingCommentStart() {
+    if (this.peek().type !== 'eof') return null
+    const startsComment = (cursor) => this.source[cursor] === '/'
+      && (this.source[cursor + 1] === '/' || this.source[cursor + 1] === '*')
+    // Blank space of any kind, newlines included, stands between the value and
+    // the run: the comment is what follows the argument, not what shares its
+    // line, so a run that opens on a later line still names its own first
+    // character rather than the end of its line.
+    const skipSpace = (cursor) => {
+      while (cursor < this.source.length && /\s/.test(this.source[cursor])) cursor += 1
+      return cursor
+    }
+    let cursor = skipSpace(this.argumentEnd(this.previous()))
+    if (!startsComment(cursor)) return null
+    const first = cursor
+    while (startsComment(cursor)) {
+      if (this.source[cursor + 1] === '/') {
+        while (cursor < this.source.length && this.source[cursor] !== '\n' && this.source[cursor] !== '\r') cursor += 1
+      } else {
+        const close = this.source.indexOf('*/', cursor + 2)
+        // An unterminated block comment is the lexer's L003, not this gap.
+        if (close < 0) return null
+        cursor = close + 2
+      }
+      while (cursor < this.source.length && /\s/.test(this.source[cursor])) cursor += 1
+    }
+    return cursor >= this.source.length ? first : null
+  }
+
+  // A source index as the lexer names positions: lines break on LF and a column
+  // counts UTF-16 code units from the line's first character. Used to name a
+  // character inside a gap the lexer never tokenized. A leading BOM is encoding
+  // signature, so it costs no column (see tokenize.js).
+  positionAt(index) {
+    let line = 1
+    let column = 1
+    for (let cursor = 0; cursor < index; cursor += 1) {
+      if (this.source[cursor] === '\n') {
+        line += 1
+        column = 1
+      } else column += 1
+    }
+    if (line === 1 && this.source.charCodeAt(0) === 0xfeff) column -= 1
+    return { line, column }
+  }
+
+  // Where a token's source text ends. A string token's lexeme is its value, not
+  // its source text, so its literal is measured from its own opening quote: a
+  // `"..."`/`'...'` closes on its quote (two characters on for an escape) and a
+  // `"""..."""` adds three on each side.
+  argumentEnd(token) {
+    if (token.type !== 'string') return token.index + token.lexeme.length
+    if (this.source.startsWith('"""', token.index)) return token.index + token.lexeme.length + 6
+    const quote = this.source[token.index]
+    let cursor = token.index + 1
+    while (cursor < this.source.length) {
+      if (this.source[cursor] === '\\') cursor += 2
+      else if (this.source[cursor] === quote) return cursor + 1
+      else cursor += 1
+    }
+    return cursor
   }
 
   parseCall(allowWrite = false) {
