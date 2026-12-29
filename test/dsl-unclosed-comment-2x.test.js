@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
+import { DslError } from '../src/dsl/error.js'
 import { tokenizeDsl } from '../src/dsl/tokenize.js'
 import { parseDsl } from '../src/dsl/parser.js'
 import { compileDsl } from '../src/dsl/compiler.js'
@@ -137,6 +138,94 @@ test('a /* with no closing */ at EOF throws rather than returning partial tokens
     assert.equal(error.column, 1)
     return true
   })
+})
+
+// --- Canonical 2.x lexer contract (shaders/src/lang/lexer.js:221-235) ---
+// The tests above check messages and positions; these pin the rest of the
+// contract: the L003 code itself, a stray `*/` failing cleanly out of the
+// parser, and comment markers surviving as string text.
+
+const caught = (fn) => {
+  try {
+    fn()
+  } catch (error) {
+    return error
+  }
+  return assert.fail('expected a diagnostic')
+}
+
+test('every unclosed /* carries the L003 code, not just an "Unterminated" message', () => {
+  for (const [source, line, column] of [
+    ['/*', 1, 1],
+    ['/* open', 1, 1],
+    ['noise() /* open', 1, 9],
+    ['/*\nnoise()\n', 1, 1],
+    ['noise()\n  /* a\n b', 2, 3],
+    ['search synth\n\n   /* body\n * still body\n never closed', 3, 4],
+    ['// a\r\n// b\r\n/* open', 3, 1],
+    ['/* a *', 1, 1],
+    ['/*/', 1, 1],
+    ['/**', 1, 1],
+    ['/* a /', 1, 1],
+    ['/* "', 1, 1],
+    ["/* 'a", 1, 1],
+    ['/* open *\n/ noise', 1, 1],
+  ]) {
+    const label = JSON.stringify(source)
+    const error = caught(() => tokenizeDsl(source, { sourceName: 'code.dsl' }))
+    assert.ok(error instanceof DslError, label)
+    assert.equal(error.code, 'L003', label)
+    assert.equal(error.line, line, `${label}: line`)
+    assert.equal(error.column, column, `${label}: column`)
+    // The reported position must land on the `/` that opened the comment.
+    assert.equal(source.split('\n')[line - 1].slice(column - 1, column + 1), '/*', `${label}: opener`)
+    assert.ok(error.message.startsWith(`code.dsl:${line}:${column}: `), `${label}: ${error.message}`)
+  }
+})
+
+test('a leading BOM does not shift the L003 position', () => {
+  const error = caught(() => tokenizeDsl('\uFEFF/* open', { sourceName: 'bom.dsl' }))
+  assert.equal(error.code, 'L003')
+  assert.deepEqual([error.line, error.column], [1, 1])
+})
+
+test('a stray */ fails out of the parser as a DslError, never a TypeError', () => {
+  for (const source of ['*/', '*/ 1', 'search */ synth', 'let a = 1 */', '/* c */ */', 'a*/b']) {
+    const label = JSON.stringify(source)
+    const error = caught(() => parseDsl(source, { sourceName: 'stray.dsl' }))
+    assert.equal(error.name, 'DslError', label)
+    assert.ok(error instanceof Error, label)
+    assert.ok(!(error instanceof TypeError), `${label}: ${error.name}: ${error.message}`)
+    assert.ok(Number.isInteger(error.line) && Number.isInteger(error.column), label)
+    assert.ok(typeof error.message === 'string' && error.message.length > 0, label)
+  }
+  // Same source, same diagnostic: the failure does not depend on lexer state.
+  assert.equal(caught(() => parseDsl('*/ 1')).message, caught(() => parseDsl('*/ 1')).message)
+})
+
+test('/* and */ are preserved as text in both string forms', () => {
+  assert.deepEqual(lexemes("'a /* b */ c'"), ['a /* b */ c'])
+  assert.deepEqual(lexemes("'/*'"), ['/*'])
+  assert.deepEqual(lexemes("'*/'"), ['*/'])
+  assert.deepEqual(lexemes('"a /* b */ c" noise'), ['a /* b */ c', 'noise'])
+  assert.deepEqual(lexemes('"""/* a\nb */""" noise'), ['/* a\nb */', 'noise'])
+  const quoted = tokenizeDsl('"/* open"')
+  assert.equal(quoted[0].type, 'string')
+  assert.equal(quoted[0].lexeme, '/* open')
+  // A string that only looks like an unclosed comment is not L003.
+  assert.doesNotThrow(() => tokenizeDsl('"/* open"'))
+  assert.doesNotThrow(() => tokenizeDsl("'*/'"))
+})
+
+test('/* is not nested: only the first */ closes, the next is * then /', () => {
+  assert.deepEqual(lexemes('/* /* */ */ noise'), ['*', '/', 'noise'])
+  assert.deepEqual(lexemes('/* a /* b */ c'), ['c'])
+  const [first] = tokenizeDsl('/* /* */ noise').filter((token) => token.type !== 'eof')
+  assert.deepEqual([first.line, first.column], [1, 10])
+  // The opener left over after the first */ opens a fresh, unclosed comment.
+  const rest = caught(() => tokenizeDsl('/* /* */ /* open'))
+  assert.equal(rest.code, 'L003')
+  assert.deepEqual([rest.line, rest.column], [1, 10])
 })
 
 test('a closed block comment keeps separating elif and else branches', () => {
