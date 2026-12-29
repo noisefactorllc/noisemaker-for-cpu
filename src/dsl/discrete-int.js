@@ -17,15 +17,25 @@ export function isValidDiscreteIntBound(value) {
     Math.abs(value) < DISCRETE_INT_LIMIT
 }
 
-export function coerceDiscreteInt(raw, bounds) {
-  return coerceInteger(raw, bounds, false)
-}
-
-export function coerceEvaluatedDiscreteInt(raw, { min, max } = {}) {
-  return coerceInteger(raw, {
+// A declared bound is usable as a clamp target only when it is already an exact
+// discrete integer (`|bound| < 2^24`). A fractional bound (`min: 1.5`) or an
+// out-of-precision bound (`max: 2^24`) has no exact integer target, so it is
+// ignored rather than snapped or substituted: snapping would silently rewrite
+// the declared window, and clamping to a bound the author never declared can
+// move a value that already satisfies the remaining bound.
+function discreteBounds({ min, max } = {}) {
+  return {
     min: isValidDiscreteIntBound(min) ? min : undefined,
     max: isValidDiscreteIntBound(max) ? max : undefined,
-  }, true)
+  }
+}
+
+export function coerceDiscreteInt(raw, bounds) {
+  return coerceInteger(raw, discreteBounds(bounds), false)
+}
+
+export function coerceEvaluatedDiscreteInt(raw, bounds) {
+  return coerceInteger(raw, discreteBounds(bounds), true)
 }
 
 function coerceInteger(raw, { min, max } = {}, validateClampedResult) {

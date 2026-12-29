@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { compileDsl } from '../src/dsl/compiler.js'
-import { DISCRETE_INT_LIMIT, coerceDiscreteInt, isValidDiscreteIntBound } from '../src/dsl/discrete-int.js'
+import { DISCRETE_INT_LIMIT, coerceDiscreteInt, coerceEvaluatedDiscreteInt, isValidDiscreteIntBound } from '../src/dsl/discrete-int.js'
 import { createDefaultRegistry, kernelFactories } from '../src/effects/catalog.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
@@ -67,11 +67,56 @@ test('coerceDiscreteInt enforces exact f32 integer bounds, rounds before clampin
     outOfRange: false,
   })
 
+  // An invalid declared bound is ignored, never snapped and never substituted:
+  // a fractional bound has no exact integer clamp target, so it is dropped and
+  // the value keeps its rounded form instead of being moved to ceil(min) or
+  // floor(max). A value already inside the surviving bound is left alone.
+  assert.deepEqual(coerceDiscreteInt(1.2, { min: 1.5, max: 10 }), { ok: true, rounded: 1, value: 1, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(1, { min: 1.5, max: 10 }), { ok: true, rounded: 1, value: 1, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(10.4, { min: 0, max: 10.5 }), { ok: true, rounded: 10, value: 10, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(11, { min: 0, max: 10.5 }), { ok: true, rounded: 11, value: 11, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(0, { min: -0.5, max: 0.5 }), { ok: true, rounded: 0, value: 0, outOfRange: false })
+  assert.equal(Object.is(coerceDiscreteInt(0, { min: -0.5, max: 0.5 }).value, 0), true)
+
+  // Dropping a fractional bound must not disable the bound that remains valid.
+  assert.deepEqual(coerceDiscreteInt(11, { min: 1.5, max: 10 }), { ok: true, rounded: 11, value: 10, outOfRange: true })
+  assert.deepEqual(coerceDiscreteInt(-3, { min: 0, max: 10.5 }), { ok: true, rounded: -3, value: 0, outOfRange: true })
+
+  // Non-numeric, non-finite, and out-of-precision bounds (|bound| >= 2^24) are
+  // ignored the same way; only a usable integral bound may clamp.
+  assert.deepEqual(coerceDiscreteInt(-5, { min: DISCRETE_INT_LIMIT, max: 10 }), { ok: true, rounded: -5, value: -5, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(5, { min: 0, max: DISCRETE_INT_LIMIT }), { ok: true, rounded: 5, value: 5, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(5, { min: NaN, max: Infinity }), { ok: true, rounded: 5, value: 5, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(5, { min: '-4', max: '4' }), { ok: true, rounded: 5, value: 5, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(5, { min: null, max: undefined }), { ok: true, rounded: 5, value: 5, outOfRange: false })
+
   // Non-finite and |raw| >= 2^24 or |round(raw)| >= 2^24 reject fail-closed
   for (const bad of [16777215.5, -16777215.6, DISCRETE_INT_LIMIT, -DISCRETE_INT_LIMIT, NaN, Infinity, -Infinity, null, '3']) {
     const res = coerceDiscreteInt(bad, { min: -10, max: 10 })
     assert.equal(res.ok, false, `expected rejection for ${String(bad)}`)
   }
+})
+
+test('coerceEvaluatedDiscreteInt ignores invalid bounds and admits overflow only through a valid clamp target', () => {
+  // The evaluated (per-frame) path applies the same bound admission rule as the
+  // declared-argument path: a fractional or out-of-precision bound is ignored,
+  // so a value inside the surviving window is never moved to ceil/floor of a
+  // bound the author did not declare.
+  assert.deepEqual(coerceEvaluatedDiscreteInt(1.2, { min: 1.5, max: 10 }), { ok: true, rounded: 1, value: 1, outOfRange: false })
+  assert.deepEqual(coerceEvaluatedDiscreteInt(11, { min: 1.5, max: 10 }), { ok: true, rounded: 11, value: 10, outOfRange: true })
+  assert.deepEqual(coerceEvaluatedDiscreteInt(2.5, { min: 0, max: 3 }), { ok: true, rounded: 3, value: 3, outOfRange: false })
+  assert.deepEqual(coerceEvaluatedDiscreteInt(-1, { min: -0.5, max: 10 }), { ok: true, rounded: -1, value: -1, outOfRange: false })
+  assert.deepEqual(coerceEvaluatedDiscreteInt(5, { min: 0, max: DISCRETE_INT_LIMIT }), { ok: true, rounded: 5, value: 5, outOfRange: false })
+
+  // The evaluated path has no pre-clamp 2^24 gate: an overflow is accepted only
+  // when a usable integer bound clamps it back into range, otherwise it fails
+  // closed instead of returning an unrepresentable value.
+  assert.deepEqual(coerceEvaluatedDiscreteInt(1e300, { min: 0, max: DISCRETE_INT_LIMIT - 1 }), {
+    ok: true, rounded: 1e300, value: DISCRETE_INT_LIMIT - 1, outOfRange: true,
+  })
+  assert.deepEqual(coerceEvaluatedDiscreteInt(1e300, { min: 0, max: DISCRETE_INT_LIMIT }), { ok: false, reason: 'out-of-precision' })
+  assert.deepEqual(coerceEvaluatedDiscreteInt(NaN, { min: 0, max: 3 }), { ok: false, reason: 'non-finite' })
+  assert.deepEqual(coerceEvaluatedDiscreteInt('4', { min: 0, max: 3 }), { ok: false, reason: 'non-finite' })
 })
 
 test('DSL compiler rounds int literals, arithmetic, and let variables, canonicalizes -0, and rejects bad values with S016', () => {

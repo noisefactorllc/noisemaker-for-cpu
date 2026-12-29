@@ -150,6 +150,105 @@ test('shaders stays an ordinary identifier or call name, and comments may preced
   assert.equal(commented.shaders, '1.0.353')
 })
 
+test('shaders directive tolerates CRLF, tabs, trailing separators and comments, but rejects trailing junk and split versions', () => {
+  for (const src of [
+    'search synth\r\nshaders 1.0.353\r\nnoise().write(o0)',
+    'search synth\nshaders\t1.0.353\nnoise().write(o0)',
+    'search synth\nshaders  1.0.353\nnoise().write(o0)',
+    'search synth\nshaders 1.0.353\t\nnoise().write(o0)',
+    'search synth\nshaders 1.0.353 // pin\nnoise().write(o0)',
+    'search synth\nshaders 1.0.353 ;\nnoise().write(o0)',
+  ]) {
+    assert.equal(parseDsl(src).shaders?.value, '1.0.353', `expected 1.0.353 for ${JSON.stringify(src)}`)
+  }
+
+  // A terminator (or several) is optional and repeated separators still let a
+  // later header be read, so `shaders 1;;seed 7` keeps both directives.
+  assert.equal(parseDsl('search synth\nshaders 1;\nnoise().write(o0)').shaders?.value, '1')
+  assert.equal(parseDsl('search synth\nshaders 1;;\nnoise().write(o0)').shaders?.value, '1')
+  const ordered = parseDsl('search synth\nshaders 1;;seed 7\ngamut p3\nnoise().write(o0)')
+  assert.equal(ordered.shaders.value, '1')
+  assert.equal(ordered.seed.value, 7)
+  assert.equal(ordered.gamut.value, 'p3')
+
+  // Trailing junk after a valid version, and a second directive separated by a
+  // terminator, still fail with P014 at the offending column.
+  for (const [src, column] of [
+    ['search synth\nshaders 1.0.353e5\nnoise().write(o0)', 16],
+    ['search synth\nshaders 1.0.353.\nnoise().write(o0)', 16],
+    ['search synth\nshaders 1;shaders 1\nnoise().write(o0)', 11],
+  ]) {
+    assert.throws(
+      () => parseDsl(src),
+      (err) => err?.code === 'P014' && err.column === column,
+      `expected P014 at column ${column} for ${JSON.stringify(src)}`,
+    )
+  }
+
+  // A lone CR is a line ending for the directive, exactly as it is for `seed`,
+  // `gamut`, and `migration`: 2.x source may use CR as its only line ending, so
+  // the trailing-token check reads the raw gap between tokens instead of
+  // comparing LF-driven line numbers. A CR inside a block comment is absorbed
+  // whole (it does not end the directive), while a statement after the CR is a
+  // following statement, not trailing junk.
+  for (const [src, version] of [
+    ['search synth\rshaders 1.0.353\rnoise().write(o0)', '1.0.353'],
+    ['search synth\rshaders 1\rnoise().write(o0)', '1'],
+    ['search synth\rshaders 1.0\rnoise().write(o0)', '1.0'],
+    ['search synth\rshaders 1.0.353 // pin\rnoise().write(o0)', '1.0.353'],
+    ['search synth\rshaders 1;seed 7\rnoise().write(o0)', '1'],
+    ['search synth\rshaders 1 /* a\rb */\rnoise().write(o0)', '1'],
+    ['search synth\nshaders 1.0.353\r\nnoise().write(o0)', '1.0.353'],
+  ]) {
+    assert.equal(parseDsl(src).shaders?.value, version, `expected ${version} for ${JSON.stringify(src)}`)
+  }
+  // The same directive still rejects trailing junk on the version's own line and
+  // a split version, in a CR-only program (line 1 throughout, columns are LF-only
+  // counting on that one line).
+  for (const [src, column] of [
+    ['search synth\rshaders 1 noise().write(o0)', 24],
+    ['search synth\rshaders 1.0 .353\rnoise().write(o0)', 26],
+    ['search synth\rshaders 2.0\rnoise().write(o0)', 22],
+  ]) {
+    assert.throws(
+      () => parseDsl(src),
+      (err) => err?.code === 'P014' && err.line === 1 && err.column === column,
+      `expected P014 at 1:${column} for ${JSON.stringify(src)}`,
+    )
+  }
+
+  // A block comment after the version is not a trailing token; a `//` comment
+  // and any number of `;` terminators are consumed too, and the directive may
+  // end the program (eof) with no trailing newline.
+  assert.equal(parseDsl('search synth\nshaders 1.0.353 /* pin */\nnoise().write(o0)').shaders?.value, '1.0.353')
+  assert.equal(parseDsl('search synth\nshaders 1.0.353;;;\nnoise().write(o0)').shaders?.value, '1.0.353')
+  assert.equal(parseDsl('search synth\nshaders 1.0.353').shaders?.value, '1.0.353')
+
+  // A version split across lines is not a directive error but a general parse
+  // failure on the following line, so it never silently becomes a version.
+  assert.throws(
+    () => parseDsl('search synth\nshaders 1\n.0\nnoise().write(o0)'),
+    (err) => err instanceof SyntaxError && err.line === 3,
+  )
+
+  // A version split by a same-line space is rejected at the separator, never
+  // concatenated, and a negative or leading-zero part fails the version regex.
+  for (const [src, column] of [
+    ['search synth\nshaders 1 .0\nnoise().write(o0)', 11],
+    ['search synth\nshaders 1.0 .353\nnoise().write(o0)', 13],
+  ]) {
+    assert.throws(
+      () => parseDsl(src),
+      (err) => err?.code === 'P014' && /Unexpected token/.test(err.message) && err.column === column,
+      `expected space-split rejection at column ${column} for ${JSON.stringify(src)}`,
+    )
+  }
+  assert.throws(
+    () => parseDsl('search synth\nshaders -1.0\nnoise().write(o0)'),
+    (err) => err?.code === 'P014' && /must be a 1\.x version/.test(err.message) && err.line === 2 && err.column === 9,
+  )
+})
+
 test('isolated 1.x editions compile, draw, and render without mutating 2.x registries and fail closed when missing', () => {
   const v1Floating = createLegacy1xEdition('1.5.9', [0.25, 0.5, 0.75])
   const v1Pinned = createLegacy1xEdition('1.0.353', [0.75, 0.25, 0.5])

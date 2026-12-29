@@ -305,6 +305,41 @@ class Parser {
     return !(next.type === 'punctuation' && (next.lexeme === '(' || next.lexeme === '.'))
   }
 
+  // Whether a line break separates two tokens. Line/column counting is LF-only
+  // (see advance() in tokenize.js), so a CR-only program reports every token on
+  // line 1 and a lone CR line ending is visible only in the raw source between
+  // two tokens. The shaders directive reads that gap instead of comparing line
+  // numbers, so a CR ends the directive exactly like LF and CRLF do — the
+  // tolerance `seed`, `gamut`, and `migration` already have, since they never
+  // compare line numbers. A CR inside a `/* ... */` comment is not a line
+  // ending there either: a block comment absorbs one whole, as line counting
+  // holds, so the gap is scanned with comments skipped.
+  sameSourceLine(left, right) {
+    if (!this.source || right.index < left.index) return left.line === right.line
+    const end = right.index
+    for (let at = left.index + left.lexeme.length; at < end;) {
+      const char = this.source[at]
+      if (char === '\n' || char === '\r') return false
+      if (char === '/' && this.source[at + 1] === '*') {
+        const close = this.source.indexOf('*/', at + 2)
+        if (close < 0) return false
+        // A block comment absorbs a lone CR whole, but an LF inside it advances
+        // the line, exactly as line counting holds.
+        if (this.source.slice(at, close + 2).includes('\n')) return false
+        at = close + 2
+        continue
+      }
+      if (char === '/' && this.source[at + 1] === '/') {
+        // The terminator of a line comment is not part of it: stop before it so
+        // the CR or LF is seen as the line break it is.
+        while (at < end && this.source[at] !== '\n' && this.source[at] !== '\r') at += 1
+        continue
+      }
+      at += 1
+    }
+    return true
+  }
+
   // Upstream parseShadersDirective: `shaders 1`, `shaders 1.0`, or `shaders 1.0.353`,
   // once, after the search directive and before every statement, in any order
   // with migration, gamut, and seed. Enforces zero-gap same-line adjacency.
@@ -320,7 +355,7 @@ class Parser {
       throw new DslError("'shaders' directive must follow the search directive", location(start), 'P014')
     }
     const first = this.peek()
-    if (first.type !== 'number' || first.line !== start.line) {
+    if (first.type !== 'number' || !this.sameSourceLine(start, first)) {
       throw new DslError('The shaders version must be a 1.x version', location(first), 'P014')
     }
     let prev = this.tokens[this.current++]
@@ -328,7 +363,7 @@ class Parser {
     while (
       this.peek().type === 'number' &&
       this.peek().lexeme.startsWith('.') &&
-      this.peek().line === prev.line &&
+      this.sameSourceLine(prev, this.peek()) &&
       this.peek().column === prev.column + prev.lexeme.length
     ) {
       prev = this.tokens[this.current++]
@@ -336,8 +371,8 @@ class Parser {
     }
     const trailing = this.peek()
     if (
-      trailing.line === start.line &&
       trailing.type !== 'eof' &&
+      this.sameSourceLine(start, trailing) &&
       !(trailing.type === 'punctuation' && trailing.lexeme === ';')
     ) {
       throw new DslError(`Unexpected token '${trailing.lexeme}' in shaders directive`, location(trailing), 'P014')
