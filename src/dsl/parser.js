@@ -5,6 +5,11 @@ import { tokenizeDsl } from './tokenize.js'
 
 const MAX_SEED = 4294967295
 const SHADERS_VERSION_RE = /^1(?:\.(?:0|[1-9][0-9]*)){0,2}$/
+// The value grammar descends recursively through parentheses, array brackets,
+// unary chains and call arguments, so a program can nest deeper than the call
+// stack holds. The budget is the canonical 2.x one: 512 nesting constructs
+// parse, 513 is a located syntax error at the construct that overflows.
+const MAX_VALUE_NESTING = 512
 
 // A dotted name is a member reference (`i.index`, the per-instance iterator
 // members of the scene-composition grammar), never a folded literal, so
@@ -105,8 +110,45 @@ class Parser {
   constructor(tokens) {
     this.tokens = tokens
     this.current = 0
+    // How many nesting constructs (parentheses, array brackets, unary
+    // operators) are open right now.
+    this.valueNesting = 0
+    // How many argument lists (a call, vecN() or Math.x()) are open right
+    // now, so nested calls are bounded too.
+    this.callNesting = 0
     this.parsingPartLetExpression = false
     this.partLetExpressionStart = null
+  }
+
+  // Every construct that recurses into the value grammar passes through here,
+  // so the recursion is bounded by a budget instead of by the call stack. The
+  // error is located at the construct that overflows and is a plain DslError,
+  // never an uncaught RangeError.
+  enterValueNesting(token) {
+    if (this.valueNesting >= MAX_VALUE_NESTING) {
+      throw new DslError(`Nesting exceeds the maximum depth of ${MAX_VALUE_NESTING}`, location(token))
+    }
+    this.valueNesting += 1
+  }
+
+  leaveValueNesting() { this.valueNesting -= 1 }
+
+  // Runs one nesting construct's descent under the budget, so the counter is
+  // restored even when the descent throws a parse error.
+  bounded(token, body) {
+    this.enterValueNesting(token)
+    try { return body() } finally { this.leaveValueNesting() }
+  }
+
+  // An argument list nests on its own counter: it makes the parser recurse
+  // (a call inside a call argument) but is not one of the counted value
+  // constructs, and a program written within the value budget stays valid.
+  boundedCall(token, body) {
+    if (this.callNesting >= MAX_VALUE_NESTING) {
+      throw new DslError(`Nesting exceeds the maximum depth of ${MAX_VALUE_NESTING}`, location(token))
+    }
+    this.callNesting += 1
+    try { return body() } finally { this.callNesting -= 1 }
   }
 
   peek(offset = 0) { return this.tokens[Math.min(this.current + offset, this.tokens.length - 1)] }
@@ -769,6 +811,10 @@ class Parser {
       ? this.tokens[this.current++]
       : this.identifier('Expected effect or IO function name')
     this.consume('(')
+    return this.boundedCall(name, () => this.parseCallArguments(name))
+  }
+
+  parseCallArguments(name) {
     const args = []
     let mode = null
     // Upstream's parseCall accepts mixed positional and keyword arguments in
@@ -839,7 +885,7 @@ class Parser {
     while (this.peek().type === 'operator' && precedence[this.peek().lexeme] >= minPrecedence) {
       const operator = this.tokens[this.current++]
       const opLoc = location(operator)
-      const right = this.parseValueExpression(precedence[operator.lexeme] + 1, functionBody)
+      const right = this.bounded(operator, () => this.parseValueExpression(precedence[operator.lexeme] + 1, functionBody))
       if (functionBody || isDeferred(left) || isDeferred(right)) {
         left = { kind: 'binary', operator: operator.lexeme, left, right, loc: opLoc }
         continue
@@ -865,7 +911,7 @@ class Parser {
     if (this.match('+', '-')) {
       const operator = this.previous()
       const opLoc = location(operator)
-      const argument = this.parseValueUnary(functionBody)
+      const argument = this.bounded(operator, () => this.parseValueUnary(functionBody))
       if (functionBody || (operator.lexeme === '-' && isDeferred(argument))) {
         return { kind: 'unary', operator: operator.lexeme, argument, loc: opLoc }
       }
@@ -890,13 +936,15 @@ class Parser {
       if (member.type !== 'identifier') throw new DslError('Expected function member name', location(member))
       this.current += 1
       if (name === 'Math' && this.match('(')) {
-        const args = []
-        if (!this.check(')')) {
-          do args.push(this.parseValueExpression(0, true))
-          while (this.match(','))
-        }
-        this.consume(')')
-        return { kind: 'mathFunction', name: member.lexeme, args, loc: location(token) }
+        return this.boundedCall(token, () => {
+          const args = []
+          if (!this.check(')')) {
+            do args.push(this.parseValueExpression(0, true))
+            while (this.match(','))
+          }
+          this.consume(')')
+          return { kind: 'mathFunction', name: member.lexeme, args, loc: location(token) }
+        })
       }
       name += `.${member.lexeme}`
     }
@@ -940,18 +988,24 @@ class Parser {
     if (token.type === 'surface') return this.parseSurface()
     if (this.check('{')) this.rejectUnclosedBrace()
     if (this.match('[')) {
-      const values = []
-      if (!this.check(']')) {
-        do values.push(this.parseValueExpression())
-        while (this.match(',') && !this.check(']'))
-      }
-      this.consume(']')
-      return values
+      const open = this.previous()
+      return this.bounded(open, () => {
+        const values = []
+        if (!this.check(']')) {
+          do values.push(this.parseValueExpression())
+          while (this.match(',') && !this.check(']'))
+        }
+        this.consume(']')
+        return values
+      })
     }
     if (this.match('(')) {
-      const value = this.parseValueExpression()
-      this.consume(')')
-      return value
+      const open = this.previous()
+      return this.bounded(open, () => {
+        const value = this.parseValueExpression()
+        this.consume(')')
+        return value
+      })
     }
     if (token.type === 'identifier') {
       this.current += 1
@@ -999,13 +1053,15 @@ class Parser {
         return surface
       }
       if (['vec2', 'vec3', 'vec4'].includes(name) && this.match('(')) {
-        const values = []
-        if (!this.check(')')) {
-          do values.push(this.parseValueExpression())
-          while (this.match(',') && !this.check(')'))
-        }
-        this.consume(')')
-        return { kind: 'vector', width: Number(name.at(-1)), values, loc: location(token) }
+        return this.boundedCall(token, () => {
+          const values = []
+          if (!this.check(')')) {
+            do values.push(this.parseValueExpression())
+            while (this.match(',') && !this.check(')'))
+          }
+          this.consume(')')
+          return { kind: 'vector', width: Number(name.at(-1)), values, loc: location(token) }
+        })
       }
       // Oscillators are offline values, and random calls resolve when the
       // program compiles. Parse MIDI/audio calls only so the compiler can warn
