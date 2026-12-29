@@ -62,6 +62,20 @@ for (const [label, body, suffix] of [
   ['binary + with non-numeric operand and random call', 'noise(scaleX: true + rand(0, 1)).write(o0)', "'+' requires a numeric argument"],
   ['binary * with string operand and random call', 'noise(scaleX: "a" * rand(0, 1)).write(o0)', "'*' requires a numeric argument"],
   ['binary + with state value and random call', 'noise(scaleX: time + rand(0, 1)).write(o0)', "'+' requires a numeric argument"],
+  ['rand() named min only', 'noise(scaleX: rand(min: 1)).write(o0)', 'rand(min, max) requires both bounds or neither'],
+  ['rand() repeated named arg', 'noise(scaleX: rand(min: 1, min: 9)).write(o0)', 'rand(min, max) requires both bounds or neither'],
+  ['rand() string bound', 'noise(scaleX: rand(1, "9")).write(o0)', 'rand(min, max) requires a numeric argument'],
+  ['rand() string seed:', 'noise(scaleX: rand(1, 9, seed: "x")).write(o0)', 'rand(seed:) must be a whole number from 0 to 4294967295'],
+  ['rand() seed: above u32', 'noise(scaleX: rand(seed: 4294967296)).write(o0)', 'rand(seed:) must be a whole number from 0 to 4294967295'],
+  ['randInt() bound below int32', 'noise(octaves: randInt(-2147483649, 0)).write(o0)', 'randInt(min, max) bounds must be from -2147483648 to 2147483647, got min -2147483649'],
+  ['randInt() bound above int32', 'noise(octaves: randInt(0, 2147483648)).write(o0)', 'randInt(min, max) bounds must be from -2147483648 to 2147483647, got max 2147483648'],
+  ['chance() string probability', 'noise(scaleX: chance("0.5")).write(o0)', 'chance(p) requires a numeric argument'],
+  ['chance() too many positional args', 'noise(scaleX: chance(0.5, 0.6)).write(o0)', 'chance() takes at most 1 argument'],
+  ['randColor() string component', 'solid(color: randColor(h: "x")).write(o0)', 'randColor() requires a numeric argument'],
+  ['randColor() saturation out of range', 'solid(color: randColor(s: 2)).write(o0)', 'randColor(): s must be between 0 and 1'],
+  ['randColor() non-whole seed:', 'solid(color: randColor(seed: 1.5)).write(o0)', 'randColor(seed:) must be a whole number from 0 to 4294967295'],
+  ['pick() seed only', 'noise(scaleX: pick(seed: 4)).write(o0)', 'pick() needs at least one value'],
+  ['pick() non-whole seed:', 'noise(scaleX: pick(1, seed: 2.5)).write(o0)', 'pick(seed:) must be a whole number from 0 to 4294967295'],
 ]) {
   test(`GAP-086 S012 (${label})`, () => {
     assertCodeAndSuffix(body, 'S012', suffix)
@@ -94,4 +108,86 @@ test('GAP-086 controls: valid random calls, read(_skip: chance), _skip: false, a
   assert.doesNotThrow(() => compileProgram('noise().write(o1)\nread(o1, _skip: chance(0.5)).write(o0)'))
   assert.doesNotThrow(() => compileProgram('noise(_skip: false).write(o0)'))
   assert.doesNotThrow(() => compileProgram('part p {\n  let s = 4\n  noise(scaleX: s)\n}\nuse(p, s: rand(1, 9)).write(o0)'))
+})
+
+// Seeded resolution: a random() value is a function of the program seed and
+// the call's key only, so repeated compiles repeat and distinct seeds diverge.
+function seededProgram(seed, body) {
+  return `search synth, filter, mixer, render\nseed ${seed}\n${body}\nrender(o0)`
+}
+
+function paramsOf(source) {
+  const compiled = compileDsl(source, registry)
+  const out = []
+  for (const chain of compiled.chains) {
+    for (const step of chain.steps) if (step.kind === 'effect') out.push(step.params)
+  }
+  return out
+}
+
+function drawsOf(source) {
+  const draws = []
+  compileDsl(source, registry, { onDraw: (draw) => draws.push({ seed: draw.seed, key: draw.key, u: draw.u }) })
+  return draws
+}
+
+const SEEDED_BODIES = [
+  ['rand() and randInt() bounds', 'noise(scaleX: rand(10, 20), octaves: randInt(1, 5)).write(o0)'],
+  ['default rand()', 'noise(scaleX: rand()).write(o0)'],
+  ['randColor() components', 'solid(color: randColor()).write(o0)'],
+  ['pick() of enum values', 'noise(type: pick(simplex, sine)).write(o0)'],
+  ['pick() of numbers', 'noise(scaleX: pick(10, 20, 30)).write(o0)'],
+  ['rand() inside a part instance', 'part p {\n  noise(scaleX: rand(1, 9))\n}\nuse(p).write(o0)'],
+]
+
+// A pinned seed: resolves independently of the program seed.
+const PINNED_BODIES = [
+  ['rand() with a pinned seed:', 'noise(_seed: 7, scaleX: rand(1, 9, seed: 5)).write(o0)'],
+  ['rand() with a let-bound pinned seed:', 'let k = 5\nnoise(_seed: 7, scaleX: rand(1, 9, seed: k)).write(o0)'],
+]
+
+test('seeded random() resolution repeats across compiles of the same program', () => {
+  for (const [label, body] of [...SEEDED_BODIES, ...PINNED_BODIES]) {
+    const source = seededProgram(3, body)
+    assert.deepEqual(paramsOf(source), paramsOf(source), label)
+    assert.deepEqual(drawsOf(source), drawsOf(source), label)
+    assert.ok(drawsOf(source).length > 0, label)
+  }
+})
+
+test('distinct program seeds give distinct random() values and draws', () => {
+  for (const [label, body] of SEEDED_BODIES) {
+    const three = paramsOf(seededProgram(3, body))
+    for (const seed of [4, 5]) {
+      assert.notDeepEqual(three, paramsOf(seededProgram(seed, body)), `${label}: seed ${seed}`)
+    }
+    assert.notDeepEqual(drawsOf(seededProgram(3, body)), drawsOf(seededProgram(4, body)), label)
+  }
+})
+
+test('a pinned seed: resolves the call identically under any program seed', () => {
+  for (const [label, body] of PINNED_BODIES) {
+    const pinned = seededProgram(3, body)
+    const draws = drawsOf(pinned)
+    const pinnedDraws = draws.filter((draw) => draw.key === 'pin')
+    assert.deepEqual(pinnedDraws.map((draw) => draw.seed), [5], label)
+    assert.equal(pinnedDraws.length, 1, label)
+    for (const seed of [9, 123456]) {
+      assert.deepEqual(paramsOf(pinned), paramsOf(seededProgram(seed, body)), label)
+      assert.deepEqual(drawsOf(pinned), drawsOf(seededProgram(seed, body)), label)
+    }
+    // A pinned call is not the same call as the unpinned default.
+    assert.notDeepEqual(paramsOf(pinned), paramsOf(seededProgram(3, 'noise(_seed: 7, scaleX: rand(1, 9)).write(o0)')), label)
+  }
+})
+
+test('every seeded body draws a value inside its declared range', () => {
+  const { scaleX, octaves } = paramsOf(seededProgram(3, SEEDED_BODIES[0][1]))[0]
+  assert.ok(scaleX >= 10 && scaleX < 20, String(scaleX))
+  assert.ok(Number.isInteger(octaves) && octaves >= 1 && octaves <= 5, String(octaves))
+  const color = paramsOf(seededProgram(3, SEEDED_BODIES[2][1]))[0].color
+  assert.ok(Array.isArray(color))
+  assert.equal(color.length, 4)
+  assert.equal(color[3], 1)
+  for (const component of color.slice(0, 3)) assert.ok(component >= 0 && component <= 1, String(component))
 })
