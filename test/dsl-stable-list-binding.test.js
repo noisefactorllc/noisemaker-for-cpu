@@ -88,6 +88,30 @@ for (const [call, name, count] of [
   })
 }
 
+test('a trailing comma never absorbs an excess positional argument', () => {
+  for (const [call, name, count] of [
+    ['solid(#ff0000, 1, 99,)', 'solid', 2],
+    ['noise(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,)', 'noise', 13],
+    ['let red = solid(#ff0000)\nred(1, 99,)', 'solid', 2],
+  ]) {
+    const source = `search synth, filter, mixer\n${call}.write(o0)\nrender(o0)`
+    assert.throws(() => compileDsl(source, registry), {
+      code: 'S009',
+      message: new RegExp(`: Too many positional arguments for ${name}\\(\\): '${name}' takes ${count}$`),
+    }, call)
+  }
+})
+
+test('a repeated named parameter keeps the last occurrence', () => {
+  const compiled = compileDsl(
+    'search synth, mixer\nsolid().blendMode(blendTex: noise(), mix: 5, mix: 7).write(o0)\nrender(o0)',
+    registry,
+  )
+  const step = compiled.chains[0].steps.find((entry) => entry && 'blendTex' in entry.params)
+  assert.equal(step.params.mix, 7)
+  assert.equal(step.params.blendTex.kind, 'surface')
+})
+
 test('an exact-fit positional call still compiles with its supplied values', () => {
   const compiled = compileDsl('search synth\nseed 3\nsolid(#ff0000, 0.5).write(o0)\nrender(o0)', registry)
   assert.deepEqual(compiled.chains[0].steps[0].params, { color: [1, 0, 0], alpha: 0.5 })

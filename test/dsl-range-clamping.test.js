@@ -133,6 +133,43 @@ test('int bounds reach the edge without a warning and canonicalize a rounded neg
   }
 })
 
+test('positional arguments clamp through the same path as named ones', () => {
+  const named = compileStep('noise(octaves: 99).write(o0)', 0, 'octaves')
+  const positional = compileStep('noise(1, 99).write(o0)', 0, 'octaves')
+  assert.deepEqual(positional, named)
+  assert.deepEqual(positional, {
+    value: 8,
+    warnings: ["Argument out of range for 'octaves' in noise() (got 99, clamped to 8)"],
+  })
+})
+
+test('let-substituted values clamp, and a negative zero canonicalizes only for int parameters', () => {
+  const intZero = compileStep('let z = -0\nnoise().blur(radiusX: z).write(o0)', 1, 'radiusX')
+  assert.equal(intZero.value, 0)
+  assert.equal(Object.is(intZero.value, -0), false)
+  assert.deepEqual(intZero.warnings, [])
+
+  const floatZero = compileStep('let z = -0\nnoise().tint(alpha: z).write(o0)', 1, 'alpha')
+  assert.equal(Object.is(floatZero.value, -0), true)
+  assert.deepEqual(floatZero.warnings, [])
+
+  assert.deepEqual(compileStep('let a = 5\nnoise().tint(alpha: a).write(o0)', 1, 'alpha'), {
+    value: 1,
+    warnings: ["Argument out of range for 'alpha' in tint() (got 5, clamped to 1)"],
+  })
+})
+
+test('a repeated named parameter keeps the last value and warns only for that value', () => {
+  assert.deepEqual(compileStep('noise(octaves: 99, octaves: 5).write(o0)', 0, 'octaves'), {
+    value: 5,
+    warnings: [],
+  })
+  assert.deepEqual(compileStep('noise(octaves: 5, octaves: 99).write(o0)', 0, 'octaves'), {
+    value: 8,
+    warnings: ["Argument out of range for 'octaves' in noise() (got 99, clamped to 8)"],
+  })
+})
+
 test('negative bounds clamp upward and stay watch-free at the edge', () => {
   // mixer/blendMode.mix is [-100, 100].
   const edge = compileStep('solid().blendMode(mix: -100, blendTex: noise()).write(o0)', 1, 'mix')
