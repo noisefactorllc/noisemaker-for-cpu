@@ -185,8 +185,13 @@ test('GAP-079 controls: valid surface/vec2 args, S001/S003 rejections, non-fallb
   const longVec2 = compileProgram('media(imageSize: [1, 2, 3]).write(o0)', 'synth')
   assert.deepEqual(stepParam(longVec2, 'synth/media', 'imageSize'), [1, 2, 3])
   assert.deepEqual(longVec2.diagnostics, [])
-  assert.throws(() => compileProgram('media(imageSize: 123).write(o0)', 'synth'), /must be a vec2/)
-  assert.throws(() => compileProgram('media(imageSize: true).write(o0)', 'synth'), /must be a vec2/)
+  for (const scalar of ['123', 'true', 'false']) {
+    const scalarProgram = compileProgram(`media(imageSize: ${scalar}).write(o0)`, 'synth')
+    assert.deepEqual(stepParam(scalarProgram, 'synth/media', 'imageSize'), [1024, 1024])
+    assert.deepEqual(scalarProgram.diagnostics, [
+      { code: 'S002', severity: 'warning', message: "Argument out of range for 'imageSize' in media()" },
+    ])
+  }
 
   const blendMode = registry.resolve('blendMode', ['mixer'])
   assert.throws(() => blendMode.normalizeArguments([{ name: 'blendTex', value: 123 }]), /must be a surface reference/)

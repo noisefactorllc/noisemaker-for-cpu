@@ -19,7 +19,7 @@ function stepParam(compiled, effectId, parameter) {
 // 5596e69fd6e3b9014e9df0f8674e10e70c332e11 and 2.x 0d4e22aad8f6700078c85d677b703c0518cd0a2b
 // (shaders/src/lang/validator.js ArrayLiteral handling).
 
-for (const [label, body, effectId, callName, parameter, expected, warningCount, search = 'synth, filter, mixer'] of [
+for (const [label, body, effectId, callName, parameter, expected, warningCount, search = 'synth, filter, mixer', nonFinite] of [
   // Scalar float, int, seed, boolean, member, palette, string, volume, geometry
   ['float [1] on noise.scaleX', 'noise(scaleX: [1]).write(o0)', 'synth/noise', 'noise', 'scaleX', [1], 0, 'synth'],
   ['float [] on noise.scaleX', 'noise(scaleX: []).write(o0)', 'synth/noise', 'noise', 'scaleX', [], 0, 'synth'],
@@ -62,7 +62,7 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['vec2 [1] on media.imageSize', 'media(imageSize: [1]).write(o0)', 'synth/media', 'media', 'imageSize', [1], 0, 'synth'],
   ['vec2 [1, 2, 3] on media.imageSize', 'media(imageSize: [1, 2, 3]).write(o0)', 'synth/media', 'media', 'imageSize', [1, 2, 3], 0, 'synth'],
   ['vec2 mixed [true, item, "raw", 5, 6] on media.imageSize', 'let item = 2\nmedia(imageSize: [true, item, "raw", 5, 6]).write(o0)', 'synth/media', 'media', 'imageSize', [0, 0, 0, 5, 6], 3, 'synth'],
-  ['vec2 let [1 / 0] on media.imageSize', 'let a = [1 / 0]\nmedia(imageSize: a).write(o0)', 'synth/media', 'media', 'imageSize', [null], 0, 'synth'],
+  ['vec2 let [1 / 0] on media.imageSize', 'let a = [1 / 0]\nmedia(imageSize: a).write(o0)', 'synth/media', 'media', 'imageSize', [1024, 1024], 1, 'synth', 'null'],
   ['vec3 [] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: []).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [], 0, 'classicNoisedeck\nshaders 1'],
   ['vec3 [1, 2] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, 2]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 2], 0, 'classicNoisedeck\nshaders 1'],
   ['vec3 [1, 2, 3, 4] on cellNoise.paletteOffset', 'cellNoise(paletteOffset: [1, 2, 3, 4]).write(o0)', 'classicNoisedeck/cellNoise', 'cellNoise', 'paletteOffset', [1, 2, 3, 4], 0, 'classicNoisedeck\nshaders 1'],
@@ -72,19 +72,19 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
   ['vec4 [1, 2] on remap.zone0_bounds', 'remap(zone0_bounds: [1, 2]).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 2], 0, 'synth'],
   ['vec4 [1, 2, 3, 4, 5] on remap.zone0_bounds', 'remap(zone0_bounds: [1, 2, 3, 4, 5]).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [1, 2, 3, 4, 5], 0, 'synth'],
   ['vec4 mixed [true, item, "raw", 5, 6] on remap.zone0_bounds', 'let item = 2\nremap(zone0_bounds: [true, item, "raw", 5, 6]).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 0, 5, 6], 3, 'synth'],
-  ['vec4 let [1 / 0] on remap.zone0_bounds', 'let a = [1 / 0]\nremap(zone0_bounds: a).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [null], 0, 'synth'],
+  ['vec4 let [1 / 0] on remap.zone0_bounds', 'let a = [1 / 0]\nremap(zone0_bounds: a).write(o0)', 'synth/remap', 'remap', 'zone0_bounds', [0, 0, 1, 1], 1, 'synth', 'null'],
   ['color [] on solid.color', 'solid(color: []).write(o0)', 'synth/solid', 'solid', 'color', [], 0, 'synth'],
   ['color [1, 2] on solid.color', 'solid(color: [1, 2]).write(o0)', 'synth/solid', 'solid', 'color', [1, 2], 0, 'synth'],
   ['color [1, 2, 3, 4, 5] on solid.color', 'solid(color: [1, 2, 3, 4, 5]).write(o0)', 'synth/solid', 'solid', 'color', [1, 2, 3, 4, 5], 0, 'synth'],
   ['color positional [1, 2] on solid', 'solid([1, 2]).write(o0)', 'synth/solid', 'solid', 'color', [1, 2], 0, 'synth'],
   ['color mixed [true, item, "raw", 5, 6] on solid.color', 'let item = 2\nsolid(color: [true, item, "raw", 5, 6]).write(o0)', 'synth/solid', 'solid', 'color', [0, 0, 0, 5, 6], 3, 'synth'],
-  ['color let [1 / 0, 2] on solid.color', 'let a = [1 / 0, 2]\nsolid(color: a).write(o0)', 'synth/solid', 'solid', 'color', [null, 2], 0, 'synth'],
-  ['color direct [1 / 0, 2] on solid.color', 'solid(color: [1 / 0, 2]).write(o0)', 'synth/solid', 'solid', 'color', [Infinity, 2], 0, 'synth'],
+  ['color let [1 / 0, 2] on solid.color', 'let a = [1 / 0, 2]\nsolid(color: a).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth', 'null'],
+  ['color direct [1 / 0, 2] on solid.color', 'solid(color: [1 / 0, 2]).write(o0)', 'synth/solid', 'solid', 'color', [0.5, 0.5, 0.5], 1, 'synth', 'Infinity'],
   ['mat3 [] on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: []).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d', 'cubeBasis', [], 0, 'synth3d, render'],
   ['mat3 [1, 2] on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 2]).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d', 'cubeBasis', [1, 2], 0, 'synth3d, render'],
   ['mat3 10-element array on renderCubemap3d.cubeBasis', 'cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d', 'cubeBasis', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0, 'synth3d, render'],
   ['mat3 mixed [true, item, "raw", 5, 6] on renderCubemap3d.cubeBasis', 'let item = 2\ncellularAutomata3d().renderCubemap3d(cubeBasis: [true, item, "raw", 5, 6]).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d', 'cubeBasis', [0, 0, 0, 5, 6], 3, 'synth3d, render'],
-  ['mat3 let [1 / 0] on renderCubemap3d.cubeBasis', 'let a = [1 / 0]\ncellularAutomata3d().renderCubemap3d(cubeBasis: a).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d', 'cubeBasis', [null], 0, 'synth3d, render'],
+  ['mat3 let [1 / 0] on renderCubemap3d.cubeBasis', 'let a = [1 / 0]\ncellularAutomata3d().renderCubemap3d(cubeBasis: a).write(o0)', 'render/renderCubemap3d', 'renderCubemap3d', 'cubeBasis', [1, 0, 0, 0, 1, 0, 0, 0, 1], 1, 'synth3d, render', 'null'],
 ]) {
   test(`GAP-092 array literal (${label}) matches pinned authority`, () => {
     const compiled = compileProgram(body, search)
@@ -94,7 +94,9 @@ for (const [label, body, effectId, callName, parameter, expected, warningCount, 
       Array.from({ length: warningCount }, () => ({
         code: 'S002',
         severity: 'warning',
-        message: `Array element must be a number for '${parameter}' in ${callName}()`,
+        message: nonFinite === undefined
+          ? `Array element must be a number for '${parameter}' in ${callName}()`
+          : `Argument out of range for '${parameter}' in ${callName}() (got ${nonFinite}, requires a finite number)`,
       })),
     )
   })

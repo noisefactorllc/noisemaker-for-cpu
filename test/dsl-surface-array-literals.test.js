@@ -392,11 +392,16 @@ test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, a
     assert.throws(() => lighting.normalizeArguments([{ name: 'heightTex', value: invalid }]), /must be a surface reference/)
   }
 
-  // GAP-091 preserves authored non-finite numeric elements in matching array literals.
+  // GAP-091 controls: a non-finite element in a matching array literal falls back
+  // to the registered default with the offending component reported.
   const vec2NonFinite = compileProgram('media(imageSize: [1 / 0, 2]).write(o0)', 'synth')
-  assert.deepEqual(stepParam(vec2NonFinite, 'synth/media', 'imageSize'), [Infinity, 2])
-  assert.deepEqual(vec2NonFinite.diagnostics, [])
+  assert.deepEqual(stepParam(vec2NonFinite, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(vec2NonFinite.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'imageSize' in media() (got Infinity, requires a finite number)" },
+  ])
   const colorNonFinite = compileProgram('solid(color: [1 / 0, 0.5, 0]).write(o0)', 'synth')
-  assert.deepEqual(stepParam(colorNonFinite, 'synth/solid', 'color'), [Infinity, 0.5, 0])
-  assert.deepEqual(colorNonFinite.diagnostics, [])
+  assert.deepEqual(stepParam(colorNonFinite, 'synth/solid', 'color'), [0.5, 0.5, 0.5])
+  assert.deepEqual(colorNonFinite.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'color' in solid() (got Infinity, requires a finite number)" },
+  ])
 })

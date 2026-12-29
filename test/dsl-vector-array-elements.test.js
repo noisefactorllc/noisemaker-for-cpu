@@ -161,23 +161,40 @@ const tupleCases = [
   ['render/renderCubemap3d', 'cubeBasis', 'noise3d().', 'synth3d, render', [0, 0, 0, 1, 0, 0, 0, 1]],
 ]
 
+// Measured pre.27 defaults for a non-finite component of each tuple parameter.
+const defaultsById = {
+  'synth/media': [1024, 1024],
+  'classicNoisedeck/fractal': [0.5, 0.5, 0.5],
+  'synth/remap': [0, 0, 1, 1],
+  'synth/solid': [0.5, 0.5, 0.5],
+  'render/renderCubemap3d': [1, 0, 0, 0, 1, 0, 0, 0, 1],
+}
+
 for (const [effectId, parameter, prefix, search, tail] of tupleCases) {
   const callName = effectId.split('/')[1]
   const effect = (argument) => `${prefix}${callName}(${parameter}: ${argument}).write(o0)`
   const array = (first) => `[${[first, ...tail].join(', ')}]`
 
-  test(`GAP-091 ${effectId}.${parameter} retains inline non-finite numeric elements`, () => {
-    for (const [expression, expected] of [['1 / 0', Infinity], ['-1 / 0', -Infinity], ['0 / 0', NaN]]) {
+  test(`GAP-091 ${effectId}.${parameter} defaults inline non-finite numeric elements`, () => {
+    for (const [expression, expected] of [['1 / 0', 'Infinity'], ['-1 / 0', '-Infinity'], ['0 / 0', 'NaN']]) {
       const program = compileProgram(effect(array(expression)), search)
-      assert.deepEqual(stepParam(program, effectId, parameter), [expected, ...tail])
-      assert.deepEqual(program.diagnostics, [])
+      assert.deepEqual(stepParam(program, effectId, parameter), defaultsById[effectId])
+      assert.deepEqual(program.diagnostics, [{
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${parameter}' in ${callName}() (got ${expected}, requires a finite number)`,
+      }])
     }
   })
 
   test(`GAP-091 ${effectId}.${parameter} keeps cloned elements and reports array identifiers`, () => {
     const cloned = compileProgram(`let components = ${array('1 / 0')}\n${effect('components')}`, search)
-    assert.deepEqual(stepParam(cloned, effectId, parameter), [null, ...tail])
-    assert.deepEqual(cloned.diagnostics, [])
+    assert.deepEqual(stepParam(cloned, effectId, parameter), defaultsById[effectId])
+    assert.deepEqual(cloned.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: `Argument out of range for '${parameter}' in ${callName}() (got null, requires a finite number)`,
+    }])
 
     const identifier = compileProgram(`let component = 2\n${effect(array('component'))}`, search)
     assert.deepEqual(stepParam(identifier, effectId, parameter), [0, ...tail])
@@ -189,6 +206,32 @@ for (const [effectId, parameter, prefix, search, tail] of tupleCases) {
   })
 }
 
+test('GAP-091 reports each offending component in order and defaults the tuple once', () => {
+  const inline = compileProgram('media(imageSize: [1 / 0, 0 / 0]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(inline, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(inline.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got Infinity, requires a finite number)",
+  }, {
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got NaN, requires a finite number)",
+  }])
+
+  const cloned = compileProgram('let size = [0 / 0, -1 / 0]\nmedia(imageSize: size).write(o0)', 'synth')
+  assert.deepEqual(stepParam(cloned, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(cloned.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got null, requires a finite number)",
+  }, {
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got null, requires a finite number)",
+  }])
+})
+
 for (const [effectId, parameter, , search, tail] of tupleCases.slice(0, 3)) {
   const callName = effectId.split('/')[1]
   const constructor = `vec${tail.length + 1}(${['1 / 0', ...tail].join(', ')})`
@@ -197,19 +240,31 @@ for (const [effectId, parameter, , search, tail] of tupleCases.slice(0, 3)) {
   test(`GAP-091 ${effectId}.${parameter} preserves inline and cloned constructor values`, () => {
     const inline = compileProgram(effect(constructor), search)
     const cloned = compileProgram(`let components = ${constructor}\n${effect('components')}`, search)
-    assert.deepEqual(stepParam(inline, effectId, parameter), [Infinity, ...tail])
-    assert.deepEqual(stepParam(cloned, effectId, parameter), [null, ...tail])
-    assert.deepEqual(inline.diagnostics, [])
-    assert.deepEqual(cloned.diagnostics, [])
+    assert.deepEqual(stepParam(inline, effectId, parameter), defaultsById[effectId])
+    assert.deepEqual(stepParam(cloned, effectId, parameter), defaultsById[effectId])
+    assert.deepEqual(inline.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: `Argument out of range for '${parameter}' in ${callName}() (got Infinity, requires a finite number)`,
+    }])
+    assert.deepEqual(cloned.diagnostics, [{
+      code: 'S002',
+      severity: 'warning',
+      message: `Argument out of range for '${parameter}' in ${callName}() (got null, requires a finite number)`,
+    }])
   })
 
   test(`GAP-091 ${effectId}.${parameter} clones each let-bound scalar component`, () => {
     const width = tail.length + 1
-    for (const [expression, expected] of [['1 / 0', null], ['-1 / 0', null], ['0 / 0', null], ['-0', -0]]) {
+    for (const [expression, expected] of [['1 / 0', defaultsById[effectId]], ['-1 / 0', defaultsById[effectId]], ['0 / 0', defaultsById[effectId]], ['-0', [-0, ...tail]]]) {
       const constructor = `vec${width}(${['value', ...tail].join(', ')})`
       const program = compileProgram(`let value = ${expression}\n${effect(constructor)}`, search)
-      assert.deepEqual(stepParam(program, effectId, parameter), [expected, ...tail])
-      assert.deepEqual(program.diagnostics, [])
+      assert.deepEqual(stepParam(program, effectId, parameter), expected)
+      assert.deepEqual(program.diagnostics, expression === '-0' ? [] : [{
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${parameter}' in ${callName}() (got null, requires a finite number)`,
+      }])
     }
   })
 }
@@ -220,10 +275,22 @@ test('GAP-091 scalar component cloning preserves neighboring inline numbers and 
     'part p {\n  let value = 1\n  media(imageSize: vec2(value, 2))\n}\nuse(p, value: 1 / 0).write(o0)',
     'synth',
   )
-  assert.deepEqual(stepParam(inline, 'synth/media', 'imageSize'), [null, Infinity])
-  assert.deepEqual(stepParam(part, 'synth/media', 'imageSize'), [null, 2])
-  assert.deepEqual(inline.diagnostics, [])
-  assert.deepEqual(part.diagnostics, [])
+  assert.deepEqual(stepParam(inline, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(stepParam(part, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(inline.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got null, requires a finite number)",
+  }, {
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got Infinity, requires a finite number)",
+  }])
+  assert.deepEqual(part.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'imageSize' in media() (got null, requires a finite number)",
+  }])
 })
 
 test('GAP-091 non-finite RGB and RGBA constructors follow the pinned color fallback', () => {

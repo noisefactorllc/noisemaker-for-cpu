@@ -21,6 +21,9 @@ const OSC_KINDS = { sine: 0, tri: 1, saw: 2, sawInv: 3, square: 4, noise: 5, noi
 const OSC_PARAM_ORDER = ['type', 'min', 'max', 'speed', 'offset', 'seed']
 const MAX_AUTOMATION_DEPTH = 8
 const VALUE_CALLS = new Set(['osc', 'midi', 'audio'])
+// Array components of these parameter types must be finite numbers; the same rule
+// covers vec2/vec3 dependents such as media.imageSize or fractal.paletteOffset.
+const NUMERIC_VECTOR_TYPES = new Set(['vec2', 'vec3', 'vec4', 'color', 'mat3'])
 
 // Upstream rejectValueId (noisemaker 2.x 31f2f5e5): a read() or read3d() passed
 // as a parameter value is a surface, not a chain element, so it takes no `_id:`.
@@ -1057,6 +1060,7 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       } else if (param.default !== undefined && (
           resolved?.kind === 'color' ||
           (resolved?.kind === 'vector' && (param.type === 'mat3' || resolved.vectorWidth !== 2 || resolved.length !== 2)) ||
+          (param.type === 'vec2' && (typeof resolved === 'number' || typeof resolved === 'boolean')) ||
           resolved?.kind === 'surface' ||
           isUnknownValueCall(resolved) ||
           valueMeta.fromRead3d ||
@@ -1123,6 +1127,25 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
       } else if (typeof resolved === 'string' && valueMeta.fromBareIdent &&
           !REFERENCE_NAME.test(resolved) && resolved !== 'none' && !/^geo[0-7]$/.test(resolved)) {
         throw new DslError(`Invalid geometry reference '${resolved}' for '${name}' - expected geo0-geo7 or none`, errorLoc, 'S001')
+      }
+    }
+    if (!bindings.isLegacy1x && NUMERIC_VECTOR_TYPES.has(param?.type) && Array.isArray(resolved)) {
+      // Upstream reports one S002 per null or non-finite component, in order (a
+      // cloned let turns non-finite numbers into null), and then falls back to the
+      // registered default once for the whole tuple.
+      let sawInvalid = false
+      for (const item of resolved) {
+        if (item === null || (typeof item === 'number' && !Number.isFinite(item))) {
+          sawInvalid = true
+          bindings.diagnostics.push(Object.freeze({
+            code: 'S002',
+            severity: 'warning',
+            message: `Argument out of range for '${name}' in ${call.name}() (got ${item}, requires a finite number)`,
+          }))
+        }
+      }
+      if (sawInvalid) {
+        resolved = param.default
       }
     }
     diagnosticGroups.push({ index: definition?.paramNames.indexOf(name) ?? 0, entries: bindings.diagnostics.splice(diagnosticStart) })
