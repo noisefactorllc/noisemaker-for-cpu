@@ -152,6 +152,45 @@ test('exportDisplayP3 reads premultiplied surface pixels and aligns Display P3 f
   assert.throws(() => exportDisplayP3([0.5, 0.5, 0.5, 1], { alphaMode: 'invalid' }), TypeError)
 })
 
+test('premultiplied export equals canvas presentation across a premultiplied grid and non-finite input stays finite', () => {
+  // Sweep super-luminous (RGB > alpha), extinguished (alpha <= 0), and out-of-gamut pixels in both
+  // gamut declarations. The premultiplied/opaque export must reproduce canvas presentation exactly.
+  for (const clampToSrgb of [true, false]) {
+    for (let alpha = -1; alpha <= 2; alpha += 0.5) {
+      for (let r = -0.5; r <= 2; r += 0.5) {
+        for (let g = -0.5; g <= 2; g += 0.5) {
+          for (let b = -0.5; b <= 2; b += 0.5) {
+            const pixel = [r, g, b, alpha]
+            const presented = presentDisplayP3(pixel, { clampToSrgb })
+            close(exportDisplayP3(pixel, { clampToSrgb, alphaMode: 'premultiplied' }), presented, 1e-12, `premultiplied ${pixel}`)
+            close(exportDisplayP3(pixel, { clampToSrgb, alphaMode: 'opaque' }), [...presented.slice(0, 3), 1], 1e-12, `opaque ${pixel}`)
+            for (const alphaMode of ['straight', 'opaque', 'premultiplied']) {
+              for (const channel of exportDisplayP3(pixel, { clampToSrgb, alphaMode })) {
+                assert.ok(Number.isFinite(channel), `${alphaMode} ${pixel} produced ${channel}`)
+                assert.ok(channel >= 0 && channel <= 1, `${alphaMode} ${pixel} produced ${channel}`)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Non-finite surface pixels (NaN, +/-Infinity) must stay finite and in range rather than leaking NaN.
+  // The declared-gamut path is included because a zero matrix coefficient times an infinite channel
+  // is 0 * Infinity, which would otherwise poison every channel of the pixel.
+  for (const clampToSrgb of [true, false]) {
+    for (const pixel of [[NaN, 0, 0, 1], [Infinity, 0, 0, 1], [-Infinity, 0.5, 0.5, 1], [0, 0, 0, NaN], [1, 1, 1, Infinity], [1, 1, 1, -Infinity], [Infinity, -Infinity, 0, 0], [Infinity, -Infinity, 0, 1], [-Infinity, Infinity, 0.5, 0.5]]) {
+      for (const alphaMode of ['straight', 'opaque', 'premultiplied']) {
+        for (const channel of exportDisplayP3(pixel, { clampToSrgb, alphaMode })) {
+          assert.ok(Number.isFinite(channel), `${alphaMode} ${pixel} clampToSrgb ${clampToSrgb} produced ${channel}`)
+          assert.ok(channel >= 0 && channel <= 1, `${alphaMode} ${pixel} clampToSrgb ${clampToSrgb} produced ${channel}`)
+        }
+      }
+    }
+  }
+})
+
 test('CpuFrameExportAdapter labels colorSpace and converts premultiplied display-p3 frames across alpha modes and gamut p3', () => {
   const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories })
   const p3Red = displayP3ToSrgb([1, 0, 0])

@@ -67,6 +67,9 @@ export const DISPLAY_P3_TO_SRGB = Object.freeze(invert3(SRGB_TO_DISPLAY_P3).map(
 
 const apply3 = (m, v) => m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2])
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
+// A NaN surface channel (an undefined shader result) is treated as 0 so the conversion keeps its
+// 0 to 1 contract instead of leaking NaN into every channel. Infinities are left to clamp01.
+const nanToZero = (v) => (Number.isNaN(v) ? 0 : v)
 
 /**
  * The frame export conversion of one premultiplied surface pixel, in
@@ -86,16 +89,16 @@ export function exportDisplayP3([r, g, b, a], { clampToSrgb = true, alphaMode = 
   if (alphaMode !== 'straight' && alphaMode !== 'opaque' && alphaMode !== 'premultiplied') {
     throw new TypeError("Display P3 frame export alphaMode must be 'opaque', 'straight', or 'premultiplied'")
   }
-  const alpha = clamp01(a)
+  const alpha = clamp01(nanToZero(a))
   const first = clampToSrgb ? clamp01 : (c) => c
   if (alpha <= 0) {
-    const shown = apply3(SRGB_TO_DISPLAY_P3, [r, g, b].map((c) => decodeSrgb(first(c)))).map((c) => clamp01(encodeSrgb(c)))
+    const shown = apply3(SRGB_TO_DISPLAY_P3, [r, g, b].map((c) => decodeSrgb(first(nanToZero(c))))).map((c) => clamp01(nanToZero(encodeSrgb(c))))
     return [...shown, alphaMode === 'opaque' ? 1 : 0]
   }
-  const straight = [r, g, b].map((c) => first(c) / alpha)
+  const straight = [r, g, b].map((c) => first(nanToZero(c)) / alpha)
   const p3 = apply3(SRGB_TO_DISPLAY_P3, straight.map(decodeSrgb)).map(encodeSrgb)
-  if (alphaMode === 'straight') return [...p3.map(clamp01), alpha]
-  const premultiplied = p3.map((c) => clamp01(c * alpha))
+  if (alphaMode === 'straight') return [...p3.map((c) => clamp01(nanToZero(c))), alpha]
+  const premultiplied = p3.map((c) => clamp01(nanToZero(c) * alpha))
   return [...premultiplied, alphaMode === 'opaque' ? 1 : alpha]
 }
 

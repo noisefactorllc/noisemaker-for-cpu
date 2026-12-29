@@ -24,6 +24,25 @@ test('runtime definitions preserve canonical metadata and pass schemas', () => {
     assert.equal(definition.externalTexture, record.externalTexture)
   }
 
+  // The sampled ids above act as a readable probe; the whole inventory must hold the same
+  // contract so a regenerated snapshot cannot drift for the 397 effects the sample omits.
+  // `params` carries each effect's full schema (types, bounds, choices, defines), so it is
+  // compared whole rather than field by field.
+  // `undefined` and `null` are compared as equal here: records omit absent fields, definitions
+  // expose them as null, and both mean "not set" for these metadata fields.
+  const normalize = (value) => (value === undefined ? null : value)
+  let compared = 0
+  for (const definition of effectCatalog) {
+    const record = records.get(definition.id)
+    for (const field of ['name', 'kind', 'passes', 'textures', 'externalTexture', 'domain', 'outputTex3d', 'outputGeo', 'loopRole', 'params']) {
+      assert.deepEqual(normalize(definition[field]), normalize(record[field]), `${definition.id} field ${field}`)
+    }
+    compared += 1
+  }
+  // Guards against an empty or truncated catalog quietly satisfying the loop above.
+  assert.equal(compared, eligibleEffectIds.length, 'every catalog entry was compared')
+  assert.equal(effectCatalog.length, effectRecords.length, 'catalog and snapshot record counts agree')
+
   const volumeNoise = catalog.get('synth3d/noise3d')
   assert.equal(volumeNoise.domain, 'volume-generator')
   assert.equal(volumeNoise.outputTex3d, 'volumeCache')
@@ -81,6 +100,27 @@ test('canonical aliases, member enums, strings, booleans, and hex colors normali
   assert.equal(landscapeDefault.filtering, 1)
   const landscapeIso = landscape.normalizeArguments([{ name: 'filtering', value: 'filtering.isosurface' }])
   assert.equal(landscapeIso.filtering, 0)
+})
+
+test('every numeric default normalizes inside its declared bounds and choices', () => {
+  // Guards the whole inventory, not just the sampled definitions: a regenerated snapshot that
+  // moved a default outside [min, max] or off its enum would otherwise pass all other tests.
+  let checked = 0
+  for (const definition of effectCatalog) {
+    const normalized = definition.normalizeArguments([])
+    for (const [name, param] of Object.entries(definition.params ?? {})) {
+      if (param.type !== 'int' && param.type !== 'float') continue
+      const value = normalized[name]
+      assert.ok(Number.isFinite(value), `${definition.id}.${name} default ${value}`)
+      if (param.min !== undefined) assert.ok(value >= param.min, `${definition.id}.${name} ${value} < min ${param.min}`)
+      if (param.max !== undefined) assert.ok(value <= param.max, `${definition.id}.${name} ${value} > max ${param.max}`)
+      if (param.choices && typeof param.choices === 'object') {
+        assert.ok(Object.values(param.choices).includes(value), `${definition.id}.${name} ${value} outside choices`)
+      }
+      checked += 1
+    }
+  }
+  assert.ok(checked > 2000, `expected to check the numeric inventory, got ${checked}`)
 })
 
 test('input-free classic programs are generators, including fractal', () => {
