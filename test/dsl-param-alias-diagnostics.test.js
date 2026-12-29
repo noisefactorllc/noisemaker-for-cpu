@@ -106,3 +106,46 @@ test('GAP-087 controls: canonical heightTex and positional args emit no S007 war
     assert.deepEqual(compileProgram(body).diagnostics, [], body)
   }
 })
+
+test('GAP-087 multiple distinct aliases on one call each migrate and each emit S007', () => {
+  const compiled = compileProgram('noise().mashup(source: solid(), layer0_tex: noise()).write(o0)', registry, 'synth, mixer, render')
+  assert.deepEqual(compiled.diagnostics, [s007('source', 'baseTex'), s007('layer0_tex', 'layer0Tex')])
+  const params = compiled.chains[0].steps[1].params
+  // Each alias value lands on its own canonical name, in call order.
+  assert.equal(params.baseTex?.name, 'inline:0')
+  assert.equal(params.layer0Tex?.name, 'inline:1')
+  assert.ok(!('source' in params) && !('layer0_tex' in params))
+})
+
+test('GAP-087 S007 follows paramAliases declaration order, not call-site order', () => {
+  const compiled = compileProgram('noise().mashup(layer0_tex: noise(), source: solid()).write(o0)', registry, 'synth, mixer, render')
+  // Upstream resolveParamAliases iterates the alias table, so `source` is
+  // reported before the earlier-written `layer0_tex`.
+  assert.deepEqual(compiled.diagnostics, [s007('source', 'baseTex'), s007('layer0_tex', 'layer0Tex')])
+})
+
+test('GAP-087 repeated identical alias reports a single S007 and keeps the last value', () => {
+  const compiled = compileProgram('noise().mashup(source: solid(), source: noise()).write(o0)', registry, 'synth, mixer, render')
+  assert.deepEqual(compiled.diagnostics, [s007('source', 'baseTex')])
+  const step = compiled.chains[0].steps[1]
+  // The later duplicate wins; the discarded argument's chain is not inlined.
+  assert.equal(step.params.baseTex?.loc.column, 41)
+  assert.equal((step.inlineChains ?? []).length, 1)
+  assert.equal(step.inlineChains[0].chain.steps[0].definition.id, 'synth/noise')
+})
+
+test('GAP-087 alias reports the canonical name in S016 and never leaks the alias', () => {
+  const reg = new EffectRegistry()
+  reg.register(new EffectDefinition({
+    namespace: 'points',
+    func: 'tracer',
+    kind: 'generator',
+    params: { octaves: { type: 'int', default: 2, min: 1, max: 8 } },
+    paramAliases: { depth: 'octaves' },
+    passes: [{ kernel: 'points/tracer/main' }],
+  }))
+  assert.throws(
+    () => compileProgram('tracer(depth: 0 / 0).write(o0)', reg, 'points'),
+    (error) => error.code === 'S016' && /'octaves' in tracer\(\)/.test(error.message) && !/'depth'/.test(error.message),
+  )
+})

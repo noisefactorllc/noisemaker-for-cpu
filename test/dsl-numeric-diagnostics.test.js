@@ -102,3 +102,63 @@ test('GAP-069 controls: valid enums, bare choices, choice unresolved paths, S003
   assert.equal(definition.normalizeArguments([{ name: 'colorMode', value: 'rgb' }]).colorMode, 1)
   assert.throws(() => definition.normalizeArguments([{ name: 'colorMode', value: 'nope' }]), /must be one of mono, rgb/)
 })
+
+test('GAP-069 S016 non-finite int location points at the offending argument on a later line', () => {
+  assert.throws(
+    () => compileProgram('noise(scaleX: 50,\n  octaves: 0 / 0).write(o0)'),
+    (error) => {
+      assert.equal(error.code, 'S016')
+      assert.equal(error.message, `${error.sourceName}:4:12: Integer parameter 'octaves' in noise() requires a finite number (got NaN)`)
+      return true
+    },
+  )
+})
+
+test('GAP-069 S002 clamps a rounded out-of-range int positional argument', () => {
+  // Rounds to 10, which is outside max 8, so the clamp warns.
+  const compiled = compileProgram('noise(1, 9.5).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.octaves, 8)
+  assert.deepEqual(compiled.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'octaves' in noise() (got 10, clamped to 8)",
+  }])
+})
+
+test('GAP-069 S002 clamp keys off the pre-clamp rounded value, not the position', () => {
+  // 2.5 rounds to 3, inside [1, 8]: an in-range positional emits no S002.
+  const compiled = compileProgram('noise(1, 2.5).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.octaves, 3)
+  assert.deepEqual(compiled.diagnostics, [])
+})
+
+test('GAP-069 S002 clamps a low positional int up to min', () => {
+  const compiled = compileProgram('noise(1, -500).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.octaves, 1)
+  assert.deepEqual(compiled.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'octaves' in noise() (got -500, clamped to 1)",
+  }])
+})
+
+test('GAP-069 S002 clamp warning uses the rounded value for a let-bound int', () => {
+  const compiled = compileProgram('let k = 9.5\nnoise(1, k).write(o0)')
+  assert.equal(compiled.chains[0].steps[0].params.octaves, 8)
+  assert.deepEqual(compiled.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'octaves' in noise() (got 10, clamped to 8)",
+  }])
+})
+
+test('GAP-069 S016 positional int location points at the offending argument', () => {
+  assert.throws(
+    () => compileProgram('noise(1, 0 / 0).write(o0)'),
+    (error) => {
+      assert.equal(error.code, 'S016')
+      assert.equal(error.message, `${error.sourceName}:3:10: Integer parameter 'octaves' in noise() requires a finite number (got NaN)`)
+      return true
+    },
+  )
+})
