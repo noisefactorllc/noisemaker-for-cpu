@@ -135,10 +135,13 @@ test('nested grouping reaches call arguments at every depth', () => {
   assert.equal(gTex.chain.steps[0].params.scaleX, 4)
 })
 
-test('% and comparison operators stay outside the value-position grammar', () => {
-  assertParseError('media(rotation: 7 % 3).write(o0)', /Expected "\)"/)
-  assertParseError('media(rotation: 1 < 2).write(o0)', /Expected "\)"/)
-  assertParseError('media(rotation: 1 + 1 * 2 > 3).write(o0)', /Expected "\)"/)
+test('% folds to a number in the value position while comparison operators stay outside it', () => {
+  assert.equal(firstParams('media(rotation: 7 % 3).write(o0)').rotation, 1)
+  for (const operator of ['<', '>', '<=', '>=', '==']) {
+    assertParseError(`media(rotation: 1 ${operator} 2).write(o0)`, /Expected "\)"/)
+  }
+  // `!=` is refused by the lexer, before the parser can reach a comparison.
+  assertParseError('media(rotation: 1 != 2).write(o0)', /Unexpected character "!"/)
 })
 
 test('malformed grouping and unary terminate as located errors, not crashes', () => {
