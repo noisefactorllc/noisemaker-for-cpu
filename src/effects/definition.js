@@ -104,6 +104,18 @@ function validateSamplingRadius(spec, globalsMap, basePath = 'samplingRadius', d
   }
 }
 
+// Radius `param` references may name a parameter declared either in `params`
+// (runtime definition shape) or in `globals` (portable/upstream shape). A
+// definition is allowed to carry both, so the declared set is the merge of the
+// two rather than whichever one happens to be present first.
+export function declaredRadiusParams(spec) {
+  if (!isRecord(spec)) return null
+  const params = isRecord(spec.params) ? spec.params : null
+  const globals = isRecord(spec.globals) ? spec.globals : null
+  if (params && globals) return { ...globals, ...params }
+  return params ?? globals ?? null
+}
+
 export function validateTilingAndLoopMetadata(spec, globalsMap = null) {
   const { tiling, tilingReason, samplingRadius, loopLevel } = spec
   if (tiling === undefined || tiling === null) {
@@ -383,7 +395,7 @@ export class EffectDefinition {
     }
     this.loopRole = spec.loopRole ?? null
     this.cooperatingGroups = Array.isArray(spec.cooperatingGroups) ? cloneValue(spec.cooperatingGroups) : null
-    validateTilingAndLoopMetadata(spec, spec.params ?? spec.globals ?? null)
+    validateTilingAndLoopMetadata(spec, declaredRadiusParams(spec))
     this.tiling = spec.tiling ?? null
     this.tilingReason = spec.tilingReason ?? null
     this.samplingRadius = spec.samplingRadius !== undefined ? cloneValue(spec.samplingRadius) : null

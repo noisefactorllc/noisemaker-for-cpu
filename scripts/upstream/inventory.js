@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { PORTABLE_FORMAT, PORTABLE_VERSION, validateTilingAndLoopMetadata } from '../../src/effects/definition.js'
+import { declaredRadiusParams, PORTABLE_FORMAT, PORTABLE_VERSION, validateTilingAndLoopMetadata } from '../../src/effects/definition.js'
 import { assertPinnedSource, computeSourceManifest, PINNED_SOURCE_MANIFEST_DIGEST, PINNED_SOURCE_MANIFEST_PATH, PINNED_UPSTREAM_REVISION, sourceManifestDigest, sourcePaths } from './source-lock.js'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -218,9 +218,20 @@ export function projectDefinitionRecord(id, namespace, directoryName, definition
       throw new TypeError(`${id}: unsupported portable definition version "${definition.version}"; supported: ${PORTABLE_VERSION}`)
     }
   }
-  validateTilingAndLoopMetadata(definition, definition.globals ?? null)
+  // Use the same declared-radius set as the runtime `EffectDefinition` path so a
+  // radius `param` may name a key from either `params` or `globals`.
+  const declaredParams = declaredRadiusParams(definition) ?? {}
+  validateTilingAndLoopMetadata(definition, declaredParams)
   const normalizedPasses = normalizeDefinitionPasses(definition)
   const definitionForKind = Array.isArray(definition.passes) ? definition : { ...definition, passes: normalizedPasses }
+  // Project `params` from the same merged set that validation used. Projecting only
+  // `globals` would accept a definition whose radius `param` lives in `params` and
+  // then emit a record that references an undeclared name, so a round-trip through
+  // `new EffectDefinition(record)` would fail closed where the source succeeded.
+  // `params` wins over `globals` on a name collision, matching `declaredRadiusParams`.
+  const projectedParams = Object.fromEntries(
+    Object.entries(declaredParams).map(([name, param]) => [name, projectParam(param, stdEnums)]),
+  )
   const record = {
     id,
     directoryName,
@@ -231,7 +242,7 @@ export function projectDefinitionRecord(id, namespace, directoryName, definition
     domain: inferDomain(id, namespace),
     tags: definition.tags ?? [],
     description: definition.description ?? '',
-    params: Object.fromEntries(Object.entries(definition.globals ?? {}).map(([name, param]) => [name, projectParam(param, stdEnums)])),
+    params: projectedParams,
     passes: normalizedPasses.map(projectPass),
     textures: projectTextures(definition.textures),
     externalTexture: definition.externalTexture ?? null,
