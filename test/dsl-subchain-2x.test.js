@@ -318,3 +318,15 @@ test('a subchain argument list still rejects positional-plus-keyword mixes and b
   assert.deepEqual([brace.line, brace.column], [2, 23])
   assert.equal(brace.message, '<dsl>:2:23: Expected "{"')
 })
+
+// A positional value is the name only as a leading string: any other positional
+// token, and any positional token after a keyword argument, leaves the opening
+// '(' owed a ')' as a delimiter, so both are P002 at the offending token.
+for (const [label, source, column] of [
+  ['a numeric positional argument', 'search synth, filter\nread(o0).subchain(1) { .blur() }.write(o1)', 19],
+  ['a positional string after a keyword', 'search synth, filter\nread(o0).subchain(name: "a", "b") { .blur() }.write(o1)', 30],
+]) {
+  test(`a subchain argument list reports P002 for ${label}`, () => {
+    assertDiagnostic(source, 'P002', 2, column, 'Expected ")"')
+  })
+}
