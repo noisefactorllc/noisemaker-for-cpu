@@ -90,6 +90,32 @@ test('loop and mesh cooperatingGroups preserve shared owner identity keys across
   assert.equal(mr2.shared.global_mesh0_positions.key, meshPosKey)
 })
 
+test('a skipped particle emitter never becomes the owner downstream readers bind to', () => {
+  const program = (body) => ['search synth, points, render', body, 'render(o0)'].join('\n')
+  // Control: the live emitter owns the pipeline.
+  const control = compileDsl(program('noise(seed: 2).pointsEmit(_id: "emit", stateSize: x64).pointsRender().write(o0)'), registry)
+  const controlStep = Object.values(control.stepStateKeys).find((entry) => entry.op === 'render.pointsRender')
+
+  // `_skip: true` compiles but never runs, so it cannot take over the particle pipeline
+  // the live emitter above it opened.
+  for (const body of [
+    'noise(seed: 2).pointsEmit(_id: "emit", stateSize: x64).pointsEmit(_id: "dead", _skip: true).pointsRender().write(o0)',
+    'noise(seed: 2).pointsEmit(_id: "emit", stateSize: x64).pointsEmit(_skip: true).pointsRender().write(o0)',
+  ]) {
+    const skipped = compileDsl(program(body), registry)
+    assert.deepEqual(skipped.diagnostics, [])
+    const renderStep = Object.values(skipped.stepStateKeys).find((entry) => entry.op === 'render.pointsRender')
+    assert.equal(renderStep.shared.global_xyz.ownerOp, 'render.pointsEmit')
+    assert.equal(renderStep.shared.global_xyz.ownerIdentity, 'emit')
+    assert.equal(renderStep.shared.global_xyz.ownerKey, 'id_emit@render.pointsEmit')
+    assert.equal(renderStep.shared.global_xyz.key, `global_xyz_id_emit@render.pointsEmit`)
+    assert.deepEqual(renderStep.shared, controlStep.shared)
+    // The skipped emitter declares no shared bindings and no stale key of its own.
+    const dead = Object.values(skipped.stepStateKeys).filter((entry) => entry.op === 'render.pointsEmit')[1]
+    assert.equal(dead.shared, undefined)
+  }
+})
+
 test('coincidental global_* names without a shared cooperatingGroup never share state keys or runtime buffers', () => {
   const custom = new EffectRegistry()
   for (const effect of registry.list()) custom.register(effect)
@@ -128,6 +154,27 @@ test('coincidental global_* names without a shared cooperatingGroup never share 
   const ca3d = Object.values(caPlan.stepStateKeys).find((entry) => entry.op === 'synth3d.cellularAutomata3d')
   assert.ok(ca2d?.state?.global_ca_state && ca3d?.state?.global_ca_state)
   assert.notEqual(ca2d.state.global_ca_state, ca3d.state.global_ca_state)
+})
+
+test('a skipped step claims no private global scope of its own', () => {
+  // `_skip: true` compiles but never runs, so it cannot look like the first live
+  // claimant of `global_ca_state` and push the step that does run off the chain scope.
+  const skipped = (body) => compileDsl(`search synth, synth3d, render\n${body}\nrender(o0)`, registry)
+  const live = Object.values(skipped('cellularAutomata3d().render3d().write(o0)').stepStateKeys)
+    .find((entry) => entry.op === 'synth3d.cellularAutomata3d')
+  const withSkipped = skipped('cellularAutomata(_skip: true).cellularAutomata3d().render3d().write(o0)')
+  assert.deepEqual(withSkipped.diagnostics, [])
+  const neighbours = Object.values(withSkipped.stepStateKeys)
+    .find((entry) => entry.op === 'synth3d.cellularAutomata3d')
+  assert.equal(neighbours.state.global_ca_state, live.state.global_ca_state)
+
+  // Without the emitter the reader still owns particle state on the chain scope.
+  const reader = Object.values(skipped('noise().pointsEmit(_skip: true).pointsRender().write(o0)').stepStateKeys)
+    .find((entry) => entry.op === 'render.pointsRender')
+  const control = Object.values(skipped('noise().pointsRender().write(o0)').stepStateKeys)
+    .find((entry) => entry.op === 'render.pointsRender')
+  assert.equal(reader.state.global_xyz, control.state.global_xyz)
+  assert.equal(reader.state.global_xyz, 'global_xyz_chain_0')
 })
 
 test('CpuRenderer isolates private per-step particle behavior state while sharing emitter global_xyz/vel/rgba', () => {

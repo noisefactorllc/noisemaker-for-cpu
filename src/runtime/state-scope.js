@@ -185,17 +185,22 @@ export function assignPlanStateScopes(chains, { legacy1x = false } = {}) {
         }))
       }
 
+      // A skipped step never runs (the renderer skips it before touching state), so it must not
+      // become the particle pipeline owner the steps after it bind to, nor reset an inherited
+      // owner — the same rule `collectChainCooperatingGroups` applies to group ownership.
       const createsParticleTextures = Object.hasOwn(definition.textures ?? {}, 'global_xyz')
-      if (createsParticleTextures) {
-        currentParticlePipelineId = stateKey ?? `${chainScopeId}_${nodeId}`
-        currentParticleOwner = { ownerOp: op, ownerIdentity: identity, ownerKey: stateKey }
-      } else if (step.inlineStarter && step._skip !== true) {
-        // Upstream compiles an inline 2.x starter as a fresh chain head, so it replaces
-        // the chain image. A particle pipeline opened upstream no longer owns anything
-        // the steps after it read; leaving the owner in place leaks `global_xyz_id_*`.
-        // A skipped starter never runs, so the chain keeps the owner it inherited.
-        currentParticlePipelineId = null
-        currentParticleOwner = null
+      if (step._skip !== true) {
+        if (createsParticleTextures) {
+          currentParticlePipelineId = stateKey ?? `${chainScopeId}_${nodeId}`
+          currentParticleOwner = { ownerOp: op, ownerIdentity: identity, ownerKey: stateKey }
+        } else if (step.inlineStarter) {
+          // Upstream compiles an inline 2.x starter as a fresh chain head, so it replaces
+          // the chain image. A particle pipeline opened upstream no longer owns anything
+          // the steps after it read; leaving the owner in place leaks `global_xyz_id_*`.
+          // A skipped starter never runs, so the chain keeps the owner it inherited.
+          currentParticlePipelineId = null
+          currentParticleOwner = null
+        }
       }
 
       const nodePrivateScopes = new Map()
@@ -204,6 +209,14 @@ export function assignPlanStateScopes(chains, { legacy1x = false } = {}) {
         if (nodePrivateScopes.has(texName)) return nodePrivateScopes.get(texName)
         const claimant = seenPrivateGlobals.get(texName)
         let scope
+        // A skipped step never runs, so it claims no private global's chain scope: the
+        // next live step declaring it must still get `global_ca_state_chain_0` rather
+        // than a per-node suffix that only a dead sibling "won".
+        if (step._skip === true) {
+          scope = chainScopeId
+          nodePrivateScopes.set(texName, scope)
+          return scope
+        }
         if (claimant === undefined || claimant === nodeId) {
           seenPrivateGlobals.set(texName, nodeId)
           scope = chainScopeId
