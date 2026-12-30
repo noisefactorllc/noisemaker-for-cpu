@@ -78,6 +78,24 @@ test('h = 1.25 renders as h = 0.25', () => {
   assert.deepEqual(hsv2rgb(new Float32Array([1.25, 1, 1])), hsv2rgb(new Float32Array([0.25, 1, 1])))
 })
 
+// The generated sector bounds are float32 roundings of 1/6, 1/3, 2/3 and 5/6,
+// so a full-saturation colour must never come out black at or next to any of
+// them: the six sectors have to partition [0, 1) with no gap.
+test('the six sectors cover every boundary hue without a black gap', () => {
+  const bounds = [0, 1 / 6, 1 / 3, 0.5, 2 / 3, 5 / 6]
+  const hues = []
+  for (const bound of bounds) {
+    const f32 = Math.fround(bound)
+    hues.push(Math.fround(f32 * (1 - 2 ** -24)), Math.fround(f32), Math.fround(f32 * (1 + 2 ** -23)))
+  }
+  for (const h of hues) {
+    if (!(h >= 0 && h < 1)) continue
+    const rgb = hsv2rgb(new Float32Array([h, 1, 1]))
+    assert.equal(Math.max(...rgb), 1, `h = ${h} lost its full-saturation channel`)
+    assert.equal(Math.min(...rgb), 0, `h = ${h} is not a pure hue`)
+  }
+})
+
 test('every h in [-1, 2) wraps to its fract(h) colour', () => {
   // Steps of 1/256 are exact in float32 and their fract() wrap is exact too,
   // so the wrapped and unwrapped calls must agree bit for bit.

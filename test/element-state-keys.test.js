@@ -108,6 +108,29 @@ test('keyed media elements keep their texture id across edits and resolve distin
   assert.deepEqual([...renderer.render(sourceA, { width: 1, height: 1, externalTextures: { imageTex: blue } }).toRgba8()], [0, 0, 255, 255])
 })
 
+// A keyed media element inside a part takes one texture id per use instance, so
+// two instances of the same part resolve two different external textures.
+test('keyed media inside part instances keeps a distinct texture id per use', () => {
+  const source = 'search synth, filter\npart layer {\n  media(_id: "photo", imageSize: vec2(1, 1)).write(o0)\n}\nuse(layer, _id: "left")\nuse(layer, _id: "right")\nrender(o0)'
+  const plan = compileDsl(source, registry)
+  assert.deepEqual(Object.keys(plan.elementKeys), ['left/photo', 'right/photo'])
+  assert.deepEqual(plan.mediaSteps.map(({ textureId }) => textureId),
+    ['id_left/photo@synth.media_imageTex', 'id_right/photo@synth.media_imageTex'])
+
+  const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
+  const red = Surface.fromRgba8(1, 1, new Uint8Array([255, 0, 0, 255]))
+  const blue = Surface.fromRgba8(1, 1, new Uint8Array([0, 0, 255, 255]))
+  const externalTextures = {
+    'id_left/photo@synth.media_imageTex': red,
+    'id_right/photo@synth.media_imageTex': blue,
+  }
+  const options = { width: 1, height: 1, externalTextures }
+  // The last chain writes o0, so the right instance's texture is the visible one.
+  assert.deepEqual([...renderer.render(source, options).toRgba8()], [0, 0, 255, 255])
+  const swapped = { ...options, externalTextures: { ...externalTextures, 'id_right/photo@synth.media_imageTex': red } }
+  assert.deepEqual([...renderer.render(source, swapped).toRgba8()], [255, 0, 0, 255])
+})
+
 test('positional media bindings count surface reads and writes in upstream step order', async () => {
   const source = 'search synth, filter\nnoise().write(o1)\nread(o1).invert().write(o2)\nmedia(imageSize: vec2(1, 1)).write(o0)\nrender(o0)'
   const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
@@ -119,6 +142,35 @@ test('positional media bindings count surface reads and writes in upstream step 
   assert.deepEqual([...renderer.render(source, options).toRgba8()], [255, 0, 0, 255])
   assert.deepEqual([...(await renderer.renderAsync(source, options)).toRgba8()], [255, 0, 0, 255])
   assert.equal(compileDsl(source, registry).mediaSteps[0].textureId, 'imageTex_step_5')
+})
+
+// GAP-085 boundary: a duplicate `_id:` on a media element (the S010 loser) must
+// not borrow the winner's texture id. It falls back to its positional
+// `imageTex_step_<n>` slot, so the two elements still read two textures.
+test('a duplicate media _id keeps its positional texture id apart from the winner', () => {
+  const source = 'search synth, filter\nmedia(_id: "p", imageSize: vec2(1, 1)).write(o1)\nmedia(_id: "p", imageSize: vec2(1, 1)).write(o0)\nrender(o0)'
+  const plan = compileDsl(source, registry)
+  assert.deepEqual(plan.diagnostics.map(({ code }) => code), ['S010'])
+  assert.deepEqual(Object.keys(plan.elementKeys), ['p'])
+  assert.equal(plan.elementKeys.p.mediaTextureId, 'id_p@synth.media_imageTex')
+  assert.deepEqual(plan.mediaSteps.map(({ textureId }) => textureId),
+    ['id_p@synth.media_imageTex', 'imageTex_step_2'])
+  assert.equal(plan.mediaSteps[1].stateKey, undefined)
+  assert.deepEqual(plan.chains[1].steps[0].idDuplicate, true)
+
+  const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
+  const red = Surface.fromRgba8(1, 1, new Uint8Array([255, 0, 0, 255]))
+  const blue = Surface.fromRgba8(1, 1, new Uint8Array([0, 0, 255, 255]))
+  const options = {
+    width: 1,
+    height: 1,
+    externalTextures: { 'id_p@synth.media_imageTex': red, imageTex_step_2: blue },
+  }
+  // The duplicate wins o0, so swapping its positional slot changes the output
+  // while the keyed slot stays untouched.
+  assert.deepEqual([...renderer.render(source, options).toRgba8()], [0, 0, 255, 255])
+  const swapped = { ...options, externalTextures: { 'id_p@synth.media_imageTex': blue, imageTex_step_2: red } }
+  assert.deepEqual([...renderer.render(source, swapped).toRgba8()], [255, 0, 0, 255])
 })
 
 test('a keyed feedback element keeps its key when another output is inserted before it', () => {
