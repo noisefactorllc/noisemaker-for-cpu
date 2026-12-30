@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { resolve, sep } from 'node:path'
 
 export function compareRgba8(actual, expected, tolerance = 2) {
   if (actual.length !== expected.length) throw new TypeError('Parity images must have matching RGBA lengths')
@@ -42,20 +42,36 @@ export async function loadGoldenProvenance(goldenRoot) {
   }
 }
 
+// A capture revision is only meaningful as a non-empty identifier: a blank or
+// whitespace-only string is an absent record, not a label. Returning it verbatim
+// would make `provenance === 'recorded'` disagree with the reported captureRevision.
+export function normalizeCaptureRevision(value) {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
 export async function goldenReference(goldenRoot, suite, name, provenance) {
   const key = `${suite}/${name}.golden.png`
-  const goldenPath = resolve(goldenRoot, key)
+  const root = resolve(goldenRoot)
+  const goldenPath = resolve(root, key)
+  // The golden key is derived from registry/effect ids; a traversal segment would
+  // read and hash a file outside the golden tree and bind it to an unrelated record.
+  if (!goldenPath.startsWith(root + sep)) {
+    throw new TypeError(`Golden key ${JSON.stringify(key)} resolves outside ${root}`)
+  }
   const sha256 = createHash('sha256').update(await readFile(goldenPath)).digest('hex')
   const entry = provenance.get(key)
   if (entry) {
     if (entry.sha256 !== sha256) {
       throw new Error(`Golden ${key} does not match its provenance record (recorded ${entry.sha256}, actual ${sha256}). Regenerate the capture record with scripts/parity/write-provenance.js and identify the capture revision — do not relabel the reference capture.`)
     }
+    const captureRevision = normalizeCaptureRevision(entry.captureRevision)
     return {
       image: `parity/goldens/${key}`,
       sha256,
-      captureRevision: entry.captureRevision ?? null,
-      provenance: entry.captureRevision ? 'recorded' : 'unknown',
+      captureRevision,
+      provenance: captureRevision ? 'recorded' : 'unknown',
     }
   }
   return { image: `parity/goldens/${key}`, sha256, captureRevision: null, provenance: 'unknown' }

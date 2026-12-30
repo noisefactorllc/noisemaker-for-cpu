@@ -246,3 +246,116 @@ test('fixture provenance hashes ignore checkout newlines but retain source chang
     assert.notEqual(fixtureSha256(`${source} `), expected, `${id}: changed source`)
   }
 })
+
+// --- Provenance helper contract edge cases (scripts/parity/lib.js) -----------
+// goldenReference is the only place a golden key, a recorded sha256 and a capture
+// revision meet, so its boundaries are the ones a relabel or a stray read could
+// slip through. These exercise the helpers directly against a scratch golden tree.
+
+const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises')
+const { tmpdir } = await import('node:os')
+
+async function scratchGoldenTree({ bytes = Buffer.from('golden-bytes'), manifest = null } = {}) {
+  const root = await mkdtemp(join(tmpdir(), 'nm-provenance-'))
+  await mkdir(join(root, 'smoke'), { recursive: true })
+  await writeFile(join(root, 'smoke', 'invert.golden.png'), bytes)
+  if (manifest !== null) await writeFile(join(root, 'provenance.json'), manifest)
+  return root
+}
+
+const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+test('a golden without a manifest entry reports unknown and still hashes its bytes', async () => {
+  const { goldenReference, loadGoldenProvenance } = await import('../scripts/parity/lib.js')
+  const { writeFile } = await import('node:fs/promises')
+  const bytes = Buffer.from('unrecorded')
+  const root = await scratchGoldenTree({ bytes })
+  const reference = await goldenReference(root, 'smoke', 'invert', await loadGoldenProvenance(root))
+  assert.deepEqual(reference, {
+    image: 'parity/goldens/smoke/invert.golden.png',
+    sha256: sha256Of(bytes),
+    captureRevision: null,
+    provenance: 'unknown',
+  })
+  assert.ok(writeFile)
+})
+
+test('a blank or whitespace capture revision is reported as unknown, never recorded', async () => {
+  const { goldenReference } = await import('../scripts/parity/lib.js')
+  const bytes = Buffer.from('blank-revision')
+  const root = await scratchGoldenTree({ bytes })
+  const key = 'smoke/invert.golden.png'
+  for (const captureRevision of ['', '   ', '\t\n', undefined, null, 0]) {
+    const reference = await goldenReference(root, 'smoke', 'invert', new Map([[key, { sha256: sha256Of(bytes), captureRevision }]]))
+    assert.equal(reference.provenance, 'unknown', `captureRevision ${JSON.stringify(captureRevision)} must not be recorded`)
+    assert.equal(reference.captureRevision, null, `captureRevision ${JSON.stringify(captureRevision)} must not be echoed`)
+  }
+  const recorded = await goldenReference(root, 'smoke', 'invert', new Map([[key, { sha256: sha256Of(bytes), captureRevision: ' 2026-12-17-m4-metal-webgl2-0bd35aa1 ' }]]))
+  assert.equal(recorded.provenance, 'recorded')
+  assert.equal(recorded.captureRevision, '2026-12-17-m4-metal-webgl2-0bd35aa1')
+})
+
+test('provenance label and captureRevision always agree for every retained golden', async () => {
+  const { goldenReference, loadGoldenProvenance } = await import('../scripts/parity/lib.js')
+  const goldenRoot = join(projectRoot, 'parity/goldens')
+  const provenance = await loadGoldenProvenance(goldenRoot)
+  assert.ok(provenance.size > 100, `expected the full provenance map, found ${provenance.size}`)
+  let recorded = 0
+  for (const key of provenance.keys()) {
+    const [suite, file] = key.split('/')
+    const reference = await goldenReference(goldenRoot, suite, file.replace(/\.golden\.png$/, ''), provenance)
+    assert.equal(reference.provenance === 'recorded', typeof reference.captureRevision === 'string', key)
+    if (reference.provenance === 'recorded') {
+      recorded += 1
+      assert.ok(reference.captureRevision.trim().length > 0, `${key}: recorded revision must be non-blank`)
+    }
+    assert.equal(reference.image, `parity/goldens/${key}`, key)
+  }
+  assert.equal(recorded, [...provenance.values()].filter((entry) => typeof entry.captureRevision === 'string' && entry.captureRevision.trim().length > 0).length)
+})
+
+test('a golden key that escapes the golden root is rejected before it is read', async () => {
+  const { goldenReference } = await import('../scripts/parity/lib.js')
+  const { writeFile } = await import('node:fs/promises')
+  const root = await scratchGoldenTree({})
+  const outside = join(root, 'secret.golden.png')
+  await writeFile(outside, Buffer.from('outside-bytes'))
+  const provenance = new Map([['../secret.golden.png', { sha256: sha256Of(Buffer.from('outside-bytes')), captureRevision: 'forged' }]])
+  await assert.rejects(goldenReference(root, '..', 'secret', provenance), (error) => {
+    assert.equal(error.constructor, TypeError)
+    assert.match(error.message, /resolves outside/)
+    return true
+  })
+  await assert.rejects(goldenReference(join(root, 'smoke'), '..', 'secret', new Map()), /resolves outside/)
+})
+
+test('a rewritten golden fails the sha256 cross-check instead of being relabeled', async () => {
+  const { goldenReference } = await import('../scripts/parity/lib.js')
+  const original = Buffer.from('original-capture')
+  const root = await scratchGoldenTree({ bytes: original })
+  const key = 'smoke/invert.golden.png'
+  const provenance = new Map([[key, { sha256: sha256Of(original), captureRevision: 'old-revision' }]])
+  assert.equal((await goldenReference(root, 'smoke', 'invert', provenance)).captureRevision, 'old-revision')
+  // A regenerated golden keeps the recorded sha256 but no longer matches the bytes.
+  await writeFile(join(root, 'smoke', 'invert.golden.png'), Buffer.from('regenerated-capture'))
+  await assert.rejects(goldenReference(root, 'smoke', 'invert', provenance), /does not match its provenance record/)
+  await assert.rejects(
+    goldenReference(root, 'smoke', 'invert', new Map([[key, { sha256: sha256Of(original), captureRevision: 'new-revision' }]])),
+    /does not match its provenance record/,
+  )
+  // One byte past the recorded digest still fails: the check is exact, not fuzzy.
+  const exact = sha256Of(Buffer.from('regenerated-capture'))
+  assert.equal((await goldenReference(root, 'smoke', 'invert', new Map([[key, { sha256: exact, captureRevision: 'new-revision' }]]))).captureRevision, 'new-revision')
+})
+
+test('a missing or malformed provenance manifest is not silently treated as recorded', async () => {
+  const { loadGoldenProvenance } = await import('../scripts/parity/lib.js')
+  const { writeFile } = await import('node:fs/promises')
+  assert.equal((await loadGoldenProvenance(await scratchGoldenTree())).size, 0)
+  const malformed = await scratchGoldenTree({ manifest: '{ "format": 1' })
+  await assert.rejects(loadGoldenProvenance(malformed), SyntaxError)
+  const empty = await scratchGoldenTree({ manifest: '{"format":1,"goldens":{}}' })
+  assert.equal((await loadGoldenProvenance(empty)).size, 0)
+  await writeFile(join(malformed, 'provenance.json'), '{"format":1,"goldens":[]}')
+  assert.equal((await loadGoldenProvenance(malformed)).size, 0)
+})
