@@ -10,8 +10,11 @@ const MULTI_COMPONENT_BUILTINS = new Set(['min', 'max', 'mod', 'pow', 'clamp', '
 // above it; a self-reference reaches its own `const` in its temporal dead zone.
 const RESERVED_NAMES = new Set(Object.getOwnPropertyNames(Object.prototype))
 
+// Only own keys count: a bare lookup answered with an inherited
+// Object.prototype member, so `typeWidth('toString')` returned a function and
+// a user function of that name was mistaken for a vector constructor.
 export function typeWidth(type) {
-  return VECTOR_WIDTH[type] ?? 1
+  return Object.hasOwn(VECTOR_WIDTH, type) ? VECTOR_WIDTH[type] : 1
 }
 
 function vectorType(width) {
@@ -42,6 +45,14 @@ function compatibleNumeric(left, right, node) {
     throw new CslError(`Vector widths do not match: ${left} and ${right}`, node.loc)
   }
   return vectorType(Math.max(lw, rw))
+}
+
+// `compatibleNumeric` only reports a width; integer arithmetic must keep the
+// int type, otherwise every `int i; i += 1` would be read as an int target
+// receiving a float result and be rejected.
+function arithmeticResult(left, right, node) {
+  const type = compatibleNumeric(left, right, node)
+  return type === 'float' && left === 'int' && right === 'int' ? 'int' : type
 }
 
 class Scope {
@@ -182,8 +193,7 @@ export function checkCsl(ast) {
           if (left !== 'int' || right !== 'int') throw new CslError(`${node.operator} requires int operands`, node.loc)
           type = 'int'
         } else {
-          type = compatibleNumeric(left, right, node)
-          if (type === 'float' && left === 'int' && right === 'int') type = 'int'
+          type = arithmeticResult(left, right, node)
         }
         break
       }
@@ -220,7 +230,7 @@ export function checkCsl(ast) {
         if (node.callee.kind !== 'Identifier') throw new CslError('CSL calls require a named function', node.loc)
         const name = node.callee.name
         const argTypes = node.arguments.map((argument) => checkExpression(argument, scope))
-        if (VECTOR_WIDTH[name]) {
+        if (Object.hasOwn(VECTOR_WIDTH, name)) {
           const width = VECTOR_WIDTH[name]
           const components = argTypes.reduce((total, argType) => total + typeWidth(argType), 0)
           if (!(argTypes.length === 1 && isScalar(argTypes[0])) && components !== width) {
@@ -288,6 +298,11 @@ export function checkCsl(ast) {
           if (argTypes.length < 1 || argTypes.length > 2 || argTypes[0] !== 'sampler2D') {
             throw new CslError('textureSize requires sampler2D and optional level', node.loc)
           }
+          // The level is GLSL's mip level, an int. Codegen drops the argument,
+          // so a bool/float/vector level used to be accepted and ignored.
+          if (argTypes.length === 2 && argTypes[1] !== 'int') {
+            throw new CslError('textureSize requires sampler2D and an int level', node.loc)
+          }
           node.callKind = 'builtin'
           type = 'vec2'
           break
@@ -312,8 +327,13 @@ export function checkCsl(ast) {
         if (node.operator === '=') {
           if (!isAssignable(left, right)) throw new CslError(`Cannot assign ${right} to ${left}`, node.loc)
         } else {
-          const result = compatibleNumeric(left, right, node)
-          if (typeWidth(result) !== typeWidth(left)) throw new CslError(`Compound assignment result ${result} does not fit ${left}`, node.loc)
+          const result = arithmeticResult(left, right, node)
+          // A width comparison alone let `int x; x += 0.5` through: the result
+          // is `float` at width 1, equal to `int`, so the int target silently
+          // held 1.5 afterwards. The result must also be assignable back.
+          if (typeWidth(result) !== typeWidth(left) || !isAssignable(left, result)) {
+            throw new CslError(`Compound assignment result ${result} does not fit ${left}`, node.loc)
+          }
         }
         type = left
         break
