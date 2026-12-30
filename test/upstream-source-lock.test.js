@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -71,6 +71,69 @@ test('source inventory follows the prepared manifest and requires every wrapper'
   assert.throws(() => sourceInventory(root), /Invalid effect ID/)
 })
 
+test('path ordering is pinned to a locale, so the digest does not drift with the host locale setting', async (t) => {
+  // Break caught: reverting to a bare `localeCompare` re-sorts the tree by the
+  // ambient ICU locale. en_US and tr_TR disagree on case order ("I.glsl" vs
+  // "i.glsl"), which yields a different digest for identical bytes and would
+  // fail the pin on a differently-configured machine or CI image.
+  assert.equal(new Intl.Collator('en-US').compare('i.glsl', 'I.glsl'), -1)
+  assert.equal(new Intl.Collator('tr-TR').compare('i.glsl', 'I.glsl'), 1)
+
+  const root = await mkdtemp(join(tmpdir(), 'noisemaker-source-lock-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const path of ['effects', 'src']) await mkdir(join(root, 'shaders', path), { recursive: true })
+  await writeFile(join(root, 'shaders', 'src', 'i.glsl'), 'lower\n')
+  await writeFile(join(root, 'shaders', 'src', 'I.glsl'), 'upper\n')
+
+  // en-US collation: lowercase sorts first, regardless of creation order.
+  assert.deepEqual(
+    sourceLock.computeSourceManifest(root).map((entry) => entry.path),
+    ['shaders/src/i.glsl', 'shaders/src/I.glsl'],
+  )
+  // The digest must equal an independently built en-US ordering, which is the
+  // contract the committed manifest was generated under.
+  assert.equal(sourceLock.computePinnedSourceDigest(root), 'c92b9e2ddd813b15c56898e991f3c5a29815950b5b5e8276b931e2433e6f68d4')
+})
+
+test('symlinks and non-regular entries are rejected instead of silently omitted', async (t) => {
+  // Break caught: the old traversal only collected `isFile()` entries and
+  // skipped everything else, so a symlink pointing at real GLSL hashed into
+  // neither the manifest nor the digest - content could enter the tree while
+  // staying outside the pin.
+  const root = await mkdtemp(join(tmpdir(), 'noisemaker-source-lock-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const path of ['effects', 'src']) await mkdir(join(root, 'shaders', path), { recursive: true })
+  await writeFile(join(root, 'shaders', 'src', 'real.glsl'), 'float a;\n')
+  const linkPath = join(root, 'shaders', 'src', 'alias.glsl')
+  try {
+    await symlink('real.glsl', linkPath)
+  } catch (error) {
+    if (error.code === 'EPERM' || error.code === 'ENOSYS') return t.skip(`symlinks unavailable: ${error.code}`)
+    throw error
+  }
+  assert.throws(() => sourceLock.computeSourceManifest(root), /Unsupported entry in pinned source tree/)
+  assert.throws(() => sourceLock.computePinnedSourceDigest(root), /Unsupported entry in pinned source tree/)
+  assert.throws(() => sourceLock.assertPinnedSource(root, '0'.repeat(64)), /Unsupported entry in pinned source tree/)
+})
+
+test('sizes are measured in bytes, so multi-byte and empty files hash as written', async (t) => {
+  // Break caught: measuring size in UTF-16 code units (text.length) instead of
+  // bytes desynchronises the manifest `size` field from the digest's length
+  // field for any non-ASCII GLSL comment.
+  const root = await mkdtemp(join(tmpdir(), 'noisemaker-source-lock-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const path of ['effects', 'src']) await mkdir(join(root, 'shaders', path), { recursive: true })
+  await writeFile(join(root, 'shaders', 'src', 'empty.glsl'), '')
+  await writeFile(join(root, 'shaders', 'src', 'multi.glsl'), '\u00e9\n')
+  const manifest = sourceLock.computeSourceManifest(root)
+  assert.deepEqual(manifest.map((entry) => [entry.path, entry.size]), [
+    ['shaders/src/empty.glsl', 0],
+    ['shaders/src/multi.glsl', 3],
+  ])
+  assert.equal(manifest[0].sha256, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+  assert.equal(sourceLock.computePinnedSourceDigest(root), 'f9f649142791527428ba0ed1b708bbcbfcd3826311c6ef1cc73aafb14e4e8836')
+})
+
 test('PINNED_UPSTREAM_REVISION is a valid 40-character hexadecimal git commit SHA', () => {
   assert.match(sourceLock.PINNED_UPSTREAM_REVISION, /^[0-9a-f]{40}$/)
 })
@@ -86,7 +149,10 @@ test('committed pinned-source manifest anchors the pin constants', async () => {
   assert.deepEqual(manifest.paths, sourceLock.sourcePaths(manifest.entries.some(entry => entry.path === 'hub.json')))
   assert.ok(Array.isArray(manifest.entries) && manifest.entries.length > 0)
   // Entries must be sorted and individually well-formed.
-  const sorted = [...manifest.entries].sort((left, right) => left.path.localeCompare(right.path))
+  // Entries must be sorted. Compare labels with an explicit en-US collator for
+  // the same reason the module pins one: a bare localeCompare follows the host
+  // locale and would assert a different order on a tr_TR machine.
+  const sorted = [...manifest.entries].sort((left, right) => new Intl.Collator('en-US').compare(left.path, right.path))
   assert.deepEqual(manifest.entries, sorted)
   for (const entry of manifest.entries) {
     assert.match(entry.path, /^(hub\.json$|shaders\/(effects|src|shared)\/)/)

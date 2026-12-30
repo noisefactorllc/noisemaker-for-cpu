@@ -13,11 +13,22 @@ export const PINNED_SOURCE_DIGEST = 'f18fb089b6cb88c47dc3c706a96d5e4487d9e017ad8
 export const PINNED_SOURCE_MANIFEST_PATH = 'pinned-source-manifest.json'
 export const PINNED_SOURCE_MANIFEST_DIGEST = '74a2dc8b07434dd631bbf810930586f548f8219594a21a37c8eb95abc350c570'
 
+// Path ordering is part of the pinned digest, so it must not depend on the host:
+// `String#localeCompare` without an explicit locale follows the ambient ICU
+// default, and locales disagree about case. Under tr_TR, "I.glsl" sorts before
+// "i.glsl"; under en_US the reverse. The committed manifest was produced with
+// en-US collation, so pin it explicitly and keep the digest reproducible.
+const PATH_COLLATOR = new Intl.Collator('en-US')
+
 function sourceFiles(path, files) {
   for (const entry of readdirSync(path, { withFileTypes: true })) {
     const entryPath = join(path, entry.name)
     if (entry.isDirectory()) sourceFiles(entryPath, files)
     else if (entry.isFile()) files.push(entryPath)
+    // Fail closed instead of silently hashing a subset of the tree: a symlink
+    // (or socket/FIFO) is neither a pinned regular file nor a directory, and
+    // skipping it would let content enter the checkout without entering the pin.
+    else throw new Error(`Unsupported entry in pinned source tree, expected a regular file or directory: ${entryPath}`)
   }
 }
 
@@ -33,7 +44,7 @@ function sortedSourceFiles(referenceRoot) {
     if (sourcePath === 'hub.json') files.push(path)
     else sourceFiles(path, files)
   }
-  return files.sort((left, right) => relative(referenceRoot, left).localeCompare(relative(referenceRoot, right)))
+  return files.sort((left, right) => PATH_COLLATOR.compare(relative(referenceRoot, left), relative(referenceRoot, right)))
 }
 
 // Same traversal and ordering as computePinnedSourceDigest, but records each
