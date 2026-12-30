@@ -129,6 +129,32 @@ test('a copy passed as a texture argument keeps the callee draw', () => {
   assert.deepEqual(draws, ['synth.noise@noise_3/seed/inherit', 'let:c/synth.noise@a_1/seed/inherit'])
 })
 
+// The saved call is looked up again where the copy is written, so a rebind to
+// a different generator draws that generator's element, still under the
+// occurrence `a` stamped when the call was saved.
+test('a copy follows a rebind to a different generator', () => {
+  const { draws } = compile(`${rebind.replace('let a = noise\n', 'let a = cell\n')}let d = c\nd().write(o0)`)
+  assert.deepEqual(draws, ['let:c/synth.cell@a_1/seed/inherit'])
+})
+
+// A copy of a copy takes its arguments from the copy it was written from, so
+// its inline chain is the copy's, not the saved call's, and the let that holds
+// it names the draw.
+test('a copy of a copy passed as a texture argument keeps the copy\'s arguments', () => {
+  const { noiseSeeds, inlineSeeds, draws } = compile(`${rebind}let d = c\nlet e = d(octaves: 2)\nnoise().blendMode(blendTex: e).write(o0)`)
+  assert.deepEqual(noiseSeeds, [[61]])
+  assert.deepEqual(inlineSeeds, [[52]])
+  assert.deepEqual(draws, ['synth.noise@noise_3/seed/inherit', 'let:e/synth.noise@a_1/seed/inherit'])
+})
+
+// A rebind through another name still reaches the generator, and the copy keeps
+// the occurrence stamped when the call was saved, so the draw key is unchanged.
+test('a copy follows a rebind through an alias of the generator', () => {
+  const { noiseSeeds, draws } = compile(`${rebind.replace('let a = noise\n', 'let b = noise\nlet a = b\n')}let d = c\nd().write(o0)`)
+  assert.deepEqual(noiseSeeds, [[32]])
+  assert.deepEqual(draws, ['let:c/synth.noise@a_1/seed/inherit'])
+})
+
 test('controls keep their own declaration paths', () => {
   // Rebinding with a call still takes a fresh occurrence.
   assert.deepEqual(compile('let a = noise().noise()\nlet c = a()\nlet a = noise()\nlet d = c\nd().write(o0)').noiseSeeds, [[60]])

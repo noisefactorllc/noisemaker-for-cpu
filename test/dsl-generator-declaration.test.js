@@ -46,6 +46,14 @@ test('a chain used as a texture is not written to the output', () => {
   assert.deepEqual(draws, ['synth.noise@noise_2/seed/inherit', 'let:a/synth.noise@noise_1/seed/inherit'])
 })
 
+test('a stored chain used twice draws once per use under its own key', () => {
+  const { seeds, draws } = compile('noise().blendMode(blendTex: a).blendMode(blendTex: a).write(o0)')
+  // The written noise is 22; both uses read the stored noise 96, uncounted.
+  assert.deepEqual(seeds, [[22]])
+  assert.deepEqual(draws, ['synth.noise@noise_2/seed/inherit',
+    'let:a/synth.noise@noise_1/seed/inherit', 'let:a/synth.noise@noise_1/seed/inherit'])
+})
+
 test('a call of a chain let is S001, a bare generator statement is S006', () => {
   assert.throws(() => compile('a().write(o0)'), (error) => {
     assert.equal(error.code, 'S001', error.message)
