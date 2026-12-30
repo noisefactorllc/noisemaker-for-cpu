@@ -85,6 +85,14 @@ export class CslRuntime {
   }
 
   alloc(width) {
+    // The pool table only exists for the vector widths 2/3/4; scalar arithmetic
+    // short-circuits before allocating, so nothing ever needs a Float32Array(1).
+    // Any other value read `indices[width]++` on a missing counter, so the caller
+    // got a bare property-access TypeError and the counter stayed NaN, aliasing
+    // every later temporary of that width.
+    if (!Number.isInteger(width) || width < 2 || width > 4) {
+      throw new RangeError(`CSL alloc width must be an integer from 2 to 4, received ${String(width)}`)
+    }
     const index = this.indices[width]++
     return (this.pools[width][index] ??= new Float32Array(width))
   }
@@ -137,6 +145,9 @@ export class CslRuntime {
   }
 
   intDivide(left, right) {
+    // Integer division by zero has no int result; `4 / 0` returned Infinity, which
+    // `float(int)` then surfaced as an infinite color channel.
+    if (right === 0) throw new RangeError('CSL intDivide division by zero')
     const quotient = left / right
     const truncated = quotient < 0 ? Math.ceil(quotient) : Math.floor(quotient)
     // Integer division of a negative magnitude below one truncates to -0; an int never carries a sign of zero.
@@ -156,7 +167,14 @@ export class CslRuntime {
   }
 
   assignIndex(target, index, value) {
-    target[index | 0] = float(value)
+    // A typed array drops a write past its end and turns a negative index into a
+    // named property, so an out-of-range vector index used to write nothing while
+    // the kernel kept returning a color.
+    if (!ArrayBuffer.isView(target)) throw new TypeError('CSL assignIndex needs a vector target')
+    if (!Number.isInteger(index) || index < 0 || index >= target.length) {
+      throw new RangeError(`CSL assignIndex index must be an integer in [0, ${target.length}), received ${String(index)}`)
+    }
+    target[index] = float(value)
     return value
   }
 
