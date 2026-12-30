@@ -138,7 +138,9 @@ export class CslRuntime {
 
   intDivide(left, right) {
     const quotient = left / right
-    return quotient < 0 ? Math.ceil(quotient) : Math.floor(quotient)
+    const truncated = quotient < 0 ? Math.ceil(quotient) : Math.floor(quotient)
+    // Integer division of a negative magnitude below one truncates to -0; an int never carries a sign of zero.
+    return truncated === 0 ? 0 : truncated
   }
 
   swizzle(value, property) {

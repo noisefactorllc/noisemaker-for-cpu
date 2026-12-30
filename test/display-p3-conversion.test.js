@@ -152,6 +152,21 @@ test('exportDisplayP3 reads premultiplied surface pixels and aligns Display P3 f
   assert.throws(() => exportDisplayP3([0.5, 0.5, 0.5, 1], { alphaMode: 'invalid' }), TypeError)
 })
 
+test('exportDisplayP3 treats a truncated pixel as transparent black instead of leaking NaN', () => {
+  // A short surface pixel (missing or partial alpha) must stay inside the documented 0 to 1 contract.
+  for (const pixel of [[], [0.5], [0.5, 0.25], [0.5, 0.25, 0.125]]) {
+    for (const alphaMode of ['straight', 'opaque', 'premultiplied']) {
+      const out = exportDisplayP3(pixel, { alphaMode })
+      assert.equal(out.length, 4)
+      for (const channel of out) {
+        assert.ok(Number.isFinite(channel), `${alphaMode} ${JSON.stringify(pixel)} produced ${channel}`)
+        assert.ok(channel >= 0 && channel <= 1, `${alphaMode} ${JSON.stringify(pixel)} produced ${channel}`)
+      }
+      assert.equal(out[3], alphaMode === 'opaque' ? 1 : 0)
+    }
+  }
+})
+
 test('premultiplied export equals canvas presentation across a premultiplied grid and non-finite input stays finite', () => {
   // Sweep super-luminous (RGB > alpha), extinguished (alpha <= 0), and out-of-gamut pixels in both
   // gamut declarations. The premultiplied/opaque export must reproduce canvas presentation exactly.

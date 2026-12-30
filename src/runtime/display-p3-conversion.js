@@ -85,7 +85,7 @@ const nanToZero = (v) => (Number.isNaN(v) ? 0 : v)
  * @param {'straight'|'opaque'|'premultiplied'} [options.alphaMode='straight']
  * @returns {number[]} Display P3 RGBA in the requested alpha mode, 0 to 1
  */
-export function exportDisplayP3([r, g, b, a], { clampToSrgb = true, alphaMode = 'straight' } = {}) {
+export function exportDisplayP3([r = 0, g = 0, b = 0, a = 0], { clampToSrgb = true, alphaMode = 'straight' } = {}) {
   if (alphaMode !== 'straight' && alphaMode !== 'opaque' && alphaMode !== 'premultiplied') {
     throw new TypeError("Display P3 frame export alphaMode must be 'opaque', 'straight', or 'premultiplied'")
   }
