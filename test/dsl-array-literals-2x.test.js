@@ -16,10 +16,12 @@ const registry = createDefaultRegistry()
 // parameter cannot rewrite the literal.
 const bound = (literal) => parseDsl(`let a = ${literal}\n`).bindings[0].value
 
-function rejection(source) {
+// `run` defaults to the parser; a diagnostic that only a compiled program can
+// raise passes compileDsl instead, and gets the same located-error assertions.
+function rejection(source, run = (text) => parseDsl(text)) {
   const started = Date.now()
   try {
-    parseDsl(source)
+    run(source)
   } catch (error) {
     assert.ok(Date.now() - started < 2000, `${source} took too long`)
     assert.ok(error instanceof DslError, `${source}: ${error?.name}: ${error?.message}`)
@@ -179,4 +181,108 @@ test('malformed array literals terminate as located parse errors', () => {
     assert.ok(error instanceof DslError, `${source}: ${error?.name}: ${error?.message}`)
     assert.ok(!(error instanceof TypeError) && !(error instanceof RangeError), source)
   }
+})
+
+// CRLF and blank-line layout inside the brackets never changes the values.
+test('CRLF line endings and blank lines inside a literal bind like LF', () => {
+  assert.deepEqual(bound('[1,\r\n2,\r\n]'), [1, 2])
+  assert.deepEqual(bound('[\r\n]'), [])
+  assert.deepEqual(bound('[1,\r\n2]'), bound('[1,\n2]'))
+})
+
+// A `return` and a unary plus take the same literal the `let` path does.
+test('array literals survive a return statement and a unary plus', () => {
+  const returned = parseDsl('part p {\n  return [1, 2,]\n}\n').parts[0].body[0].value
+  assert.deepEqual(returned, [1, 2])
+  assert.deepEqual(bound('+[1]'), [1])
+  assert.deepEqual(bound('+[]'), [])
+  assert.deepEqual(bound('[1, +[2]]'), [1, [2]])
+})
+
+// A stray close bracket, an adjacent literal and an unclosed string/comment are
+// all located DslErrors, and the unterminated-comment/string codes stay L003/L002.
+test('unterminated strings and comments inside a literal keep their lexer codes', () => {
+  const string = rejection('let a = ["x]')
+  assert.equal(string.code, 'L002')
+  assert.equal(string.message, '<dsl>:1:10: Unterminated string')
+  const comment = rejection('let a = [1 /* x')
+  assert.equal(comment.code, 'L003')
+  assert.equal(comment.message, '<dsl>:1:12: Unterminated block comment')
+  // The second literal is reported where it starts: one column past the first
+  // literal's `]`.
+  assert.equal(rejection('let a = [] []').message, '<dsl>:1:12: Expected effect or IO function name')
+  assert.equal(rejection('let a = [1] [2]').message, '<dsl>:1:13: Expected effect or IO function name')
+})
+
+// An element that is not a number is zeroed with one S002 per slot, including
+// when the same let is read by two chains. A non-finite number is not such an
+// element: it passes as a number without a warning.
+test('non-numeric elements warn per slot while numeric edge values pass', () => {
+  const compiled = compileDsl(
+    'search synth\nseed 3\nlet a = [1, "a"]\nnoise(scaleX: a).write(o0)\nnoise(scaleX: a).write(o1)\nrender(o0)',
+    registry,
+  )
+  assert.deepEqual(compiled.chains.map((chain) => chain.steps[0].params.scaleX), [[1, 0], [1, 0]])
+  assert.deepEqual(compiled.diagnostics.map((diagnostic) => diagnostic.code), ['S002', 'S002'])
+  assert.deepEqual(
+    compiled.diagnostics[0].message,
+    "Array element must be a number for 'scaleX' in noise()",
+  )
+  // A boolean and a string in one literal each warn; the numbers between them
+  // survive.
+  const mixed = compileDsl(
+    'search synth\nseed 3\nnoise(scaleX: [1, true, "2", 3]).write(o0)\nrender(o0)',
+    registry,
+  )
+  assert.deepEqual(mixed.chains[0].steps[0].params.scaleX, [1, 0, 0, 3])
+  assert.deepEqual(mixed.diagnostics.map((diagnostic) => diagnostic.code), ['S002', 'S002'])
+  // A non-finite number is still a number, so it never warns. Authored inline
+  // it reaches the parameter as authored; cloned through a let it is nulled.
+  const inlineNonFinite = compileDsl(
+    'search synth\nseed 3\nnoise(scaleX: [1 / 0, -1 / 0, 0 / 0]).write(o0)\nrender(o0)',
+    registry,
+  )
+  assert.deepEqual(
+    inlineNonFinite.chains[0].steps[0].params.scaleX.map((value) => String(value)),
+    ['Infinity', '-Infinity', 'NaN'],
+  )
+  assert.deepEqual(inlineNonFinite.diagnostics, [])
+  const letNonFinite = compileDsl(
+    'search synth\nseed 3\nlet a = [1 / 0, -1 / 0, 0 / 0]\nnoise(scaleX: a).write(o0)\nrender(o0)',
+    registry,
+  )
+  assert.deepEqual(letNonFinite.chains[0].steps[0].params.scaleX, [null, null, null])
+  assert.deepEqual(letNonFinite.diagnostics, [])
+  // A negative zero stays a number and keeps its sign, inline and through a let.
+  for (const body of ['noise(scaleX: [-0]).write(o0)', 'let a = [-0]\nnoise(scaleX: a).write(o0)']) {
+    const negativeZero = compileDsl(`search synth\nseed 3\n${body}\nrender(o0)`, registry)
+    assert.ok(Object.is(negativeZero.chains[0].steps[0].params.scaleX[0], -0), body)
+  }
+})
+
+// A literal nested one level too deep is rejected, and a self-referential let
+// naming itself inside a nested literal is a cycle, not a hang. The cycle is
+// raised when the let is compiled, not when the declaration is parsed.
+test('nested literal self-reference and depth overflow stay located errors', () => {
+  const cycle = rejection(
+    'search synth\nseed 3\nlet a = [[a]]\nnoise(scaleX: a).write(o0)\nrender(o0)',
+    (text) => compileDsl(text, registry),
+  )
+  assert.equal(cycle.code, 'S001')
+  assert.equal(cycle.line, 3)
+  assert.equal(cycle.column, 11)
+  // The declaration alone still parses: the cycle needs the read to resolve.
+  assert.doesNotThrow(() => parseDsl('let a = [[a]]\n'))
+  // One level of identifier is taken as an authored element and zeroed, so only
+  // the nested form closes the cycle.
+  const shallow = compileDsl('search synth\nseed 3\nlet a = [a]\nnoise(scaleX: a).write(o0)\nrender(o0)', registry)
+  assert.deepEqual(shallow.chains[0].steps[0].params.scaleX, [0])
+  assert.deepEqual(shallow.diagnostics.map((diagnostic) => diagnostic.code), ['S002'])
+  // 512 nested brackets parse; the 513th is rejected where it is opened.
+  assert.doesNotThrow(() => parseDsl(`let a = ${'['.repeat(512)}${']'.repeat(512)}`))
+  const deep = rejection(`let a = ${'['.repeat(513)}${']'.repeat(513)}`)
+  assert.equal(deep.code, undefined)
+  assert.equal(deep.line, 1)
+  assert.equal(deep.column, 521)
+  assert.equal(deep.message, '<dsl>:1:521: Nesting exceeds the maximum depth of 512')
 })
