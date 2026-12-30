@@ -79,32 +79,71 @@ test('each workflow has only the jobs this contract classifies', () => {
   }
 })
 
+// The jobs a push to `main` or `2.x` must run. export-kit.yml's parity job is
+// classified as a test job only because it is not a release job: it runs on no
+// push, so a push gate applies to the `test` job alone.
+const PUSH_TEST_JOBS = {
+  'export-kit.yml': ['test'],
+  'platform-browser.yml': ['windows', 'safari', 'webkit-floor', 'firefox-floor'],
+}
+
+function assertTestJobsOnPush(name, text, kinds) {
+  if (kinds.test.length === 0) return
+  const branches = pushBranches(text)
+  assert.ok(branches.includes('main') && branches.includes('2.x'), `${name} pushes run on ${branches.join(', ')}`)
+  const byName = jobs(text)
+  for (const job of kinds.test) {
+    assert.ok(!namesMain(jobCondition(byName[job])), `${name} ${job} is not limited to main`)
+  }
+  for (const job of PUSH_TEST_JOBS[name] ?? []) {
+    assert.ok(kinds.test.includes(job), `${name} ${job} is classified as a test job`)
+    // A job-level condition or allowed failure can skip a push test job on
+    // `2.x` without naming main, so such a job carries neither.
+    const gated = byName[job].find((line) => /^ {4}(?:if|continue-on-error):/.test(line))
+    assert.equal(gated, undefined, `${name} ${job} is not gated by a condition or continue-on-error`)
+  }
+}
+
 test('the test jobs run on pushes to main and to 2.x', () => {
-  for (const [name, kinds] of Object.entries(WORKFLOWS)) {
-    if (kinds.test.length === 0) continue
-    const text = workflow(name)
-    const branches = pushBranches(text)
-    assert.ok(branches.includes('main') && branches.includes('2.x'), `${name} pushes run on ${branches.join(', ')}`)
-    const byName = jobs(text)
-    for (const job of kinds.test) {
-      assert.ok(!namesMain(jobCondition(byName[job])), `${name} ${job} is not limited to main`)
-    }
+  for (const [name, kinds] of Object.entries(WORKFLOWS)) assertTestJobsOnPush(name, workflow(name), kinds)
+})
+
+function assertReleaseJobsMainOnly(name, text, kinds) {
+  const on = triggers(text)
+  // A branch filter limits a job to main only when every trigger of the
+  // workflow is a push filtered to main alone.
+  const filteredToMain = Object.keys(on).every((trigger) => trigger === 'push') && pushBranches(text).join() === 'main'
+    && !on.push.some((line) => /^ {4}tags(-ignore)?:/.test(line))
+  const byName = jobs(text)
+  for (const job of kinds.release) {
+    // Where the branch filter does not cover it, the condition itself carries
+    // one of the main checks above and no other branch of the condition.
+    assert.ok(filteredToMain || forMainOnly(jobCondition(byName[job])), `${name} ${job} runs only for main`)
+  }
+}
+
+// Each form of main check the header names limits a job to main on its own, and
+// a condition that also reaches another branch does not, in any of those forms.
+test('the main-only rule accepts each form the header names and rejects one that also reaches 2.x', () => {
+  // The three forms the header documents. A fourth form added to MAIN_CHECKS
+  // fails here until it is proven above, so the rule and the header agree.
+  assert.deepEqual([...MAIN_CHECKS].sort(), [
+    "github.event.workflow_run.head_branch == 'main'",
+    "github.ref == 'refs/heads/main'",
+    "workflow_run.head_branch == 'main'",
+  ], 'every form of main check the header names is checked here')
+  for (const check of MAIN_CHECKS) {
+    assert.ok(forMainOnly(check), check)
+    assert.ok(forMainOnly(`github.event_name != 'push' && ${check}`), check)
+    assert.ok(forMainOnly(`${check} && github.event_name == 'workflow_run'`), check)
+    assert.ok(!forMainOnly(`${check} || github.ref == 'refs/heads/2.x'`), check)
+    assert.ok(!forMainOnly(`!(${check})`), check)
+    assert.ok(!forMainOnly(`${check.replace('main', '2.x')}`), check)
   }
 })
 
 test('every release, notice or dispatch job runs only for main', () => {
-  for (const [name, kinds] of Object.entries(WORKFLOWS)) {
-    const text = workflow(name)
-    const on = triggers(text)
-    // A branch filter limits a job to main only when every trigger of the
-    // workflow is a push filtered to main alone.
-    const filteredToMain = Object.keys(on).every((trigger) => trigger === 'push') && pushBranches(text).join() === 'main'
-      && !on.push.some((line) => /^ {4}tags(-ignore)?:/.test(line))
-    const byName = jobs(text)
-    for (const job of kinds.release) {
-      assert.ok(filteredToMain || forMainOnly(jobCondition(byName[job])), `${name} ${job} runs only for main`)
-    }
-  }
+  for (const [name, kinds] of Object.entries(WORKFLOWS)) assertReleaseJobsMainOnly(name, workflow(name), kinds)
 })
 
 test('manual 2.x export-kit dispatch runs only on workflow_dispatch for 2.x after test and parity', () => {
@@ -175,7 +214,12 @@ function pushPaths(text) {
     if (/^\s*(#.*)?$/.test(line)) continue
     const match = /^ {6}- (.*)$/.exec(line)
     if (!match) break
-    paths.push(match[1].trim().replace(/^(['"])(.*)\1$/, '$2'))
+    // A trailing comment belongs to the file, not to the path, and it follows
+    // the closing quote: strip it before unquoting, so `- "test/**" # suites`
+    // keeps its path, and a `#` inside the quotes stays part of the path.
+    const raw = match[1].trim()
+    const quoted = /^(['"])(.*?)\1(?:\s+#.*)?$/.exec(raw)
+    paths.push(quoted ? quoted[2] : raw.replace(/\s+#.*$/, ''))
   }
   return paths
 }
@@ -240,6 +284,30 @@ test('a push to 2.x that changes a workflow or a test runs the test job of expor
   assertTestGate(workflow('export-kit.yml'), SHARD_COUNT)
 })
 
+// A path entry may carry a trailing comment after its closing quote, or be
+// unquoted; either way the comment is not part of the path, and a `#` inside
+// the quotes is. A commented-out entry is not a path at all.
+test('the push paths reader keeps a commented or unquoted path and drops only the comment', () => {
+  const filter = (entries) => ['on:', '  push:', '    branches: [main, 2.x]', '    paths:', ...entries].join('\n')
+  const read = (entries) => pushPaths(filter(entries))
+  assert.deepEqual(read(['      - "test/**"']), ['test/**'])
+  assert.deepEqual(read(['      - "test/**" # suites']), ['test/**'])
+  assert.deepEqual(read(["      - 'test/**'  # suites"]), ['test/**'])
+  assert.deepEqual(read(['      - test/** # suites']), ['test/**'])
+  assert.deepEqual(read(['      - test/**']), ['test/**'])
+  assert.deepEqual(read(['      - "src/#a/**" # trailing']), ['src/#a/**'])
+  assert.deepEqual(read(['      # - "test/**"']), [])
+  assert.deepEqual(read(['      - "test/**" # suites', '', '      - "src/**"']), ['test/**', 'src/**'])
+  // A comment on a real path is cosmetic: the gate still holds for both the
+  // quoted and the unquoted form, so the reader cannot pass by dropping the path.
+  const text = workflow('export-kit.yml').replace(/\r\n/g, '\n')
+  for (const to of ['      - "test/**" # suites\n', '      - test/** # suites\n']) {
+    const mutated = text.replace('      - "test/**"\n', to)
+    assert.notEqual(mutated, text, 'the comment applies')
+    assertTestGate(mutated, SHARD_COUNT)
+  }
+})
+
 // Each mutation is one way a change could break the contract. The assertions
 // read text only, so the files on disk stay as they are.
 test('the secret and test-gate assertions fail on a mutated workflow, from text alone', () => {
@@ -254,6 +322,7 @@ test('the secret and test-gate assertions fail on a mutated workflow, from text 
   const replace = (from, to) => (text) => text.replace(from, to)
   const isolation = (name, text) => assertNoSecretOn2x(name, text, WORKFLOWS[name])
   const gate = (name, text) => assertTestGate(text, SHARD_COUNT)
+  const testJobsOnPush = (name, text) => assertTestJobsOnPush(name, text, WORKFLOWS[name])
   const secretStep = '      - run: echo "${{ secrets.EHSRE_APP_PRIVATE_KEY }}"\n'
   const tokenStep = '      - uses: actions/create-github-app-token@v3\n        with:\n          client-id: example\n'
   const mutations = [
@@ -277,6 +346,11 @@ test('the secret and test-gate assertions fail on a mutated workflow, from text 
     ['a YAML alias', 'export-kit.yml', replace('      - run: npm ci\n', '      - *install\n'), assertKnownSecrets],
     ['.github/workflows/** removed from the push paths', 'export-kit.yml', replace('      - ".github/workflows/**"\n', ''), gate],
     ['test/** removed from the push paths', 'export-kit.yml', replace('      - "test/**"\n', ''), gate],
+    ['the test path commented out', 'export-kit.yml', replace('      - "test/**"\n', '      # - "test/**"\n'), gate],
+    ['a platform-browser.yml test job limited to a push other than 2.x', 'platform-browser.yml', replace('\n  windows:\n', "\n  windows:\n    if: github.event_name == 'push' && github.ref != 'refs/heads/2.x'\n"), testJobsOnPush],
+    ['a platform-browser.yml test job gated to another branch', 'platform-browser.yml', replace('\n  firefox-floor:\n', "\n  firefox-floor:\n    if: github.ref == 'refs/heads/3.x'\n"), testJobsOnPush],
+    ['continue-on-error on a platform-browser.yml test job', 'platform-browser.yml', replace('\n  webkit-floor:\n', '\n  webkit-floor:\n    continue-on-error: true\n'), testJobsOnPush],
+    ['an export-kit.yml test job limited to a schedule', 'export-kit.yml', replace('\n  test:\n    permissions:\n', "\n  test:\n    if: github.event_name == 'schedule'\n    permissions:\n"), testJobsOnPush],
     ['a condition on the test job', 'export-kit.yml', replace('\n  test:\n', "\n  test:\n    if: github.event_name != 'push'\n"), gate],
     ['a condition on a test step', 'export-kit.yml', replace('      - name: Test shard 1\n', '      - name: Test shard 1\n        if: false\n'), gate],
     ['continue-on-error on a test step', 'export-kit.yml', replace('      - name: Test shard 0\n', '      - name: Test shard 0\n        continue-on-error: true\n'), gate],
