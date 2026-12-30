@@ -82,6 +82,52 @@ test('billboard depth merge preserves integer run boundaries and stable depth or
   }
 })
 
+test('billboard depth merge orders across surface rows and partial final blocks', () => {
+  const factory = canonicalKernelFactories['render/pointsBillboardRender:depthMerge']
+  const cases = [
+    { width: 3, height: 2, records: [[5, 0], [1, 1], [4, 2], [3, 3], [2, 4], [6, 5]] },
+    { width: 5, height: 1, records: [[4, 0], [4, 1], [1, 2], [9, 3], [1, 4]] },
+    { width: 5, height: 3, records: [[7, 0], [2, 1], [9, 2], [1, 3], [5, 4], [3, 5], [8, 6], [2, 7],
+      [1, 8], [6, 9], [4, 10], [9, 11], [7, 12], [2, 13], [5, 14]] },
+  ]
+
+  for (const { width, height, records: initial } of cases) {
+    let records = initial
+    for (let stage = 0; 2 ** stage < initial.length; stage += 1) {
+      const orderTex = new Surface(width, height)
+      // Records run in shader order, so row 0 of the texture is the last surface row.
+      records.forEach(([key, index], position) => {
+        const row = height - 1 - Math.floor(position / width)
+        orderTex.data.set([key, index, 0, 1], ((row * width) + (position % width)) * 4)
+      })
+      const destination = new Surface(width, height)
+      runPass({
+        kernel: bindCanonicalKernel(factory, {
+          width, height,
+          uniforms: { runLength: 2 ** stage },
+          textures: { orderTex },
+        }),
+        destination,
+      })
+      const actual = records.map((_, position) => {
+        const row = height - 1 - Math.floor(position / width)
+        const offset = ((row * width) + (position % width)) * 4
+        return [destination.data[offset], destination.data[offset + 1]]
+      })
+      // One merge stage sorts each 2 * runLength window; the inputs are already sorted runs.
+      const expected = []
+      for (let start = 0; start < records.length; start += 2 * (2 ** stage)) {
+        expected.push(...records.slice(start, start + (2 * (2 ** stage)))
+          .sort((a, b) => (a[0] - b[0]) || (a[1] - b[1])))
+      }
+      assert.deepEqual(actual, expected, `depth merge ${width}x${height}, run length ${2 ** stage}`)
+      records = actual
+    }
+    const sorted = [...initial].sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]))
+    assert.deepEqual(records, sorted, `depth merge ${width}x${height} fully orders ${initial.length} records`)
+  }
+})
+
 test('billboard alpha blend converts premultiplied trail RGB to straight RGB', () => {
   const factory = canonicalKernelFactories['render/pointsBillboardRender:blend']
   const inputTex = new Surface(1, 1, new Float32Array([0, 0, 0, 0]))
