@@ -10,8 +10,8 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u1_color = $uniforms["color"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["color"];
-  const $u2_alpha = $uniforms["alpha"] === undefined ? Math.fround(0) : $uniforms["alpha"];
+  const $u1_color = Object.hasOwn($uniforms, "color") && $uniforms["color"] !== undefined ? $uniforms["color"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u2_alpha = Object.hasOwn($uniforms, "alpha") && $uniforms["alpha"] !== undefined ? $uniforms["alpha"] : Math.fround(0);
   function $fn0_main() {
     return $rt.construct(4, $rt.binary("*", $u1_color, $u2_alpha, 3), $u2_alpha, undefined, undefined);
   }
@@ -28,16 +28,16 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u5_gradientType = $uniforms["gradientType"] === undefined ? Math.fround(0) : $uniforms["gradientType"];
-  const $u6_rotation = $uniforms["rotation"] === undefined ? Math.fround(0) : $uniforms["rotation"];
-  const $u7_repeat = $uniforms["repeat"] === undefined ? Math.fround(0) : $uniforms["repeat"];
-  const $u8_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u9_seed = $uniforms["seed"] === undefined ? Math.fround(0) : $uniforms["seed"];
-  const $u10_color1 = $uniforms["color1"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["color1"];
-  const $u11_color2 = $uniforms["color2"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["color2"];
-  const $u12_color3 = $uniforms["color3"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["color3"];
-  const $u13_color4 = $uniforms["color4"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["color4"];
-  const $u14_colorCount = $uniforms["colorCount"] === undefined ? Math.fround(0) : $uniforms["colorCount"];
+  const $u5_gradientType = Object.hasOwn($uniforms, "gradientType") && $uniforms["gradientType"] !== undefined ? $uniforms["gradientType"] : Math.fround(0);
+  const $u6_rotation = Object.hasOwn($uniforms, "rotation") && $uniforms["rotation"] !== undefined ? $uniforms["rotation"] : Math.fround(0);
+  const $u7_repeat = Object.hasOwn($uniforms, "repeat") && $uniforms["repeat"] !== undefined ? $uniforms["repeat"] : Math.fround(0);
+  const $u8_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u9_seed = Object.hasOwn($uniforms, "seed") && $uniforms["seed"] !== undefined ? $uniforms["seed"] : Math.fround(0);
+  const $u10_color1 = Object.hasOwn($uniforms, "color1") && $uniforms["color1"] !== undefined ? $uniforms["color1"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u11_color2 = Object.hasOwn($uniforms, "color2") && $uniforms["color2"] !== undefined ? $uniforms["color2"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u12_color3 = Object.hasOwn($uniforms, "color3") && $uniforms["color3"] !== undefined ? $uniforms["color3"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u13_color4 = Object.hasOwn($uniforms, "color4") && $uniforms["color4"] !== undefined ? $uniforms["color4"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u14_colorCount = Object.hasOwn($uniforms, "colorCount") && $uniforms["colorCount"] !== undefined ? $uniforms["colorCount"] : Math.fround(0);
   const $c15_PI = Math.fround(3.14159265359);
   const $c16_TAU = Math.fround(6.28318530718);
   function $fn0_hash2($p17_p) {
@@ -99,17 +99,17 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u4_noiseType = $uniforms["noiseType"] === undefined ? Math.fround(0) : $uniforms["noiseType"];
-  const $u5_octaves = $uniforms["octaves"] === undefined ? Math.fround(0) : $uniforms["octaves"];
-  const $u6_scaleX = $uniforms["scaleX"] === undefined ? Math.fround(0) : $uniforms["scaleX"];
-  const $u7_scaleY = $uniforms["scaleY"] === undefined ? Math.fround(0) : $uniforms["scaleY"];
-  const $u8_seed = $uniforms["seed"] === undefined ? Math.fround(0) : $uniforms["seed"];
-  const $u9_wrap = $uniforms["wrap"] === undefined ? false : $uniforms["wrap"];
-  const $u10_ridges = $uniforms["ridges"] === undefined ? false : $uniforms["ridges"];
-  const $u11_loopOffset = $uniforms["loopOffset"] === undefined ? Math.fround(0) : $uniforms["loopOffset"];
-  const $u12_loopScale = $uniforms["loopScale"] === undefined ? Math.fround(0) : $uniforms["loopScale"];
-  const $u13_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u14_colorMode = $uniforms["colorMode"] === undefined ? Math.fround(0) : $uniforms["colorMode"];
+  const $u4_noiseType = Object.hasOwn($uniforms, "noiseType") && $uniforms["noiseType"] !== undefined ? $uniforms["noiseType"] : Math.fround(0);
+  const $u5_octaves = Object.hasOwn($uniforms, "octaves") && $uniforms["octaves"] !== undefined ? $uniforms["octaves"] : Math.fround(0);
+  const $u6_scaleX = Object.hasOwn($uniforms, "scaleX") && $uniforms["scaleX"] !== undefined ? $uniforms["scaleX"] : Math.fround(0);
+  const $u7_scaleY = Object.hasOwn($uniforms, "scaleY") && $uniforms["scaleY"] !== undefined ? $uniforms["scaleY"] : Math.fround(0);
+  const $u8_seed = Object.hasOwn($uniforms, "seed") && $uniforms["seed"] !== undefined ? $uniforms["seed"] : Math.fround(0);
+  const $u9_wrap = Object.hasOwn($uniforms, "wrap") && $uniforms["wrap"] !== undefined ? $uniforms["wrap"] : false;
+  const $u10_ridges = Object.hasOwn($uniforms, "ridges") && $uniforms["ridges"] !== undefined ? $uniforms["ridges"] : false;
+  const $u11_loopOffset = Object.hasOwn($uniforms, "loopOffset") && $uniforms["loopOffset"] !== undefined ? $uniforms["loopOffset"] : Math.fround(0);
+  const $u12_loopScale = Object.hasOwn($uniforms, "loopScale") && $uniforms["loopScale"] !== undefined ? $uniforms["loopScale"] : Math.fround(0);
+  const $u13_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u14_colorMode = Object.hasOwn($uniforms, "colorMode") && $uniforms["colorMode"] !== undefined ? $uniforms["colorMode"] : Math.fround(0);
   function $fn0_hash2($p15_p, $p16_channel) {
     $p15_p = $rt.copy($p15_p, 2);
     return $rt.componentWise("fract", $rt.binary("*", $rt.componentWise("sin", $rt.binary("+", $rt.binary("+", $rt.dot($p15_p, $rt.construct(2, Math.fround(127.1), Math.fround(311.7), undefined, undefined), 2), $rt.binary("*", Math.fround($u8_seed), Math.fround(19.19), 1), 1), $rt.binary("*", $p16_channel, Math.fround(73.73), 1), 1), undefined, undefined, 1), Math.fround(43758.5453), 1), undefined, undefined, 1);
@@ -163,13 +163,13 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u3_metric = $uniforms["metric"] === undefined ? Math.fround(0) : $uniforms["metric"];
-  const $u4_scale = $uniforms["scale"] === undefined ? Math.fround(0) : $uniforms["scale"];
-  const $u5_cellScale = $uniforms["cellScale"] === undefined ? Math.fround(0) : $uniforms["cellScale"];
-  const $u6_cellSmooth = $uniforms["cellSmooth"] === undefined ? Math.fround(0) : $uniforms["cellSmooth"];
-  const $u7_variation = $uniforms["variation"] === undefined ? Math.fround(0) : $uniforms["variation"];
-  const $u8_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u9_seed = $uniforms["seed"] === undefined ? Math.fround(0) : $uniforms["seed"];
+  const $u3_metric = Object.hasOwn($uniforms, "metric") && $uniforms["metric"] !== undefined ? $uniforms["metric"] : Math.fround(0);
+  const $u4_scale = Object.hasOwn($uniforms, "scale") && $uniforms["scale"] !== undefined ? $uniforms["scale"] : Math.fround(0);
+  const $u5_cellScale = Object.hasOwn($uniforms, "cellScale") && $uniforms["cellScale"] !== undefined ? $uniforms["cellScale"] : Math.fround(0);
+  const $u6_cellSmooth = Object.hasOwn($uniforms, "cellSmooth") && $uniforms["cellSmooth"] !== undefined ? $uniforms["cellSmooth"] : Math.fround(0);
+  const $u7_variation = Object.hasOwn($uniforms, "variation") && $uniforms["variation"] !== undefined ? $uniforms["variation"] : Math.fround(0);
+  const $u8_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u9_seed = Object.hasOwn($uniforms, "seed") && $uniforms["seed"] !== undefined ? $uniforms["seed"] : Math.fround(0);
   function $fn0_hashCell($p10_p) {
     $p10_p = $rt.copy($p10_p, 2);
     let $v11_x = $rt.componentWise("fract", $rt.binary("*", $rt.componentWise("sin", $rt.binary("+", $rt.dot($p10_p, $rt.construct(2, Math.fround(127.1), Math.fround(311.7), undefined, undefined), 2), Math.fround($u9_seed), 1), undefined, undefined, 1), Math.fround(43758.5453), 1), undefined, undefined, 1);
@@ -220,14 +220,14 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u3_loopAOffset = $uniforms["loopAOffset"] === undefined ? Math.fround(0) : $uniforms["loopAOffset"];
-  const $u4_loopBOffset = $uniforms["loopBOffset"] === undefined ? Math.fround(0) : $uniforms["loopBOffset"];
-  const $u5_loopAScale = $uniforms["loopAScale"] === undefined ? Math.fround(0) : $uniforms["loopAScale"];
-  const $u6_loopBScale = $uniforms["loopBScale"] === undefined ? Math.fround(0) : $uniforms["loopBScale"];
-  const $u7_speedA = $uniforms["speedA"] === undefined ? Math.fround(0) : $uniforms["speedA"];
-  const $u8_speedB = $uniforms["speedB"] === undefined ? Math.fround(0) : $uniforms["speedB"];
-  const $u9_seed = $uniforms["seed"] === undefined ? Math.fround(0) : $uniforms["seed"];
-  const $u10_wrap = $uniforms["wrap"] === undefined ? false : $uniforms["wrap"];
+  const $u3_loopAOffset = Object.hasOwn($uniforms, "loopAOffset") && $uniforms["loopAOffset"] !== undefined ? $uniforms["loopAOffset"] : Math.fround(0);
+  const $u4_loopBOffset = Object.hasOwn($uniforms, "loopBOffset") && $uniforms["loopBOffset"] !== undefined ? $uniforms["loopBOffset"] : Math.fround(0);
+  const $u5_loopAScale = Object.hasOwn($uniforms, "loopAScale") && $uniforms["loopAScale"] !== undefined ? $uniforms["loopAScale"] : Math.fround(0);
+  const $u6_loopBScale = Object.hasOwn($uniforms, "loopBScale") && $uniforms["loopBScale"] !== undefined ? $uniforms["loopBScale"] : Math.fround(0);
+  const $u7_speedA = Object.hasOwn($uniforms, "speedA") && $uniforms["speedA"] !== undefined ? $uniforms["speedA"] : Math.fround(0);
+  const $u8_speedB = Object.hasOwn($uniforms, "speedB") && $uniforms["speedB"] !== undefined ? $uniforms["speedB"] : Math.fround(0);
+  const $u9_seed = Object.hasOwn($uniforms, "seed") && $uniforms["seed"] !== undefined ? $uniforms["seed"] : Math.fround(0);
+  const $u10_wrap = Object.hasOwn($uniforms, "wrap") && $uniforms["wrap"] !== undefined ? $uniforms["wrap"] : false;
   function $fn0_shapeDistance($p11_p, $p12_shape) {
     $p11_p = $rt.copy($p11_p, 2);
     let $v13_q = $rt.copy($rt.componentWise("abs", $p11_p, undefined, undefined, 2), 2);
@@ -265,11 +265,11 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u2_oscType = $uniforms["oscType"] === undefined ? Math.fround(0) : $uniforms["oscType"];
-  const $u3_frequency = $uniforms["frequency"] === undefined ? Math.fround(0) : $uniforms["frequency"];
-  const $u4_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u5_rotation = $uniforms["rotation"] === undefined ? Math.fround(0) : $uniforms["rotation"];
-  const $u6_seed = $uniforms["seed"] === undefined ? Math.fround(0) : $uniforms["seed"];
+  const $u2_oscType = Object.hasOwn($uniforms, "oscType") && $uniforms["oscType"] !== undefined ? $uniforms["oscType"] : Math.fround(0);
+  const $u3_frequency = Object.hasOwn($uniforms, "frequency") && $uniforms["frequency"] !== undefined ? $uniforms["frequency"] : Math.fround(0);
+  const $u4_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u5_rotation = Object.hasOwn($uniforms, "rotation") && $uniforms["rotation"] !== undefined ? $uniforms["rotation"] : Math.fround(0);
+  const $u6_seed = Object.hasOwn($uniforms, "seed") && $uniforms["seed"] !== undefined ? $uniforms["seed"] : Math.fround(0);
   const $c7_PI = Math.fround(3.14159265359);
   function $fn0_hash1($p8_value) {
     return $rt.componentWise("fract", $rt.binary("*", $rt.componentWise("sin", $rt.binary("+", $rt.binary("*", $p8_value, Math.fround(127.1), 1), $rt.binary("*", Math.fround($u6_seed), Math.fround(17), 1), 1), undefined, undefined, 1), Math.fround(43758.5453), 1), undefined, undefined, 1);
@@ -296,8 +296,8 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u1_pattern = $uniforms["pattern"] === undefined ? Math.fround(0) : $uniforms["pattern"];
-  const $u2_gridSize = $uniforms["gridSize"] === undefined ? Math.fround(0) : $uniforms["gridSize"];
+  const $u1_pattern = Object.hasOwn($uniforms, "pattern") && $uniforms["pattern"] !== undefined ? $uniforms["pattern"] : Math.fround(0);
+  const $u2_gridSize = Object.hasOwn($uniforms, "gridSize") && $uniforms["gridSize"] !== undefined ? $uniforms["gridSize"] : Math.fround(0);
   function $fn0_main() {
     if ($rt.binary("==", $u1_pattern, Math.fround(1), 1)) {
       let $v3_bar = ($rt.componentWise("floor", $rt.binary("*", $rt.swizzle($ctx.uv, "x"), Math.fround(7), 1), undefined, undefined, 1) < 0 ? Math.ceil($rt.componentWise("floor", $rt.binary("*", $rt.swizzle($ctx.uv, "x"), Math.fround(7), 1), undefined, undefined, 1)) : Math.floor($rt.componentWise("floor", $rt.binary("*", $rt.swizzle($ctx.uv, "x"), Math.fround(7), 1), undefined, undefined, 1)));
@@ -337,18 +337,18 @@ export const kernels = new Map([
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-  const $u1_poi = $uniforms["poi"] === undefined ? Math.fround(0) : $uniforms["poi"];
-  const $u2_outputMode = $uniforms["outputMode"] === undefined ? Math.fround(0) : $uniforms["outputMode"];
-  const $u3_iterations = $uniforms["iterations"] === undefined ? Math.fround(0) : $uniforms["iterations"];
-  const $u4_centerX = $uniforms["centerX"] === undefined ? Math.fround(0) : $uniforms["centerX"];
-  const $u5_centerY = $uniforms["centerY"] === undefined ? Math.fround(0) : $uniforms["centerY"];
-  const $u6_rotation = $uniforms["rotation"] === undefined ? Math.fround(0) : $uniforms["rotation"];
-  const $u7_zoomSpeed = $uniforms["zoomSpeed"] === undefined ? Math.fround(0) : $uniforms["zoomSpeed"];
-  const $u8_zoomDepth = $uniforms["zoomDepth"] === undefined ? Math.fround(0) : $uniforms["zoomDepth"];
-  const $u9_stripeFreq = $uniforms["stripeFreq"] === undefined ? Math.fround(0) : $uniforms["stripeFreq"];
-  const $u10_trapShape = $uniforms["trapShape"] === undefined ? Math.fround(0) : $uniforms["trapShape"];
-  const $u11_lightAngle = $uniforms["lightAngle"] === undefined ? Math.fround(0) : $uniforms["lightAngle"];
-  const $u12_invert = $uniforms["invert"] === undefined ? false : $uniforms["invert"];
+  const $u1_poi = Object.hasOwn($uniforms, "poi") && $uniforms["poi"] !== undefined ? $uniforms["poi"] : Math.fround(0);
+  const $u2_outputMode = Object.hasOwn($uniforms, "outputMode") && $uniforms["outputMode"] !== undefined ? $uniforms["outputMode"] : Math.fround(0);
+  const $u3_iterations = Object.hasOwn($uniforms, "iterations") && $uniforms["iterations"] !== undefined ? $uniforms["iterations"] : Math.fround(0);
+  const $u4_centerX = Object.hasOwn($uniforms, "centerX") && $uniforms["centerX"] !== undefined ? $uniforms["centerX"] : Math.fround(0);
+  const $u5_centerY = Object.hasOwn($uniforms, "centerY") && $uniforms["centerY"] !== undefined ? $uniforms["centerY"] : Math.fround(0);
+  const $u6_rotation = Object.hasOwn($uniforms, "rotation") && $uniforms["rotation"] !== undefined ? $uniforms["rotation"] : Math.fround(0);
+  const $u7_zoomSpeed = Object.hasOwn($uniforms, "zoomSpeed") && $uniforms["zoomSpeed"] !== undefined ? $uniforms["zoomSpeed"] : Math.fround(0);
+  const $u8_zoomDepth = Object.hasOwn($uniforms, "zoomDepth") && $uniforms["zoomDepth"] !== undefined ? $uniforms["zoomDepth"] : Math.fround(0);
+  const $u9_stripeFreq = Object.hasOwn($uniforms, "stripeFreq") && $uniforms["stripeFreq"] !== undefined ? $uniforms["stripeFreq"] : Math.fround(0);
+  const $u10_trapShape = Object.hasOwn($uniforms, "trapShape") && $uniforms["trapShape"] !== undefined ? $uniforms["trapShape"] : Math.fround(0);
+  const $u11_lightAngle = Object.hasOwn($uniforms, "lightAngle") && $uniforms["lightAngle"] !== undefined ? $uniforms["lightAngle"] : Math.fround(0);
+  const $u12_invert = Object.hasOwn($uniforms, "invert") && $uniforms["invert"] !== undefined ? $uniforms["invert"] : false;
   const $c13_PI = Math.fround(3.14159265359);
   function $fn0_main() {
     let $v14_p = $rt.copy($rt.binary("-", $ctx.uv, Math.fround(0.5), 2), 2);
@@ -412,8 +412,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_brightness = $uniforms["brightness"] === undefined ? Math.fround(0) : $uniforms["brightness"];
-  const $u3_contrast = $uniforms["contrast"] === undefined ? Math.fround(0) : $uniforms["contrast"];
+  const $u2_brightness = Object.hasOwn($uniforms, "brightness") && $uniforms["brightness"] !== undefined ? $uniforms["brightness"] : Math.fround(0);
+  const $u3_contrast = Object.hasOwn($uniforms, "contrast") && $uniforms["contrast"] !== undefined ? $uniforms["contrast"] : Math.fround(0);
   function $fn0_main() {
     let $v4_color = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     $rt.assignSwizzle($v4_color, "rgb", $rt.binary("*", $rt.swizzle($v4_color, "rgb"), $u2_brightness, 3));
@@ -434,9 +434,9 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u3_inputTex = $textures["inputTex"];
-  const $u4_rotation = $uniforms["rotation"] === undefined ? Math.fround(0) : $uniforms["rotation"];
-  const $u5_hueRange = $uniforms["hueRange"] === undefined ? Math.fround(0) : $uniforms["hueRange"];
-  const $u6_saturation = $uniforms["saturation"] === undefined ? Math.fround(0) : $uniforms["saturation"];
+  const $u4_rotation = Object.hasOwn($uniforms, "rotation") && $uniforms["rotation"] !== undefined ? $uniforms["rotation"] : Math.fround(0);
+  const $u5_hueRange = Object.hasOwn($uniforms, "hueRange") && $uniforms["hueRange"] !== undefined ? $uniforms["hueRange"] : Math.fround(0);
+  const $u6_saturation = Object.hasOwn($uniforms, "saturation") && $uniforms["saturation"] !== undefined ? $uniforms["saturation"] : Math.fround(0);
   function $fn0_rgbToHsv($p7_color) {
     $p7_color = $rt.copy($p7_color, 3);
     let $v8_maximum = $rt.componentWise("max", $rt.swizzle($p7_color, "r"), $rt.componentWise("max", $rt.swizzle($p7_color, "g"), $rt.swizzle($p7_color, "b"), undefined, 1), undefined, 1);
@@ -479,8 +479,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_level = $uniforms["level"] === undefined ? Math.fround(0) : $uniforms["level"];
-  const $u3_sharpness = $uniforms["sharpness"] === undefined ? Math.fround(0) : $uniforms["sharpness"];
+  const $u2_level = Object.hasOwn($uniforms, "level") && $uniforms["level"] !== undefined ? $uniforms["level"] : Math.fround(0);
+  const $u3_sharpness = Object.hasOwn($uniforms, "sharpness") && $uniforms["sharpness"] !== undefined ? $uniforms["sharpness"] : Math.fround(0);
   function $fn0_main() {
     let $v4_color = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     let $v5_luminance = $rt.dot($rt.swizzle($v4_color, "rgb"), $rt.construct(3, Math.fround(0.299), Math.fround(0.587), Math.fround(0.114), undefined), 3);
@@ -502,9 +502,9 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_levels = $uniforms["levels"] === undefined ? Math.fround(0) : $uniforms["levels"];
-  const $u3_gamma = $uniforms["gamma"] === undefined ? Math.fround(0) : $uniforms["gamma"];
-  const $u4_antialias = $uniforms["antialias"] === undefined ? false : $uniforms["antialias"];
+  const $u2_levels = Object.hasOwn($uniforms, "levels") && $uniforms["levels"] !== undefined ? $uniforms["levels"] : Math.fround(0);
+  const $u3_gamma = Object.hasOwn($uniforms, "gamma") && $uniforms["gamma"] !== undefined ? $uniforms["gamma"] : Math.fround(0);
+  const $u4_antialias = Object.hasOwn($uniforms, "antialias") && $uniforms["antialias"] !== undefined ? $uniforms["antialias"] : false;
   function $fn0_main() {
     let $v5_color = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     let $v6_corrected = $rt.copy($rt.componentWise("pow", $rt.componentWise("max", $rt.swizzle($v5_color, "rgb"), Math.fround(0), undefined, 3), $rt.construct(3, $u3_gamma, undefined, undefined, undefined), undefined, 3), 3);
@@ -527,9 +527,9 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_color = $uniforms["color"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["color"];
-  const $u3_alpha = $uniforms["alpha"] === undefined ? Math.fround(0) : $uniforms["alpha"];
-  const $u4_mode = $uniforms["mode"] === undefined ? Math.fround(0) : $uniforms["mode"];
+  const $u2_color = Object.hasOwn($uniforms, "color") && $uniforms["color"] !== undefined ? $uniforms["color"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u3_alpha = Object.hasOwn($uniforms, "alpha") && $uniforms["alpha"] !== undefined ? $uniforms["alpha"] : Math.fround(0);
+  const $u4_mode = Object.hasOwn($uniforms, "mode") && $uniforms["mode"] !== undefined ? $uniforms["mode"] : Math.fround(0);
   function $fn0_main() {
     let $v5_source = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     let $v6_result = $rt.copy($rt.componentWise("mix", $rt.swizzle($v5_source, "rgb"), $u2_color, $u3_alpha, 3), 3);
@@ -553,9 +553,9 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_channel = $uniforms["channel"] === undefined ? Math.fround(0) : $uniforms["channel"];
-  const $u3_scale = $uniforms["scale"] === undefined ? Math.fround(0) : $uniforms["scale"];
-  const $u4_offset = $uniforms["offset"] === undefined ? Math.fround(0) : $uniforms["offset"];
+  const $u2_channel = Object.hasOwn($uniforms, "channel") && $uniforms["channel"] !== undefined ? $uniforms["channel"] : Math.fround(0);
+  const $u3_scale = Object.hasOwn($uniforms, "scale") && $uniforms["scale"] !== undefined ? $uniforms["scale"] : Math.fround(0);
+  const $u4_offset = Object.hasOwn($uniforms, "offset") && $uniforms["offset"] !== undefined ? $uniforms["offset"] : Math.fround(0);
   function $fn0_main() {
     let $v5_color = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     let $v6_value = $rt.binary("+", $rt.binary("*", $v5_color[$u2_channel | 0], $u3_scale, 1), $u4_offset, 1);
@@ -575,7 +575,7 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_flipMode = $uniforms["flipMode"] === undefined ? Math.fround(0) : $uniforms["flipMode"];
+  const $u2_flipMode = Object.hasOwn($uniforms, "flipMode") && $uniforms["flipMode"] !== undefined ? $uniforms["flipMode"] : Math.fround(0);
   function $fn0_main() {
     let $v3_coord = $rt.copy($ctx.uv, 2);
     if ($rt.binary("==", $u2_flipMode, Math.fround(1), 1)) ($v3_coord = $rt.binary("-", $rt.construct(2, Math.fround(1), undefined, undefined, undefined), $v3_coord, 2)); else if ($rt.binary("==", $u2_flipMode, Math.fround(2), 1)) $rt.assignSwizzle($v3_coord, "x", $rt.binary("-", Math.fround(1), $rt.swizzle($v3_coord, "x"), 1)); else if ($rt.binary("==", $u2_flipMode, Math.fround(3), 1)) $rt.assignSwizzle($v3_coord, "y", $rt.binary("-", Math.fround(1), $rt.swizzle($v3_coord, "y"), 1)); else if ($rt.binary("==", $u2_flipMode, Math.fround(11), 1)) $rt.assignSwizzle($v3_coord, "x", $rt.binary("*", $rt.componentWise("min", $rt.swizzle($v3_coord, "x"), $rt.binary("-", Math.fround(1), $rt.swizzle($v3_coord, "x"), 1), undefined, 1), Math.fround(2), 1)); else if ($rt.binary("==", $u2_flipMode, Math.fround(12), 1)) $rt.assignSwizzle($v3_coord, "x", $rt.binary("-", Math.fround(1), $rt.binary("*", $rt.componentWise("min", $rt.swizzle($v3_coord, "x"), $rt.binary("-", Math.fround(1), $rt.swizzle($v3_coord, "x"), 1), undefined, 1), Math.fround(2), 1), 1)); else if ($rt.binary("==", $u2_flipMode, Math.fround(13), 1)) $rt.assignSwizzle($v3_coord, "y", $rt.binary("*", $rt.componentWise("min", $rt.swizzle($v3_coord, "y"), $rt.binary("-", Math.fround(1), $rt.swizzle($v3_coord, "y"), 1), undefined, 1), Math.fround(2), 1)); else if ($rt.binary("==", $u2_flipMode, Math.fround(14), 1)) $rt.assignSwizzle($v3_coord, "y", $rt.binary("-", Math.fround(1), $rt.binary("*", $rt.componentWise("min", $rt.swizzle($v3_coord, "y"), $rt.binary("-", Math.fround(1), $rt.swizzle($v3_coord, "y"), 1), undefined, 1), Math.fround(2), 1), 1)); else if ($rt.binary("==", $u2_flipMode, Math.fround(15), 1)) ($v3_coord = $rt.binary("*", $rt.componentWise("min", $v3_coord, $rt.binary("-", $rt.construct(2, Math.fround(1), undefined, undefined, undefined), $v3_coord, 2), undefined, 2), Math.fround(2), 2));
@@ -595,7 +595,7 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_size = $uniforms["size"] === undefined ? Math.fround(0) : $uniforms["size"];
+  const $u2_size = Object.hasOwn($uniforms, "size") && $uniforms["size"] !== undefined ? $uniforms["size"] : Math.fround(0);
   function $fn0_main() {
     let $v3_block = $rt.copy($rt.binary("/", $rt.construct(2, Math.fround($u2_size), undefined, undefined, undefined), $ctx.resolution, 2), 2);
     let $v4_coord = $rt.copy($rt.binary("*", $rt.binary("+", $rt.componentWise("floor", $rt.binary("/", $ctx.uv, $v3_block, 2), undefined, undefined, 2), Math.fround(0.5), 2), $v3_block, 2), 2);
@@ -615,9 +615,9 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u2_inputTex = $textures["inputTex"];
-  const $u3_x = $uniforms["x"] === undefined ? Math.fround(0) : $uniforms["x"];
-  const $u4_y = $uniforms["y"] === undefined ? Math.fround(0) : $uniforms["y"];
-  const $u5_wrap = $uniforms["wrap"] === undefined ? Math.fround(0) : $uniforms["wrap"];
+  const $u3_x = Object.hasOwn($uniforms, "x") && $uniforms["x"] !== undefined ? $uniforms["x"] : Math.fround(0);
+  const $u4_y = Object.hasOwn($uniforms, "y") && $uniforms["y"] !== undefined ? $uniforms["y"] : Math.fround(0);
+  const $u5_wrap = Object.hasOwn($uniforms, "wrap") && $uniforms["wrap"] !== undefined ? $uniforms["wrap"] : Math.fround(0);
   function $fn0_wrapCoord($p6_value) {
     if ($rt.binary("==", $u5_wrap, Math.fround(2), 1)) return $rt.componentWise("clamp", $p6_value, Math.fround(0), Math.fround(1), 1);
     if ($rt.binary("==", $u5_wrap, Math.fround(0), 1)) {
@@ -645,11 +645,11 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u2_inputTex = $textures["inputTex"];
-  const $u3_scaleX = $uniforms["scaleX"] === undefined ? Math.fround(0) : $uniforms["scaleX"];
-  const $u4_scaleY = $uniforms["scaleY"] === undefined ? Math.fround(0) : $uniforms["scaleY"];
-  const $u5_centerX = $uniforms["centerX"] === undefined ? Math.fround(0) : $uniforms["centerX"];
-  const $u6_centerY = $uniforms["centerY"] === undefined ? Math.fround(0) : $uniforms["centerY"];
-  const $u7_wrap = $uniforms["wrap"] === undefined ? Math.fround(0) : $uniforms["wrap"];
+  const $u3_scaleX = Object.hasOwn($uniforms, "scaleX") && $uniforms["scaleX"] !== undefined ? $uniforms["scaleX"] : Math.fround(0);
+  const $u4_scaleY = Object.hasOwn($uniforms, "scaleY") && $uniforms["scaleY"] !== undefined ? $uniforms["scaleY"] : Math.fround(0);
+  const $u5_centerX = Object.hasOwn($uniforms, "centerX") && $uniforms["centerX"] !== undefined ? $uniforms["centerX"] : Math.fround(0);
+  const $u6_centerY = Object.hasOwn($uniforms, "centerY") && $uniforms["centerY"] !== undefined ? $uniforms["centerY"] : Math.fround(0);
+  const $u7_wrap = Object.hasOwn($uniforms, "wrap") && $uniforms["wrap"] !== undefined ? $uniforms["wrap"] : Math.fround(0);
   function $fn0_wrapCoord($p8_value) {
     if ($rt.binary("==", $u7_wrap, Math.fround(2), 1)) return $rt.componentWise("clamp", $p8_value, Math.fround(0), Math.fround(1), 1);
     if ($rt.binary("==", $u7_wrap, Math.fround(0), 1)) {
@@ -679,9 +679,9 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u2_inputTex = $textures["inputTex"];
-  const $u3_rotation = $uniforms["rotation"] === undefined ? Math.fround(0) : $uniforms["rotation"];
-  const $u4_wrap = $uniforms["wrap"] === undefined ? Math.fround(0) : $uniforms["wrap"];
-  const $u5_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
+  const $u3_rotation = Object.hasOwn($uniforms, "rotation") && $uniforms["rotation"] !== undefined ? $uniforms["rotation"] : Math.fround(0);
+  const $u4_wrap = Object.hasOwn($uniforms, "wrap") && $uniforms["wrap"] !== undefined ? $uniforms["wrap"] : Math.fround(0);
+  const $u5_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
   const $c6_PI = Math.fround(3.14159265359);
   function $fn0_wrapCoord($p7_value) {
     if ($rt.binary("==", $u4_wrap, Math.fround(2), 1)) return $rt.componentWise("clamp", $p7_value, Math.fround(0), Math.fround(1), 1);
@@ -714,13 +714,13 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_symmetry = $uniforms["symmetry"] === undefined ? Math.fround(0) : $uniforms["symmetry"];
-  const $u3_scale = $uniforms["scale"] === undefined ? Math.fround(0) : $uniforms["scale"];
-  const $u4_offsetX = $uniforms["offsetX"] === undefined ? Math.fround(0) : $uniforms["offsetX"];
-  const $u5_offsetY = $uniforms["offsetY"] === undefined ? Math.fround(0) : $uniforms["offsetY"];
-  const $u6_angle = $uniforms["angle"] === undefined ? Math.fround(0) : $uniforms["angle"];
-  const $u7_repeat = $uniforms["repeat"] === undefined ? Math.fround(0) : $uniforms["repeat"];
-  const $u8_aspectLens = $uniforms["aspectLens"] === undefined ? false : $uniforms["aspectLens"];
+  const $u2_symmetry = Object.hasOwn($uniforms, "symmetry") && $uniforms["symmetry"] !== undefined ? $uniforms["symmetry"] : Math.fround(0);
+  const $u3_scale = Object.hasOwn($uniforms, "scale") && $uniforms["scale"] !== undefined ? $uniforms["scale"] : Math.fround(0);
+  const $u4_offsetX = Object.hasOwn($uniforms, "offsetX") && $uniforms["offsetX"] !== undefined ? $uniforms["offsetX"] : Math.fround(0);
+  const $u5_offsetY = Object.hasOwn($uniforms, "offsetY") && $uniforms["offsetY"] !== undefined ? $uniforms["offsetY"] : Math.fround(0);
+  const $u6_angle = Object.hasOwn($uniforms, "angle") && $uniforms["angle"] !== undefined ? $uniforms["angle"] : Math.fround(0);
+  const $u7_repeat = Object.hasOwn($uniforms, "repeat") && $uniforms["repeat"] !== undefined ? $uniforms["repeat"] : Math.fround(0);
+  const $u8_aspectLens = Object.hasOwn($uniforms, "aspectLens") && $uniforms["aspectLens"] !== undefined ? $uniforms["aspectLens"] : false;
   const $c9_PI = Math.fround(3.14159265359);
   function $fn0_main() {
     let $v10_p = $rt.copy($rt.binary("-", $ctx.uv, Math.fround(0.5), 2), 2);
@@ -753,12 +753,12 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_polarMode = $uniforms["polarMode"] === undefined ? Math.fround(0) : $uniforms["polarMode"];
-  const $u3_scale = $uniforms["scale"] === undefined ? Math.fround(0) : $uniforms["scale"];
-  const $u4_rotation = $uniforms["rotation"] === undefined ? Math.fround(0) : $uniforms["rotation"];
-  const $u5_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u6_aspectLens = $uniforms["aspectLens"] === undefined ? false : $uniforms["aspectLens"];
-  const $u7_antialias = $uniforms["antialias"] === undefined ? false : $uniforms["antialias"];
+  const $u2_polarMode = Object.hasOwn($uniforms, "polarMode") && $uniforms["polarMode"] !== undefined ? $uniforms["polarMode"] : Math.fround(0);
+  const $u3_scale = Object.hasOwn($uniforms, "scale") && $uniforms["scale"] !== undefined ? $uniforms["scale"] : Math.fround(0);
+  const $u4_rotation = Object.hasOwn($uniforms, "rotation") && $uniforms["rotation"] !== undefined ? $uniforms["rotation"] : Math.fround(0);
+  const $u5_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u6_aspectLens = Object.hasOwn($uniforms, "aspectLens") && $uniforms["aspectLens"] !== undefined ? $uniforms["aspectLens"] : false;
+  const $u7_antialias = Object.hasOwn($uniforms, "antialias") && $uniforms["antialias"] !== undefined ? $uniforms["antialias"] : false;
   const $c8_TAU = Math.fround(6.28318530718);
   function $fn0_main() {
     let $v9_p = $rt.copy($rt.binary("-", $ctx.uv, Math.fround(0.5), 2), 2);
@@ -784,8 +784,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_radiusX = $uniforms["radiusX"] === undefined ? Math.fround(0) : $uniforms["radiusX"];
-  const $u3_radiusY = $uniforms["radiusY"] === undefined ? Math.fround(0) : $uniforms["radiusY"];
+  const $u2_radiusX = Object.hasOwn($uniforms, "radiusX") && $uniforms["radiusX"] !== undefined ? $uniforms["radiusX"] : Math.fround(0);
+  const $u3_radiusY = Object.hasOwn($uniforms, "radiusY") && $uniforms["radiusY"] !== undefined ? $uniforms["radiusY"] : Math.fround(0);
   function $fn0_main() {
     let $v4_sum = $rt.copy($rt.construct(4, Math.fround(0), undefined, undefined, undefined), 4);
     let $v5_weightSum = Math.fround(0);
@@ -815,8 +815,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_radiusX = $uniforms["radiusX"] === undefined ? Math.fround(0) : $uniforms["radiusX"];
-  const $u3_radiusY = $uniforms["radiusY"] === undefined ? Math.fround(0) : $uniforms["radiusY"];
+  const $u2_radiusX = Object.hasOwn($uniforms, "radiusX") && $uniforms["radiusX"] !== undefined ? $uniforms["radiusX"] : Math.fround(0);
+  const $u3_radiusY = Object.hasOwn($uniforms, "radiusY") && $uniforms["radiusY"] !== undefined ? $uniforms["radiusY"] : Math.fround(0);
   function $fn0_main() {
     let $v4_sum = $rt.copy($rt.construct(4, Math.fround(0), undefined, undefined, undefined), 4);
     let $v5_weightSum = Math.fround(0);
@@ -846,7 +846,7 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_amount = $uniforms["amount"] === undefined ? Math.fround(0) : $uniforms["amount"];
+  const $u2_amount = Object.hasOwn($uniforms, "amount") && $uniforms["amount"] !== undefined ? $uniforms["amount"] : Math.fround(0);
   function $fn0_main() {
     let $v3_texel = $rt.copy($rt.binary("/", $rt.construct(2, Math.fround(1), undefined, undefined, undefined), $ctx.resolution, 2), 2);
     let $v4_center = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
@@ -869,8 +869,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u2_inputTex = $textures["inputTex"];
-  const $u3_amount = $uniforms["amount"] === undefined ? Math.fround(0) : $uniforms["amount"];
-  const $u4_alpha = $uniforms["alpha"] === undefined ? Math.fround(0) : $uniforms["alpha"];
+  const $u3_amount = Object.hasOwn($uniforms, "amount") && $uniforms["amount"] !== undefined ? $uniforms["amount"] : Math.fround(0);
+  const $u4_alpha = Object.hasOwn($uniforms, "alpha") && $uniforms["alpha"] !== undefined ? $uniforms["alpha"] : Math.fround(0);
   function $fn0_luma($p5_coord) {
     $p5_coord = $rt.copy($p5_coord, 2);
     return $rt.dot($rt.swizzle($rt.texture($u2_inputTex, $p5_coord), "rgb"), $rt.construct(3, Math.fround(0.299), Math.fround(0.587), Math.fround(0.114), undefined), 3);
@@ -898,8 +898,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_vignetteBrightness = $uniforms["vignetteBrightness"] === undefined ? Math.fround(0) : $uniforms["vignetteBrightness"];
-  const $u3_alpha = $uniforms["alpha"] === undefined ? Math.fround(0) : $uniforms["alpha"];
+  const $u2_vignetteBrightness = Object.hasOwn($uniforms, "vignetteBrightness") && $uniforms["vignetteBrightness"] !== undefined ? $uniforms["vignetteBrightness"] : Math.fround(0);
+  const $u3_alpha = Object.hasOwn($uniforms, "alpha") && $uniforms["alpha"] !== undefined ? $uniforms["alpha"] : Math.fround(0);
   function $fn0_main() {
     let $v4_color = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     let $v5_p = $rt.copy($rt.binary("-", $ctx.uv, Math.fround(0.5), 2), 2);
@@ -923,8 +923,8 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_aberrationAmt = $uniforms["aberrationAmt"] === undefined ? Math.fround(0) : $uniforms["aberrationAmt"];
-  const $u3_passthru = $uniforms["passthru"] === undefined ? Math.fround(0) : $uniforms["passthru"];
+  const $u2_aberrationAmt = Object.hasOwn($uniforms, "aberrationAmt") && $uniforms["aberrationAmt"] !== undefined ? $uniforms["aberrationAmt"] : Math.fround(0);
+  const $u3_passthru = Object.hasOwn($uniforms, "passthru") && $uniforms["passthru"] !== undefined ? $uniforms["passthru"] : Math.fround(0);
   function $fn0_main() {
     let $v4_direction = $rt.copy($rt.binary("-", $ctx.uv, Math.fround(0.5), 2), 2);
     let $v5_offset = $rt.copy($rt.binary("*", $rt.binary("*", $v4_direction, $u2_aberrationAmt, 2), Math.fround(0.0002), 2), 2);
@@ -947,8 +947,8 @@ export const kernels = new Map([
   let $loopCount = 0;
   const $u3_inputTex = $textures["inputTex"];
   const $u4_tex = $textures["tex"];
-  const $u5_mode = $uniforms["mode"] === undefined ? Math.fround(0) : $uniforms["mode"];
-  const $u6_mixAmt = $uniforms["mixAmt"] === undefined ? Math.fround(0) : $uniforms["mixAmt"];
+  const $u5_mode = Object.hasOwn($uniforms, "mode") && $uniforms["mode"] !== undefined ? $uniforms["mode"] : Math.fround(0);
+  const $u6_mixAmt = Object.hasOwn($uniforms, "mixAmt") && $uniforms["mixAmt"] !== undefined ? $uniforms["mixAmt"] : Math.fround(0);
   function $fn0_overlayChannel($p7_base, $p8_blend) {
     return ($rt.binary("<", $p7_base, Math.fround(0.5), 1) ? $rt.binary("*", $rt.binary("*", Math.fround(2), $p7_base, 1), $p8_blend, 1) : $rt.binary("-", Math.fround(1), $rt.binary("*", $rt.binary("*", Math.fround(2), $rt.binary("-", Math.fround(1), $p7_base, 1), 1), $rt.binary("-", Math.fround(1), $p8_blend, 1), 1), 1));
   }
@@ -994,8 +994,8 @@ export const kernels = new Map([
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
   const $u2_tex = $textures["tex"];
-  const $u3_mixAmt = $uniforms["mixAmt"] === undefined ? Math.fround(0) : $uniforms["mixAmt"];
-  const $u4_maskMode = $uniforms["maskMode"] === undefined ? false : $uniforms["maskMode"];
+  const $u3_mixAmt = Object.hasOwn($uniforms, "mixAmt") && $uniforms["mixAmt"] !== undefined ? $uniforms["mixAmt"] : Math.fround(0);
+  const $u4_maskMode = Object.hasOwn($uniforms, "maskMode") && $uniforms["maskMode"] !== undefined ? $uniforms["maskMode"] : false;
   function $fn0_main() {
     let $v5_base = $rt.copy($rt.texture($u1_inputTex, $ctx.uv), 4);
     let $v6_mask = $rt.copy($rt.texture($u2_tex, $ctx.uv), 4);
@@ -1021,9 +1021,9 @@ export const kernels = new Map([
   const $u2_rTex = $textures["rTex"];
   const $u3_gTex = $textures["gTex"];
   const $u4_bTex = $textures["bTex"];
-  const $u5_rLevel = $uniforms["rLevel"] === undefined ? Math.fround(0) : $uniforms["rLevel"];
-  const $u6_gLevel = $uniforms["gLevel"] === undefined ? Math.fround(0) : $uniforms["gLevel"];
-  const $u7_bLevel = $uniforms["bLevel"] === undefined ? Math.fround(0) : $uniforms["bLevel"];
+  const $u5_rLevel = Object.hasOwn($uniforms, "rLevel") && $uniforms["rLevel"] !== undefined ? $uniforms["rLevel"] : Math.fround(0);
+  const $u6_gLevel = Object.hasOwn($uniforms, "gLevel") && $uniforms["gLevel"] !== undefined ? $uniforms["gLevel"] : Math.fround(0);
+  const $u7_bLevel = Object.hasOwn($uniforms, "bLevel") && $uniforms["bLevel"] !== undefined ? $uniforms["bLevel"] : Math.fround(0);
   function $fn0_main() {
     let $v8_red = $rt.copy($rt.texture($u2_rTex, $ctx.uv), 4);
     let $v9_green = $rt.copy($rt.texture($u3_gTex, $ctx.uv), 4);
@@ -1044,16 +1044,16 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u1_inputTex = $textures["inputTex"];
-  const $u2_kaleido = $uniforms["kaleido"] === undefined ? Math.fround(0) : $uniforms["kaleido"];
-  const $u3_metric = $uniforms["metric"] === undefined ? Math.fround(0) : $uniforms["metric"];
-  const $u4_loopOffset = $uniforms["loopOffset"] === undefined ? Math.fround(0) : $uniforms["loopOffset"];
-  const $u5_loopScale = $uniforms["loopScale"] === undefined ? Math.fround(0) : $uniforms["loopScale"];
-  const $u6_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u7_seed = $uniforms["seed"] === undefined ? Math.fround(0) : $uniforms["seed"];
-  const $u8_wrap = $uniforms["wrap"] === undefined ? false : $uniforms["wrap"];
-  const $u9_direction = $uniforms["direction"] === undefined ? Math.fround(0) : $uniforms["direction"];
-  const $u10_kernel = $uniforms["kernel"] === undefined ? Math.fround(0) : $uniforms["kernel"];
-  const $u11_effectWidth = $uniforms["effectWidth"] === undefined ? Math.fround(0) : $uniforms["effectWidth"];
+  const $u2_kaleido = Object.hasOwn($uniforms, "kaleido") && $uniforms["kaleido"] !== undefined ? $uniforms["kaleido"] : Math.fround(0);
+  const $u3_metric = Object.hasOwn($uniforms, "metric") && $uniforms["metric"] !== undefined ? $uniforms["metric"] : Math.fround(0);
+  const $u4_loopOffset = Object.hasOwn($uniforms, "loopOffset") && $uniforms["loopOffset"] !== undefined ? $uniforms["loopOffset"] : Math.fround(0);
+  const $u5_loopScale = Object.hasOwn($uniforms, "loopScale") && $uniforms["loopScale"] !== undefined ? $uniforms["loopScale"] : Math.fround(0);
+  const $u6_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u7_seed = Object.hasOwn($uniforms, "seed") && $uniforms["seed"] !== undefined ? $uniforms["seed"] : Math.fround(0);
+  const $u8_wrap = Object.hasOwn($uniforms, "wrap") && $uniforms["wrap"] !== undefined ? $uniforms["wrap"] : false;
+  const $u9_direction = Object.hasOwn($uniforms, "direction") && $uniforms["direction"] !== undefined ? $uniforms["direction"] : Math.fround(0);
+  const $u10_kernel = Object.hasOwn($uniforms, "kernel") && $uniforms["kernel"] !== undefined ? $uniforms["kernel"] : Math.fround(0);
+  const $u11_effectWidth = Object.hasOwn($uniforms, "effectWidth") && $uniforms["effectWidth"] !== undefined ? $uniforms["effectWidth"] : Math.fround(0);
   const $c12_TAU = Math.fround(6.28318530718);
   function $fn0_main() {
     let $v13_p = $rt.copy($rt.binary("-", $ctx.uv, Math.fround(0.5), 2), 2);
@@ -1085,22 +1085,22 @@ export const kernels = new Map([
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
   const $u2_inputTex = $textures["inputTex"];
-  const $u3_shape = $uniforms["shape"] === undefined ? Math.fround(0) : $uniforms["shape"];
-  const $u4_distortion = $uniforms["distortion"] === undefined ? Math.fround(0) : $uniforms["distortion"];
-  const $u5_aspectLens = $uniforms["aspectLens"] === undefined ? false : $uniforms["aspectLens"];
-  const $u6_loopScale = $uniforms["loopScale"] === undefined ? Math.fround(0) : $uniforms["loopScale"];
-  const $u7_speed = $uniforms["speed"] === undefined ? Math.fround(0) : $uniforms["speed"];
-  const $u8_mode = $uniforms["mode"] === undefined ? Math.fround(0) : $uniforms["mode"];
-  const $u9_aberration = $uniforms["aberration"] === undefined ? Math.fround(0) : $uniforms["aberration"];
-  const $u10_blendMode = $uniforms["blendMode"] === undefined ? Math.fround(0) : $uniforms["blendMode"];
-  const $u11_modulate = $uniforms["modulate"] === undefined ? false : $uniforms["modulate"];
-  const $u12_tint = $uniforms["tint"] === undefined ? $rt.construct(3, 0, undefined, undefined, undefined) : $uniforms["tint"];
-  const $u13_alpha = $uniforms["alpha"] === undefined ? Math.fround(0) : $uniforms["alpha"];
-  const $u14_hueRotation = $uniforms["hueRotation"] === undefined ? Math.fround(0) : $uniforms["hueRotation"];
-  const $u15_hueRange = $uniforms["hueRange"] === undefined ? Math.fround(0) : $uniforms["hueRange"];
-  const $u16_saturation = $uniforms["saturation"] === undefined ? Math.fround(0) : $uniforms["saturation"];
-  const $u17_passthru = $uniforms["passthru"] === undefined ? Math.fround(0) : $uniforms["passthru"];
-  const $u18_vignetteAmt = $uniforms["vignetteAmt"] === undefined ? Math.fround(0) : $uniforms["vignetteAmt"];
+  const $u3_shape = Object.hasOwn($uniforms, "shape") && $uniforms["shape"] !== undefined ? $uniforms["shape"] : Math.fround(0);
+  const $u4_distortion = Object.hasOwn($uniforms, "distortion") && $uniforms["distortion"] !== undefined ? $uniforms["distortion"] : Math.fround(0);
+  const $u5_aspectLens = Object.hasOwn($uniforms, "aspectLens") && $uniforms["aspectLens"] !== undefined ? $uniforms["aspectLens"] : false;
+  const $u6_loopScale = Object.hasOwn($uniforms, "loopScale") && $uniforms["loopScale"] !== undefined ? $uniforms["loopScale"] : Math.fround(0);
+  const $u7_speed = Object.hasOwn($uniforms, "speed") && $uniforms["speed"] !== undefined ? $uniforms["speed"] : Math.fround(0);
+  const $u8_mode = Object.hasOwn($uniforms, "mode") && $uniforms["mode"] !== undefined ? $uniforms["mode"] : Math.fround(0);
+  const $u9_aberration = Object.hasOwn($uniforms, "aberration") && $uniforms["aberration"] !== undefined ? $uniforms["aberration"] : Math.fround(0);
+  const $u10_blendMode = Object.hasOwn($uniforms, "blendMode") && $uniforms["blendMode"] !== undefined ? $uniforms["blendMode"] : Math.fround(0);
+  const $u11_modulate = Object.hasOwn($uniforms, "modulate") && $uniforms["modulate"] !== undefined ? $uniforms["modulate"] : false;
+  const $u12_tint = Object.hasOwn($uniforms, "tint") && $uniforms["tint"] !== undefined ? $uniforms["tint"] : $rt.construct(3, 0, undefined, undefined, undefined);
+  const $u13_alpha = Object.hasOwn($uniforms, "alpha") && $uniforms["alpha"] !== undefined ? $uniforms["alpha"] : Math.fround(0);
+  const $u14_hueRotation = Object.hasOwn($uniforms, "hueRotation") && $uniforms["hueRotation"] !== undefined ? $uniforms["hueRotation"] : Math.fround(0);
+  const $u15_hueRange = Object.hasOwn($uniforms, "hueRange") && $uniforms["hueRange"] !== undefined ? $uniforms["hueRange"] : Math.fround(0);
+  const $u16_saturation = Object.hasOwn($uniforms, "saturation") && $uniforms["saturation"] !== undefined ? $uniforms["saturation"] : Math.fround(0);
+  const $u17_passthru = Object.hasOwn($uniforms, "passthru") && $uniforms["passthru"] !== undefined ? $uniforms["passthru"] : Math.fround(0);
+  const $u18_vignetteAmt = Object.hasOwn($uniforms, "vignetteAmt") && $uniforms["vignetteAmt"] !== undefined ? $uniforms["vignetteAmt"] : Math.fround(0);
   const $c19_PI = Math.fround(3.14159265359);
   function $fn0_lensMetric($p20_p) {
     $p20_p = $rt.copy($p20_p, 2);

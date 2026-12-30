@@ -6,6 +6,9 @@ const COMPONENT_BUILTINS = new Set([
   'abs', 'sin', 'cos', 'tan', 'asin', 'acos', 'floor', 'ceil', 'round', 'fract', 'sqrt', 'exp', 'log',
 ])
 const MULTI_COMPONENT_BUILTINS = new Set(['min', 'max', 'mod', 'pow', 'clamp', 'mix', 'step', 'smoothstep'])
+// A uniform initializer is emitted inline, so it can only see uniforms declared
+// above it; a self-reference reaches its own `const` in its temporal dead zone.
+const RESERVED_NAMES = new Set(Object.getOwnPropertyNames(Object.prototype))
 
 export function typeWidth(type) {
   return VECTOR_WIDTH[type] ?? 1
@@ -112,6 +115,7 @@ export function checkCsl(ast) {
 
   for (const uniform of ast.uniforms) {
     if (uniform.type === 'void') throw new CslError('Uniform type cannot be void', uniform.loc)
+    if (RESERVED_NAMES.has(uniform.name)) throw new CslError(`Uniform name "${uniform.name}" is reserved`, uniform.loc)
     const binding = { kind: 'uniform', type: uniform.type, constant: true, node: uniform }
     if (globalScope.bindings.get(uniform.name)?.kind === 'builtin-global') globalScope.bindings.set(uniform.name, binding)
     else globalScope.define(uniform.name, binding, uniform.loc)
@@ -158,6 +162,9 @@ export function checkCsl(ast) {
         const argument = checkExpression(node.argument, scope)
         assertWritable(node.argument)
         if (argument !== 'int' && argument !== 'float') throw new CslError(`${node.operator} requires a scalar variable`, node.loc)
+        // Codegen can only rewrite a bare identifier in place; a component or
+        // index target used to fail later as an unlocated codegen Error.
+        if (node.argument.kind !== 'Identifier') throw new CslError(`${node.operator} requires a scalar variable, not a vector component`, node.loc)
         type = argument
         break
       }

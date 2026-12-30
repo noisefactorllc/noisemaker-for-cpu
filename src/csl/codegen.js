@@ -1,3 +1,4 @@
+import { CslError } from './error.js'
 import { typeWidth } from './types.js'
 
 class EmitScope {
@@ -49,10 +50,20 @@ export function generateKernelSource(ast, options = {}) {
 
   const emitExpression = (node, scope) => {
     switch (node.kind) {
-      case 'Literal':
-        return typeof node.value === 'number' ? `Math.fround(${q(node.value)})` : q(node.value)
-      case 'Identifier':
-        return scope.resolve(node.name) ?? globals.get(node.name)
+      case 'Literal': {
+        if (typeof node.value !== 'number') return q(node.value)
+        // JSON.stringify turns Infinity into null, so a literal that overflows a
+        // double would otherwise emit Math.fround(null) and read back as zero.
+        if (!Number.isFinite(node.value)) throw new CslError(`Numeric literal ${node.raw} is not finite`, node.loc)
+        return `Math.fround(${q(node.value)})`
+      }
+      case 'Identifier': {
+        const resolved = scope.resolve(node.name) ?? globals.get(node.name)
+        // Without this guard an unresolvable name was interpolated as the bare
+        // token `undefined`/`null`: the kernel silently evaluated to zero.
+        if (resolved === null || resolved === undefined) throw new CslError(`Unknown identifier "${node.name}"`, node.loc)
+        return resolved
+      }
       case 'UnaryExpression':
         return `$rt.unary(${q(node.operator)}, ${emitExpression(node.argument, scope)}, ${typeWidth(node.resolvedType)})`
       case 'UpdateExpression': {
@@ -182,12 +193,21 @@ export function generateKernelSource(ast, options = {}) {
 
   const uniformLines = []
   for (const uniform of ast.uniforms) {
-    const name = root.define(uniform.name, 'u')
     if (uniform.type === 'sampler2D') {
+      const name = root.define(uniform.name, 'u')
       uniformLines.push(`const ${name} = $textures[${q(uniform.name)}];`)
     } else {
+      // The default is inlined into the declaration, so it is emitted before the
+      // uniform's own name is bound: a self-reference used to reach that `const`
+      // in its temporal dead zone (ReferenceError at render time) and a
+      // forward-reference to a later uniform silently produced zero.
       const fallback = uniform.initializer ? emitExpression(uniform.initializer, root) : defaultValue(uniform.type)
-      uniformLines.push(`const ${name} = $uniforms[${q(uniform.name)}] === undefined ? ${fallback} : $uniforms[${q(uniform.name)}];`)
+      const name = root.define(uniform.name, 'u')
+      // Own-property check: `$uniforms[name] === undefined` also matches inherited
+      // Object.prototype members ("toString", "constructor"), leaking non-numbers
+      // into the kernel instead of using the declared default. An explicit
+      // `undefined` still falls back, as before.
+      uniformLines.push(`const ${name} = Object.hasOwn($uniforms, ${q(uniform.name)}) && $uniforms[${q(uniform.name)}] !== undefined ? $uniforms[${q(uniform.name)}] : ${fallback};`)
     }
   }
 
