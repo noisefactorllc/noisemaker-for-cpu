@@ -627,11 +627,16 @@ export class GlslCpuRuntime {
       greaterThanEqual: relational((a, b) => a >= b),
       equal: relational((a, b) => a === b),
       notEqual: relational((a, b) => a !== b),
+      // A scalar bool is already folded (`all(b) == b`, `any(b) == b`); the
+      // kernel generator emits `all(equal(a, b))` for a scalar `==` as well, so
+      // a vacuous `true` here would invert that branch.
       any: (value) => {
+        if (!isVector(value)) return Boolean(value)
         for (let index = 0; index < value.length; index += 1) if (value[index]) return true
         return false
       },
       all: (value) => {
+        if (!isVector(value)) return Boolean(value)
         for (let index = 0; index < value.length; index += 1) if (!value[index]) return false
         return true
       },

@@ -72,3 +72,60 @@ test('vector equality broadcasts a scalar operand across components', () => {
   assert.deepEqual([...stdlib.equal(1, new Float32Array([1, 2]))], [1, 0])
   assert.deepEqual([...stdlib.equal(new Float32Array([1, 2]), 2)], [0, 1])
 })
+
+// `all`/`any` are the GLSL bool folds: `all(b) == b` and `any(b) == b` for a
+// single bool. Returning `true` for `all(false)` inverts a compiled branch,
+// because the kernel generator emits `all(equal(...))` for a scalar `==` too.
+test('all and any fold a scalar bool identity rather than vacuously', () => {
+  const runtime = new GlslCpuRuntime()
+  runtime.beginPixel({ fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0, 0]) })
+  const stdlib = runtime.stdlib
+
+  assert.equal(stdlib.all(false), false)
+  assert.equal(stdlib.any(false), false)
+  assert.equal(stdlib.all(true), true)
+  assert.equal(stdlib.any(true), true)
+
+  // A scalar comparison yields a bool, so its fold must agree with it.
+  assert.equal(stdlib.all(stdlib.equal(1, 2)), false)
+  assert.equal(stdlib.all(stdlib.equal(1, 1)), true)
+  assert.equal(stdlib.any(stdlib.notEqual(1, 2)), true)
+  assert.equal(stdlib.any(stdlib.notEqual(1, 1)), false)
+})
+
+// Contract invariants tying the component-wise operators to their folds.
+test('component-wise equality is the complement of notEqual under all/any', () => {
+  const runtime = new GlslCpuRuntime()
+  runtime.beginPixel({ fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0, 0]) })
+  const stdlib = runtime.stdlib
+  const pairs = [
+    [[NaN, 1, -0, Infinity], [NaN, 1, 0, Infinity]],
+    [[0, 0, 0, 0], [0, 1, 0, -0]],
+    [[-Infinity, NaN, 2, 3], [Infinity, NaN, 2, 4]],
+  ]
+  for (const [left, right] of pairs) {
+    const a = new Float32Array(left)
+    const b = new Float32Array(right)
+    const equal = stdlib.equal(a, b)
+    const notEqual = stdlib.notEqual(a, b)
+    assert.deepEqual([...notEqual], [...equal].map((flag) => 1 - flag))
+    for (const flag of equal) assert.ok(flag === 0 || flag === 1)
+    assert.equal(stdlib.all(equal), !stdlib.any(notEqual))
+    assert.equal(stdlib.any(notEqual), !stdlib.all(equal))
+  }
+})
+
+// Two folds of the same width in one pixel must not share a pooled buffer, and
+// writing through one must not corrupt the other.
+test('component-wise results of equal width do not alias within a pixel', () => {
+  const runtime = new GlslCpuRuntime()
+  runtime.beginPixel({ fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0, 0]) })
+  const stdlib = runtime.stdlib
+  const first = stdlib.equal(new Float32Array([1, 2]), new Float32Array([1, 3]))
+  const second = stdlib.equal(new Float32Array([4, 5]), new Float32Array([4, 5]))
+  assert.notEqual(first.buffer, second.buffer)
+  assert.deepEqual([...first], [1, 0])
+  assert.deepEqual([...second], [1, 1])
+  first[0] = 1
+  assert.deepEqual([...second], [1, 1])
+})
