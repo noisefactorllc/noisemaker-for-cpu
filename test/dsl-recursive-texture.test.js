@@ -100,3 +100,107 @@ test('a non-recursive texture let is unaffected', () => {
     ),
   )
 })
+
+// The diagnostic sits on the read that closes the cycle: the repeated chain's
+// own start. Checked against the source text there and its tail, not against
+// the message prefix (which is built from the same fields, so it cannot catch a
+// bad offset or a name that does not match the construct at that spot).
+function assertS005At(source, { line, column, token, name }) {
+  assert.throws(
+    () => compile(source),
+    (error) => {
+      assert.equal(error.code, 'S005')
+      assert.deepEqual({ line: error.line, column: error.column }, { line, column })
+      const text = source.split('\n')[line - 1].slice(column - 1)
+      assert.ok(text.startsWith(token), `expected "${token}" at ${line}:${column}, found "${text.slice(0, 24)}"`)
+      assert.ok(text.includes(`${name}()`), `tail "${text.slice(0, 40)}" must read the saved binding '${name}'`)
+      assert.equal(error.message, `<dsl>:${line}:${column}: Recursive texture reference: '${name}'`)
+      return true
+    },
+    source,
+  )
+}
+
+test('S005 sits on the start of the repeated chain, which reads the saved binding', () => {
+  // blendMode(blendTex: is 20 columns wide, so the inner chain starts at 3:29.
+  assertS005At('search synth, mixer\nseed 7\nlet c = blendMode(blendTex: c())\nnoise().c().write(o0)\nrender(o0)', {
+    line: 3, column: 29, token: 'c()', name: 'c',
+  })
+  // Mid-chain use: the repeated chain is the whole c().blur() suffix.
+  assertS005At('search synth, mixer\nseed 7\nlet c = blendMode(blendTex: c().blur())\nnoise().c().write(o0)\nrender(o0)', {
+    line: 3, column: 29, token: 'c().blur()', name: 'c',
+  })
+  // A nested texture: the repeated chain is the inner blendMode, and the name
+  // is the saved binding it reads, not the built-in it starts with.
+  assertS005At('search synth, mixer\nseed 7\nlet c = blendMode(blendTex: blendMode(blendTex: noise().c()))\nnoise().c().write(o0)\nrender(o0)', {
+    line: 3, column: 29, token: 'blendMode(blendTex: noise().c())', name: 'c',
+  })
+  // Two-hop cycle entered from x: x's chain repeats, naming the y it reads.
+  assertS005At('search synth, mixer\nseed 7\nlet x = blendMode(blendTex: y())\nlet y = blendMode(blendTex: x())\nnoise().x().write(o0)\nrender(o0)', {
+    line: 3, column: 29, token: 'y()', name: 'y',
+  })
+})
+
+test('a texture let read before its declaration is S001 at the read, not a cycle', () => {
+  const early = 'search synth, mixer\nseed 7\nnoise().blendMode(blendTex: c()).write(o0)\nlet c = blendMode(blendTex: noise())\nrender(o0)'
+  assert.throws(
+    () => compile(early),
+    (error) => {
+      assert.equal(error.code, 'S001')
+      assert.deepEqual({ line: error.line, column: error.column }, { line: 3, column: 29 })
+      assert.equal(early.split('\n')[2].slice(28, 31), 'c()')
+      return true
+    },
+  )
+})
+
+test('the entry path into a 2-hop cycle picks the hop that closes it', () => {
+  // Entering via a repeats a's chain and names the b read inside it (3:29);
+  // entering via u reaches the same cycle one hop later, from b (4:29, naming
+  // a). Either way the name is a binding read at the reported position.
+  const pair = 'let a = blendMode(blendTex: b())\nlet b = blendMode(blendTex: a())'
+  const report = (body) => {
+    const source = `search synth, mixer\nseed 7\n${body}\nrender(o0)`
+    try {
+      compile(source)
+      return { code: 'compiled', text: '' }
+    } catch (error) {
+      const line = source.split('\n')[error.line - 1]
+      return {
+        code: `${error.code}@${error.line}:${error.column}`,
+        text: line.slice(error.column - 1, error.column + 2),
+        message: error.message,
+      }
+    }
+  }
+  const direct = report(`${pair}\nnoise().a().write(o0)`)
+  assert.equal(direct.code, 'S005@3:29')
+  assert.equal(direct.text, 'b()')
+  assert.equal(direct.message, '<dsl>:3:29: Recursive texture reference: \'b\'')
+  const viaThird = report(`${pair}\nlet u = blendMode(blendTex: a())\nnoise().u().write(o0)`)
+  assert.equal(viaThird.code, 'S005@4:29')
+  assert.equal(viaThird.text, 'a()')
+  assert.equal(viaThird.message, '<dsl>:4:29: Recursive texture reference: \'a\'')
+})
+
+test('an S005 diagnostic is independent of the program seed and of repeat compiles', () => {
+  const bodies = [
+    'let c = blendMode(blendTex: c())\nnoise().c().write(o0)',
+    'let a = blendMode(blendTex: b())\nlet b = blendMode(blendTex: a())\nnoise().a().write(o0)',
+    'let c = blendMode(blendTex: blendMode(blendTex: noise().c()))\nnoise().c().write(o0)',
+  ]
+  const report = (body, seed) => {
+    try {
+      compile(`search synth, mixer\nseed ${seed}\n${body}\nrender(o0)`)
+      return 'compiled'
+    } catch (error) {
+      return `${error.code}@${error.line}:${error.column}:${error.message}`
+    }
+  }
+  for (const body of bodies) {
+    const baseline = report(body, 7)
+    assert.match(baseline, /^S005@\d+:\d+:/)
+    for (const seed of [7, 8, 9]) assert.equal(report(body, seed), baseline, `seed ${seed}`)
+    for (let i = 0; i < 3; i++) assert.equal(report(body, 7), baseline)
+  }
+})

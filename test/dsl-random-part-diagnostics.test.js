@@ -191,3 +191,110 @@ test('every seeded body draws a value inside its declared range', () => {
   assert.equal(color[3], 1)
   for (const component of color.slice(0, 3)) assert.ok(component >= 0 && component <= 1, String(component))
 })
+
+// A diagnostic must land on the construct it rejects, not merely agree with
+// itself: the reported line/column is checked against the source token at that
+// spot, so a message prefix built from the same fields cannot hide a bad offset.
+function assertAt(body, { line, column, token, code }) {
+  const source = `search synth, filter, mixer, render\nseed 3\n${body}\nrender(o0)`
+  const lines = source.split('\n')
+  assert.throws(
+    () => compileDsl(source, registry),
+    (error) => {
+      assert.equal(error.code, code, `${body}: expected ${code}, got ${error.code ?? 'null'} (${error.message})`)
+      assert.deepEqual({ line: error.line, column: error.column }, { line, column }, `${body}: position`)
+      const text = lines[line - 1].slice(column - 1, column + 12)
+      assert.ok(text.startsWith(token), `${body}: expected "${token}" at ${line}:${column}, found "${text}"`)
+      assert.ok(error.message.startsWith(`${error.sourceName}:${line}:${column}: `), error.message)
+      return true
+    },
+    body,
+  )
+}
+
+// Positions verified by hand against the source below: S012 points at the
+// random call's own name, S013 at the step, part use, read() or let it rejects.
+for (const [label, body, at] of [
+  ['rand() named min only', 'noise(scaleX: rand(min: 1)).write(o0)', { line: 3, column: 15, token: 'rand', code: 'S012' }],
+  ['rand() string seed:', 'noise(scaleX: rand(1, 9, seed: "x")).write(o0)', { line: 3, column: 15, token: 'rand', code: 'S012' }],
+  ['randInt() bound below int32', 'noise(octaves: randInt(-2147483649, 0)).write(o0)', { line: 3, column: 16, token: 'randInt', code: 'S012' }],
+  ['chance() string probability', 'noise(scaleX: chance("0.5")).write(o0)', { line: 3, column: 15, token: 'chance', code: 'S012' }],
+  ['randColor() saturation out of range', 'solid(color: randColor(s: 2)).write(o0)', { line: 3, column: 14, token: 'randColor', code: 'S012' }],
+  ['pick() seed only', 'noise(scaleX: pick(seed: 4)).write(o0)', { line: 3, column: 15, token: 'pick', code: 'S012' }],
+  ['shadowed rand variable call', 'let rand = 4\nnoise(scaleX: rand(1, 9)).write(o0)', { line: 4, column: 15, token: 'rand', code: 'S012' }],
+  ['element _skip random call', 'noise(_skip: chance(0.5)).write(o0)', { line: 3, column: 1, token: 'noise', code: 'S013' }],
+  ['effect _skip random call on filter', 'noise().invert(_skip: chance(0.5)).write(o0)', { line: 3, column: 9, token: 'invert', code: 'S013' }],
+  ['use _seed random call', 'part p {\n  noise()\n}\nuse(p, _seed: randInt(1, 9)).write(o0)', { line: 6, column: 1, token: 'use', code: 'S013' }],
+  ['random call choosing read() surface', 'noise().write(o1)\nread(pick(o0, o1)).write(o0)', { line: 4, column: 1, token: 'read', code: 'S013' }],
+  ['random call in rand(seed:) option', 'noise(scaleX: rand(1, 9, seed: randInt(1, 5))).write(o0)', { line: 3, column: 15, token: 'rand', code: 'S013' }],
+  ['random call inside let partial', 'let n = noise(scaleX: rand(1, 9))\nn().write(o0)', { line: 3, column: 1, token: 'let', code: 'S013' }],
+]) {
+  test(`GAP-086 location (${label})`, () => {
+    assertAt(body, at)
+  })
+}
+
+// The edges are inclusive and the step past them is exclusive: an edge value
+// compiles, and the same construct one step past the edge is rejected at the
+// same spot. Checked against the source token, so the position is real.
+for (const [label, body] of [
+  ['chance() p=0 and p=1', 'noise(scaleX: chance(0)).write(o0)\nnoise(scaleX: chance(1)).write(o1)'],
+  ['randColor() s=0 and s=1', 'solid(color: randColor(s: 0)).write(o0)\nsolid(color: randColor(s: 1)).write(o1)'],
+  ['randColor() h wraps', 'solid(color: randColor(h: 360)).write(o0)\nsolid(color: randColor(h: -1)).write(o1)'],
+  ['randInt() full int32 range', 'noise(scaleX: randInt(-2147483648, 2147483647)).write(o0)'],
+  ['seed 0 and 4294967295', 'noise(scaleX: rand(1, 9, seed: 0)).write(o0)\nnoise(_seed: 4294967295).write(o1)'],
+]) {
+  test(`GAP-086 an edge value compiles (${label})`, () => {
+    assert.doesNotThrow(() => compileProgram(body), body)
+  })
+}
+
+for (const [label, body, at] of [
+  ['_seed one past u32', 'noise(_seed: 4294967296).write(o0)', { line: 3, column: 1, token: 'noise', code: 'S012' }],
+  ['rand(seed:) one past u32', 'noise(scaleX: rand(1, 9, seed: 4294967296)).write(o0)', { line: 3, column: 15, token: 'rand', code: 'S012' }],
+  ['chance() just above 1', 'noise(scaleX: chance(1.0001)).write(o0)', { line: 3, column: 15, token: 'chance', code: 'S012' }],
+  ['randColor() s just above 1', 'solid(color: randColor(s: 1.0001)).write(o0)', { line: 3, column: 14, token: 'randColor', code: 'S012' }],
+]) {
+  test(`GAP-086 a value one step past the edge is rejected at its construct (${label})`, () => {
+    assertAt(body, at)
+  })
+}
+
+test('GAP-086 a diagnostic column follows the construct into an indented part', () => {
+  // The same failing call in the same token: the column moves with the
+  // indentation, so the offset is the real source position, not a constant.
+  assertAt('noise(scaleX: rand(min: 1)).write(o0)', { line: 3, column: 15, token: 'rand', code: 'S012' })
+  assertAt('part p {\n    noise(scaleX: rand(min: 1))\n}\nuse(p).write(o0)', { line: 4, column: 19, token: 'rand', code: 'S012' })
+  assertAt('maybe(1) {\n  noise(scaleX: rand(min: 1)).write(o0)\n}', { line: 4, column: 17, token: 'rand', code: 'S012' })
+})
+
+test('GAP-086 a random diagnostic is stable across interleaved compiles', () => {
+  const bodies = [
+    'noise(scaleX: rand(min: 1)).write(o0)',
+    'noise(_skip: chance(0.5)).write(o0)',
+    'noise().write(o1)\nread(pick(o0, o1)).write(o0)',
+    'let n = noise(scaleX: rand(1, 9))\nn().write(o0)',
+  ]
+  const report = (body) => {
+    try {
+      compileProgram(body)
+      return 'compiled'
+    } catch (error) {
+      return `${error.code}@${error.line}:${error.column}:${error.message}`
+    }
+  }
+  const first = bodies.map(report)
+  for (const body of bodies) compileProgram('noise(scaleX: rand(1, 9)).write(o0)')
+  assert.deepEqual(bodies.map(report), first)
+  // Interleaving a failing program does not leak state into a later success.
+  assert.doesNotThrow(() => compileProgram('noise(scaleX: rand(1, 9)).write(o0)'))
+  assert.deepEqual(bodies.map(report), first)
+})
+
+test('GAP-086 a nested draw inside seed: is judged by the seed rule, and a draw as a bound is accepted', () => {
+  // An inner random call inside seed: is rejected by the seed rule, not by the
+  // random-in-random rule: no such rule exists.
+  assertCodeAndSuffix('noise(scaleX: rand(1, 9, seed: randInt(1, 5))).write(o0)', 'S013', 'rand(seed:) must be a whole number from 0 to 4294967295')
+  // As a numeric bound it is evaluated like any other call value.
+  assert.doesNotThrow(() => compileProgram('noise(octaves: randInt(randInt(1, 5), 9)).write(o0)'))
+})
