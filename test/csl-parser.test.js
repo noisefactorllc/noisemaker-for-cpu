@@ -210,3 +210,43 @@ test('CSL parser accepts a null options object', () => {
   assert.equal(error?.name, 'CslError')
   assert.match(error.message, /^<csl>:1:12: Expected parameter type$/)
 })
+
+// A numeric literal beyond the finite double range (`1e999`, or a 400-digit
+// integer) has no representable value: the tokenizer accepts the lexeme, so the
+// parser is where `Number()` yields `Infinity`. That must be a located
+// CslError, not a `Literal` whose `value` is non-finite — codegen emits such a
+// value as `Math.fround(null)`, so the shader would silently render 0 for every
+// channel that used it instead of failing. The largest finite double and an
+// underflow to zero are still ordinary literals.
+test('CSL parser rejects non-finite numeric literals at their own token', () => {
+  const literalOf = (source) => parseCsl(`vec4 main() { return vec4(${source}); }`)
+    .functions[0].body.statements[0].argument.arguments[0]
+
+  for (const [label, source] of [
+    ['overflowing exponent', '1e999'],
+    ['overlong integer', `1${'0'.repeat(400)}`],
+    ['overflowing fractional exponent', '9.9e999'],
+  ]) {
+    let error = null
+    try {
+      parseCsl(`vec4 main() { return vec4(${source}); }`, { sourceName: 'num.csl' })
+    } catch (caught) {
+      error = caught
+    }
+    assert.ok(error, `${label} must be rejected`)
+    assert.equal(error.name, 'CslError', `${label}: ${error?.message}`)
+    assert.match(error.message, /^num\.csl:1:\d+: Numeric literal ".+" is out of range$/, label)
+    // The location is the literal itself (column 27 of the one-line program),
+    // not the enclosing `vec4(` call or EOF.
+    assert.equal(error.column, 27, label)
+    assert.ok(error.message.includes(`"${source}"`), label)
+  }
+
+  // Boundary: the largest finite double, a denormal and a plain literal all
+  // stay finite, so they remain literals with the numeric value attached.
+  const largest = literalOf('1.7976931348623157e308')
+  assert.equal(largest.kind, 'Literal')
+  assert.equal(largest.value, 1.7976931348623157e308)
+  assert.equal(literalOf('0.0').value, 0)
+  assert.equal(literalOf('1e-999').value, 0)
+})

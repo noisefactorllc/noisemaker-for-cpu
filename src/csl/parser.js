@@ -344,8 +344,17 @@ class Parser {
   parsePrimary() {
     const token = this.peek()
     if (token.type === 'number') {
+      // The lexeme is well-formed by this point, but a magnitude past the
+      // finite double range (`1e999`, a 400-digit integer) converts to
+      // `Infinity`. Codegen renders a numeric literal as `Math.fround(value)`,
+      // so a non-finite value would become `Math.fround(null)` and quietly
+      // produce 0. Reject it here, at the literal token, instead.
+      const value = Number(token.lexeme)
+      if (!Number.isFinite(value)) {
+        throw new CslError(`Numeric literal "${token.lexeme}" is out of range`, loc(token))
+      }
       this.current += 1
-      return { kind: 'Literal', value: Number(token.lexeme), raw: token.lexeme, loc: loc(token) }
+      return { kind: 'Literal', value, raw: token.lexeme, loc: loc(token) }
     }
     if (token.lexeme === 'true' || token.lexeme === 'false') {
       this.current += 1
