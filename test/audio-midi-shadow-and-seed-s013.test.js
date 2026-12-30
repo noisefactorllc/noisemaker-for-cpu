@@ -228,6 +228,84 @@ test('S013 fires before the binding: a shadowed random name in _seed: is still S
   assert.equal(outside.code, 'S012', outside.message)
 })
 
+test('a random call inside any _seed: expression shape is refused', () => {
+  // Every node type the value walk knows about, one call each, so a shape the
+  // walk stopped descending into would compile instead of refusing.
+  for (const body of [
+    'noise(_seed: [randInt(1, 2)]).write(o0)',
+    'noise(_seed: [audio(band: [rand(0.1)])]).write(o0)',
+    'noise(_seed: -randInt(1, 2)).write(o0)',
+    'noise(_seed: pick(1, 2)).write(o0)',
+    'noise(_seed: randColor()).write(o0)',
+    'noise(_seed: noise(scaleX: randInt(0, 1))).write(o0)',
+  ]) {
+    const error = failure(body, 'search synth')
+    assert.ok(error, `${body}: expected S013`)
+    assert.equal(error.code, 'S013', `${body}: ${error.message}`)
+  }
+
+  // A written call in a shadowed slot is still refused before the binding.
+  const part = 'part p {\n  noise()\n}\n'
+  const last = failure(`${part}use(p, _seed: 5, _seed: 1 + randInt(1, 2)).write(o0)`, 'search synth')
+  assert.equal(last.code, 'S013', last.message)
+  // Only the seed argument keeps a value, so the literal one compiles.
+  assert.deepEqual(run(`${part}use(p, _seed: 5, _seed: 6).write(o0)`, 'search synth').plan.diagnostics, [])
+})
+
+test('a random call in _skip is refused on elements but not on reads', () => {
+  const refused = failure('noise(_skip: randInt(0, 1)).write(o0)', 'search synth')
+  assert.equal(refused.code, 'S013', refused.message)
+  assert.ok(refused.message.endsWith(': A random call cannot set _skip'), refused.message)
+  assert.equal(failure('noise(_skip: true, _skip: randInt(0, 1)).write(o0)', 'search synth').code, 'S013')
+  assert.equal(failure('part p {\n  noise(_skip: randInt(0, 1))\n}\nuse(p).write(o0)', 'search synth').code, 'S013')
+  // The last `_skip:` wins, so a random one written first is not read.
+  assert.deepEqual(run('noise(_skip: randInt(0, 1), _skip: true).write(o0)', 'search synth').plan.diagnostics, [])
+  // Reads check the flag before expanding and keep it, so a random there is
+  // silently dropped rather than refused.
+  const read = run('noise().write(o0)\nread(o0, _skip: randInt(0, 1))', 'search synth')
+  assert.deepEqual(read.plan.diagnostics, [])
+  assert.equal(read.plan.chains[1].steps[0]._skip, undefined, 'a random _skip on a read is dropped')
+  assert.equal(run('noise().write(o0)\nread(o0, _skip: true)', 'search synth').plan.chains[1].steps[0]._skip, true)
+})
+
+test('a folded _seed keeps the u32 bounds and rejects non-finite arithmetic', () => {
+  for (const [body, seed] of [
+    ['noise(_seed: 4294967295.0).write(o0)', 4294967295],
+    ['noise(_seed: 4294967295 / 1).write(o0)', 4294967295],
+    ['noise(_seed: 0.0 * 4294967296).write(o0)', 0],
+    ['noise(_seed: (2 + 3) * 2.0).write(o0)', 10],
+    ['noise(_seed: -(-5)).write(o0)', 5],
+  ]) {
+    const step = run(body, 'search synth').plan.chains[0].steps[0]
+    assert.equal(step._seed, seed, body)
+  }
+  // Non-finite and fractional results are S012, not a silently coerced seed.
+  for (const value of ['0 / 0', '1 / 0', '-1 / 0']) {
+    const error = failure(`noise(_seed: ${value}).write(o0)`, 'search synth')
+    assert.equal(error.code, 'S012', `${value}: ${error.message}`)
+  }
+})
+
+test('automation calls keep their positional and keyword-only boundaries', () => {
+  // The last positional the call fills compiles; one more is refused, and the
+  // message names the keyword-only fields instead of dropping the argument.
+  assert.deepEqual(run('noise(scaleX: audio(1, 2, 3)).write(o0)', 'search synth').plan.diagnostics, [])
+  assert.deepEqual(run('noise(scaleX: midi(1, 2, 3, 4, 5)).write(o0)', 'search synth').plan.diagnostics, [])
+  for (const [body, message] of [
+    ['noise(scaleX: audio(1, 2, 3, 4)).write(o0)', `<dsl>:3:15: audio() channel, name and id are keyword-only`],
+    ['noise(scaleX: audio(min: 0.2, 1, 2, 3)).write(o0)', `<dsl>:3:15: audio() has an excess positional argument`],
+    ['noise(scaleX: midi(1, 2, 3, 4, 5, 6)).write(o0)', `<dsl>:3:15: midi() name, id, cc, nrpn, zone and members are keyword-only`],
+    ['noise(scaleX: midi(channel: 1, 2, 3, 4, 5, 6)).write(o0)', `<dsl>:3:15: midi() has an excess positional argument`],
+    ['noise(scaleX: audio(name: "dev")).write(o0)', `<dsl>:3:15: audio() requires 'band' argument`],
+    ['noise(scaleX: audio(name: 5, channel: 1, band: 1)).write(o0)', `<dsl>:3:15: audio() 'name' requires a quoted string`],
+    ['noise(scaleX: midi(channel: 1, zone: 2)).write(o0)', `<dsl>:3:15: midi() 'channel' and 'zone' are mutually exclusive`],
+  ]) {
+    const error = failure(body, 'search synth')
+    assert.ok(error, `${body}: expected a refusal`)
+    assert.equal(error.message, message, body)
+  }
+})
+
 test('S013 is specific to a written call: a let-bound seed is S012', () => {
   for (const [label, body, loc] of [
     ['let holding a random call', 'let s = randInt(1, 5)\nnoise(_seed: s).write(o0)', '4:1'],
