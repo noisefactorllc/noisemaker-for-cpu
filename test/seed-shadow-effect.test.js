@@ -168,3 +168,116 @@ render(o0)`)
     assert.equal(effects[0].params.octaves, 3)
   }
 })
+
+// A seed the program writes is not inherited: `seed: 5` is explicit on the let,
+// so neither the let nor a copy of it draws an inherited seed, and the copy
+// keeps the written 5 rather than taking a draw of its own.
+test('an explicit seed in a let suppresses inheritance through a copy', () => {
+  const { effects, draws } = compile(`search synth, mixer
+seed 7
+let c = noise(seed: 5)
+let d = c
+d().write(o0)
+render(o0)`)
+  assert.deepEqual(ids(effects), ['synth/noise'])
+  assert.deepEqual(effects[0].params.seed, 5)
+  assert.deepEqual(effects[0].explicitParams, ['seed'])
+  assert.deepEqual(draws, [])
+})
+
+// `_seed:` restarts the element's keys at itself, so a copy of a `_seed:` let is
+// the same element key, at the boundary seed 0 too.
+test('a copy of a _seed: let draws that element key, at seed 0 as well', () => {
+  for (const [written, key] of [['_seed: 5', 'synth.noise/seed/inherit'], ['_seed: 0', 'synth.noise/seed/inherit']]) {
+    const { effects, draws } = compile(`search synth, mixer
+seed 7
+let c = noise(${written})
+let d = c
+d().write(o0)
+render(o0)`)
+    assert.deepEqual(ids(effects), ['synth/noise'])
+    assert.deepEqual(draws, [key], written)
+    assert.equal(typeof effects[0].params.seed, 'number')
+  }
+})
+
+test('two copies of one let share its single draw', () => {
+  const { effects, draws } = compile(`search synth, mixer
+seed 7
+let c = noise()
+let d = c
+let e = c
+d().write(o0)
+e().write(o1)
+render(o0)`)
+  assert.deepEqual(seeds(effects), [83, 83])
+  assert.deepEqual(draws, ['let:c/synth.noise@noise_1/seed/inherit', 'let:c/synth.noise@noise_1/seed/inherit'])
+})
+
+test('a copy of a copy of a labelled let keeps the written id', () => {
+  const { effects, draws } = compile(`search synth, mixer
+seed 7
+let noise = noise(_id: "q")
+let d = noise
+let e = d
+e().write(o0)
+render(o0)`)
+  assert.deepEqual(ids(effects), ['synth/noise'])
+  assert.deepEqual(seeds(effects), [26])
+  assert.deepEqual(draws, ['let:e/synth.noise@q/seed/inherit'])
+})
+
+test('a copy rebound back to its own let does not recurse', () => {
+  const { effects, draws } = compile(`search synth, mixer
+seed 7
+let c = noise()
+let d = c
+let c = d
+d().write(o0)
+render(o0)`)
+  assert.deepEqual(ids(effects), ['synth/noise'])
+  assert.deepEqual(seeds(effects), [83])
+  assert.deepEqual(draws, ['let:c/synth.noise@noise_1/seed/inherit'])
+})
+
+// An alias chain is followed to its effect however long it is, and the draw is
+// the effect's own occurrence, not the alias names'.
+test('an alias chain of twenty names draws the effect once', () => {
+  let body = 'let n0 = noise\n'
+  for (let hop = 1; hop <= 20; hop += 1) body += `let n${hop} = n${hop - 1}\n`
+  const { effects, draws } = compile(`search synth, mixer
+seed 7
+${body}n20().write(o0)
+render(o0)`)
+  assert.deepEqual(ids(effects), ['synth/noise'])
+  assert.deepEqual(seeds(effects), [8])
+  assert.deepEqual(draws, ['synth.noise@noise_1/seed/inherit'])
+})
+
+// A let declared in a branch that is not taken, or in a part, is not visible
+// after it: the compiler keeps no binding from an unvisited scope.
+test('a copy declared in an untaken scope does not leak out of it', () => {
+  for (const scope of ['if (false) {\n  let d = noise()\n}', 'maybe(0) {\n  let d = noise()\n}',
+    'part p {\n  let d = noise()\n}\nuse(p)']) {
+    assert.throws(() => compile(`search synth, mixer
+seed 7
+${scope}
+d().write(o0)
+render(o0)`), (error) => error.code === 'S001', scope)
+  }
+})
+
+test('compiling the same program twice yields the same seeds and draws', () => {
+  const source = `search synth, mixer
+seed 7
+let c = solid()
+let solid = noise()
+let d = c
+d().write(o0)
+render(o0)`
+  const first = compile(source)
+  const second = compile(source)
+  assert.deepEqual(seeds(first.effects), [50])
+  assert.deepEqual(seeds(second.effects), seeds(first.effects))
+  assert.deepEqual(second.draws, first.draws)
+})
