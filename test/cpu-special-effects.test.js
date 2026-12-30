@@ -185,6 +185,25 @@ test('bitEffects uses its scalar bit-mask adapter and matches the canonical firs
   assert.deepEqual([...result.toRgba8().slice(0, 4)], [195, 119, 228, 255])
 })
 
+test('CRT stays finite when a single-pixel-wide gradient is degenerate', () => {
+  // widthF === 1 makes the horizontal aberration gradient x / (widthF - 1) a 0/0
+  // divide; the GPU clamp folds that NaN to a finite edge value, so every channel of
+  // the one-column output must stay finite instead of going NaN.
+  const source = 'search filter, synth\nsolid(color: #58c).write(o0)\nread(o0).crt(seed: 1).write(o1)\nrender(o1)'
+  for (const [width, height] of [[1, 1], [1, 2], [1, 5], [4, 1]]) {
+    const result = renderer().render(source, { width, height })
+    assert.equal(result.surface.data.length, width * height * 4, `${width}x${height}`)
+    assert.ok(result.surface.data.every(Number.isFinite), `${width}x${height} produced non-finite pixels`)
+  }
+  // A one-pixel canvas keeps the seed-pinned scanline base color intact.
+  const single = renderer().render(source, { width: 1, height: 1 }).toRgba8()
+  assert.deepEqual([...single], [55, 97, 154, 255])
+  // The degenerate guard must leave a wide render untouched: the 4x1 readback is
+  // byte-identical whether or not the width-1 branch is taken.
+  const wide = renderer().render(source, { width: 4, height: 1 }).toRgba8()
+  assert.deepEqual([...wide], [55, 97, 154, 255, 55, 98, 155, 255, 55, 98, 155, 255, 55, 98, 155, 255])
+})
+
 test('wormhole point deposit scatters every source pixel with additive luminance weighting', () => {
   const result = renderer().render(
     'search synth, filter\nsolid(color: #fff).wormhole(stride: 0, alpha: 1).write(o0)\nrender(o0)',

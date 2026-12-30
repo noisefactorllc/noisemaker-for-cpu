@@ -407,7 +407,10 @@ function createCrtKernel($bindings, $runtime, legacy) {
     const dy = div(sub(y, mul(heightF, 0.5)), heightF)
     const singularity = length2(dx, dy)
     const aberMask = mul(mul(singularity, singularity), singularity)
-    const gradientX = clamp01(div(x, sub(widthF, 1)))
+    // A one-pixel-wide render makes this a 0/0 divide; the GPU's clamp collapses
+    // the NaN to a finite edge value, so pin the degenerate case instead of
+    // letting NaN poison the red/blue taps and the whole output pixel.
+    const gradientX = widthF > 1 ? clamp01(div(x, sub(widthF, 1))) : 0
 
     const redX = mix(Math.min(add(x, displacementPixels), sub(widthF, 1)), x, gradientX)
     const redSampleX = blendCosine(x, redX, aberMask)

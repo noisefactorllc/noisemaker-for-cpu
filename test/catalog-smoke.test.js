@@ -3,8 +3,8 @@ import test from 'node:test'
 
 import { createDefaultRegistry, effectCatalog, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { eligibleEffectIds } from '../src/effects/generated/upstream-snapshot.js'
-import { resolveScatterAdapter } from '../src/effects/cpu/scatter-registry.js'
-import { resolveMeshAdapter } from '../src/effects/cpu/mesh-render.js'
+import { registerScatterAdapter, resolveScatterAdapter } from '../src/effects/cpu/scatter-registry.js'
+import { registerMeshAdapter, resolveMeshAdapter } from '../src/effects/cpu/mesh-render.js'
 import { parseOBJ, packMeshDataForTextures } from '../src/runtime/external-input.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 import { Surface } from '../src/runtime/surface.js'
@@ -107,6 +107,55 @@ test('default catalog contains the exact canonical coverage set', () => {
       }
     }
   }
+})
+
+test('dispatch registries reject prototype keys and non-own entries', () => {
+  const passKeys = new Set(effectCatalog.flatMap((effect) => effect.passes.map((pass) => `${effect.id}:${pass.program}`)))
+  // No kernel entry may be registered that no pass can ever request. Vertex-stage
+  // programs are registered in the scatter/mesh registries, not here, so every
+  // kernelFactory key must correspond to a real `${effectId}:${program}` pass.
+  for (const key of kernelFactories.keys()) {
+    assert.ok(passKeys.has(key), key)
+  }
+  // Lookups must not fall through to Object.prototype members.
+  for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    assert.equal(resolveScatterAdapter(name), undefined, name)
+    assert.equal(resolveMeshAdapter(name), undefined, name)
+    assert.equal(kernelFactories.get(name), undefined, name)
+  }
+  assert.equal(resolveMeshAdapter(''), undefined)
+  assert.throws(() => registerScatterAdapter('', () => {}), TypeError)
+  assert.throws(() => registerMeshAdapter('  ', 'not-a-function'), TypeError)
+})
+
+test('OBJ parsing keeps its index, cap, and winding boundaries', () => {
+  // A quad fans into two triangles with the reversed (CCW) winding upstream expects.
+  const quad = parseOBJ('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n')
+  assert.equal(quad.vertexCount, 6)
+  assert.deepEqual([...quad.positions], [0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0])
+
+  // Out-of-range, zero, and negative indices fill with the documented defaults rather
+  // than reading undefined into the Float32Array (which would yield NaN geometry).
+  const bad = parseOBJ('v 0 0 0\nv 1 0 0\nv 0 1 0\nvn 0 0 1\nf 1/1/1 99//2 0/0/0\nf -3 -2 -1\n')
+  assert.equal(bad.vertexCount, 6)
+  assert.ok(bad.positions.every(Number.isFinite), 'positions must stay finite')
+  assert.ok(bad.uvs.every(Number.isFinite), 'uvs must stay finite')
+  assert.deepEqual([...bad.positions], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  assert.deepEqual([...bad.normals], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1])
+
+  // Packing truncates at the texture capacity and marks only packed texels valid.
+  const packed = packMeshDataForTextures(
+    new Float32Array([1, 1, 1, 2, 2, 2, 3, 3, 3]),
+    new Float32Array([0, 0, 1, 0, 1, 0, 1, 0, 0]),
+    new Float32Array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6]),
+    2, 1,
+  )
+  assert.equal(packed.vertexCount, 2)
+  assert.deepEqual([...packed.positionData], [1, 1, 1, 1, 2, 2, 2, 1])
+  assert.deepEqual([...packed.uvData], [Math.fround(0.1), Math.fround(0.2), 0, 0, Math.fround(0.3), Math.fround(0.4), 0, 0])
+  const empty = packMeshDataForTextures([], [], [], 2, 2)
+  assert.equal(empty.vertexCount, 0)
+  assert.deepEqual([...empty.positionData].filter((_, index) => index % 4 === 3), [0, 0, 0, 0])
 })
 
 test('every eligible canonical effect renders finite default pixels', () => {
