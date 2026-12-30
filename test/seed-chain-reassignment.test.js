@@ -29,6 +29,14 @@ const compile = (source) => {
   return { seeds, draws }
 }
 
+test('each call of a chain let takes the next index for the declared name', () => {
+  // Two copies, then the redeclaration: `let:b`, `let:b#2`, `let:b#3`, and the
+  // redeclared element is still the third noise() written, `noise_3`.
+  const { seeds, draws } = compile(program('let b = a()\nlet b = a(seed: 5)'))
+  assert.deepEqual(seeds, [33])
+  assert.deepEqual(draws, ['let:b#3/synth.noise@noise_3/seed/inherit'])
+})
+
 test('a call of a let holding a chain is counted as the redeclared let', () => {
   // `let b = a()` is `let:b`, so the later `let b = noise()` is `let:b#2`, and
   // its element is the third noise() written, `noise_3`.
