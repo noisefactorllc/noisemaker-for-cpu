@@ -221,8 +221,14 @@ class Parser {
     this.consume('(')
     let init = null
     if (!this.check(';')) {
+      // Only a type *declaration* (`int i = 0`) reaches the declaration parser.
+      // A type name can also open an expression (`vec4(0.0)`), so the type must
+      // be followed by a name and then by `=` or `;`, exactly as the statement
+      // position requires: otherwise `for (vec4(1.0); ...)` is misread as a
+      // declaration and rejected for a missing variable name.
       if (this.match('const')) init = this.parseVariableDeclaration(this.previous(), true, false)
-      else if (TYPES.has(this.peek().lexeme)) init = this.parseVariableDeclaration(this.peek(), false, false)
+      else if (TYPES.has(this.peek().lexeme) && this.peek(1).type === 'identifier'
+        && this.peek(2).lexeme !== '(') init = this.parseVariableDeclaration(this.peek(), false, false)
       else init = this.parseExpression()
     }
     this.consume(';')

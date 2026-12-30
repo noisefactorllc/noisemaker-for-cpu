@@ -38,7 +38,7 @@ function isIdentifierContinue(char) {
 export function tokenizeCsl(source, options = {}) {
   if (typeof source !== 'string') throw new TypeError('CSL source must be a string')
 
-  const sourceName = options.sourceName ?? '<csl>'
+  const sourceName = options?.sourceName ?? '<csl>'
   const tokens = []
   // A leading UTF-8 BOM (U+FEFF) is encoding signature, not source text: skip
   // it without advancing line/column so the first token stays at 1:1.

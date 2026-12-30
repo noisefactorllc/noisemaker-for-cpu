@@ -165,3 +165,48 @@ test('CSL parser budgets assignments, unaries, indices, ternaries and calls', ()
     )
   }
 })
+
+// A `for` initializer is a declaration only when the type name is followed by a
+// name; a type name can equally open an expression (`vec4(0.0)`), so the init
+// position needs the same shape test the statement position uses. Otherwise the
+// constructor call is read as a declarator and blamed for a missing variable.
+test('CSL parser tells a for-init declaration from an expression', () => {
+  const initOf = (clause) => parseCsl(`vec4 main() { for (${clause}) { } return vec4(0.0); }`)
+    .functions[0].body.statements[0].init
+
+  // The same type keyword opens both shapes; only the name decides.
+  const constructorCall = initOf('vec4(1.0); ;')
+  assert.equal(constructorCall.kind, 'CallExpression')
+  assert.equal(constructorCall.callee.name, 'vec4')
+  assert.equal(initOf('vec4(1.0).rgb; ;').kind, 'MemberExpression')
+
+  const declared = initOf('vec4 color = vec4(0.0); ;')
+  assert.equal(declared.kind, 'VariableDeclaration')
+  assert.equal(declared.name, 'color')
+  // An uninitialized declaration and a `const` declaration both keep working,
+  // and a bare assignment stays an expression.
+  assert.equal(initOf('float f; ;').kind, 'VariableDeclaration')
+  assert.equal(initOf('int i; ;').kind, 'VariableDeclaration')
+  const constant = initOf('const int k = 1; ;')
+  assert.equal(constant.kind, 'VariableDeclaration')
+  assert.equal(constant.constant, true)
+  assert.equal(initOf('i = 0; ;').kind, 'AssignmentExpression')
+  // An empty init clause is still null rather than a stray expression.
+  assert.equal(initOf('; ;'), null)
+})
+
+// `options` is optional in every public entry point, and a caller that passes an
+// explicit `null` must get the same AST and the same placeholder source name.
+test('CSL parser accepts a null options object', () => {
+  const source = 'vec4 main() { for (vec4(1.0); ; ) { } return vec4(0.0); }'
+  assert.deepEqual(parseCsl(source, null), parseCsl(source))
+
+  let error = null
+  try {
+    parseCsl('vec4 main( { }', null)
+  } catch (caught) {
+    error = caught
+  }
+  assert.equal(error?.name, 'CslError')
+  assert.match(error.message, /^<csl>:1:12: Expected parameter type$/)
+})

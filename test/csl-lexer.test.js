@@ -133,3 +133,79 @@ test('CSL lexer matches the longest operator and counts comment line breaks', ()
     ['punctuation', ';', 4, 8],
   ])
 })
+
+test('CSL lexer keeps number, identifier, and CR boundaries exact', () => {
+  const project = (source) =>
+    tokenizeCsl(source, { sourceName: 'edge.csl' })
+      .map(({ type, lexeme, line, column }) => [type, lexeme, line, column])
+
+  // A digit run directly against a member `.` stays a plain number, while a
+  // leading `.` opens one; neither absorbs the following identifier.
+  assert.deepEqual(project('a.5 1.e5 .5e2'), [
+    ['identifier', 'a', 1, 1],
+    ['number', '.5', 1, 2],
+    ['number', '1.e5', 1, 5],
+    // `1.e5` occupies columns 5-8, so the next literal opens at column 10 (the
+    // space in between is column 9) and the 4-character input ends at 14.
+    ['number', '.5e2', 1, 10],
+    ['eof', '', 1, 14],
+  ])
+  // A decimal literal has no hexadecimal form: `0x10` is `0` then `x10`.
+  assert.deepEqual(project('0x10'), [
+    ['number', '0', 1, 1],
+    ['identifier', 'x10', 1, 2],
+    ['eof', '', 1, 5],
+  ])
+  // A CR-only line ending is a line break even when it ends the input; the line
+  // counter must land on 2 with the EOF column measured on the new line.
+  assert.deepEqual(project('a\r'), [['identifier', 'a', 1, 1], ['eof', '', 2, 1]])
+  // Comments carry their own CR handling: a `//` comment closed by CR, and a
+  // block comment spanning CRLF, both resume on the next line at column 1.
+  assert.deepEqual(project('//t\rfloat a;'), [
+    ['keyword', 'float', 2, 1],
+    ['identifier', 'a', 2, 7],
+    ['punctuation', ';', 2, 8],
+    ['eof', '', 2, 9],
+  ])
+  assert.deepEqual(project('/*\r\n*/a'), [['identifier', 'a', 2, 3], ['eof', '', 2, 4]])
+})
+
+test('CSL lexer rejects malformed input and tolerates a missing options object', () => {
+  const caught = (source, options) => {
+    try {
+      tokenizeCsl(source, options)
+      return null
+    } catch (error) {
+      return error
+    }
+  }
+
+  // An exponent marker must be followed by digits, in either sign.
+  for (const source of ['1e', '1e+', '1e-', '1.0e']) {
+    const error = caught(source, { sourceName: 'edge.csl' })
+    assert.equal(error?.name, 'CslError', source)
+    assert.match(error.message, /^edge\.csl:1:1: Invalid numeric exponent$/, source)
+  }
+  // An unterminated block comment is blamed where it opens, never at EOF.
+  // (`/*/` closes immediately: the leading `/*` overlaps the trailing `*/`.)
+  for (const source of ['/*', '/* x\ny']) {
+    const error = caught(source, { sourceName: 'edge.csl' })
+    assert.equal(error?.name, 'CslError', source)
+    assert.equal(error.line, 1, source)
+    assert.equal(error.column, 1, source)
+    assert.match(error.message, /Unterminated block comment$/, source)
+  }
+  // Accepting a null options object must not change any token position, and the
+  // default source name must still be the CSL placeholder.
+  assert.deepEqual(
+    tokenizeCsl('float a;', null).map(({ type, lexeme, line, column }) => [type, lexeme, line, column]),
+    tokenizeCsl('float a;').map(({ type, lexeme, line, column }) => [type, lexeme, line, column]),
+  )
+  // A lex-only failure still carries the placeholder name and the offending
+  // column (the `@`, not the `float` that precedes it).
+  const error = caught('float @;', null)
+  assert.equal(error?.name, 'CslError')
+  assert.equal(error.line, 1)
+  assert.equal(error.column, 7)
+  assert.match(error.message, /^<csl>:1:7: Unexpected character "@"$/)
+})
