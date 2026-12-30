@@ -137,6 +137,38 @@ test('// comments end at CR or LF; block comments count LF only', () => {
   ])
 })
 
+test('a trailing CR at EOF is whitespace, never a phantom line break', () => {
+  // A lone CR still occupies its column, so EOF sits one past it on line 1.
+  assert.deepEqual(tokensOf('a\r'), [
+    ['identifier', 'a', 1, 1],
+    ['eof', '', 1, 3],
+  ])
+  // A line comment ended by that CR leaves EOF on the same line too.
+  assert.deepEqual(tokensOf('a // c\r'), [
+    ['identifier', 'a', 1, 1],
+    ['eof', '', 1, 8],
+  ])
+  // A trailing CRLF does advance: EOF reports line 2, column 1.
+  assert.deepEqual(tokensOf('a\r\n'), [
+    ['identifier', 'a', 1, 1],
+    ['eof', '', 2, 1],
+  ])
+  // Unterminated block comments and strings blame their opener under CRLF as
+  // they do under LF; the trailing CRLF adds no line to the diagnostic.
+  for (const eol of ['', '\r\n', '\r\n\r\n']) {
+    assert.throws(
+      () => tokenizeDsl(`a/*x${eol}`),
+      (error) => error.line === 1 && error.column === 2 && error.message === '<dsl>:1:2: Unterminated block comment',
+      JSON.stringify(eol),
+    )
+    assert.throws(
+      () => tokenizeDsl(`"""abc${eol}`),
+      (error) => error.line === 1 && error.column === 1 && error.message === '<dsl>:1:1: Unterminated string',
+      JSON.stringify(eol),
+    )
+  }
+})
+
 test('=> arrows split by CRLF keep their own 1-based positions', () => {
   assert.deepEqual(tokensOf('a\r\n=>\r\nb'), [
     ['identifier', 'a', 1, 1],

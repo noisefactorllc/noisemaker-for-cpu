@@ -343,6 +343,42 @@ test('GAP-091 scalar component cloning preserves neighboring inline numbers and 
   }])
 })
 
+test('GAP-091 array literals keep authored arity and normalize only cloned -0', () => {
+  // An authored array is not length-gated against the parameter's tuple: an
+  // empty, short or over-long literal passes through element by element.
+  for (const [literal, expected] of [
+    ['[]', []],
+    ['[1]', [1]],
+    ['[1, 2, 3, 4]', [1, 2, 3, 4]],
+  ]) {
+    const program = compileProgram(`media(imageSize: ${literal}).write(o0)`, 'synth')
+    assert.deepEqual(stepParam(program, 'synth/media', 'imageSize'), expected, literal)
+    assert.deepEqual(program.diagnostics, [], literal)
+  }
+  // An authored `-0` keeps its sign and is never "must be a number": it is an
+  // authored number, unlike the cloned one below.
+  const authored = compileProgram('media(imageSize: [-0, 1]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(authored, 'synth/media', 'imageSize'), [-0, 1])
+  assert.deepEqual(authored.diagnostics, [])
+  // A `-0` routed through a `let` is cloned JSON, so it becomes a plain 0 and
+  // the element is no longer an authored number: one S002, element zeroed.
+  const cloned = compileProgram('let z = -0\nmedia(imageSize: [1, z]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(cloned, 'synth/media', 'imageSize'), [1, 0])
+  assert.deepEqual(cloned.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Array element must be a number for 'imageSize' in media()",
+  }])
+  // A nested array is not a number either: one S002 per offending element.
+  const nested = compileProgram('media(imageSize: [1, [2]]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(nested, 'synth/media', 'imageSize'), [1, 0])
+  assert.deepEqual(nested.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Array element must be a number for 'imageSize' in media()",
+  }])
+})
+
 test('GAP-091 non-finite RGB and RGBA constructors follow the pinned color fallback', () => {
   for (const constructor of ['vec3(1 / 0, 0.5, 0)', 'vec4(1 / 0, 0.5, 0, 1)']) {
     for (const body of [
