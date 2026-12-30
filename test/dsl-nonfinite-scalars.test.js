@@ -426,3 +426,105 @@ test('direct JavaScript normalizeArguments rejects non-finite, null, and fractio
     assert.throws(() => noiseDef.normalizeArguments([{ name: 'speed', value: badInt }]), TypeError)
   }
 })
+
+// Boundary and guard edges beside the fail-closed paths above: rounding that
+// crosses the discrete-int limit, last-wins duplicate arguments, and array
+// literals whose non-finite elements normalize to null without a diagnostic.
+test('non-finite and boundary edges: int limit, duplicate names, array literals', () => {
+  const compile = (body, search = 'synth') => compileDsl(`search ${search}\n${body}\nrender(o0)`, registry)
+
+  // |x| < 2^24 is checked on the raw value and on the binary64 rounding, so a
+  // fractional value just under the limit is rejected rather than clamped.
+  for (const body of [
+    'noise(octaves: 16777215.5).write(o0)',
+    'noise(octaves: 16777216).write(o0)',
+    'noise(octaves: -16777216).write(o0)',
+    'noise(speed: 16777216).write(o0)',
+    'let s = 16777216\nnoise(octaves: s).write(o0)',
+  ]) {
+    assert.throws(() => compile(body), { code: 'S016' }, body)
+  }
+
+  // The mirror case still admits -16777215.5: its raw magnitude is under the
+  // limit and it rounds to -16777215, so it clamps instead of rejecting.
+  const mirrored = compile('noise(speed: -16777215.5).write(o0)')
+  assert.equal(mirrored.chains[0].steps[0].params.speed, -100)
+  assert.deepEqual(mirrored.diagnostics.map((diag) => diag.message), [
+    "Argument out of range for 'speed' in noise() (got -16777215, clamped to -100)",
+  ])
+
+  // A value inside the limit but outside [min, max] clamps with one S002.
+  const clamped = compile('noise(octaves: 16777215).write(o0)')
+  assert.equal(clamped.chains[0].steps[0].params.octaves, 8)
+  assert.deepEqual(clamped.diagnostics.map((diag) => diag.message), [
+    "Argument out of range for 'octaves' in noise() (got 16777215, clamped to 8)",
+  ])
+
+  // Float clamps keep the rounded value in the message and clamp on the bound.
+  for (const [body, expected, message] of [
+    ['noise(scaleX: 100.0001).write(o0)', 100, "Argument out of range for 'scaleX' in noise() (got 100.0001, clamped to 100)"],
+    ['noise(scaleX: 0.9999).write(o0)', 1, "Argument out of range for 'scaleX' in noise() (got 0.9999, clamped to 1)"],
+    ['noise(octaves: 8.5).write(o0)', 8, "Argument out of range for 'octaves' in noise() (got 9, clamped to 8)"],
+  ]) {
+    const compiled = compile(body)
+    assert.deepEqual(compiled.chains[0].steps[0].params[body.includes('octaves') ? 'octaves' : 'scaleX'], expected, body)
+    assert.deepEqual(compiled.diagnostics.map((diag) => diag.message), [message], body)
+  }
+
+  // A repeated named argument is not an arity error: the last one wins
+  // (upstream validator semantics), and a discarded copy is dropped before the
+  // parameter checks run, so it cannot trip the fail-closed int check either.
+  // That discard is the intended rule, not an exemption, and both halves are
+  // pinned: the singular form throws S016 for 1 / 0 and 16777215.5, while the
+  // same value discarded by a later duplicate compiles with the surviving value
+  // and no diagnostic. A discarded `seed: -1` keeps the same licence in
+  // test/seeded-language.test.js (`seed: -1, seed: 2` compiles).
+  assert.equal(compile('noise(scaleX: 5, scaleX: 6).write(o0)').chains[0].steps[0].params.scaleX, 6)
+  assert.throws(() => compile('noise(octaves: 1 / 0).write(o0)'), { code: 'S016' })
+  for (const [body, expected] of [
+    ['noise(octaves: 1 / 0, octaves: 3).write(o0)', 3],
+    ['noise(octaves: 0 / 0, octaves: 4).write(o0)', 4],
+    ['noise(octaves: 16777215.5, octaves: 2).write(o0)', 2],
+  ]) {
+    const discarded = compile(body)
+    assert.equal(discarded.chains[0].steps[0].params.octaves, expected, body)
+    assert.deepEqual(discarded.diagnostics, [], body)
+  }
+  // The surviving duplicate is still checked: the last-wins rule decides which
+  // argument is read, it does not exempt the one that is.
+  assert.throws(() => compile('noise(octaves: 3, octaves: 1 / 0).write(o0)'), { code: 'S016' })
+  // The same discard applies to a float parameter, whose surviving duplicate is
+  // still range-checked: the dropped 1 / 0 leaves no S002 behind.
+  const discardedFloat = compile('noise(scaleX: 1 / 0, scaleX: 6).write(o0)')
+  assert.equal(discardedFloat.chains[0].steps[0].params.scaleX, 6)
+  assert.deepEqual(discardedFloat.diagnostics, [])
+  assert.equal(compile('noise(scaleX: 6, scaleX: 1 / 0).write(o0)').chains[0].steps[0].params.scaleX, 75)
+
+  // Array literals bypass S002 for their elements, and an inline one keeps the
+  // raw values while a let-cloned one JSON-clones them to null, matching the
+  // scalar let path above. Sign is a separate rule: only scalar int parameters
+  // canonicalize -0; an array element keeps it in every form asserted below.
+  const inlineArray = compile('noise(scaleX: [1 / 0, 0 / 0]).write(o0)')
+  const inlineValues = inlineArray.chains[0].steps[0].params.scaleX
+  assert.equal(inlineValues.join(','), 'Infinity,NaN')
+  assert.deepEqual(inlineArray.diagnostics, [])
+
+  for (const body of ['let a = [1 / 0]\nnoise(scaleX: a).write(o0)', 'let a = [1 / 0]\nlet t = a\nnoise(scaleX: t).write(o0)']) {
+    const compiled = compile(body)
+    assert.deepEqual(compiled.chains[0].steps[0].params.scaleX, [null], body)
+    assert.deepEqual(compiled.diagnostics, [], body)
+  }
+  // Only scalar ints canonicalize -0; array elements keep it in every form.
+  const negZeroArray = compile('noise(scaleX: [-0]).write(o0)').chains[0].steps[0].params.scaleX
+  assert.ok(Object.is(negZeroArray[0], -0))
+  // A let-cloned and a part-scoped copy keep it too, with no diagnostic.
+  for (const body of [
+    'let a = [-0]\nnoise(scaleX: a).write(o0)',
+    'let a = [-0]\nlet t = a\nnoise(scaleX: t).write(o0)',
+    'part p {\n  let a = [-0]\n  noise(scaleX: a)\n}\nuse(p).write(o0)',
+  ]) {
+    const compiled = compile(body)
+    assert.ok(Object.is(compiled.chains[0].steps[0].params.scaleX[0], -0), body)
+    assert.deepEqual(compiled.diagnostics, [], body)
+  }
+})
