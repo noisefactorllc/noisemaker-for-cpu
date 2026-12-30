@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import { sourceEffectIds, UPSTREAM_REVISION } from '../src/effects/generated/upstream-snapshot.js'
 import { evaluateReleaseGate, parseArgs } from '../scripts/parity/release-gate.js'
@@ -14,7 +15,7 @@ const POLICY = { declaredSkips: DECLARED_SKIPS, acceptedFailures: ACCEPTED_FAILU
 
 // A summary output shaped like the real weekly run: every authority case
 // graded, no skip, and no accepted failure.
-function summaryOutput({ verdicts = {}, counts = {}, drop = [], extra = [] } = {}) {
+function summaryOutput({ verdicts = {}, counts = {}, drop = [], extra = [], strip = [] } = {}) {
   const lines = ['Reference provenance: 0 recorded, 403 unknown']
   const tally = { expected: 0, executed: 0, exact: 0, strict: 0, near: 0, defer: 0, skip: 0, fail: 0, missing: 0 }
   for (const id of sourceEffectIds) {
@@ -33,6 +34,7 @@ function summaryOutput({ verdicts = {}, counts = {}, drop = [], extra = [] } = {
   }
   lines.push(...extra)
   const summary = { sourceRevision: UPSTREAM_REVISION, size: 8, time: 0.25, seed: 1, tolerance: 2, ...tally, ...counts }
+  for (const key of strip) delete summary[key]
   lines.push(`PARITY-SUMMARY ${JSON.stringify(summary)}`)
   return `${lines.join('\n')}\n`
 }
@@ -195,4 +197,170 @@ test('the export-kit parity job refuses a release with a MISSING case', () => {
 test('the export-kit parity job refuses a release with an undeclared skip', () => {
   const result = runParityJob(summaryOutput({ verdicts: { 'filter/adjust': 'SKIP' } }))
   assert.notEqual(result.status, 0, 'an undeclared skip must fail the release job')
+})
+
+// --- Boundary and malformed-input regressions -----------------------------
+
+// The gate contract pins tolerance at exactly 2. One below and one above must
+// both fail, and so must a string that only looks like the number.
+test('the tolerance boundary rejects 1 and 3 but accepts exactly 2', () => {
+  assert.equal(evaluateReleaseGate(summaryOutput(), POLICY).ok, true)
+  for (const tolerance of [1, 3]) {
+    const result = evaluateReleaseGate(summaryOutput({ counts: { tolerance } }), POLICY)
+    assert.equal(result.ok, false, `tolerance=${tolerance} must fail`)
+    assert.ok(result.errors.includes(`PARITY-SUMMARY tolerance=${tolerance}, the contract is 2`), result.errors.join('\n'))
+  }
+  const stringly = evaluateReleaseGate(summaryOutput({ counts: { tolerance: '2' } }), POLICY)
+  assert.equal(stringly.ok, false, 'a string tolerance is not the number 2')
+  assert.ok(stringly.errors.some((error) => /^PARITY-SUMMARY tolerance=2, the contract is 2$/.test(error)), stringly.errors.join('\n'))
+})
+
+// A summary whose counts are off by one must fail on that count alone; every
+// case line still grades, and the identity check is the only knock-on finding.
+test('an off-by-one count fails even when every case line still grades', () => {
+  const result = evaluateReleaseGate(summaryOutput({ counts: { exact: 402, executed: 402 } }), POLICY)
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.includes('PARITY-SUMMARY executed=402, expected 403'), result.errors.join('\n'))
+  assert.ok(result.errors.includes('PARITY-SUMMARY exact=402, expected 403'), result.errors.join('\n'))
+  assert.ok(result.errors.includes('PARITY-SUMMARY expected does not equal executed + skip + missing'), result.errors.join('\n'))
+  assert.equal(result.errors.length, 3, result.errors.join('\n'))
+  assert.deepEqual(result.counts, { reported: 403, missing: 0, skip: 0, fail: 0 })
+})
+
+// The counts must be numbers, not numeric strings: a quoted "0" is a mismatch
+// even though it prints the same in the error text.
+test('string counts are rejected rather than coerced', () => {
+  const result = evaluateReleaseGate(summaryOutput({ counts: { skip: '0' } }), POLICY)
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.includes('PARITY-SUMMARY skip=0, expected 0'), result.errors.join('\n'))
+})
+
+// An object summary that omits required keys, or an array, fails every count it
+// cannot satisfy rather than defaulting to zero.
+test('a summary that is not a complete object fails the count cross-check', () => {
+  const list = evaluateReleaseGate(summaryOutput().replace(/^PARITY-SUMMARY .*$/m, 'PARITY-SUMMARY []'), POLICY)
+  assert.equal(list.ok, false)
+  assert.ok(list.errors.includes('PARITY-SUMMARY expected=undefined, expected 403'), list.errors.join('\n'))
+  assert.ok(list.errors.includes('PARITY-SUMMARY missing=undefined, expected 0'), list.errors.join('\n'))
+  const partial = evaluateReleaseGate(summaryOutput({ strip: ['tolerance'] }), POLICY)
+  assert.equal(partial.ok, false)
+  assert.ok(partial.errors.includes('PARITY-SUMMARY tolerance=undefined, the contract is 2'), partial.errors.join('\n'))
+  const noMissing = evaluateReleaseGate(summaryOutput({ strip: ['missing'] }), POLICY)
+  assert.equal(noMissing.ok, false)
+  assert.ok(noMissing.errors.includes('PARITY-SUMMARY missing=undefined, expected 0'), noMissing.errors.join('\n'))
+})
+
+test('malformed summary JSON reports the parse failure and nothing else', () => {
+  const result = evaluateReleaseGate(summaryOutput().replace(/^PARITY-SUMMARY .*$/m, 'PARITY-SUMMARY {"expected":403,'), POLICY)
+  assert.equal(result.ok, false)
+  assert.equal(result.errors.length, 1, result.errors.join('\n'))
+  assert.match(result.errors[0], /^PARITY-SUMMARY line is not JSON: /)
+  // Counts cannot be cross-checked without a summary, so they still report.
+  assert.deepEqual(result.counts, { reported: 403, missing: 0, skip: 0, fail: 0 })
+})
+
+// Only a bare `VERDICT id` line counts. Indented, lower-cased, and truncated
+// variants must not be graded, so the case shows up unreported.
+test('verdict lines must start the line and use the exact upper-case token', () => {
+  for (const rewrite of [
+    (line) => ` ${line}`,
+    (line) => line.replace(/^EXACT/, 'exact'),
+    (line) => line.replace(/^EXACT /, ''),
+  ]) {
+    const output = summaryOutput()
+      .split('\n')
+      .map((line) => (line.startsWith('EXACT filter/adjust ') ? rewrite(line) : line))
+      .join('\n')
+    const result = evaluateReleaseGate(output, POLICY)
+    assert.equal(result.ok, false)
+    assert.ok(result.errors.some((error) => /^1 authority cases are not reported: filter\/adjust$/.test(error)), result.errors.join('\n'))
+  }
+})
+
+test('a DEFER case line fails the gate on its own', () => {
+  const output = summaryOutput({ counts: { executed: 402, exact: 402 } })
+    .replace(/^EXACT filter\/adjust .*$/m, 'DEFER filter/adjust (deferred)')
+  const result = evaluateReleaseGate(output, POLICY)
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.includes('DEFER filter/adjust: a release accepts no deferred cases'), result.errors.join('\n'))
+})
+
+test('a NEAR case with no reviewed evidence fails the gate', () => {
+  const output = summaryOutput({ counts: { near: 1, exact: 402, executed: 403 } })
+    .replace(/^EXACT filter\/adjust .*$/m, 'NEAR filter/adjust (close)')
+  const result = evaluateReleaseGate(output, POLICY)
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.includes('NEAR filter/adjust: missing or invalid reviewed case evidence'), result.errors.join('\n'))
+})
+
+// CRLF logs (Windows runners) and logs without a trailing newline must grade
+// identically to the canonical LF output.
+test('CRLF and unterminated logs produce the same verdict as LF', () => {
+  const canonical = evaluateReleaseGate(summaryOutput(), POLICY)
+  assert.equal(canonical.ok, true)
+  assert.deepEqual(evaluateReleaseGate(summaryOutput().replace(/\n/g, '\r\n'), POLICY), canonical)
+  assert.deepEqual(evaluateReleaseGate(summaryOutput().replace(/\n$/, ''), POLICY), canonical)
+})
+
+test('an empty log fails with the summary and every unreported case', () => {
+  const result = evaluateReleaseGate('', POLICY)
+  assert.equal(result.ok, false)
+  assert.ok(result.errors.includes('expected one PARITY-SUMMARY line, found 0'))
+  assert.ok(result.errors.includes(`${sourceEffectIds.length} authority cases are not reported: ${sourceEffectIds.join(', ')}`), result.errors.join('\n'))
+})
+
+test('declarations must be arrays, not strings or missing values', () => {
+  for (const policy of [
+    { declaredSkips: '', acceptedFailures: [] },
+    { declaredSkips: [], acceptedFailures: undefined },
+    {},
+  ]) {
+    assert.throws(() => evaluateReleaseGate(summaryOutput(), policy), /explicit declaredSkips and acceptedFailures arrays/)
+  }
+})
+
+test('CLI option parsing rejects missing values, unknown flags, and extra operands', () => {
+  assert.throws(() => parseArgs(['log.txt', '--accepted-failures', '']), /--declared-skips is required/)
+  assert.throws(() => parseArgs(['log.txt', '--declared-skips', '']), /--accepted-failures is required/)
+  assert.throws(() => parseArgs(['log.txt', '--declared-skips']), /--declared-skips needs a value/)
+  assert.throws(() => parseArgs(['log.txt', '--declared-skips', '', '--accepted-failures', '', '--bogus']), /Unknown release-gate option --bogus/)
+  assert.throws(() => parseArgs(['--declared-skips', '', '--accepted-failures', '']), /usage: release-gate\.js/)
+  assert.throws(() => parseArgs(['a.txt', 'b.txt', '--declared-skips', '', '--accepted-failures', '']), /Unexpected argument b\.txt/)
+  assert.deepEqual(parseArgs(['log.txt', '--declared-skips', 'a/b, c/d  e/f', '--accepted-failures', 'x/y']), {
+    log: 'log.txt', declaredSkips: ['a/b', 'c/d', 'e/f'], acceptedFailures: ['x/y'],
+  })
+})
+
+// The script is the thing the release job actually runs, so exercise its exit
+// codes directly: 0 passing, 1 for gate findings, 2 for a usage or IO error.
+function runGate(args) {
+  const script = fileURLToPath(new URL('../scripts/parity/release-gate.js', import.meta.url))
+  return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
+}
+
+test('the release-gate CLI exits 0 on a pass and 1 with findings', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cpu-gate-cli-'))
+  const passing = join(dir, 'passing.log')
+  writeFileSync(passing, summaryOutput())
+  const pass = runGate([passing, '--declared-skips', '', '--accepted-failures', ''])
+  assert.equal(pass.status, 0, pass.stdout + pass.stderr)
+  assert.match(pass.stdout, /release gate: PASS\n$/)
+
+  const failing = join(dir, 'failing.log')
+  writeFileSync(failing, summaryOutput({ verdicts: { 'filter/crt': 'FAIL' } }))
+  const fail = runGate([failing, '--declared-skips', '', '--accepted-failures', ''])
+  assert.equal(fail.status, 1, fail.stdout + fail.stderr)
+  assert.match(fail.stdout, /^::error::FAIL filter\/crt is not an accepted failure$/m)
+  assert.match(fail.stdout, /release gate: FAIL \(1 findings\)\n$/)
+  assert.equal(fail.stdout.match(/^::error::/gm).length, 1)
+})
+
+test('the release-gate CLI exits 2 when the log or usage is unusable', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cpu-gate-cli-'))
+  const missing = runGate([join(dir, 'absent.log'), '--declared-skips', '', '--accepted-failures', ''])
+  assert.equal(missing.status, 2, missing.stdout + missing.stderr)
+  assert.match(missing.stderr, /ENOENT/)
+  const usage = runGate([join(dir, 'absent.log'), '--declared-skips', ''])
+  assert.equal(usage.status, 2, usage.stdout + usage.stderr)
+  assert.match(usage.stderr, /--accepted-failures is required/)
 })
