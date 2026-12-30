@@ -16,7 +16,17 @@ const config = JSON.parse(await readFile(resolve('export-kit/kit.config.json'), 
 const pkg = JSON.parse(await readFile(resolve('package.json'), 'utf8'))
 
 const engineBin = config.subtrees.find((entry) => entry.to === 'engine/bin/noisemaker-cpu.js')
-const cli = resolve(engineBin.from)
+
+// Hoisted helper so the module-scope lookup stays guarded. Dereferencing
+// `engineBin.from` directly throws TypeError while the file is still loading,
+// which collects zero tests and hides the invariant that actually broke; the
+// assertion names the missing subtree instead.
+function resolveEntryPoint(entry) {
+  assert.ok(entry, 'the kit must ship bin/noisemaker-cpu.js as its engine entry point')
+  return resolve(entry.from)
+}
+
+const cli = resolveEntryPoint(engineBin)
 
 function render(cliPath, programPath, outputPath) {
   return spawnSync(

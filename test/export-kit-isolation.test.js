@@ -16,6 +16,18 @@ const forbiddenRoots = ['export-kit', 'parity', 'scripts', 'test', '.github']
 const forbiddenMarkers = ['shaders.noisedeck.app', 'kits.noisedeck.app', 'cdn.noisefactor.io', '/2.5', '/3.0']
 
 function repositoryRelativePath(value) {
+  assertContainedRelative(value)
+  const relative = path.relative(root, path.resolve(root, value))
+  assert.ok(relative && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative), 'path must stay below the repository root')
+  return relative.split(path.sep).join('/')
+}
+
+// Kit-internal destinations (`subtrees[].to`, `requireFiles`, `engineBytesFrom`,
+// `inject.target`) are written relative to the kit, not the repository, so they
+// cannot be checked against the repository root — but they must still be
+// contained relative names. A `../..` destination is the shortest way to make
+// the exporter copy files outside the kit it just built.
+function assertContainedRelative(value, label = 'path') {
   assert.equal(typeof value, 'string', 'repository paths must be strings')
   assert.ok(value.trim(), 'repository paths must not be empty')
   assert.ok(!path.isAbsolute(value) && !path.win32.isAbsolute(value), 'repository paths must be relative')
@@ -24,11 +36,8 @@ function repositoryRelativePath(value) {
   for (const part of value.split('/')) {
     if (!part || part === '.') continue
     depth += part === '..' ? -1 : 1
-    assert.ok(depth >= 0, 'path must not leave the repository even temporarily')
+    assert.ok(depth >= 0, `${label} must not leave the repository even temporarily`)
   }
-  const relative = path.relative(root, path.resolve(root, value))
-  assert.ok(relative && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative), 'path must stay below the repository root')
-  return relative.split(path.sep).join('/')
 }
 
 function validateEntryKinds(kinds, fileOnly = false) {
@@ -79,6 +88,16 @@ function validateKitConfig(value) {
   assert.ok(Array.isArray(value.subtrees) && value.subtrees.length > 0, 'the kit must declare its sources')
   const paths = [...value.subtrees.map(subtree => subtree.from), ...value.licenses.map(license => license.from), value.compat.fromJsonList]
   for (const source of paths) repositoryRelativePath(source)
+  // Kit-internal destinations were previously unchecked: a `../..` target or an
+  // absolute one passed, and `LICENSES/...` showed the `to` field is a real path.
+  const destinations = [
+    ...value.subtrees.map(subtree => subtree.to),
+    ...value.licenses.map(license => license.to),
+    ...(value.requireFiles ?? []),
+    ...(value.engineBytesFrom ?? []),
+    value.inject.target,
+  ]
+  for (const destination of destinations) assertContainedRelative(destination, 'kit destination')
   for (const marker of forbiddenMarkers) {
     assert.ok(!JSON.stringify(value).toLowerCase().includes(marker), `export config contains ${marker}`)
   }
@@ -88,6 +107,13 @@ function validateKitConfig(value) {
 function validateReadme(value) {
   const tokens = [...new Set(value.match(/\{\{[\s\S]*?\}\}/g) ?? [])].sort()
   assert.deepEqual(tokens, [...placeholders].sort(), 'the README must use only the supported placeholders')
+  // The token scan above only sees balanced `{{...}}` pairs, so a template that
+  // lost (or doubled) one delimiter half is silently accepted: the exporter then
+  // ships a literal `{{NM_PROGRAM_NAME` to the user. No placeholder delimiter may
+  // survive once the three supported tokens are removed. Single braces in prose
+  // (the JS snippet on line 45) are untouched, so this cannot false-positive.
+  const stripped = placeholders.reduce((text, token) => text.replaceAll(token, ''), value)
+  assert.ok(!stripped.includes('{{') && !stripped.includes('}}'), 'the README leaves an unbalanced placeholder delimiter')
   for (const marker of forbiddenMarkers) {
     assert.ok(!value.toLowerCase().includes(marker), `README contains ${marker}`)
   }
@@ -225,4 +251,58 @@ test('metadata inputs must be regular files, while sources can be directories', 
 })
 test('declared repository paths must exist', () => {
   assert.throws(() => repositoryEntry('export-kit/kit.config.json/missing'), error => ['ENOENT', 'ENOTDIR'].includes(error.code))
+})
+
+// Regressions for boundaries the validators above used to accept. Each probe is
+// a plausible export-config edit, not a synthetic string: a renamed `to`, a
+// half-deleted placeholder delimiter, and a destination that escapes the kit.
+const escapingDestinations = [
+  ['subtree', (kit) => { kit.subtrees[0].to = '../outside' }],
+  ['subtree', (kit) => { kit.subtrees[0].to = '/etc/passwd' }],
+  ['license', (kit) => { kit.licenses[0].to = '../../LICENSES/x.txt' }],
+  ['requireFile', (kit) => { kit.requireFiles.push('../engine/src/index.js') }],
+  ['engineBytesFrom', (kit) => { kit.engineBytesFrom.push('../../etc') }],
+  ['injectTarget', (kit) => { kit.inject.target = '../program.dsl' }],
+]
+for (const [field, mutate] of escapingDestinations) {
+  test(`kit destinations reject an escaping ${field}`, () => {
+    const changed = structuredClone(config)
+    mutate(changed)
+    assert.throws(() => validateKitConfig(changed), { name: 'AssertionError' })
+  })
+}
+
+test('kit destinations still accept the shipped contained values', () => {
+  assert.doesNotThrow(() => validateKitConfig(config))
+  assert.doesNotThrow(() => assertContainedRelative('engine/bin/noisemaker-cpu.js'))
+  assert.doesNotThrow(() => assertContainedRelative('engine/'))
+})
+
+// The balanced-token scan cannot see a delimiter whose partner was deleted, so
+// these two probes passed before the delimiter check was added.
+for (const broken of ['{{NM_PROGRAM_NAME', 'NM_EFFECT_LIST}}', '{{NM_EFFECT_LIST}x}}']) {
+  test(`the README rejects an unbalanced delimiter ${JSON.stringify(broken)}`, () => {
+    assert.throws(() => validateReadme(`${readme}\n${broken}`), { name: 'AssertionError' })
+  })
+}
+
+test('the single braces in the README JS snippet are not placeholder delimiters', () => {
+  const snippet = readme.split('\n').find((line) => line.includes('import { CpuRenderer }'))
+  assert.ok(snippet, 'the README no longer documents the CpuRenderer import')
+  assert.doesNotThrow(() => validateReadme(readme))
+})
+
+// `subtrees[].to` is what the exporter actually writes, so requireFiles must stay
+// covered by a destination; otherwise a required file ships nowhere.
+for (const required of config.requireFiles) {
+  test(`required file ${required} is covered by a subtree destination`, () => {
+    const destinations = config.subtrees.map((subtree) => subtree.to.replace(/\/+$/, ''))
+    assert.ok(destinations.some((to) => required === to || required.startsWith(`${to}/`)), `${required} is not under any subtree destination`)
+  })
+}
+
+test('the engine entry point is declared exactly once', () => {
+  const declared = config.subtrees.filter((subtree) => subtree.to === 'engine/bin/noisemaker-cpu.js')
+  assert.equal(declared.length, 1)
+  assert.equal(declared[0].from, 'bin/noisemaker-cpu.js')
 })
