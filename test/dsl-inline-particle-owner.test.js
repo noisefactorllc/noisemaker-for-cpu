@@ -140,6 +140,40 @@ test('both programs render on the CPU reference and the replacement changes the 
   assert.notDeepEqual([...a.toRgba8()], [...b.toRgba8()])
 })
 
+test('a skipped emitter alone leaves the renderer its own chain-scoped particles', () => {
+  const noEmitter = compileDsl(program('noise(seed: 2).pointsRender().write(o0)'), registry)
+  const render = findStep(noEmitter, 'render.pointsRender')
+  assert.equal(render.shared, undefined)
+  assert.equal(render.state.global_xyz, 'global_xyz_chain_0')
+
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const pixels = (body) => [...renderer.render(program(body), { width: 16, height: 16 }).toRgba8()]
+  const plain = pixels('noise(seed: 2).pointsRender().write(o0)')
+  // A skipped emitter allocates nothing, so the render must be unchanged.
+  assert.deepEqual(pixels('noise(seed: 2).pointsEmit(_id: "e", stateSize: x512, _skip: true).pointsRender().write(o0)'), plain)
+  assert.deepEqual(pixels('noise(seed: 2).pointsEmit(stateSize: x512, _skip: true).pointsRender().write(o0)'), plain)
+})
+
+test('a skipped emitter after a live one does not take over the live pipeline', () => {
+  const renderer = new CpuRenderer({ registry, kernelFactories })
+  const pixels = (body) => [...renderer.render(program(body), { width: 16, height: 16 }).toRgba8()]
+  const live = pixels('noise(seed: 2).pointsEmit(_id: "a", stateSize: x256).pointsRender().write(o0)')
+  // A larger stateSize on the skipped emitter must not resize the live buffers.
+  assert.deepEqual(
+    pixels('noise(seed: 2).pointsEmit(_id: "a", stateSize: x256).pointsEmit(_id: "b", stateSize: x1024, _skip: true).pointsRender().write(o0)'),
+    live,
+  )
+  assert.deepEqual(
+    pixels('noise(seed: 2).pointsEmit(_id: "a", stateSize: x256).pointsEmit(stateSize: x1024, _skip: true).pointsRender().write(o0)'),
+    live,
+  )
+  // Positive control: the same emitter without _skip does change the render.
+  assert.notDeepEqual(
+    pixels('noise(seed: 2).pointsEmit(_id: "a", stateSize: x256).pointsEmit(_id: "b", stateSize: x1024).pointsRender().write(o0)'),
+    live,
+  )
+})
+
 test('an emitter keyed after an inline replacement owns its particles for the renderer', () => {
   const plan = compileDsl(program(
     'noise(seed: 2).solid().pointsEmit(_id: "emit3", stateSize: x64).pointsRender().write(o0)',

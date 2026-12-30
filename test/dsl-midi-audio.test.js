@@ -40,6 +40,32 @@ for (const call of ['midi(channel: 1, min: 0.8)', 'audio(band: audioBand.low, mi
   })
 }
 
+test('an audio() minimum bound through a let still resolves to its silent minimum', (t) => {
+  const warnings = t.mock.method(console, 'warn', () => {})
+  const program = compileDsl(`search vj
+let floor = 0.22
+afterimageCourt(bass: audio(low, floor)).write(o0)
+render(o0)`, createDefaultRegistry())
+  assert.deepEqual(program.diagnostics, [])
+  assert.equal(warnings.mock.callCount(), 1)
+  // The descriptor never becomes live automation offline: the bound minimum is used.
+  assert.deepEqual(program.chains[0].steps[0].params.bass, 0.22)
+})
+
+for (const [source, message] of [
+  ['noise(scaleX: audio()).write(o0)', /audio\(\) requires 'band' argument/],
+  ['noise(scaleX: audio(nope: 1)).write(o0)', /audio\(\) unknown parameter 'nope'/],
+  ['noise(scaleX: midi()).write(o0)', /midi\(\) requires 'channel' or 'zone' argument/],
+  ['noise(scaleX: midi(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)).write(o0)', /midi\(\) name, id, cc, nrpn, zone and members are keyword-only/],
+]) {
+  test(`unsupported input keeps its own validation: ${message.source}`, () => {
+    assert.throws(
+      () => compileDsl(`search synth\n${source}\nrender(o0)`, createDefaultRegistry()),
+      (err) => err?.name === 'DslError' && message.test(err.message),
+    )
+  })
+}
+
 test('real-time descriptors are not CPU automation values', () => {
   assert.equal(isAutomationValue({ type: 'Midi' }), false)
   assert.equal(isAutomationValue({ type: 'Audio' }), false)
