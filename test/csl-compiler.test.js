@@ -146,6 +146,50 @@ test('CSL integer division truncates toward zero', () => {
   assert.deepEqual(run('vec4 main() { int positive = 5 / 2; int negative = -5 / 2; positive /= 2; return vec4(float(positive), float(negative), 0.0, 1.0); }'), [1, -2, 0, 1])
 })
 
+test('CSL generated loop guard admits exactly the limit and resets per pixel', () => {
+  clearCslCache()
+  const exact = compileCsl('vec4 main() { for (int i = 0; i < 8; i++) { } return vec4(1.0); }', { maxLoopIterations: 8 })
+  assert.deepEqual([...(() => { const out = new Float32Array(4); exact.runPixel(context(), out); return out })()], [1, 1, 1, 1])
+
+  // The guard counts iterations, not loop entries: one past the limit trips it.
+  const over = compileCsl('vec4 main() { for (int i = 0; i < 9; i++) { } return vec4(1.0); }', { maxLoopIterations: 8 })
+  assert.throws(() => over.runPixel(context(), new Float32Array(4)), /CSL loop iteration limit exceeded \(8\)/)
+
+  // Nested loops share one counter, so inner iterations are budgeted too.
+  const nested = compileCsl('vec4 main() { for (int i = 0; i < 4; i++) { for (int j = 0; j < 4; j++) { } } return vec4(1.0); }', { maxLoopIterations: 8 })
+  assert.throws(() => nested.runPixel(context(), new Float32Array(4)), /CSL loop iteration limit exceeded/)
+
+  // The counter is per-call: a kernel that fits the budget stays runnable.
+  for (let pass = 0; pass < 3; pass += 1) exact.runPixel(context(), new Float32Array(4))
+})
+
+test('CSL compiler rejects non-finite and out-of-range loop limits', () => {
+  const source = 'vec4 main() { return vec4(1.0); }'
+  assert.throws(() => compileCsl(source, { maxLoopIterations: Number.NaN }), /positive safe integer/)
+  assert.throws(() => compileCsl(source, { maxLoopIterations: Number.POSITIVE_INFINITY }), /positive safe integer/)
+  assert.throws(() => compileCsl(source, { maxLoopIterations: 10_000_001 }), /no greater than 10000000/)
+  // The documented ceiling itself is accepted.
+  assert.ok(compileCsl(source, { maxLoopIterations: 10_000_000 }).runPixel)
+})
+
+test('CSL compile cache keys on loop limit and source name, not source text alone', () => {
+  clearCslCache()
+  const source = 'uniform float k = 1.0; vec4 main() { for (int i = 0; i < 16; i++) { } return vec4(k); }'
+  const defaulted = compileCsl(source)
+  const limited = compileCsl(source, { maxLoopIterations: 8 })
+  assert.notEqual(limited, defaulted)
+  // 16 iterations fit the default 4096 budget but not the tightened one, so the
+  // two entries must stay distinct instead of sharing the first compile.
+  assert.deepEqual([...(() => { const out = new Float32Array(4); defaulted.runPixel(context(), out); return out })()], [1, 1, 1, 1])
+  assert.throws(() => limited.runPixel(context(), new Float32Array(4)), /CSL loop iteration limit exceeded \(8\)/)
+  assert.equal(compileCsl(source), defaulted)
+
+  const one = compileCsl(source, { sourceName: 'one.csl' })
+  const two = compileCsl(source, { sourceName: 'two.csl' })
+  assert.notEqual(one, two)
+  assert.deepEqual([one.sourceName, two.sourceName], ['one.csl', 'two.csl'])
+})
+
 test('CSL compiler bounds the compile cache and evicts the least recently used entry', () => {
   clearCslCache()
   const source = (index) => `uniform float k = ${index}.0; vec4 main() { return vec4(k); }`

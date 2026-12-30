@@ -132,6 +132,99 @@ test('CLI effect command auto-wires every volume and loop domain into a renderab
   }
 })
 
+test('CLI rejects out-of-range numeric options and the render pixel cap', () => {
+  const cases = [
+    [['effect', 'noise', '--width', '0'], /width must be a positive integer/],
+    [['effect', 'noise', '--width', '8.5'], /width must be a positive integer/],
+    [['effect', 'noise', '--width', '8px'], /width must be a positive integer/],
+    [['effect', 'noise', '--height', '0'], /height must be a positive integer/],
+    [['effect', 'noise', '--time=1e999'], /time must be finite/],
+    [['effect', 'noise', '--seed=1.5'], /seed must be an integer/],
+    [['animate', 'synth/curl', '--frame-count=0'], /frame-count must be a positive integer/],
+    [['animate', 'synth/curl', '--fps=0'], /fps must be a positive integer/],
+    [['animate', 'synth/curl', '--speed=1e999'], /speed must be finite/],
+  ]
+  for (const [args, pattern] of cases) {
+    const result = run(args)
+    assert.notEqual(result.status, 0, args.join(' '))
+    assert.match(result.stderr, pattern, args.join(' '))
+  }
+
+  // 4097 x 4096 = 16,781,312 pixels, just past the documented 16,777,216 cap.
+  for (const [width, height] of [['4097', '4096'], ['4096', '4097']]) {
+    const result = run(['effect', 'synth/solid', '--width', width, '--height', height])
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /render exceeds the 16,777,216 pixel CLI limit/)
+  }
+
+  // Accept side of the same boundary: exactly 16,777,216 pixels (4096 x 4096)
+  // must clear the cap check. `csl` is used because its argument parsing runs
+  // before any shader is read, so an empty stdin still proves the cap passed -
+  // only the shader diagnostic follows. A real 4096x4096 render is deliberately
+  // not attempted here (memory/time), and compare against the 1-pixel-over run
+  // above to show the cap is what separated them.
+  const atCap = run(['csl', '-', '--width=4096', '--height=4096'], { input: '' })
+  assert.notEqual(atCap.status, 0)
+  assert.doesNotMatch(atCap.stderr, /pixel CLI limit/)
+  assert.match(atCap.stderr, /CSL program requires vec4 main\(\)/)
+})
+
+test('CLI rejects malformed options and assignments with actionable diagnostics', () => {
+  const cases = [
+    [['effect', 'noise', '-x'], /Unknown option "-x"/],
+    [['effect', 'noise', '--nope=1'], /Unknown option "--nope"/],
+    [['effect', 'noise', '--height'], /Option --height requires a value/],
+    [['effect', 'noise', '--param', 'scaleX'], /Expected NAME=VALUE, received "scaleX"/],
+    [['apply', 'filter/invert'], /apply requires an input file/],
+    [['frobnicate'], /Unknown command "frobnicate"/],
+  ]
+  for (const [args, pattern] of cases) {
+    const result = run(args)
+    assert.notEqual(result.status, 0, args.join(' '))
+    assert.match(result.stderr, pattern, args.join(' '))
+  }
+
+  // Option lookup uses the own-key set only: inherited prototype names are not
+  // numeric options, so they must be reported as unknown instead of being
+  // accepted (previously `--constructor=1` parsed as a numeric value and rendered).
+  for (const key of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+    const result = run(['effect', 'synth/solid', '--width=2', '--height=2', `--${key}=1`])
+    assert.notEqual(result.status, 0, `--${key}`)
+    assert.match(result.stderr, new RegExp(`Unknown option "--${key}"`), `--${key}`)
+  }
+})
+
+test('CLI volume auto-wiring rejects prototype-named volumeSize choices', () => {
+  // volumeSize choices live in a plain object. Resolving an inherited key there
+  // used to emit a function's source into the generated DSL, surfacing as an
+  // unrelated parser error ("Expected )"); the effect parameter must instead be
+  // left for the DSL's own enum diagnostic.
+  for (const value of ['x.constructor', 'x.__proto__', 'x.toString']) {
+    const result = run(['effect', 'filter3d/palette3d', '--width=1', '--height=1', '--param', `volumeSize=${value}`, '--output', 'unused.png'])
+    assert.notEqual(result.status, 0, value)
+    assert.match(result.stderr, /Cannot resolve enum value for 'volumeSize'/, value)
+    assert.doesNotMatch(result.stderr, /Expected "\)"/, value)
+  }
+})
+
+test('CLI csl rejects mistyped uniforms and malformed texture bindings', () => {
+  const shader = 'uniform int n; uniform bool b; uniform vec3 v; uniform sampler2D tex; vec4 main() { return vec4(1.0); }'
+  const cases = [
+    [['--uniform', 'n=1.5'], /CSL uniform "n" must be an integer/],
+    [['--uniform', 'b=1'], /CSL uniform "b" must be boolean/],
+    [['--uniform', 'v=[1,2]'], /CSL uniform "v" must be a vec3 JSON array/],
+    [['--uniform', 'tex=1'], /CSL sampler "tex" must be supplied with --texture/],
+    [['--uniform', 'missing=1'], /Unknown CSL uniform "missing"/],
+    [['--texture', 'tex='], /Expected NAME=FILE, received "tex="/],
+    [['--texture', '=/tmp/x.png'], /Expected NAME=FILE, received "=\/tmp\/x.png"/],
+  ]
+  for (const [extra, pattern] of cases) {
+    const result = run(['csl', '-', ...extra], { input: shader })
+    assert.notEqual(result.status, 0, extra.join(' '))
+    assert.match(result.stderr, pattern, extra.join(' '))
+  }
+})
+
 test('CLI apply rejects non-image domains with a direct command-level diagnostic', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'noisemaker-cpu-'))
   try {

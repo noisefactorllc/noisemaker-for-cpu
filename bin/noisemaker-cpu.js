@@ -80,7 +80,9 @@ function parseOptions(tokens) {
       options[`${key}s`].push(value)
       continue
     }
-    if (!strings.has(key) && !(key in numbers)) throw new Error(`Unknown option "--${key}"`)
+    // Object.hasOwn (not `in`) so inherited prototype keys such as `constructor`
+    // or `__proto__` are rejected instead of accepting any numeric value.
+    if (!strings.has(key) && !Object.hasOwn(numbers, key)) throw new Error(`Unknown option "--${key}"`)
     options[dest[key] ?? key] = strings.has(key) ? value : Number(value)
   }
   if (!Number.isInteger(options.width) || options.width <= 0) throw new Error('width must be a positive integer')
@@ -151,9 +153,13 @@ function effectProgram(effect, assignments) {
   }
   if (effect.domain.startsWith('volume-')) {
     const suppliedSize = assignments.find(({ name }) => name === 'volumeSize')?.value
+    // `choices` is a plain object, so an inherited key (`constructor`, `__proto__`,
+    // ...) must not be read: it would leak a function's source into the generated
+    // DSL instead of leaving the bad value for the DSL's own enum diagnostic.
+    const choices = effect.params.volumeSize?.choices
     const choiceKey = typeof suppliedSize === 'string' ? suppliedSize.split('.').at(-1) : null
     const volumeSize = choiceKey
-      ? (effect.params.volumeSize?.choices?.[choiceKey] ?? effect.params.volumeSize?.default ?? 16)
+      ? (choices && Object.hasOwn(choices, choiceKey) ? choices[choiceKey] : effect.params.volumeSize?.default ?? 16)
       : (suppliedSize ?? effect.params.volumeSize?.default ?? 16)
     const search = 'search synth3d, filter3d, render'
     if (effect.domain === 'volume-generator') return `${search}\n${call}.render3d().write(o0)\nrender(o0)`
