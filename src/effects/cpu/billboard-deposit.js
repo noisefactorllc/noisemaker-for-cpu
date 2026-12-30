@@ -452,6 +452,9 @@ export function pointsBillboardRenderDepositAdapter({ pass, uniforms, bindings, 
           shadeParticle(shapeMode, spriteTex, spriteMeanTex, u, spriteV, pixelColor, opacity, blurRadius, src)
         }
 
+        // A non-finite fragment (a diverged agent color or opacity) is not drawable: discard it
+        // like a culled particle instead of adding NaN/Infinity into the destination.
+        if (!Number.isFinite(src[0]) || !Number.isFinite(src[1]) || !Number.isFinite(src[2]) || !Number.isFinite(src[3])) continue
         const offset = (storageRow * destWidth + col) * 4
         if (premultiplied) {
           const inverseSrcAlpha = 1 - src[3]

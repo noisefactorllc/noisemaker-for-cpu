@@ -255,6 +255,9 @@ export function dlaDepositGridAdapter({ uniforms, inputs, destination }) {
     if (offset === null) continue
 
     const rgba = texelFetchAgent(rgbaTex, sx, sy)
+    // Same non-finite discard rule as the other four deposit adapters: a diverged agent color
+    // (or a diverged `deposit` uniform) is not drawable and must not poison the pixel.
+    if (!Number.isFinite(rgba[0]) || !Number.isFinite(rgba[1]) || !Number.isFinite(rgba[2]) || !Number.isFinite(energy)) continue
     // fragColor = vec4(v_color * energy, energy) -- alpha is `energy` alone, NOT rgba.a * energy.
     data[offset] += rgba[0] * energy
     data[offset + 1] += rgba[1] * energy
@@ -296,6 +299,9 @@ export function leniaDepositAdapter({ uniforms, inputs, destination }) {
     const clipY = xyz[1] * 2 - 1
     const offset = scatterPointPixel(clipX, clipY, 1, destWidth, destHeight)
     if (offset === null) continue
+    // A diverged deposit amount is not drawable: discard the agent instead of adding
+    // NaN/Infinity into the destination (same rule as the color-scaling adapters).
+    if (!Number.isFinite(depositAmount)) continue
 
     // Additive blending writes back to the half-float attachment after every point.
     data[offset] = halfFloatBlend ? float16Truncate(data[offset] + depositAmount) : data[offset] + depositAmount
@@ -315,11 +321,25 @@ function metalTrail(destination, bindings) {
   return !bindings?.legacy1x && (destination.format === 'rgba16f' || destination.format === 'rgba16float')
 }
 
+// A live agent whose stored color went non-finite (`NaN`/`+/-Infinity`, e.g. an effect whose
+// own state diverged) would otherwise add it straight into the destination, turning every
+// channel it touches non-finite; `+/-Infinity` can never be recovered by later writes while the
+// plain `NaN` path also skips `float16Truncate`'s rounding. The point is then not drawable, so
+// discard it exactly like an out-of-range position (the same explicit non-finite guard
+// `scatterPointPixel` applies to the clip position) instead of poisoning the pixel.
 function addTrailColor(data, offset, color, amount, half) {
+  // The scale amount (`deposit`) is a uniform, not agent state, but a diverged one is just as
+  // undrawable: `col * NaN` would turn an otherwise finite color non-finite at every touched
+  // pixel, so the same discard rule covers it (lenia/dla guard their own amount uniforms too).
+  if (!Number.isFinite(amount)) return false
+  for (let i = 0; i < 4; i += 1) {
+    if (!Number.isFinite(color[i])) return false
+  }
   for (let i = 0; i < 4; i += 1) {
     const value = data[offset + i] + color[i] * amount
     data[offset + i] = half ? float16Truncate(value) : value
   }
+  return true
 }
 
 // `points/physarum:deposit` <- deposit.vert + deposit.frag.
@@ -353,7 +373,7 @@ export function physarumDepositAdapter({ uniforms, bindings, inputs, destination
     if (offset === null) continue
 
     const col = texelFetchAgent(rgbaTex, sx, sy)
-    addTrailColor(data, offset, col, deposit, half)
+    if (!addTrailColor(data, offset, col, deposit, half)) continue
     pixels += 1
   }
 
@@ -400,7 +420,7 @@ export function pointsRenderDepositAdapter({ uniforms, bindings, inputs, destina
     if (offset === null) continue
 
     const col = texelFetchAgent(rgbaTex, sx, sy)
-    addTrailColor(data, offset, col, 1, half)
+    if (!addTrailColor(data, offset, col, 1, half)) continue
     pixels += 1
   }
 

@@ -23,6 +23,9 @@ export function flow3dDepositAdapter({ pass, uniforms, inputs, destination }) {
     const stateY = Math.floor(agentIndex / stateWidth)
     const state1 = texelFetchAgent(stateTex1, stateX, stateY)
     const state2 = texelFetchAgent(stateTex2, stateX, stateY)
+    // A diverged agent color is not drawable: discard the point like an off-atlas position
+    // instead of adding NaN/Infinity into the atlas.
+    if (!Number.isFinite(state2[0]) || !Number.isFinite(state2[1]) || !Number.isFinite(state2[2])) continue
 
     const atlasX = state1[0]
     const atlasY = Math.fround(state1[1] + Math.floor(state1[2]) * volumeSize)

@@ -1044,3 +1044,122 @@ test('registerScatterAdapter still rejects malformed registrations (registry con
   assert.throws(() => registerScatterAdapter('', dlaDepositGridAdapter), TypeError)
   assert.throws(() => registerScatterAdapter('x/y:z', null), TypeError)
 })
+
+// =========================================================================================
+// non-finite agent state: every deposit adapter discards, none poisons its destination
+// =========================================================================================
+// The adapters already discard a non-finite CLIP POSITION and a non-finite `float16Truncate`
+// result (see `scatterPointPixel`'s guard above). Agent COLOR and the deposit uniforms were the
+// remaining unguarded boundary: a live agent whose own rgba state diverged added `NaN`/`Infinity`
+// straight into the destination, and `+Infinity` can never be recovered by later additive writes.
+// A divergent, non-drawable agent must be discarded exactly like a culled one: `pixels` unchanged
+// and every destination channel still finite.
+
+function assertAllFinite(surface, message) {
+  assert.ok(surface.data.every((value) => Number.isFinite(value)), message)
+}
+
+test('pointsRender deposit discards a non-finite agent color instead of poisoning the pixel', () => {
+  const xyzTex = makeAgentSurface(2, 1)
+  const rgbaTex = makeAgentSurface(2, 1)
+  pokeAgent(xyzTex, 0, 0, [0.5, 0.5, 0, 1])
+  pokeAgent(rgbaTex, 0, 0, [NaN, 0, 0, 1])
+  pokeAgent(xyzTex, 1, 0, [0.25, 0.25, 0, 1])
+  pokeAgent(rgbaTex, 1, 0, [0, Infinity, 0, 1])
+  const destination = new Surface(4, 4)
+  const result = pointsRenderDepositAdapter({ uniforms: FLAT_VIEW_UNIFORMS, inputs: { xyzTex, rgbaTex }, destination })
+  assert.equal(result.pixels, 0)
+  assertAllFinite(destination, 'a discarded non-finite color must leave the destination all-zero and finite')
+  assert.ok(destination.data.every((value) => value === 0))
+})
+
+test('physarum deposit discards a non-finite agent color in both the float and half-float paths', () => {
+  const xyzTex = makeAgentSurface(1, 1)
+  const rgbaTex = makeAgentSurface(1, 1)
+  pokeAgent(xyzTex, 0, 0, [0.5, 0.5, 0, 1])
+  pokeAgent(rgbaTex, 0, 0, [-Infinity, 0, 0, 1])
+  for (const format of ['rgba32f', 'rgba16f']) {
+    const destination = new Surface(4, 4)
+    destination.format = format
+    const result = physarumDepositAdapter({ uniforms: { deposit: 0.5 }, inputs: { xyzTex, rgbaTex }, destination })
+    assert.equal(result.pixels, 0, `${format}: a non-finite color is not drawable`)
+    assertAllFinite(destination, `${format}: the discarded write must not reach the destination`)
+  }
+})
+
+test('physarum deposit discards every agent when its deposit uniform is non-finite', () => {
+  // The scale amount is a uniform, so it is not covered by the per-agent color guard: before this
+  // fix `col * NaN` / `col * Infinity` reached the destination at every touched pixel while
+  // `pixels` still counted the agent as drawn. dla (`energy`) and lenia (`depositAmount`) already
+  // discard on their own non-finite amount; physarum must behave the same.
+  const xyzTex = makeAgentSurface(1, 1)
+  const rgbaTex = makeAgentSurface(1, 1)
+  pokeAgent(xyzTex, 0, 0, [0.5, 0.5, 0, 1])
+  pokeAgent(rgbaTex, 0, 0, [1, 0.5, 0.25, 1]) // finite, drawable color
+  for (const deposit of [NaN, Infinity, -Infinity]) {
+    const destination = new Surface(4, 4)
+    const result = physarumDepositAdapter({ uniforms: { deposit }, inputs: { xyzTex, rgbaTex }, destination })
+    assert.equal(result.pixels, 0, `deposit=${deposit} is not drawable`)
+    assertAllFinite(destination, `deposit=${deposit}: the discarded write must not reach the destination`)
+    assert.ok(destination.data.every((value) => value === 0))
+  }
+})
+
+test('dla depositGrid discards a non-finite stuck-agent color', () => {
+  const xyzTex = makeAgentSurface(1, 1)
+  const velTex = makeAgentSurface(1, 1)
+  const rgbaTex = makeAgentSurface(1, 1)
+  pokeAgent(xyzTex, 0, 0, [0.5, 0.5, 0, 1])
+  pokeAgent(velTex, 0, 0, [0, 1, 0, 0]) // justStuck
+  pokeAgent(rgbaTex, 0, 0, [NaN, NaN, NaN, 1])
+  const destination = new Surface(4, 4)
+  const result = dlaDepositGridAdapter({ uniforms: { deposit: 1 }, inputs: { xyzTex, velTex, rgbaTex }, destination })
+  assert.equal(result.pixels, 0)
+  assert.ok(destination.data.every((value) => value === 0))
+})
+
+test('lenia deposit discards every agent when its depositAmount uniform is non-finite', () => {
+  const xyzTex = makeAgentSurface(1, 1)
+  pokeAgent(xyzTex, 0, 0, [0.5, 0.5, 0, 1])
+  for (const depositAmount of [NaN, Infinity]) {
+    const destination = new Surface(4, 4)
+    const result = leniaDepositAdapter({ uniforms: { depositAmount }, inputs: { xyzTex }, destination })
+    assert.equal(result.pixels, 0, `depositAmount=${depositAmount} is not drawable`)
+    assert.ok(destination.data.every((value) => value === 0))
+  }
+})
+
+test('flow3d deposit discards a non-finite agent color instead of poisoning the atlas', () => {
+  const stateTex1 = makeAgentSurface(1, 1)
+  const stateTex2 = makeAgentSurface(1, 1)
+  pokeAgent(stateTex1, 0, 0, [1.25, 2.25, 0, 0])
+  pokeAgent(stateTex2, 0, 0, [0.25, NaN, 0.75, 1])
+  const destination = new Surface(4, 4)
+  const result = flow3dDepositAdapter({ uniforms: { density: 100, volumeSize: 4 }, inputs: { stateTex1, stateTex2 }, destination })
+  assert.equal(result.pixels, 0)
+  assert.ok(destination.data.every((value) => value === 0))
+})
+
+test('billboard deposit discards a quad whose fragment is non-finite (additive and premultiplied)', () => {
+  const xyzTex = makeAgentSurface(1, 1)
+  pokeAgent(xyzTex, 0, 0, [0.4375, 0.4375, 0, 1])
+  const uniforms = { ...BILLBOARD_BASE_UNIFORMS, pointSize: 2, shapeMode: 1, depositOpacity: 100 }
+  for (const [pass, agentColor] of [
+    [ADDITIVE_PASS, [NaN, 0, 0, 1]],
+    [PREMULTIPLIED_PASS, [1, 0, 0, NaN]],
+  ]) {
+    const rgbaTex = makeAgentSurface(1, 1)
+    pokeAgent(rgbaTex, 0, 0, agentColor)
+    const destination = new Surface(8, 8)
+    destination.clear([0.25, 0.25, 0.25, 0.25])
+    const result = pointsBillboardRenderDepositAdapter({
+      pass,
+      uniforms,
+      inputs: { xyzTex, rgbaTex, spriteTex: new Surface(1, 1) },
+      destination,
+    })
+    assert.equal(result.pixels, 0, `${pass.name}: a non-finite fragment covers no pixels`)
+    assertAllFinite(destination, `${pass.name}: the seed must survive untouched`)
+    assert.deepEqual(pixelAt(destination, 4, 3), [0.25, 0.25, 0.25, 0.25], `${pass.name}: seed kept`)
+  }
+})
