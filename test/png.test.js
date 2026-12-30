@@ -99,6 +99,85 @@ test('decodePng rejects oversized dimensions and bounded-inflate bombs', () => {
   assert.throws(() => decodePng(bomb), /decompressed data exceeds the expected scanline length/)
 })
 
+function header(width, height, colorType, bitDepth = 8, interlace = 0) {
+  const output = Buffer.alloc(13)
+  output.writeUInt32BE(width, 0)
+  output.writeUInt32BE(height, 4)
+  output[8] = bitDepth
+  output[9] = colorType
+  output[12] = interlace
+  return output
+}
+
+const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+
+test('decodePng expands an indexed palette and per-entry tRNS alpha', () => {
+  const palette = Buffer.from([10, 20, 30, 40, 50, 60])
+  const indexed = Buffer.concat([
+    SIGNATURE,
+    pngChunk('IHDR', header(2, 1, 3)),
+    pngChunk('PLTE', palette),
+    pngChunk('tRNS', Buffer.from([128])),
+    pngChunk('IDAT', deflateSync(Buffer.from([0, 0, 1]))),
+    pngChunk('IEND'),
+  ])
+  assert.deepEqual([...decodePng(indexed).data], [10, 20, 30, 128, 40, 50, 60, 255])
+
+  const outOfRange = Buffer.concat([
+    SIGNATURE,
+    pngChunk('IHDR', header(1, 1, 3)),
+    pngChunk('PLTE', palette),
+    pngChunk('IDAT', deflateSync(Buffer.from([0, 2]))),
+    pngChunk('IEND'),
+  ])
+  assert.throws(() => decodePng(outOfRange), /PNG palette index 2 is out of range/)
+})
+
+test('decodePng concatenates split IDAT payloads before inflating', () => {
+  const compressed = deflateSync(Buffer.from([0, 1, 2, 3, 4]))
+  const split = Buffer.concat([
+    SIGNATURE,
+    pngChunk('IHDR', header(1, 1, 6)),
+    pngChunk('IDAT', compressed.subarray(0, 3)),
+    pngChunk('IDAT', compressed.subarray(3)),
+    pngChunk('IEND'),
+  ])
+  assert.deepEqual([...decodePng(split).data], [1, 2, 3, 4])
+})
+
+test('decodePng rejects unsupported bit depth, interlacing, row filters, and trailing bytes', () => {
+  const scans = (bytes) => deflateSync(Buffer.from(bytes))
+  const build = (ihdr, idat, tail = Buffer.alloc(0)) => Buffer.concat([
+    SIGNATURE, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND'), tail,
+  ])
+
+  assert.throws(() => decodePng(build(header(1, 1, 6, 16), scans([0, 1, 2, 3, 4]))), /Unsupported PNG bit depth 16; expected 8/)
+  assert.throws(() => decodePng(build(header(1, 1, 6, 8, 1), scans([0, 1, 2, 3, 4]))), /Interlaced PNG images are not supported/)
+  assert.throws(() => decodePng(build(header(1, 1, 6), scans([5, 1, 2, 3, 4]))), /Unsupported PNG row filter 5/)
+  assert.throws(() => decodePng(build(header(1, 1, 6), scans([0, 1, 2, 3, 4]), Buffer.from([0]))), /trailing data after IEND/)
+})
+
+test('decodePng reports truncated chunks and non-consecutive IDAT separately', () => {
+  const valid = Buffer.from(encodePng({ width: 1, height: 1, data: Uint8Array.of(1, 2, 3, 4) }))
+  const parsed = chunks(valid)
+  const idat = parsed.find((entry) => entry.type === 'IDAT')
+  const declaredLong = Buffer.alloc(8)
+  declaredLong.writeUInt32BE(idat.data.length + 40, 0)
+  declaredLong.write('IDAT', 4, 4, 'ascii')
+  const truncated = Buffer.concat([SIGNATURE, pngChunk('IHDR', parsed[0].data), declaredLong, idat.data.subarray(0, 4)])
+  assert.throws(() => decodePng(truncated), /truncated chunk/)
+
+  const gapped = Buffer.concat([
+    SIGNATURE,
+    pngChunk('IHDR', parsed[0].data),
+    pngChunk('IDAT', idat.data),
+    pngChunk('tEXt', Buffer.from('k\0v')),
+    pngChunk('IDAT', deflateSync(Buffer.alloc(0))),
+    pngChunk('IEND'),
+  ])
+  assert.throws(() => decodePng(gapped), /IDAT chunks must be consecutive/)
+})
+
 test('decodePng applies grayscale and true-color tRNS transparency', () => {
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
   const makeHeader = (colorType) => {

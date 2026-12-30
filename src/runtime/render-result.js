@@ -1,6 +1,8 @@
 export class RenderResult {
   constructor(surface, metadata = {}) {
-    if (!surface || !Number.isInteger(surface.width) || !Number.isInteger(surface.height)) {
+    if (!surface || typeof surface.toRgba8 !== 'function'
+      || !Number.isSafeInteger(surface.width) || surface.width <= 0
+      || !Number.isSafeInteger(surface.height) || surface.height <= 0) {
       throw new TypeError('surface must be a Surface-compatible object')
     }
 
