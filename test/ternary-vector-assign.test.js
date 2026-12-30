@@ -4,8 +4,11 @@ import test from 'node:test'
 
 import { CpuRenderer, createDefaultRegistry, kernelFactories, kernels } from '../src/index.js'
 import {
+  REDUCE_ASSIGN_MARKER,
   copyAliasedVectorDeclarations,
   findUnparenthesizedTernaryReduces,
+  hasTopLevelTernary,
+  matchingClose,
   parenthesizedTernaryAssign,
 } from '../scripts/upstream/vector-assign.js'
 
@@ -176,6 +179,132 @@ test('parenthesizedTernaryAssign groups nested ternaries in any arm or condition
     assert.equal(findUnparenthesizedTernaryReduces(`${expression};`).length, 1, expression)
     assert.deepEqual(findUnparenthesizedTernaryReduces(`${parenthesizedTernaryAssign(expression).rewritten};`), [], expression)
   }
+})
+
+// `-=` and `*=` appear in the shipped kernels (49 and 3 sites), so the rewrite
+// must handle every compound operator the lowering emits, not just `+=`.
+test('parenthesizedTernaryAssign handles every compound operator and reports the suffix offset', () => {
+  const suffix = (op) => `.reduce((res,el,i)=>(res[i] ${op} el, res), outV)`
+  const run = (statement, c, a, b, initial) => {
+    const outV = new Float32Array(initial)
+    new Function('c', 'a', 'b', 'outV', statement)(c, a, b, outV)
+    return [...outV]
+  }
+  const left = new Float32Array([1, 2, 3])
+  const right = new Float32Array([4, 5, 6])
+  const initial = [10, 20, 30]
+
+  for (const op of ['=', '+=', '-=', '*=']) {
+    const lowered = `c ? a : b${suffix(op)}`
+    const { reduceIndex, rewritten } = parenthesizedTernaryAssign(lowered)
+    // `reduceIndex` is an offset into the *input* text, and it splits that text
+    // exactly at the `.reduce` suffix. The rewrite adds a `(` before it and a `)`
+    // after the prefix, so in the returned text the suffix begins two characters later.
+    assert.equal(reduceIndex, lowered.indexOf('.reduce('), op)
+    assert.ok(lowered.startsWith('.reduce(', reduceIndex), op)
+    assert.equal(rewritten.slice(reduceIndex + 2), lowered.slice(reduceIndex), op)
+    assert.equal(rewritten.slice(0, reduceIndex + 2), `(${lowered.slice(0, reduceIndex)})`, op)
+    assert.deepEqual(findUnparenthesizedTernaryReduces(`${rewritten};`), [], op)
+  }
+
+  // The true branch must write for each operator: `outV -= a` etc., not the
+  // untouched accumulator the unparenthesized form leaves behind.
+  const minus = parenthesizedTernaryAssign(`c ? a : b${suffix('-=')}`).rewritten
+  assert.deepEqual(run(`c ? a : b${suffix('-=')}`, true, left, right, initial), initial)
+  assert.deepEqual(run(minus, true, left, right, initial), [9, 18, 27])
+  assert.deepEqual(run(minus, false, left, right, initial), [6, 15, 24])
+
+  const times = parenthesizedTernaryAssign(`c ? a : b${suffix('*=')}`).rewritten
+  // The unparenthesized form only skips the true branch; the false branch still
+  // binds `.reduce` to `b` and writes.
+  assert.deepEqual(run(`c ? a : b${suffix('*=')}`, true, left, right, initial), initial)
+  assert.deepEqual(run(`c ? a : b${suffix('*=')}`, false, left, right, initial), [40, 100, 180])
+  assert.deepEqual(run(times, true, left, right, initial), [10, 40, 90])
+  assert.deepEqual(run(times, false, left, right, initial), [40, 100, 180])
+
+  // A chained ternary behind a compound operator keeps the whole chain grouped.
+  const chained = parenthesizedTernaryAssign(`c1 ? a : c2 ? b : d${suffix('-=')}`)
+  assert.equal(chained.rewritten, `(c1 ? a : c2 ? b : d)${suffix('-=')}`)
+  assert.equal(chained.reduceIndex, 'c1 ? a : c2 ? b : d'.length)
+})
+
+test('parenthesizedTernaryAssign declines text that needs no rewrite and never double-wraps', () => {
+  const R = '.reduce((res,el,i)=>(res[i] = el, res), outV)'
+  // The marker itself at offset 0 means the left-hand side is empty: there is
+  // nothing to parenthesize, so the hook must not emit `()`.
+  assert.equal(parenthesizedTernaryAssign(R), null)
+  // A truncated/unbalanced `.reduce(` never closes at the end of the text, so it
+  // is not the trailing call of an assignment.
+  assert.equal(parenthesizedTernaryAssign('c ? a : b.reduce((res,el,i)=>(res[i] '), null)
+  // A `?` that only occurs inside a string literal is not a ternary.
+  assert.equal(parenthesizedTernaryAssign(`x = "c ? a : b"${R}`), null)
+  // The condition of a subscript lvalue is not the assignment's right-hand side.
+  assert.equal(parenthesizedTernaryAssign(`m[c ? 0 : 1] = a${R}`), null)
+
+  // Applying the rewrite to its own output must be a no-op.
+  const once = parenthesizedTernaryAssign(`c ? a : b${R}`).rewritten
+  assert.equal(parenthesizedTernaryAssign(once), null)
+  assert.equal(once, `(c ? a : b)${R}`)
+})
+
+test('hasTopLevelTernary and matchingClose agree on nesting and quoting', () => {
+  assert.equal(REDUCE_ASSIGN_MARKER, '.reduce((res,el,i)=>(res[i] ')
+  assert.equal(hasTopLevelTernary('c ? a : b'), true)
+  assert.equal(hasTopLevelTernary('x ? f(1) : g(2)'), true)
+  // A ternary nested in a call argument or subscript is not top level.
+  assert.equal(hasTopLevelTernary('f(c ? a : b)'), false)
+  assert.equal(hasTopLevelTernary('x[c ? 1 : 2]'), false)
+  // Quoted `?` characters are skipped rather than counted.
+  assert.equal(hasTopLevelTernary('"c ? a : b"'), false)
+  assert.equal(hasTopLevelTernary('a + b'), false)
+
+  assert.equal(matchingClose('f("a\\"b")', 1), 8)
+  assert.equal(matchingClose('f(")")', 1), 5)
+  // Unterminated input reports -1 rather than a bogus offset.
+  assert.equal(matchingClose('c ? (a : b', 3), -1)
+  assert.equal(matchingClose('vec3(a', 4), -1)
+})
+
+test('findUnparenthesizedTernaryReduces locates the `.reduce` marker for every hit', () => {
+  const R = '.reduce((res,el,i)=>(res[i] = el, res), outV)'
+  const source = `p = c ? a : b${R};\nq = d ? e : f${R.replace(' = el', ' += el')};`
+  const found = findUnparenthesizedTernaryReduces(source)
+  assert.equal(found.length, 2)
+  for (const { index } of found) assert.ok(source.startsWith('.reduce(', index), `index ${index}`)
+  // Each snippet is the flagged assignment, not the neighbouring statement.
+  assert.match(found[0].snippet, /^p = c \? a : b\.reduce\(/)
+
+  // A `?` that is only inside a string literal must not make a plain assignment
+  // look like a ternary.
+  assert.deepEqual(findUnparenthesizedTernaryReduces(`t = "?" + c${R};`), [])
+})
+
+test('copyAliasedVectorDeclarations leaves scalars, self-assignment and top-level declarations alone', () => {
+  const body = (...lines) => copyAliasedVectorDeclarations(['function k($runtime, c, a, b) {', ...lines, '}'].join('\n'))
+  // Scalars, self-assignment and non-ternary scalar expressions stay byte-identical.
+  const untouched = body('  var s = 1.0;', '  var z = z;', '  var f = c ? 1.0 : 2.0;')
+  assert.doesNotMatch(untouched, /instanceof Float32Array/)
+  // Declarations at function-body depth 0 are outside the rewrite's scope.
+  assert.equal(copyAliasedVectorDeclarations('var top = c ? a : b;'), 'var top = c ? a : b;')
+})
+
+test('copyAliasedVectorDeclarations copies both ternary arms and is idempotent', () => {
+  const source = ['function k($runtime, c, a, b) {', '  var cur = c ? a : b;', '  cur[0] = 9.0;', '  return b;', '}'].join('\n')
+  const once = copyAliasedVectorDeclarations(source)
+  assert.match(once, /var cur = c \? \(a instanceof Float32Array \? \$runtime\.copy\(a\) : a\) : \(b instanceof Float32Array \? \$runtime\.copy\(b\) : b\);/)
+  // Re-running the rewrite must not stack a second `instanceof` guard.
+  assert.equal(copyAliasedVectorDeclarations(once), once)
+  assert.equal((copyAliasedVectorDeclarations(once).match(/instanceof Float32Array/g) ?? []).length, 2)
+
+  const fn = new Function(`${once}\nreturn k;`)()
+  const runtime = { copy: (v) => new Float32Array(v) }
+  const a = new Float32Array([1, 0, 0, 1])
+  const b = new Float32Array([0, 1, 0, 1])
+  // Writing the component of the copy must not corrupt either source vector.
+  assert.deepEqual([...fn(runtime, true, a, b)], [0, 1, 0, 1])
+  assert.deepEqual([...b], [0, 1, 0, 1])
+  assert.deepEqual([...a], [1, 0, 0, 1])
+  assert.deepEqual([...fn(runtime, false, a, b)], [0, 1, 0, 1])
 })
 
 test('findUnparenthesizedTernaryReduces flags a ternary branch and ignores a parenthesized one', () => {
