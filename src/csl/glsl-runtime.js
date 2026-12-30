@@ -312,6 +312,18 @@ export class GlslCpuRuntime {
   }
 
   alloc(length) {
+    // The counter table is sized for the canonical vector/matrix widths, but
+    // GLSL array parameters (`$runtime.copy` of a `float[N]` uniform) and
+    // element-wise helpers on their results can request any length. Growing it
+    // on demand keeps every length on its own pool; indexing past the end of a
+    // Uint32Array used to yield `undefined`, so `indices[length]++` stayed NaN
+    // and every allocation of that length aliased the same buffer, leaking
+    // values between temporaries within one pixel and across pixels.
+    if (length >= this.indices.length) {
+      const grown = new Uint32Array(Math.max(length + 1, this.indices.length * 2))
+      grown.set(this.indices)
+      this.indices = grown
+    }
     const pool = this.pools[length] ?? (this.pools[length] = [])
     const index = this.indices[length]++
     return (pool[index] ??= new Float32Array(length))

@@ -64,6 +64,62 @@ test('pooled float initializers preserve the bits written by Float32Array.set', 
   }
 })
 
+test('pooled allocations longer than the counter table stay distinct per length', () => {
+  // GLSL array parameters (`float[N]` uniforms) reach `alloc` through
+  // `$runtime.copy`, with N outside the 0..16 vector/matrix widths. Indexing
+  // past the end of the 17-slot counter table returned `undefined`, so the
+  // per-length index stayed NaN and every buffer of that length aliased.
+  const runtime = new GlslCpuRuntime()
+  const context = { fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0.25, 0.75]) }
+  for (const length of [17, 18, 20, 24, 39]) {
+    runtime.beginPixel(context)
+    const first = runtime.alloc(length)
+    const second = runtime.alloc(length)
+    assert.notEqual(first, second, `length ${length} must not alias within a pixel`)
+    first[0] = 7
+    assert.equal(second[0], 0, `length ${length} must not leak values between temporaries`)
+
+    const copies = runtime.copy(new Float32Array(Array.from({ length }, (_, index) => index)))
+    const other = runtime.copy(new Float32Array(Array.from({ length }, (_, index) => 100 + index)))
+    assert.notEqual(copies, other, `length ${length} copies must not alias`)
+    assert.equal(copies[0], 0)
+    assert.equal(other[0], 100)
+    assert.equal(copies[length - 1], length - 1)
+
+    runtime.beginPixel(context)
+    assert.equal(runtime.alloc(length), first, `length ${length} must still reuse its pool across pixels`)
+  }
+})
+
+test('widening the counter table twice keeps the already-widened slots', () => {
+  // The first allocation beyond 16 grows the 17-slot table; a later, longer
+  // allocation grows it a second time. Replacing the table without copying the
+  // counters from the first growth resets every slot between 17 and the new
+  // capacity to 0, so the next allocation of that length aliases the buffer
+  // still live in the pixel.
+  const runtime = new GlslCpuRuntime()
+  const context = { fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0.25, 0.75]) }
+  runtime.beginPixel(context)
+  const first = runtime.alloc(20)
+  const second = runtime.alloc(20)
+  assert.notEqual(first, second)
+  assert.ok(runtime.indices.length > 20, 'the first growth must already widen the table')
+
+  runtime.alloc(200)
+  assert.ok(runtime.indices.length > 200, 'the second growth must widen the table again')
+
+  const third = runtime.alloc(20)
+  assert.notEqual(third, first, 'a counter lost by the second growth aliases the first buffer')
+  assert.notEqual(third, second, 'a counter lost by the second growth aliases the second buffer')
+  first[0] = 7
+  assert.equal(third[0], 0, 'a counter lost by the second growth leaks values between temporaries')
+
+  runtime.beginPixel(context)
+  assert.equal(runtime.alloc(20), first, 'length 20 must still reuse its pool across pixels')
+  assert.equal(runtime.alloc(20), second)
+  assert.equal(runtime.alloc(20), third)
+})
+
 test('integer constructors and PCG registers reuse pools across pixels', () => {
   const runtime = new GlslCpuRuntime()
   const context = { fragCoord: new Float32Array([0.5, 0.5]), uv: new Float32Array([0.5, 0.5]) }
