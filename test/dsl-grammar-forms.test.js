@@ -165,6 +165,37 @@ test('forms that the authority rejects still fail', () => {
   for (const [source, error] of REJECTED) assert.throws(() => compileDsl(source, registry), error, source)
 })
 
+// The volume/geometry slot family stops at index 7 on both ends: vol0/geo0 and
+// vol7/geo7 are targets, while an index past the family is reported at the
+// argument instead of being bound as a plain identifier.
+test('write3d accepts the last volume and geometry slot and rejects one past it', () => {
+  const registry = createDefaultRegistry()
+  const program = (targets) => `search synth3d, render\nnoise3d(seed: 1, volumeSize: 8).write3d(${targets})\nrender(o0)\n`
+  const plan = compileDsl(program('vol7, geo7'), registry)
+  assert.deepEqual([plan.chains[0].steps[1].volume, plan.chains[0].steps[1].geometry], ['vol7', 'geo7'])
+  for (const targets of ['vol8, geo0', 'vol0, geo8', 'vol0, geo08']) {
+    assert.throws(() => compileDsl(program(targets), registry), /Expected surface reference/, targets)
+  }
+  // `none` stores nothing but stays a valid slot.
+  const none = compileDsl(program('none, geo0'), registry)
+  assert.deepEqual([none.chains[0].steps[1].volume, none.chains[0].steps[1].geometry], ['none', 'geo0'])
+})
+
+// from() resolves the call inside the named namespace only, so an effect that
+// the named namespace does not define is unknown there even though another
+// searched namespace has it — the message names just that namespace. The
+// namespace argument itself must be a bare identifier, not a string or surface.
+test('from() resolves the call in the named namespace only and demands a bare namespace', () => {
+  const registry = createDefaultRegistry()
+  const wraps = (call) => `search synth, filter\n${call}.write(o0)\nrender(o0)\n`
+  for (const [call, message] of [
+    ['from(filter, noise(seed: 3))', /Unknown effect "noise" in search namespaces filter/],
+    ['from(synth, invert(seed: 3))', /Unknown effect "invert" in search namespaces synth/],
+    ['from("filter", invert(seed: 3))', /Unknown effect "from" in search namespaces synth, filter/],
+    ['from(o0, invert(seed: 3))', /Unknown effect "from" in search namespaces synth, filter/],
+  ]) assert.throws(() => compileDsl(wraps(call), registry), message, call)
+})
+
 test('the pinned authority accepts and rejects the same programs and writes text that the port renders when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
   const reference = await loadReferenceCompiler(process.env.NM_REFERENCE_ROOT)
   for (const pairs of Object.values(PAIRS)) {
@@ -182,4 +213,94 @@ test('the pinned authority accepts and rejects the same programs and writes text
   assert.match(written, /text: """Hello\nWorld"""/)
   assert.equal(stepParams(written, 'filter/text').text, 'Hello\nWorld')
   for (const [source] of REJECTED) assert.equal(reference.compile(source).accepted, false, source)
+})
+
+// read3d()'s named form is order-insensitive: tex3d/geo may arrive in either
+// order, while a read3d() missing either name is not the value form at all and
+// stays an unknown effect at a chain start.
+test('read3d named form accepts either name order and needs both names', () => {
+  const registry = createDefaultRegistry()
+  const program = (call) => `search synth3d, render\nnoise3d(seed: 1, volumeSize: 8).write3d(vol0, geo0)\n${call}.render3d().write(o0)\nrender(o0)\n`
+  for (const call of ['read3d(tex3d: vol0, geo: geo0)', 'read3d(geo: geo0, tex3d: vol0)']) {
+    const plan = compileDsl(program(call), registry)
+    const start = plan.chains[1].steps[0]
+    assert.equal(start.kind, 'read3d', call)
+    assert.deepEqual([start.volume, start.geometry], ['vol0', 'geo0'], call)
+  }
+  for (const call of ['read3d(tex3d: vol0)', 'read3d(geo: geo0)']) {
+    assert.throws(() => compileDsl(program(call), registry), /Unknown effect "read3d" in search namespaces synth3d, render/, call)
+  }
+})
+
+// Math.PI is a two-token form, Math . PI, and the dotted name folds the same way
+// across whitespace; anything but the exact member name stays unresolvable.
+test('Math.PI folds identically across whitespace and rejects other member names', () => {
+  const registry = createDefaultRegistry()
+  const value = (expr) => stepParams(`search synth\nnoise(seed: 1, scaleX: ${expr}).write(o0)\nrender(o0)\n`, 'synth/noise').scaleX
+  assert.equal(value('Math.PI * 4'), Math.PI * 4)
+  assert.equal(value('Math . PI * 4'), Math.PI * 4)
+  assert.equal(value('Math.\nPI * 4'), Math.PI * 4)
+  assert.equal(value('(Math.PI) * 4'), Math.PI * 4)
+  // A bare member name folds; other member names are unresolvable and a chained
+  // member never parses as a value at all.
+  for (const expr of ['Math.pi', 'Math.PII']) {
+    assert.throws(() => value(expr), /Cannot resolve enum value for 'scaleX'/, expr)
+  }
+  assert.throws(() => value('Math.PI.PI'), /Expected "\)"/)
+  // A misspelt member stays an identifier, so the operator reports the quoted
+  // operator name and the argument, not a silent zero.
+  assert.throws(() => value('Math.pi * 4'), /'\*' requires a numeric argument/)
+})
+
+// write3d() takes exactly two positional targets: a third argument, a named
+// argument or a one-argument call is a parse error rather than a silent bind.
+test('write3d requires exactly two positional targets', () => {
+  const registry = createDefaultRegistry()
+  const program = (args) => `search synth3d, render\nnoise3d(seed: 1, volumeSize: 8).write3d(${args})\nrender(o0)\n`
+  for (const args of ['vol0', 'vol0, geo0, vol1', 'tex3d: vol0, geo: geo0', '']) {
+    assert.throws(() => compileDsl(program(args), registry), /^DslError: <[^>]+>:\d+:\d+: Expected/, args)
+  }
+  const plan = compileDsl(program('vol7, geo0'), registry)
+  assert.deepEqual([plan.chains[0].steps[1].volume, plan.chains[0].steps[1].geometry], ['vol7', 'geo0'])
+})
+
+// The slot family is the same for read3d(): the positional and named forms bind
+// identically, `none` is a legal slot in both, and an index past 7 is reported
+// at the argument rather than as an unknown effect.
+test('read3d binds the same slots in positional and named form and stops at index 7', () => {
+  const registry = createDefaultRegistry()
+  const program = (call) => `search synth3d, render\nnoise3d(seed: 1, volumeSize: 8).write3d(vol0, geo0)\n${call}.render3d().write(o0)\nrender(o0)\n`
+  const start = (call) => compileDsl(program(call), registry).chains[1].steps[0]
+  for (const call of ['read3d(vol0, geo0)', 'read3d(vol7, geo7)', 'read3d(tex3d: vol7, geo: geo7)',
+    'read3d(none, none)', 'read3d(vol0, geo0, )']) {
+    const step = start(call)
+    assert.equal(step.kind, 'read3d', call)
+  }
+  assert.deepEqual([start('read3d(vol0, geo0)').volume, start('read3d(vol0, geo0)').geometry], ['vol0', 'geo0'])
+  assert.deepEqual([start('read3d(tex3d: vol0, geo: geo0)').volume, start('read3d(tex3d: vol0, geo: geo0)').geometry], ['vol0', 'geo0'])
+  assert.deepEqual([start('read3d(geo: geo0, tex3d: vol0)').volume, start('read3d(geo: geo0, tex3d: vol0)').geometry], ['vol0', 'geo0'])
+  // `none` keeps the slot empty in both forms; only a real surface is stored.
+  assert.deepEqual([start('read3d(none, geo0)').volume, start('read3d(none, geo0)').geometry], ['none', 'geo0'])
+  assert.throws(() => start('read3d(vol8, geo0)'), /Expected surface reference - 'vol8' is not a volume or geometry target/)
+  assert.throws(() => start('read3d(geo: geo0, tex3d: vol8)'), /Expected surface reference - 'vol8' is not a volume or geometry target/)
+  // Wrong arity is not the built-in at all, so it stays an unknown effect.
+  for (const call of ['read3d(vol0)', 'read3d(vol0, geo0, vol1)', 'read3d(none)']) {
+    assert.throws(() => start(call), /Unknown effect "read3d" in search namespaces synth3d, render/, call)
+  }
+})
+
+// from() is only the two-argument identifier-then-call form; any other shape and
+// a namespace outside the search list both fall back to the plain-call path, and
+// a dotted namespace still resolves inside that one namespace.
+test('from() arity and namespace shape decide whether it is a namespace call', () => {
+  const registry = createDefaultRegistry()
+  const wraps = (call) => `search synth, filter\n${call}.write(o0)\nrender(o0)\n`
+  for (const call of ['from(filter)', 'from(filter, invert(seed: 3), invert())', 'from(filter, o0)', 'from(filter, read3d(vol0, geo0))']) {
+    assert.throws(() => compileDsl(wraps(call), registry), /Unknown effect "from" in search namespaces synth, filter/, call)
+  }
+  assert.throws(() => compileDsl(wraps('from(filter.x, invert(seed: 3))'), registry),
+    /Unknown effect "invert" in search namespaces filter\.x/)
+  // A namespace that is searched but not the named one is not consulted.
+  assert.throws(() => compileDsl('search synth\nfrom(filter, invert(seed: 3)).write(o0)\nrender(o0)\n', registry),
+    /filter filter\/invert requires an input/)
 })
