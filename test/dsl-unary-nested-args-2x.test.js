@@ -114,6 +114,96 @@ test('signed arguments survive nested call arguments and chained steps', () => {
   assert.equal(chain.chains[0].steps[1].params.offsetX, 2)
 })
 
+test('unary minus keeps the sign, comments, and blamed token exact', () => {
+  // -0 is a real value, not a fold to +0: media() takes a signed float.
+  const negativeZero = compileProgram('media(rotation: -0).write(o0)')
+  assert.ok(Object.is(rotation(negativeZero), -0))
+  assert.deepEqual(negativeZero.diagnostics, [])
+  assert.ok(Object.is(rotation(compileProgram('media(rotation: -0.0).write(o0)')), -0))
+  // Double negation is arithmetic, so -(-0) is +0 rather than another -0.
+  assert.ok(Object.is(rotation(compileProgram('media(rotation: -(-0)).write(o0)')), 0))
+
+  // Whitespace and comments between the sign and its operand still fold.
+  for (const body of ['-/*c*/1', '- //c\n1', '-\n1']) {
+    const compiled = compileProgram(`media(rotation: ${body}).write(o0)`)
+    assert.equal(rotation(compiled), -1, body)
+    assert.deepEqual(compiled.diagnostics, [], body)
+  }
+
+  // Blame locations: a non-scalar operand reports `Expected number` at the
+  // operand's own loc when it has one (so a wider gap before a call moves the
+  // column), falling back to the unary operator for a bare literal, while an
+  // exponent literal fails at the token after `1`.
+  const failure = (body) => {
+    try {
+      compileProgram(body)
+    } catch (error) {
+      return error
+    }
+    return assert.fail(`${body} must not compile`)
+  }
+  const nonScalar = failure('media(rotation: -osc(type: 2)).write(o0)')
+  assert.match(nonScalar.message, /Expected number/)
+  assert.equal(nonScalar.line, 3)
+  assert.equal(nonScalar.column, 18)
+  // The operand's loc drives the column, so a wider gap moves the blame right.
+  const gapped = failure('media(rotation: -    osc(type: 2)).write(o0)')
+  assert.equal(gapped.line, 3)
+  assert.equal(gapped.column, 22)
+  // A multi-line gap blames the operand's own line, not the sign's.
+  const spanned = failure('media(rotation: -\n\n  osc(type: 2)).write(o0)')
+  assert.equal(spanned.line, 5)
+  assert.equal(spanned.column, 3)
+  // An operand without a loc falls back to the unary operator's position.
+  const literal = failure('media(rotation: -"s").write(o0)')
+  assert.match(literal.message, /Expected number/)
+  assert.equal(literal.line, 3)
+  assert.equal(literal.column, 17)
+  const exponent = failure('media(rotation: -1e-3).write(o0)')
+  assert.equal(exponent.code, 'P002')
+  assert.equal(exponent.line, 3)
+  assert.equal(exponent.column, 19)
+})
+
+test('unary plus is transparent and unary minus refuses non-numeric operands', () => {
+  // Upstream's unary `+` is a no-op: it neither folds nor validates, so the
+  // operand's own type handling (and its own S002/S001) is unchanged.
+  const free = (body) => compileProgram(body).diagnostics.map((item) => `${item.code}:${item.message}`)
+  for (const [bare, signed] of [
+    ['noise(scaleX: [1]).write(o0)', 'noise(scaleX: +[1]).write(o0)'],
+    ['noise(scaleX: [1, 2]).write(o0)', 'noise(scaleX: +[1, 2]).write(o0)'],
+    ['noise(scaleX: #fff).write(o0)', 'noise(scaleX: +#fff).write(o0)'],
+    ['noise(scaleX: vec2(1, 2)).write(o0)', 'noise(scaleX: +vec2(1, 2)).write(o0)'],
+    ['solid(color: [1]).write(o0)', 'solid(color: +[1]).write(o0)'],
+  ]) {
+    assert.deepEqual(free(signed), free(bare), signed)
+  }
+  assert.deepEqual(
+    compileProgram('noise(scaleX: +[1]).write(o0)').chains[0].steps[0].params.scaleX,
+    [1],
+  )
+  // A numeric operand is still honoured on both signs.
+  assert.equal(rotation(compileProgram('media(rotation: +0.5).write(o0)')), 0.5)
+  assert.equal(rotation(compileProgram('media(rotation: +-0.5).write(o0)')), -0.5)
+
+  // Unary minus needs a number, so a non-numeric operand kind is refused with
+  // `Expected number`; array, boolean, string and color literals carry no loc,
+  // so the blame falls back to the sign's own column.
+  for (const operand of ['[1]', 'true', '"s"', '#fff']) {
+    assert.throws(
+      () => compileProgram(`noise(scaleX: -${operand}).write(o0)`),
+      (error) => {
+        assert.equal(error.constructor.name, 'DslError', operand)
+        assert.match(error.message, /Expected number/, operand)
+        assert.equal(error.line, 3, operand)
+        assert.equal(error.column, 15, operand)
+        return true
+      },
+      operand,
+    )
+  }
+})
+
 test('tokenizer splits signed and exponent-looking literals instead of merging them', () => {
   const types = (source) => tokenizeDsl(source).map((token) => `${token.type}:${token.lexeme}`)
   assert.deepEqual(types('-1e-3'), [
