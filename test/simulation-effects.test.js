@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 
 import { createDefaultRegistry, kernels, kernelFactories } from '../src/effects/catalog.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
+import { compileDsl } from '../src/dsl/compiler.js'
 import { tokenizeDsl } from '../src/dsl/tokenize.js'
 
 // The 21 stateful/particle effects added on top of the 167-effect baseline (see
@@ -320,4 +321,203 @@ test('a points sim effect with no upstream pointsEmit passes its input through u
     const result = renderer.render(program, renderOptions)
     assert.deepEqual(Float32Array.from(result.surface.data), baseBytes, `points/${func} with no upstream pointsEmit must pass its input through unchanged`)
   }
+})
+
+test('negative iterationCount takes the same no-op bypass as iterationCount:0', () => {
+  // Break caught: a renderer that tests `iterationCount === 0` instead of `!(N > 0)` would run
+  // the pass graph for a negative count, or (worse) skip the group without cloning its input.
+  // Verified for a plain iterated effect (one pass per iteration) and for a repeat-carried one.
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 4 })
+  const renderOptions = { width: 8, height: 8, time: 0.25, seed: 1, oneShot: 'initial' }
+  const runs = (source) => {
+    const result = renderer.render(source, renderOptions)
+    return { bytes: Float32Array.from(result.surface.data), passes: result.stats.passes }
+  }
+  // The filter must continue the generator's chain: a filter statement cannot open a chain on
+  // its own ("filter filter/feedback requires an input" - src/dsl/compiler.js), so `noise()` and
+  // the effect are one chain and the effect's output is compared against the bare generator.
+  const program = (id, count, extra = '') =>
+    `search synth, filter\nnoise(seed: 1).${id}(iterationCount: ${count}${extra}).write(o0)\nrender(o0)`
+
+  const input = runs('search synth\nnoise(seed: 1).write(o0)\nrender(o0)')
+  for (const [id, extra] of [['feedback', ''], ['navierStokes', ', iterations: 12'], ['reactionDiffusion', ', iterations: 8']]) {
+    assert.deepEqual(runs(program(id, 0, extra)).bytes, input.bytes, `${id} iterationCount:0 must clone its input byte-for-byte`)
+    const zero = runs(program(id, 0, extra))
+    for (const negative of [-1, -7]) {
+      const negativeRun = runs(program(id, negative, extra))
+      assert.deepEqual(negativeRun.bytes, zero.bytes, `${id} iterationCount:${negative} must clone the input exactly like iterationCount:0`)
+      assert.equal(negativeRun.passes, zero.passes, `${id} iterationCount:${negative} must run no group passes`)
+    }
+  }
+})
+
+test('iterationCount:1 on a repeat-carried effect still executes its full per-frame pass graph', () => {
+  // The boundary the N=0 bypass sits next to: for effects whose passes carry `repeat`, the group
+  // loop is clamped to one iteration, so N=1 must run the repeat machinery (many passes) rather
+  // than short-circuit. Break caught: clamping with `Math.min(requested, 1)` before the `N > 0`
+  // test would turn a clamped 1 into a bypass if the clamp were ever written as <= 0, deceiving
+  // the "repeat carries the count" rule the main test above depends on.
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 4 })
+  const passCount = (id, count, iterations) => {
+    let source = fixtureSource(id)
+    source = withNamedArg(source, id.split('/')[1], 'iterationCount', count)
+    source = withNamedArg(source, id.split('/')[1], 'iterations', iterations)
+    const size = sizeFor(id)
+    return renderer.render(source, { width: size, height: size, time: 0.25, seed: 1, oneShot: 'initial' }).stats.passes
+  }
+  for (const [id, iterations] of [['synth/navierStokes', 4], ['synth/reactionDiffusion', 4]]) {
+    const bypassed = passCount(id, 0, iterations)
+    const once = passCount(id, 1, iterations)
+    assert.ok(once > bypassed, `${id} iterationCount:1 must run passes (got ${once}) beyond the N=0 bypass (${bypassed})`)
+  }
+})
+
+test('a fractional iterationCount is rounded half-up by int coercion, not ceil()ed, before the group loop', () => {
+  // `iterationCount` is a `type: "int"` param, so it never reaches the renderer fractionally:
+  // src/dsl/discrete-int.js's coerceDiscreteInt applies binary64 Math.round (ties toward
+  // +Infinity) at compile time, and the group loop then runs that integer count. The two
+  // consequences this pins, both of which a `Math.ceil` at either layer would get wrong:
+  //   * 0.4 rounds DOWN to 0, so it takes the documented N=0 bypass rather than running once.
+  //     (Verified: 0.4 renders byte-identical to iterationCount:0, with the same 1-pass count.)
+  //   * 0.5 rounds UP to 1 and 2.5 to 3, i.e. half-up ties.
+  // 2.4 is asserted to equal 2 so the rounding is not read as "any fraction runs one extra".
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 4 })
+  const renderOptions = { width: 8, height: 8, time: 0.25, seed: 1, oneShot: 'initial' }
+  const run = (count) => {
+    const result = renderer.render(
+      `search synth, filter\nnoise(seed: 1).feedback(iterationCount: ${count}).write(o0)\nrender(o0)`,
+      renderOptions,
+    )
+    return { bytes: Float32Array.from(result.surface.data), passes: result.stats.passes }
+  }
+  const zero = run(0)
+  const fourth = run('0.4')
+  assert.deepEqual(fourth.bytes, zero.bytes, 'iterationCount:0.4 must round to 0 and take the bypass')
+  assert.equal(fourth.passes, zero.passes, 'iterationCount:0.4 must run no group passes')
+  assert.equal(run('0.5').passes, run(1).passes, 'iterationCount:0.5 must round up to 1')
+  assert.equal(run('2.5').passes, run(3).passes, 'iterationCount:2.5 must round up to 3')
+  assert.equal(run('2.4').passes, run(2).passes, 'iterationCount:2.4 must round down to 2')
+})
+
+test('pointsEmit stateSize below the DSL minimum is floored, so 0, -4 and 63 all render as 64', () => {
+  // The documented floor is 64 (docs/EFFECTS.md's particle-group section). Only 64 itself was
+  // covered; a clamp applied after texture allocation, or one that lets 0 through, would change
+  // the agent population. 65 is asserted to differ so the check cannot pass on a constant image.
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 4 })
+  const renderOptions = { width: 8, height: 8, time: 0.25, seed: 1, oneShot: 'initial' }
+  const chain = (stateSize) => Float32Array.from(renderer.render(
+    `search synth, points, render\nperlin(seed: 1).pointsEmit(stateSize: ${stateSize}, iterationCount: 2).dla().pointsRender(density: 0.1).write(o0)\nrender(o0)`,
+    renderOptions,
+  ).surface.data)
+  const at64 = chain(64)
+  for (const floored of [0, -4, 63]) {
+    assert.deepEqual(chain(floored), at64, `stateSize:${floored} must floor to 64`)
+  }
+  assert.notDeepEqual(chain(65), at64, 'stateSize:65 must not coincide with the floored 64')
+
+  // The clamp is applied AFTER the int is rounded, so the S002 warning reports the rounded
+  // value, not the literal one: 63.4 is "got 63, clamped to 64", while 63.5 rounds up to 64 on
+  // its own and is therefore in range with no warning at all despite also being written below
+  // the 64 minimum. A clamp written before rounding would warn on 63.5 too.
+  const registry = createDefaultRegistry()
+  const diagnostics = (stateSize) => compileDsl(
+    `search synth, points, render\nperlin(seed: 1).pointsEmit(stateSize: ${stateSize}, iterationCount: 1).write(o0)\nrender(o0)`,
+    registry,
+  ).diagnostics
+  const warned = diagnostics('63.4')
+  assert.deepEqual(warned.map((diagnostic) => diagnostic.code), ['S002'])
+  assert.match(warned[0].message, /got 63, clamped to 64/)
+  assert.deepEqual(diagnostics('63.5'), [], 'stateSize:63.5 rounds up to 64 and must not warn')
+})
+
+test('an iterationCount above the documented 0-10000 range clamps at compile time and warns S002', () => {
+  // docs/EFFECTS.md gives iterationCount a range of 0-10000. The clamp is compile-time int
+  // coercion (src/dsl/compiler.js -> coerceDiscreteInt), not a renderer-side check, so this is
+  // asserted on the compiled plan instead of by rendering a 10000-iteration frame: the old
+  // render-level form of this test cost ~54s and proved nothing the plan does not already show.
+  // Break caught: dropping `max: 10000` from the param, or silently clamping without the S002
+  // warning that tells an author their value was rewritten.
+  const registry = createDefaultRegistry()
+  const compiled = (count) => compileDsl(
+    `search synth, filter\nnoise(seed: 1).feedback(iterationCount: ${count}).write(o0)\nrender(o0)`,
+    registry,
+  )
+  const clamped = compiled(1000000)
+  assert.equal(clamped.chains[0].steps[1].params.iterationCount, 10000, 'iterationCount above 10000 must clamp to the maximum')
+  assert.deepEqual(clamped.diagnostics.map((diagnostic) => diagnostic.code), ['S002'])
+  assert.match(clamped.diagnostics[0].message, /clamped to 10000/)
+  // In range: no clamp, no warning. 10000 itself is the inclusive boundary and must stay legal.
+  for (const inRange of [10000, 0, 60]) {
+    const plan = compiled(inRange)
+    assert.equal(plan.chains[0].steps[1].params.iterationCount, inRange, `iterationCount:${inRange} is in range and must be kept`)
+    assert.deepEqual(plan.diagnostics, [], `iterationCount:${inRange} must not warn`)
+  }
+})
+
+test('an int parameter past the exact-integer limit is rejected with S016 rather than silently wrapped', () => {
+  // src/dsl/discrete-int.js admits only |n| < 2^24 because values transported through 32-bit
+  // floats stop being exact above that. 2^24 exactly is the first rejected magnitude, and it
+  // must be a hard S016 compile error - not a clamp, and not a wrap onto 10000 or 0, either of
+  // which would render a frame the author never asked for. Just below the limit compiles (and
+  // is clamped into range, which the test above covers).
+  const registry = createDefaultRegistry()
+  const source = (count) => `search synth, filter\nnoise(seed: 1).feedback(iterationCount: ${count}).write(o0)\nrender(o0)`
+  assert.throws(() => compileDsl(source(16777216), registry), (error) => {
+    assert.equal(error.code, 'S016')
+    assert.match(error.message, /must round to an exact integer within \|value\| < 16777216/)
+    return true
+  })
+  assert.throws(() => compileDsl(source(99999999), registry), (error) => error.code === 'S016')
+  assert.equal(compileDsl(source(16777215), registry).chains[0].steps[1].params.iterationCount, 10000,
+    '16777215 is still admissible and must clamp into range instead of throwing')
+})
+
+test('an iterationCount on a joining points step is ignored; only the group owner drives the loop', () => {
+  // docs/EFFECTS.md ("Particle groups") states a joining step's `iterationCount` is ignored - the
+  // group runs the owner's count. Only the owner's count was covered before, so a resolver that
+  // picked `group.steps[last]` (or merged counts across the group) would slip through. The
+  // joining step is probed above, at and below the owner's count so no clamp can pass by accident.
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 4 })
+  const renderOptions = { width: 16, height: 16, time: 0.25, seed: 1, oneShot: 'initial' }
+  const run = (joined) => {
+    const result = renderer.render(
+      `search synth, points, render\nperlin(seed: 1).pointsEmit(stateSize: 64, iterationCount: 4).life(iterationCount: ${joined}).pointsRender(density: 0.1).write(o0)\nrender(o0)`,
+      renderOptions,
+    )
+    return { bytes: Float32Array.from(result.surface.data), passes: result.stats.passes }
+  }
+  const baseline = run(4)
+  for (const joined of [9, 0, -5]) {
+    const other = run(joined)
+    assert.deepEqual(other.bytes, baseline.bytes, `life iterationCount:${joined} must not change the owner-driven group output`)
+    assert.equal(other.passes, baseline.passes, `life iterationCount:${joined} must not run extra passes`)
+  }
+  // Sanity guard: the owner's own count is still live, so the equality above cannot be vacuous.
+  const ownerOne = renderer.render(
+    'search synth, points, render\nperlin(seed: 1).pointsEmit(stateSize: 64, iterationCount: 1).life(iterationCount: 4).pointsRender(density: 0.1).write(o0)\nrender(o0)',
+    renderOptions,
+  )
+  assert.notDeepEqual(Float32Array.from(ownerOne.surface.data), baseline.bytes, 'the group owner count must remain the observable driver')
+})
+
+test('a fractional pointsEmit stateSize is rounded half-up onto a whole agent grid, not truncated', () => {
+  // `stateSize` is a `type: "int"` param, so coerceDiscreteInt (src/dsl/discrete-int.js) rounds
+  // it half-up at compile time; the renderer only ever sees a whole grid. Truncation is the
+  // tempting-but-wrong reading of "sizes a texture" - it would floor 64.9 onto 64. Verified:
+  // chain(64.4) is byte-identical to chain(64), while chain(64.5) and chain(64.9) are
+  // byte-identical to chain(65) and differ from chain(64). 63.5 -> 64 covers a tie that rounds
+  // up onto the declared 64 floor rather than landing on 63 and being clamped back.
+  const renderer = new CpuRenderer({ registry: createDefaultRegistry(), kernels, kernelFactories, tileRows: 4 })
+  const renderOptions = { width: 8, height: 8, time: 0.25, seed: 1, oneShot: 'initial' }
+  const chain = (stateSize) => Float32Array.from(renderer.render(
+    `search synth, points, render\nperlin(seed: 1).pointsEmit(stateSize: ${stateSize}, iterationCount: 2).dla().pointsRender(density: 0.1).write(o0)\nrender(o0)`,
+    renderOptions,
+  ).surface.data)
+  const at64 = chain(64)
+  const at65 = chain(65)
+  assert.notDeepEqual(at65, at64, 'stateSize:65 must differ from stateSize:64 for this check to mean anything')
+  assert.deepEqual(chain('64.4'), at64, 'stateSize:64.4 must round down onto 64')
+  assert.deepEqual(chain('64.5'), at65, 'stateSize:64.5 must round up onto 65')
+  assert.deepEqual(chain('64.9'), at65, 'stateSize:64.9 must round up onto 65, not truncate to 64')
+  assert.deepEqual(chain('63.5'), at64, 'stateSize:63.5 must round up onto the 64 floor')
 })
