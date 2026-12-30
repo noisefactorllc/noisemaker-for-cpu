@@ -66,11 +66,13 @@ export function evaluateReleaseGate(text, { declaredSkips, acceptedFailures, aut
   }
 
   let summary = null
+  let summaryParsed = false
   if (summaries.length !== 1) {
     errors.push(`expected one PARITY-SUMMARY line, found ${summaries.length}`)
   } else {
     try {
       summary = JSON.parse(summaries[0])
+      summaryParsed = true
     } catch (error) {
       errors.push(`PARITY-SUMMARY line is not JSON: ${error.message}`)
     }
@@ -118,7 +120,15 @@ export function evaluateReleaseGate(text, { declaredSkips, acceptedFailures, aut
     }
   }
 
-  if (summary) {
+  // `if (summary)` would skip this block for a payload like `null`, `0`, `false`,
+  // or `""`, which parses as JSON yet carries no counts, pin, or tolerance — a
+  // complete output with such a line would pass the gate. The block runs whenever
+  // the line parsed, and a non-object payload fails every count it cannot satisfy.
+  if (summaryParsed) {
+    // A falsy or primitive payload (`null`, `0`, `false`, `""`) parses but has no
+    // fields to index; read it through an object view so every check below still
+    // reports instead of throwing.
+    const fields = summary !== null && typeof summary === 'object' ? summary : {}
     const executed = byVerdict('EXACT').length + byVerdict('STRICT').length + near.length + fails.length
     const expectedCounts = {
       expected: authority.length,
@@ -132,13 +142,13 @@ export function evaluateReleaseGate(text, { declaredSkips, acceptedFailures, aut
       missing: 0,
     }
     for (const [key, value] of Object.entries(expectedCounts)) {
-      if (summary[key] !== value) errors.push(`PARITY-SUMMARY ${key}=${summary[key]}, expected ${value}`)
+      if (fields[key] !== value) errors.push(`PARITY-SUMMARY ${key}=${fields[key]}, expected ${value}`)
     }
-    if (summary.tolerance !== 2) errors.push(`PARITY-SUMMARY tolerance=${summary.tolerance}, the contract is 2`)
-    if (summary.sourceRevision !== UPSTREAM_REVISION) {
-      errors.push(`PARITY-SUMMARY sourceRevision=${summary.sourceRevision}, expected the candidate pin ${UPSTREAM_REVISION}`)
+    if (fields.tolerance !== 2) errors.push(`PARITY-SUMMARY tolerance=${fields.tolerance}, the contract is 2`)
+    if (fields.sourceRevision !== UPSTREAM_REVISION) {
+      errors.push(`PARITY-SUMMARY sourceRevision=${fields.sourceRevision}, expected the candidate pin ${UPSTREAM_REVISION}`)
     }
-    if (summary.expected !== summary.executed + summary.skip + summary.missing) {
+    if (fields.expected !== fields.executed + fields.skip + fields.missing) {
       errors.push('PARITY-SUMMARY expected does not equal executed + skip + missing')
     }
   }

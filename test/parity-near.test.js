@@ -210,3 +210,45 @@ test('navierStokes cannot fall back to a NEAR policy for altered bytes or refere
   assert.equal(await reviewedNearComparison({ ...base, actual, source: `${source}\n` }), null)
   assert.equal(await reviewedNearComparison({ ...base, actual, meta: { ...meta, time: 0.5 } }), null)
 })
+
+// A PARITY-SUMMARY payload that parses as JSON but is falsy (`null`, `0`, `false`,
+// `""`) carries no counts, pin, or tolerance. Every case still grades EXACT here,
+// so only the summary cross-check can catch it; a truthiness guard would skip that
+// check and the gate would read as a pass.
+test('a summary line that parses to a falsy value fails the gate instead of passing it', async () => {
+  const review = await compare()
+  const flock = (await runSummary({ requested: ['points/flock'] })).rendered[0].near
+  const lines = sourceEffectIds.map((caseId) => {
+    if (caseId === id) return `NEAR ${id} review=${JSON.stringify(review)}`
+    if (caseId === 'points/flock') return `NEAR ${caseId} review=${JSON.stringify(flock)}`
+    return `EXACT ${caseId}`
+  })
+  const honest = `${lines.join('\n')}\nPARITY-SUMMARY ${JSON.stringify({
+    sourceRevision: UPSTREAM_REVISION, ...meta,
+    expected: sourceEffectIds.length, executed: sourceEffectIds.length, exact: sourceEffectIds.length - 2, strict: 0, near: 2,
+    defer: 0, skip: 0, fail: 0, missing: 0,
+  })}\n`
+  const policy = { declaredSkips: [], acceptedFailures: [] }
+  assert.equal(evaluateReleaseGate(honest, policy).ok, true)
+  for (const payload of ['null', '0', 'false', '""']) {
+    const result = evaluateReleaseGate(honest.replace(/^PARITY-SUMMARY .*$/m, `PARITY-SUMMARY ${payload}`), policy)
+    assert.equal(result.ok, false, `PARITY-SUMMARY ${payload} must not pass the gate`)
+    assert.ok(result.errors.includes('PARITY-SUMMARY expected=undefined, expected 403'), result.errors.join('\n'))
+    assert.ok(result.errors.includes('PARITY-SUMMARY tolerance=undefined, the contract is 2'), result.errors.join('\n'))
+    assert.ok(result.errors.some((error) => /^PARITY-SUMMARY sourceRevision=undefined, expected the candidate pin/.test(error)), result.errors.join('\n'))
+  }
+})
+
+// The reviewed bytes are the only qualifying frame: a new difference introduced
+// exactly at the tolerance bound, a one-step alpha change, and a short frame are
+// each rejected rather than absorbed by the tolerance.
+test('NEAR evidence rejects a difference at the bound, an alpha change, and a short frame', async () => {
+  const within = candidate()
+  within[0] += 2
+  assert.equal(await compare({ actual: within }), null, 'a channel exactly at the bound is a new pixel difference')
+  const alpha = candidate()
+  alpha[3] = 254
+  assert.equal(await compare({ actual: alpha }), null, 'alpha never tolerates a difference')
+  const truncated = candidate().subarray(0, candidate().length - 4)
+  assert.equal(await compare({ actual: truncated }), null, 'a short frame never qualifies')
+})
