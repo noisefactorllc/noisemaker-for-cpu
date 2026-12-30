@@ -44,6 +44,43 @@ test('CanvasSink rejects malformed descriptors and frame extents', () => {
   assert.throws(() => sink.submit(new api.RenderResult(new api.Surface(2, 1))), /extent/)
 })
 
+test('CanvasSink rejects payloads whose length disagrees with the frame extent', () => {
+  const context = {
+    createImageData(width, height) { return { data: new Uint8ClampedArray(width * height * 4) } },
+    putImageData() {},
+  }
+  const sink = new api.CanvasSink({ width: 0, height: 0, getContext: () => context })
+  sink.configure({ width: 2, height: 1 })
+
+  const frameWith = (bytes) => ({ width: 2, height: 1, toRgba8: () => bytes })
+  assert.throws(() => sink.submit(frameWith(new Uint8ClampedArray(4))), /data length 4 does not match/)
+  assert.throws(() => sink.submit(frameWith(new Uint8ClampedArray(12))), /data length 12 does not match/)
+  assert.throws(() => sink.submit(frameWith(null)), /data length undefined does not match/)
+  assert.equal(sink.submit(frameWith(new Uint8ClampedArray(8))), true)
+})
+
+test('SinkManager configures a sink added during configure exactly once', () => {
+  const configured = []
+  const manager = new api.SinkManager()
+  const inner = {
+    configure(value) { configured.push(['inner', value.width]) },
+    submit() { return true },
+    close() {},
+  }
+  const outer = {
+    configure(value) {
+      configured.push(['outer', value.width])
+      manager.add(inner)
+    },
+    submit() { return true },
+    close() {},
+  }
+  manager.add(outer)
+  manager.configure({ width: 7, height: 7 })
+
+  assert.deepEqual(configured, [['outer', 7], ['inner', 7]])
+})
+
 test('SinkManager configures current and later sinks with one descriptor', () => {
   const descriptors = []
   const first = { configure(value) { descriptors.push(value) }, submit() { return true }, close() {} }
@@ -221,7 +258,43 @@ test('SinkManager.add rejects re-entrant duplicate registration during configure
   assert.equal(manager._registrations.length, 0)
 })
 
-test('SinkManager.shouldDeferRender passes original sink to onError when deferRender self-removes and throws', () => {
+test('SinkManager close still closes later sinks when one removes a sibling during close', () => {
+  const manager = new api.SinkManager()
+  const closed = []
+  const later = { configure() {}, submit() { return true }, close() { closed.push('later') } }
+  const skipped = { configure() {}, submit() { return true }, close() { closed.push('skipped') } }
+  const first = { configure() {}, submit() { return true }, close() { closed.push('first'); manager.remove(skipped) } }
+  const last = { configure() {}, submit() { return true }, close() { closed.push('last') } }
+
+  manager.add(first)
+  manager.add(skipped)
+  manager.add(later)
+  manager.add(last)
+  manager.close()
+
+  // Removing a sibling closes it immediately; every later sink must still be closed too.
+  assert.deepEqual(closed, ['first', 'skipped', 'later', 'last'])
+  assert.equal(manager._registrations.length, 0)
+  assert.equal(manager.stats.size, 0)
+})
+
+test('SinkManager close still closes later sinks when one unregisters a sibling during close', () => {
+  const manager = new api.SinkManager()
+  const closed = []
+  const second = { configure() {}, submit() { return true }, close() { closed.push('second') } }
+  const third = { configure() {}, submit() { return true }, close() { closed.push('third') } }
+  const first = { configure() {}, submit() { return true }, close() { closed.push('first'); unregister() } }
+
+  manager.add(first)
+  const unregister = manager.add(second)
+  manager.add(third)
+  manager.close()
+
+  // The unregister call closes `second` inline; `third` must still receive its own close.
+  assert.deepEqual(closed, ['first', 'second', 'third'])
+})
+
+test('SinkManager shouldDeferRender passes original sink to onError when deferRender self-removes and throws', () => {
   const reported = []
   const manager = new api.SinkManager({ onError: (error, sink) => reported.push([error.message, sink]) })
   let remove

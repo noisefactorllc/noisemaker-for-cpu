@@ -46,7 +46,15 @@ export class CanvasSink {
     const context = this.canvas.getContext('2d')
     if (!context) throw new Error('Canvas 2D context is unavailable')
     const image = context.createImageData(result.width, result.height)
-    image.data.set(result.toRgba8())
+    const rgba = result.toRgba8()
+    const expected = result.width * result.height * 4
+    // `TypedArray#set` would silently leave the tail zeroed for a short payload and throw an
+    // opaque "offset is out of bounds" RangeError for a long one, presenting a frame that mixes
+    // two renders either way.
+    if (!rgba || typeof rgba.length !== 'number' || rgba.length !== expected) {
+      throw new TypeError(`CanvasSink frame data length ${rgba?.length} does not match the configured extent ${expected}`)
+    }
+    image.data.set(rgba)
     context.putImageData(image, 0, 0)
     return true
   }
@@ -153,8 +161,11 @@ export class SinkManager {
     this._descriptor = normalizeDescriptor(descriptor)
     this._configured = true
     this._iterationDepth += 1
+    // Snapshot the registration list: a sink that registers another sink from its own
+    // configure() would otherwise be reached again by this live-array walk and receive the
+    // same descriptor twice (add() already configured it).
     try {
-      for (const registration of this._registrations) {
+      for (const registration of this._registrations.slice()) {
         if (!registration.active) continue
         const sink = registration.sink
         try {
@@ -229,7 +240,10 @@ export class SinkManager {
     this._closed = true
     this._closeOptions = options
     let firstError
-    for (const registration of this._registrations) {
+    // Snapshot the registrations: close() runs at iteration depth 0, so a sink that removes a
+    // sibling from its own close() compacts the live array mid-walk and the next sink would be
+    // skipped without ever being closed.
+    for (const registration of this._registrations.slice()) {
       if (!registration.active) continue
       const sink = registration.sink
       registration.active = false
