@@ -187,8 +187,9 @@ test('CSL lexer rejects malformed input and tolerates a missing options object',
     assert.match(error.message, /^edge\.csl:1:1: Invalid numeric exponent$/, source)
   }
   // An unterminated block comment is blamed where it opens, never at EOF.
-  // (`/*/` closes immediately: the leading `/*` overlaps the trailing `*/`.)
-  for (const source of ['/*', '/* x\ny']) {
+  // (`/*/` does not close: the opener consumed the only `*`, so the remaining
+  // `/` cannot form the `*/` terminator.)
+  for (const source of ['/*', '/* x\ny', '/*/', '/*/ x']) {
     const error = caught(source, { sourceName: 'edge.csl' })
     assert.equal(error?.name, 'CslError', source)
     assert.equal(error.line, 1, source)
@@ -208,4 +209,75 @@ test('CSL lexer rejects malformed input and tolerates a missing options object',
   assert.equal(error.line, 1)
   assert.equal(error.column, 7)
   assert.match(error.message, /^<csl>:1:7: Unexpected character "@"$/)
+})
+
+// The source guard runs before any option is read, so a missing or non-string
+// source is a programming error, not a CSL diagnostic: it raises `TypeError`
+// with a fixed message instead of a `CslError` that would imply a position in
+// text that was never there. A boxed `String` is an object, not a string, and
+// is rejected too — `typeof` is the contract, not string-convertibility.
+test('CSL lexer rejects a non-string source before reading options', () => {
+  for (const value of [undefined, null, 42, {}, [], true, Symbol('s'), new String('float a;')]) {
+    assert.throws(
+      () => tokenizeCsl(value, { sourceName: 'shader.csl' }),
+      (error) => error instanceof TypeError && error.name === 'TypeError' && error.message === 'CSL source must be a string',
+      String(typeof value),
+    )
+  }
+  // An empty string is a valid source: only the EOF token, at 1:1 and index 0.
+  assert.deepEqual(tokenizeCsl(''), [{ type: 'eof', lexeme: '', line: 1, column: 1, index: 0, sourceName: '<csl>' }])
+})
+
+// A token's `sourceName` and the header `CslError` builds from the same options
+// must never disagree: a caller-visible `42` on every token next to a `<csl>:`
+// header is two names for one program. Only an own non-empty string is a label;
+// an inherited one is not the caller's choice (a polluted `Object.prototype`
+// would rename the whole process), and the rest fall back to the placeholder.
+test('CSL lexer labels tokens with the same source name its diagnostics use', () => {
+  const options = [undefined, null, {}, { sourceName: 42 }, { sourceName: null }, { sourceName: '' }, { sourceName: { toString: () => 'shader.csl' } }]
+  for (const value of options) {
+    const tokens = tokenizeCsl('float a;', value)
+    assert.equal(tokens[0].sourceName, '<csl>', JSON.stringify(value))
+    assert.equal(tokens.at(-1).sourceName, '<csl>', JSON.stringify(value))
+    assert.throws(() => tokenizeCsl('@', value), (error) => error.sourceName === '<csl>', JSON.stringify(value))
+  }
+  // An own label is the caller's own name, for tokens and headers alike.
+  assert.equal(tokenizeCsl('a', { sourceName: 'shader.csl' })[0].sourceName, 'shader.csl')
+  assert.throws(() => tokenizeCsl('@', { sourceName: 'shader.csl' }), /^CslError: shader\.csl:1:1: /)
+
+  const saved = Object.getOwnPropertyDescriptor(Object.prototype, 'sourceName')
+  try {
+    Object.defineProperty(Object.prototype, 'sourceName', { value: 'polluted.csl', configurable: true, writable: true })
+    assert.equal(tokenizeCsl('a', {})[0].sourceName, '<csl>')
+    assert.equal(tokenizeCsl('a')[0].sourceName, '<csl>')
+  } finally {
+    if (saved) Object.defineProperty(Object.prototype, 'sourceName', saved)
+    else delete Object.prototype.sourceName
+  }
+})
+
+// `1a` and `2.0x` are already a number plus an identifier; an `e` that starts an
+// identifier must split the same way instead of demanding an exponent. Only an
+// `e` standing before a digit, a sign or the end of the literal opens one, so
+// `1e`, `1e+` and `1e;` keep their diagnostic.
+test('CSL lexer does not read an exponent marker out of an identifier', () => {
+  const project = (source) =>
+    tokenizeCsl(source).filter((token) => token.type !== 'eof').map(({ type, lexeme, column }) => [type, lexeme, column])
+
+  assert.deepEqual(project('1example'), [['number', '1', 1], ['identifier', 'example', 2]])
+  assert.deepEqual(project('2e_'), [['number', '2', 1], ['identifier', 'e_', 2]])
+  assert.deepEqual(project('1ex 1.5Efs'), [
+    ['number', '1', 1],
+    ['identifier', 'ex', 2],
+    ['number', '1.5', 5],
+    ['identifier', 'Efs', 8],
+  ])
+  // A literal that ends in `.` splits the same way: the guard does not depend
+  // on a fractional digit run having been read.
+  assert.deepEqual(project('2.example'), [['number', '2.', 1], ['identifier', 'example', 3]])
+  // A real exponent is untouched, in either case and with either sign.
+  assert.deepEqual(project('1e5 1E+5 1.5e-3'), [['number', '1e5', 1], ['number', '1E+5', 5], ['number', '1.5e-3', 10]])
+  for (const source of ['1e', '1e+', '1e-', '1e;', 'float a = 1e;']) {
+    assert.throws(() => tokenizeCsl(source), /Invalid numeric exponent/, source)
+  }
 })

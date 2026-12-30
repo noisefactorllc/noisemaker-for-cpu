@@ -35,10 +35,31 @@ function isIdentifierContinue(char) {
   return /[A-Za-z0-9_]/.test(char)
 }
 
+// `sourceName` labels every token and every `CslError` built from one, so both
+// must resolve it the same way `CslError` does (src/csl/error.js): only an own
+// non-empty string is a label. An inherited property is not the caller's choice
+// — a polluted `Object.prototype` would rename every diagnostic in the process —
+// and a number, `null` or `''` would either label the tokens with a value no
+// header can carry or split the two apart.
+function resolveSourceName(options) {
+  if (options === null || typeof options !== 'object') return '<csl>'
+  if (!Object.hasOwn(options, 'sourceName')) return '<csl>'
+  const name = options.sourceName
+  return typeof name === 'string' && name !== '' ? name : '<csl>'
+}
+
+// An `e`/`E` only opens an exponent where a literal can continue with one: a
+// digit, an explicit sign, or the end of the literal (`1e`, `1e;` — both
+// malformed). A letter or `_` after it starts an identifier instead, so
+// `1example` splits like `1a` and `2.0x` do rather than demanding an exponent.
+function opensExponent(after) {
+  return after === undefined || /[\d+-]/.test(after) || !isIdentifierContinue(after)
+}
+
 export function tokenizeCsl(source, options = {}) {
   if (typeof source !== 'string') throw new TypeError('CSL source must be a string')
 
-  const sourceName = options?.sourceName ?? '<csl>'
+  const sourceName = resolveSourceName(options)
   const tokens = []
   // A leading UTF-8 BOM (U+FEFF) is encoding signature, not source text: skip
   // it without advancing line/column so the first token stays at 1:1.
@@ -117,7 +138,7 @@ export function tokenizeCsl(source, options = {}) {
         lexeme += advance()
         while (index < source.length && /\d/.test(source[index])) lexeme += advance()
       }
-      if (source[index] === 'e' || source[index] === 'E') {
+      if ((source[index] === 'e' || source[index] === 'E') && opensExponent(source[index + 1])) {
         lexeme += advance()
         if (source[index] === '+' || source[index] === '-') lexeme += advance()
         if (!/\d/.test(source[index])) throw new CslError('Invalid numeric exponent', start)
