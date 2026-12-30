@@ -22,7 +22,7 @@
 // graded rather than byte-exact.
 
 import { imageToClip } from './points-deposit.js'
-import { emptyMeshData } from '../../runtime/external-input.js'
+import { emptyMeshData, positionsAsPackedTexels } from '../../runtime/external-input.js'
 
 const f32 = Math.fround
 const vec3 = (x, y, z) => [f32(x), f32(y), f32(z)]
@@ -196,8 +196,13 @@ registerMeshAdapter('render/meshRender:render', meshRenderTrianglesAdapter)
 export function meshRenderTrianglesAdapter({ pass, uniforms, bindings, inputs, destination, params, externalInputs }) {
   // With no meshData, draw the zero mesh upstream samples before an upload.
   const meshData = externalInputs?.meshData ?? emptyMeshData()
-  const positions = meshData.positions ?? meshData.positionData
-  const normals = meshData.normalData
+  // `positionData`/`normalData` hold packed RGBA texels (4 floats/vertex, w = 1
+  // marks a live vertex); `positions`/`normals` hold the parseOBJ xyz layout
+  // (3 floats/vertex). The key names the layout, so it is never inferred from
+  // the length. Either way the rasterizer reads packed texels.
+  const packed = positionsAsPackedTexels(meshData)
+  const positions = packed.positionData
+  const normals = packed.normalData
   const width = destination.width
   const height = destination.height
   const data = destination.data

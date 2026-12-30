@@ -15,7 +15,7 @@ import { renderCanonicalWormOverlay } from '../effects/cpu/worm-overlay.js'
 import { resolveScatterAdapter } from '../effects/cpu/scatter-registry.js'
 import { resolveMeshAdapter } from '../effects/cpu/mesh-render.js'
 import { externalDataSurface } from './external-textures.js'
-import { emptyMeshData } from './external-input.js'
+import { emptyMeshData, positionsAsPackedTexels } from './external-input.js'
 import { isBoundValue, resolveAutomationUniform } from './automation.js'
 import { CAMERA_FIELDS, ProgramCamera, validateProgramCamera } from './camera-contract.js'
 import { ViewContext } from './view-context.js'
@@ -594,9 +594,13 @@ function bindExternalInputs(definition, uniforms, textures, renderOptions) {
   const meshNames = [...passInputNames].filter((name) => name.startsWith('global_mesh0_'))
   if (meshNames.length > 0) {
     // With no meshData, bind the zero mesh upstream samples before an upload.
-    const meshData = externalInputs.meshData ?? emptyMeshData()
-    const texWidth = meshData.texWidth ?? MESH_TEX_WIDTH
-    const texHeight = meshData.texHeight ?? MESH_TEX_HEIGHT
+    // `meshData` may be the packed texture layout (`positionData`/`normalData`)
+    // or the parseOBJ tuple layout (`positions`/`normals`); both reach the mesh
+    // adapter and the data textures as the same packed RGBA texels.
+    const supplied = externalInputs.meshData ?? emptyMeshData()
+    const meshData = positionsAsPackedTexels(supplied)
+    const texWidth = supplied.texWidth ?? MESH_TEX_WIDTH
+    const texHeight = supplied.texHeight ?? MESH_TEX_HEIGHT
     if (meshNames.includes('global_mesh0_positions')) {
       textures.global_mesh0_positions = externalDataSurface(Surface, meshData.positionData, texWidth, texHeight, 'rgba32f')
     }

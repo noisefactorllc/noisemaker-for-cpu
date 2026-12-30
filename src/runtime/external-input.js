@@ -257,41 +257,169 @@ export function parseOBJ(objText) {
 }
 
 /**
+ * Normalize a positions/normals channel to the parseOBJ xyz layout (3 floats per
+ * vertex). `stride` names the layout of the incoming channel explicitly: 3 for
+ * the parseOBJ xyz tuple layout, 4 for the packed RGBA data-texture layout used
+ * by `packMeshDataForTextures`/`emptyMeshData` (xyz + w flag). The stride is
+ * never inferred from the length: a mesh whose xyz float count is a multiple of
+ * four (4 triangles = 36 floats) would otherwise be silently decoded as packed
+ * texels and lose a quarter of its vertices.
+ */
+export function positionsAsXyz(channel, label = 'positions', stride = 3) {
+  if (channel == null) return null
+  if (!Array.isArray(channel) && !ArrayBuffer.isView(channel)) {
+    throw new TypeError(`meshData must provide a ${label} array (positionData/normalData packed texels)`)
+  }
+  if (stride === 3) return channel
+  if (stride !== 4) throw new RangeError(`meshData ${label} stride must be 3 or 4`)
+  const vertexCount = Math.floor(channel.length / 4)
+  const xyz = new Float32Array(vertexCount * 3)
+  for (let i = 0; i < vertexCount; i++) {
+    xyz[i * 3] = channel[i * 4]
+    xyz[i * 3 + 1] = channel[i * 4 + 1]
+    xyz[i * 3 + 2] = channel[i * 4 + 2]
+  }
+  return xyz
+}
+
+/**
+ * Resolve `externalInputs.meshData` to the packed RGBA texel layout the mesh
+ * rasterizer and the mesh data textures both consume.
+ *
+ * Two key sets exist and each names its own layout: `positionData`/`normalData`
+ * are already-packed texels (4 floats/vertex), while `positions`/`normals` are
+ * the parseOBJ xyz tuples (3 floats/vertex). Detecting the layout from the
+ * array length is wrong — a mesh with 4 triangles has 36 xyz floats, and
+ * 36 % 4 === 0 — so the key decides. Normalization runs whenever either channel
+ * is not already packed texels.
+ */
+export function positionsAsPackedTexels(meshData = {}) {
+  const rawPositions = meshData.positions ?? meshData.positionData
+  const rawNormals = meshData.normals ?? meshData.normalData
+  for (const [label, array] of [['positions', rawPositions], ['normals', rawNormals]]) {
+    if (!Array.isArray(array) && !ArrayBuffer.isView(array)) {
+      throw new TypeError(`meshData must provide a ${label} array (positionData/normalData packed texels)`)
+    }
+  }
+  const packedPositions = meshData.positions == null
+  const packedNormals = meshData.normals == null
+  const texWidth = meshData.texWidth
+  const texHeight = meshData.texHeight
+  if (packedPositions && packedNormals) {
+    // Packed positions with a tuple `uvs` channel is the mirror of the packed
+    // `uvData` case below: passing the tuple array through as `uvData` hands the
+    // renderer a 2-float-per-vertex array where it binds texWidth*texHeight
+    // RGBA texels, so every UV past vertex 0 reads as zero. Pack it here.
+    if (meshData.uvs != null && meshData.uvData == null) {
+      const repacked = packMeshDataForTextures(
+        rawPositions, rawNormals, meshData.uvs, texWidth ?? 256, texHeight ?? 256, 'rgba', 2, 4,
+      )
+      return { ...repacked, texWidth, texHeight }
+    }
+    const uvData = meshData.uvData ?? meshData.uvs
+    // A packed mesh with no UV channel at all (the parseOBJ path that never saw a
+    // `vt`) must still yield a `uvData` texel array: the renderer binds it at
+    // texWidth*texHeight for `global_mesh0_uvs`, and passing `undefined` through
+    // makes `externalDataSurface` throw `undefined is not iterable`. Pad zeros.
+    const zeroUv = uvData == null
+      ? new Float32Array((texWidth ?? 256) * (texHeight ?? 256) * 4)
+      : uvData
+    return {
+      positionData: rawPositions,
+      normalData: rawNormals,
+      uvData: zeroUv,
+      // Same shape as the packed branches: live leading texels, capped at capacity.
+      vertexCount: liveTexelCount(rawPositions, (texWidth ?? 256) * (texHeight ?? 256)),
+      texWidth,
+      texHeight,
+    }
+  }
+  // The UV channel names its own layout: `uvData` is packed texels (4 floats per
+  // vertex), `uvs` is the parseOBJ tuple layout (2 floats per vertex). Reusing
+  // the position layout here silently zeroed every UV but the first two texels
+  // whenever xyz positions arrived with an already-packed `uvData` channel.
+  const packedUv = meshData.uvs == null && meshData.uvData != null
+  const packed = packMeshDataForTextures(
+    rawPositions,
+    rawNormals,
+    meshData.uvs ?? meshData.uvData,
+    texWidth ?? 256,
+    texHeight ?? 256,
+    packedPositions ? 'rgba' : 'xyz',
+    packedUv ? 4 : 2,
+    packedNormals ? 4 : 3,
+  )
+  return { ...packed, texWidth, texHeight }
+}
+
+/**
  * Pack triangle-soup mesh data into texture-sized RGBA arrays.
  * Port of the upstream obj-parser `packMeshDataForTextures`: one texel per
  * vertex, position w = 1 marks a valid vertex (remaining texels keep w = 0).
  * texWidth/texHeight come from the upstream mesh-texture convention (256x256).
+ * `layout` states the incoming channel layout: 'xyz' (3 floats/vertex, the
+ * parseOBJ tuple layout, default) or 'rgba' (already-packed texels, 4 floats
+ * per vertex). Callers that receive an unknown shape must name it rather than
+ * let the packer infer it from the array length. `uvStride` (2 or 4) and
+ * `normalStride` (3 or 4) override per channel for callers that mix layouts;
+ * they default to the layout implied by `layout`.
  */
-export function packMeshDataForTextures(positions, normals, uvs, texWidth, texHeight) {
-  const maxVertices = texWidth * texHeight
-  const vertexCount = positions.length / 3
-  if (vertexCount > maxVertices) {
-    // Upstream truncates with a console warning; parity fixtures stay below the cap.
+export function packMeshDataForTextures(packedPositions, packedNormals, uvs, texWidth, texHeight, layout = 'xyz', uvStride = null, normalStride = null) {
+  if (layout !== 'xyz' && layout !== 'rgba') throw new RangeError(`packMeshDataForTextures layout must be 'xyz' or 'rgba'`)
+  const stride = layout === 'rgba' ? 4 : 3
+  // Normals name their own layout too: a caller may pass packed positions with
+  // xyz normals (or the reverse). Default: same layout as positions.
+  const nStride = normalStride ?? stride
+  if (nStride !== 3 && nStride !== 4) throw new RangeError(`packMeshDataForTextures normalStride must be 3 or 4`)
+  // UVs are 2 floats per vertex in the parseOBJ tuple layout and 4 in the packed
+  // RGBA layout, so the caller names it (`uvStride`) instead of reusing `layout`:
+  // xyz positions can arrive with an already-packed `uvData` channel.
+  const uvTuple = uvStride ?? (layout === 'rgba' ? 4 : 2)
+  if (uvTuple !== 2 && uvTuple !== 4) throw new RangeError(`packMeshDataForTextures uvStride must be 2 or 4`)
+  if (uvs != null && !Array.isArray(uvs) && !ArrayBuffer.isView(uvs)) {
+    throw new TypeError('meshData must provide a uvs/uvData array')
   }
-  const usedVertices = Math.min(vertexCount, maxVertices)
+  const positions = positionsAsXyz(packedPositions, 'positions', stride)
+  const normals = packedNormals == null ? packedNormals : positionsAsXyz(packedNormals, 'normals', nStride)
+  const maxVertices = texWidth * texHeight
+  // Already-packed texels keep their own w flags: a repack must not resurrect the
+  // dead tail texels (w = 0) as live vertices. xyz tuples always yield live vertices.
+  const liveVertices = layout === 'rgba'
+    ? liveTexelCount(packedPositions, maxVertices)
+    : Math.min(Math.floor(positions.length / 3), maxVertices)
   const pixelCount = texWidth * texHeight
   const positionData = new Float32Array(pixelCount * 4)
   const normalData = new Float32Array(pixelCount * 4)
   const uvData = new Float32Array(pixelCount * 4)
-  for (let i = 0; i < usedVertices; i++) {
+  for (let i = 0; i < liveVertices; i++) {
     const pi = i * 4
     const vi3 = i * 3
-    const vi2 = i * 2
-    positionData[pi] = positions[vi3]
-    positionData[pi + 1] = positions[vi3 + 1]
-    positionData[pi + 2] = positions[vi3 + 2]
-    positionData[pi + 3] = 1.0
-    normalData[pi] = normals[vi3]
-    normalData[pi + 1] = normals[vi3 + 1]
-    normalData[pi + 2] = normals[vi3 + 2]
+    // A channel shorter than the position list reads `undefined` past its end;
+    // the typed-array store would turn that into NaN, which a bound rgba32f data
+    // texture then exposes as a NaN texel. Missing components default to zero.
+    positionData[pi] = positions[vi3] ?? 0
+    positionData[pi + 1] = positions[vi3 + 1] ?? 0
+    positionData[pi + 2] = positions[vi3 + 2] ?? 0
+    positionData[pi + 3] = layout === 'rgba' ? packedPositions[pi + 3] ?? 0 : 1.0
+    normalData[pi] = normals?.[vi3] ?? 0
+    normalData[pi + 1] = normals?.[vi3 + 1] ?? 0
+    normalData[pi + 2] = normals?.[vi3 + 2] ?? (normals ? 0 : 1)
     normalData[pi + 3] = 0.0
-    uvData[pi] = uvs[vi2]
-    uvData[pi + 1] = uvs[vi2 + 1]
+    uvData[pi] = uvs?.[i * uvTuple] ?? 0
+    uvData[pi + 1] = uvs?.[i * uvTuple + 1] ?? 0
     uvData[pi + 2] = 0.0
     uvData[pi + 3] = 0.0
   }
-  for (let i = usedVertices; i < pixelCount; i++) positionData[i * 4 + 3] = 0.0
-  return { positionData, normalData, uvData, vertexCount: usedVertices }
+  for (let i = liveVertices; i < pixelCount; i++) positionData[i * 4 + 3] = 0.0
+  return { positionData, normalData, uvData, vertexCount: liveVertices }
+}
+
+// Number of leading texels (capped at the texture capacity) whose w flag is live.
+function liveTexelCount(packedPositions, maxVertices) {
+  const texels = Math.min(Math.floor(packedPositions.length / 4), maxVertices)
+  let live = texels
+  while (live > 0 && packedPositions[(live - 1) * 4 + 3] === 0) live -= 1
+  return live
 }
 
 /**
@@ -300,7 +428,7 @@ export function packMeshDataForTextures(positions, normals, uvs, texWidth, texHe
  * createSurfaces), so every vertex has w = 0 and no triangle is drawn.
  */
 export function emptyMeshData(texWidth = 256, texHeight = 256) {
-  return { ...packMeshDataForTextures([], [], [], texWidth, texHeight), texWidth, texHeight }
+  return { ...packMeshDataForTextures([], [], [], texWidth, texHeight, 'rgba'), texWidth, texHeight }
 }
 
 /**
