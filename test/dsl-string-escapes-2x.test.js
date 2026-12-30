@@ -201,6 +201,41 @@ test('non-ASCII and astral literals survive with accurate token positions', () =
   assert.equal(tokenizeDsl('"héllo→"').find((token) => token.type === 'string').value, 'héllo→')
 })
 
+test('an escaped CRLF continues the literal over both characters and counts one line', () => {
+  // `\` + CRLF keeps the literal open; the CR is kept raw and only the LF
+  // advances the line, so the next token resumes at the column after the quote.
+  assert.deepEqual(
+    tokenizeDsl('"a\\\r\nb" x').map(({ type, value, line, column }) => [type, value, line, column]),
+    [['string', 'a\\\r\nb', 1, 1], ['identifier', undefined, 2, 4], ['eof', undefined, 2, 5]],
+  )
+  assert.deepEqual(
+    tokenizeDsl('"a\\\r\n" x').map(({ type, line, column }) => [type, line, column]),
+    [['string', 1, 1], ['identifier', 2, 3], ['eof', 2, 4]],
+  )
+  // A lone CR is an escape target like any other character and does not end the line.
+  assert.equal(tokenizeDsl('"a\\\rb"').find((token) => token.type === 'string').value, 'a\\\rb')
+})
+
+test('a bare CR inside a single-quoted literal diagnoses L002 at the opening quote', () => {
+  for (const [source, message] of [
+    ['"a\rb"', '<dsl>:1:1: Unterminated string'],
+    ['"a\r\nb"', '<dsl>:1:1: Unterminated string'],
+    ['seed 3 "a\rb"', '<dsl>:1:8: Unterminated string'],
+  ]) {
+    const error = unterminated(() => tokenizeDsl(source))
+    assert.equal(error.code, 'L002', JSON.stringify(source))
+    assert.equal(error.message, message, JSON.stringify(source))
+    assert.ok(error.line >= 1 && error.column >= 1, JSON.stringify(source))
+  }
+  // A triple-quoted literal is the exception: it keeps CR and CRLF raw and
+  // advances lines on the LF only.
+  const triple = tokenizeDsl('"""a\r\nb""" x')
+  assert.equal(triple.find((token) => token.type === 'string').value, 'a\r\nb')
+  assert.deepEqual(triple.map(({ type, line, column }) => [type, line, column]), [
+    ['string', 1, 1], ['identifier', 2, 6], ['eof', 2, 7],
+  ])
+})
+
 test('a trailing backslash before EOF is a clean L002, not a crash', () => {
   for (const [source, line, column] of [
     ["\"abc\\", 1, 1],

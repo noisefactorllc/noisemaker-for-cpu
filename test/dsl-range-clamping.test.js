@@ -170,6 +170,54 @@ test('a repeated named parameter keeps the last value and warns only for that va
   })
 })
 
+test('a rounded value that leaves the discrete-int window is rejected, not clamped', () => {
+  // 2^24 is the S016 limit: rounding happens first, so 16777215.6 rounds out of
+  // the window and must throw instead of reaching the [1, 8] clamp path.
+  for (const [expression, got] of [
+    ['16777215.6', '16777215.6'],
+    ['16777216', '16777216'],
+    ['0 - 16777216', '-16777216'],
+  ]) {
+    const source = `search synth, filter, mixer\nseed 3\nnoise(octaves: ${expression}).write(o0)\nrender(o0)`
+    assert.throws(
+      () => compileDsl(source, registry),
+      (error) => error?.code === 'S016'
+        && error.message === `<dsl>:3:16: Integer parameter 'octaves' in noise() must round to an exact integer within |value| < 16777216 (got ${got})`
+        && error.line === 3 && error.column === 16,
+      expression,
+    )
+  }
+})
+
+test('non-finite floats take the default with a finite-number warning, never a clamp', () => {
+  // synth/noise.scaleX defaults to 75; a non-finite input is not clamped to an edge.
+  for (const [expression, got] of [['0 / 0', 'NaN'], ['1 / 0', 'Infinity'], ['0 - 1 / 0', '-Infinity']]) {
+    assert.deepEqual(compileStep(`noise(scaleX: ${expression}).write(o0)`, 0, 'scaleX'), {
+      value: 75,
+      warnings: [`Argument out of range for 'scaleX' in noise() (got ${got}, requires a finite number)`],
+    }, expression)
+  }
+  // int parameters fail closed on the same inputs instead of warning.
+  for (const [expression, got] of [['0 / 0', 'NaN'], ['1 / 0', 'Infinity']]) {
+    assert.throws(
+      () => compileDsl(`search synth, filter, mixer\nseed 3\nnoise(octaves: ${expression}).write(o0)\nrender(o0)`, registry),
+      (error) => error?.code === 'S016'
+        && error.message === `<dsl>:3:16: Integer parameter 'octaves' in noise() requires a finite number (got ${got})`,
+      expression,
+    )
+  }
+})
+
+test('boolean arguments enter the range path as 0 and 1', () => {
+  // A bool coerced to a number is clamped like any other value: true is in
+  // range, false warns with the coerced 0.
+  assert.deepEqual(compileStep('noise(scaleX: true).write(o0)', 0, 'scaleX'), { value: 1, warnings: [] })
+  assert.deepEqual(compileStep('noise(scaleY: false).write(o0)', 0, 'scaleY'), {
+    value: 1,
+    warnings: ["Argument out of range for 'scaleY' in noise() (got 0, clamped to 1)"],
+  })
+})
+
 test('negative bounds clamp upward and stay watch-free at the edge', () => {
   // mixer/blendMode.mix is [-100, 100].
   const edge = compileStep('solid().blendMode(mix: -100, blendTex: noise()).write(o0)', 1, 'mix')
