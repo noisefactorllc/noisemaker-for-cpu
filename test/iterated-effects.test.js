@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { computeIterationGroups, isParticleStateName } from '../src/runtime/iteration.js'
+import { computeIterationGroups, isParticleStateName, iterationTime, ITERATION_DELTA_TIME } from '../src/runtime/iteration.js'
 import { registerScatterAdapter } from '../src/effects/cpu/scatter-registry.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
@@ -12,7 +12,10 @@ import { CpuRenderer } from '../src/runtime/renderer.js'
 // ---------------------------------------------------------------------------------------------
 
 function step(id, textures = {}, passes = [], iterated = false, params = {}) {
-  return { definition: { id, textures, passes, iterated }, params }
+  // `kind: 'effect'` matches what the compiler emits for every chain step. Without it the
+  // `_skip` short-circuit in `emitNonLoopStep` never matches, so a skipped fixture would still
+  // take part in grouping and the skip tests below would silently assert nothing.
+  return { kind: 'effect', definition: { id, textures, passes, iterated }, params }
 }
 
 test('the particle-state pattern matches upstream expander particle textures, including each behavior base_color memory', () => {
@@ -120,6 +123,99 @@ test('animated images feed every fixed step of image feedback and loop regions',
     assert.equal(computeIterationGroups(steps, { legacy1x: true }).length, 2)
     assert.equal(computeIterationGroups(steps, { iterationCount: () => 0 }).length, 2)
   }
+})
+
+test('a skipped step leaves the surrounding iteration groups exactly as if it were absent', () => {
+  // Break caught: a skipped step that still consults `iterationCount`/`flow3d` merging would
+  // split or merge groups the same chain produces without it, so the skipped chain would render
+  // differently from the chain with that call deleted.
+  const generator = (params = { speed: 1 }, id = 'synth/perlin') => {
+    const value = step(id, {}, [], false, params)
+    Object.assign(value.definition, { kind: 'generator', domain: 'image' })
+    return value
+  }
+  const emit = step('render/pointsEmit', { global_xyz: {} },
+    [{ inputs: { xyzTex: 'global_xyz' }, outputs: { outXYZ: 'global_xyz' } }], true, { iterationCount: 3 })
+  const invert = step('filter/invert')
+  const flow = step('filter3d/flow3d', {}, [], true, { iterationCount: 2 })
+  flow.definition.domain = 'volume-filter'
+  const noise3d = (params = { speed: 1 }) => {
+    const value = step('synth3d/noise3d', {}, [], false, params)
+    Object.assign(value.definition, { kind: 'generator', domain: 'volume-generator' })
+    return value
+  }
+  const skipped = (value) => ({ ...value, _skip: true })
+  const shape = (steps) => computeIterationGroups(steps).map((group) => [group.iterated, group.steps.length])
+
+  // A skipped 2D step between an animated generator and pointsEmit does not break the group, and
+  // a skipped particle step inside the group is not counted as a member.
+  assert.deepEqual(shape([generator(), skipped(invert), emit]), [[true, 2]])
+  assert.deepEqual(shape([emit, skipped(step('points/flock', {}, [], true, { iterationCount: 3 }))]), [[true, 1]])
+  // A skipped step must not shorten the single-step window the noise3d/flow3d merge requires.
+  for (const steps of [
+    [generator(), skipped(invert), emit],
+    [emit, skipped(step('points/flock', {}, [], true, { iterationCount: 3 }))],
+    [noise3d(), skipped(invert), flow],
+    [noise3d(), skipped(step('filter3d/flow3d', {}, [], true, { iterationCount: 2 }))],
+    [generator(), skipped(step('filter/feedback', {}, [], true, { iterationCount: 2 }))],
+  ]) {
+    assert.deepEqual(shape(steps), shape(steps.filter((entry) => entry._skip !== true)))
+  }
+  // Dropping the skipped 3D step lets the volume generator merge into the flow3d group.
+  assert.deepEqual(shape([noise3d(), flow]), [[true, 2]])
+})
+
+test('a skipped loop marker dissolves the loop region into ordinary steps', () => {
+  // Break caught: honouring a skipped loopBegin/loopEnd as a real marker would leave a one-sided
+  // loop that either renders the enclosed steps once-per-iteration or throws; upstream treats the
+  // region as absent, so each remaining member becomes its own non-iterated group.
+  const blur = step('filter/blur')
+  const begin = step('render/loopBegin', {}, [], true, { iterationCount: 3 })
+  begin.definition.loopRole = 'begin'
+  const end = step('render/loopEnd')
+  end.definition.loopRole = 'end'
+  const invert = step('filter/invert')
+  const skipped = (value) => ({ ...value, _skip: true })
+  const shape = (steps) => computeIterationGroups(steps).map((group) => [group.iterated, group.steps.length])
+
+  // Sanity: the same chain without skips is one iteration-owned loop group.
+  assert.deepEqual(shape([blur, begin, invert, end]), [[false, 1], [true, 3]])
+  assert.deepEqual(shape([blur, skipped(begin), invert, end]), [[false, 1], [false, 1], [false, 1]])
+  assert.deepEqual(shape([blur, begin, invert, skipped(end)]), [[false, 1], [false, 1], [false, 1]])
+  // Both markers skipped drops the empty region entirely and keeps the enclosed step unowned.
+  assert.deepEqual(shape([blur, skipped(begin), invert, skipped(end)]), [[false, 1], [false, 1]])
+  // The 1.x path takes the same branch, so it must not resurrect the grouped loop either.
+  assert.deepEqual(
+    computeIterationGroups([blur, skipped(begin), invert, end], { legacy1x: true })
+      .map((group) => [group.iterated, group.steps.length]),
+    [[false, 1], [false, 1], [false, 1]],
+  )
+})
+
+test('iterationTime reconstructs the exact history grid step, including loop wraps', () => {
+  // Break caught: flooring `time * 600` without the epsilon loses a grid step whenever the
+  // wrapped time lands a float32/float64 rounding below a multiple of 1/600, which shifts every
+  // reconstructed iteration by one tick.
+  assert.equal(ITERATION_DELTA_TIME, 1 / 600)
+  assert.equal(iterationTime(0, 0), 0)
+  // A time a hair below a grid point still belongs to that grid point.
+  assert.equal(iterationTime(1 / 600 - 1e-9, 0), 1 / 600)
+  assert.equal(iterationTime(1 / 600 + 1e-9, 0), 1 / 600)
+  // Indices before zero wrap to the end of the previous 10s loop with the phase preserved.
+  assert.equal(iterationTime(0, 1), 599 / 600)
+  assert.equal(iterationTime(0, 600), 0)
+  assert.equal(iterationTime(0, 601), 599 / 600)
+  // Each earlier history step is exactly one tick before the next, never a repeated phase.
+  let previous = -Infinity
+  for (const remaining of [5, 4, 3, 2, 1, 0]) {
+    const value = iterationTime(0.5, remaining)
+    assert.ok(value > previous, `remaining ${remaining} should advance the phase`)
+    assert.equal(value, iterationTime(0.5, 0) - remaining / 600)
+    previous = value
+  }
+  // The legacy 1.x path wraps continuously instead of snapping to the grid.
+  assert.equal(iterationTime(0, 1, true), 599 / 600)
+  assert.equal(iterationTime(0.5, 3, true), ((0.5 - 3 / 600) % 1 + 1) % 1)
 })
 
 test('computeIterationGroups makes a balanced loop region one iteration-owned group', () => {
