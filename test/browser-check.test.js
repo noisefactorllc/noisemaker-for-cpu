@@ -4,9 +4,9 @@ import { createServer, get as httpGet } from 'node:http'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findExecutable, inspectChromium, inspectFirefox, inspectSafari, inspectWebkit, listenWithFallback, serve, STATUS_PROBE } from '../scripts/browser-check.mjs'
+import { chromiumProbeValue, findExecutable, inspectChromium, inspectFirefox, inspectSafari, inspectWebkit, listenWithFallback, serve, STATUS_PROBE } from '../scripts/browser-check.mjs'
 import { encodePng } from '../src/node/png.js'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -66,15 +66,19 @@ async function runFakeSafari(mode) {
       }
       if (mode === 'execute-error') return reply({ error: 'javascript error', message: 'probe failed' }, 500)
       probes += 1
-      // Both screenshot modes keep reporting the Safari 27 InvalidStateError
+      // Every screenshot mode keeps reporting the Safari 27 InvalidStateError
       // readback on every probe, with the canvas viewport rect for the
       // screenshot fallback.
-      const canvas = mode === 'screenshot-canvas' || mode === 'screenshot-blank'
+      const canvas = mode.startsWith('screenshot-')
         ? { error: 'InvalidStateError: The object is in an invalid state.' }
         : { width: 10, height: 10, nonZeroPixels: 100 }
+      // 'screenshot-offscreen' places the canvas rect past the screenshot.
+      const canvasRect = mode === 'screenshot-offscreen'
+        ? { x: 50, y: 50, width: 2, height: 2 }
+        : { x: 0, y: 0, width: 2, height: 2 }
       return reply(JSON.stringify({ rendering: false, status: '20 passes', appContainer: true,
         canvas,
-        canvasRect: { x: 0, y: 0, width: 2, height: 2 },
+        canvasRect,
         dpr: 1,
         pageErrors: mode === 'page-error' ? ['early module exception'] : [] }))
     }
@@ -82,6 +86,8 @@ async function runFakeSafari(mode) {
       // 'screenshot-blank' serves an opaque black screenshot (alpha 255,
       // color 0) so the color-only count must report a blank canvas. Real
       // safaridriver returns the base64 image as the response value itself.
+      if (mode === 'screenshot-undefined') return reply(undefined)
+      if (mode === 'screenshot-not-png') return reply('not a png')
       const color = mode === 'screenshot-blank' ? 0 : 255
       const image = { width: 2, height: 2, data: new Uint8Array([
         color, 0, 0, 255, color, 0, 0, 255, color, 0, 0, 255, color, 0, 0, 255,
@@ -464,4 +470,123 @@ test('status probe reports the error when every readback path is refused', () =>
   document.createElement = () => ({ width: 0, height: 0, getContext: () => null })
   const probe = JSON.parse(new Function('document', 'window', `return ${STATUS_PROBE}`)(document, window))
   assert.match(probe.canvas.error, /InvalidStateError/)
+})
+
+test('status probe reports no canvas for an empty or contextless canvas element', () => {
+  // Zero-sized canvas: the probe skips the readback entirely.
+  assert.deepEqual(runProbe({ width: 0, height: 0 }).canvas, null)
+  // A canvas whose 2d context is unavailable is not an error, just unreadable.
+  assert.deepEqual(runProbe({ width: 2, height: 2, getContext: () => null }).canvas, null)
+})
+
+test('status probe counts every painted pixel of a half-filled frame', () => {
+  // Two of four pixels painted: a 50% fill is not more than half, so the
+  // strict-majority check used by every inspector treats it as blank.
+  const canvas = {
+    width: 2, height: 2,
+    bitmap: [1, 0, 0, 255, 1, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0],
+    getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(canvas.bitmap) }) }),
+  }
+  assert.equal(runProbe(canvas).canvas.nonZeroPixels, 2)
+})
+
+test('Safari WebDriver rejects a screenshot canvas region that falls outside the image', async () => {
+  const { result, deleted } = await runFakeSafari('screenshot-offscreen')
+  assert.equal(result.pass, false)
+  assert.equal(result.canvas.error, 'canvas region is empty in the page screenshot')
+  assert.equal(deleted, true)
+})
+
+test('Safari WebDriver rejects a screenshot readback with no image data', async () => {
+  const { result, deleted } = await runFakeSafari('screenshot-undefined')
+  assert.equal(result.pass, false)
+  assert.match(result.canvas.error, /WebDriver returned no screenshot data/)
+  assert.equal(deleted, true)
+})
+
+test('Safari WebDriver rejects a screenshot readback that is not a PNG', async () => {
+  const { result, deleted } = await runFakeSafari('screenshot-not-png')
+  assert.equal(result.pass, false)
+  assert.match(result.canvas.error, /page screenshot readback failed: .*not a PNG/)
+  assert.equal(deleted, true)
+})
+
+test('Chromium probe ignores a non-string or exception result and keeps polling', () => {
+  assert.equal(chromiumProbeValue({ result: { type: 'string', value: '{"ok":true}' } }).ok, true)
+  assert.equal(chromiumProbeValue({ result: { type: 'string', value: 'null' } }), null)
+  assert.equal(chromiumProbeValue({ result: { type: 'number', value: 5 } }), null)
+  assert.equal(chromiumProbeValue({ result: {}, exceptionDetails: { text: 'x' } }), null)
+  assert.equal(chromiumProbeValue(undefined), null)
+})
+
+test('Chromium probe surfaces malformed probe JSON instead of treating it as not-ready', () => {
+  // A truncated payload is a real defect, not a pre-body TypeError, so it must
+  // throw rather than silently retry until the deadline.
+  assert.throws(() => chromiumProbeValue({ result: { type: 'string', value: '{"a":' } }), SyntaxError)
+})
+
+test('Chromium check fails at navigation when the target reports an error', async () => {
+  const { cdp } = fakeChromium('pass')
+  cdp.send = async (method) => {
+    if (method === 'Target.createTarget') return { targetId: 'target-1' }
+    if (method === 'Target.attachToTarget') return { sessionId: 'session-1' }
+    if (method === 'Page.navigate') return { errorText: 'net::ERR_NAME_NOT_RESOLVED' }
+    return {}
+  }
+  await assert.rejects(
+    inspectChromium({ cdp, baseURL: 'http://127.0.0.1:43117', targetURL: 'http://127.0.0.1:43117/examples/browser/index.html', timeout: 50 }),
+    /navigation failed: net::ERR_NAME_NOT_RESOLVED/)
+})
+
+test('serve treats a root with a trailing separator the same as a bare root', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cpu-serve-root-'))
+  const page = join(dir, 'examples', 'browser', 'index.html')
+  mkdirSync(dirname(page), { recursive: true })
+  writeFileSync(page, '<html><script type="module" src="demo.js"></script></html>')
+  try {
+    for (const served of [dir, `${dir}${sep}`, `${dir}${sep}.`]) {
+      const requests = []
+      const web = await serve(served, { safari: true, requests })
+      try {
+        const html = await new Promise((resolveText, rejectText) => {
+          httpGet(`http://127.0.0.1:${web.address().port}/examples/browser/index.html`, { agent: false }, (response) => {
+            const chunks = []
+            response.on('data', (chunk) => chunks.push(chunk))
+            response.on('end', () => resolveText(Buffer.concat(chunks).toString('utf8')))
+          }).on('error', rejectText)
+        })
+        assert.match(html, /__browserCheckErrors/)
+        assert.equal(requests.at(-1).status, 200)
+        // A traversal attempt still resolves outside the root and is refused.
+        const outside = await new Promise((resolveStatus) => {
+          httpGet(`http://127.0.0.1:${web.address().port}/..%2fescape.txt`, { agent: false }, (response) => {
+            response.resume()
+            response.on('end', () => resolveStatus(response.statusCode))
+          })
+        })
+        assert.equal(outside, 403)
+      } finally {
+        await close(web)
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('findExecutable ignores PATH entries that hold a directory, not a file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cpu-path-scan-'))
+  try {
+    const empty = join(dir, 'empty')
+    const real = join(dir, 'real')
+    mkdirSync(empty, { recursive: true })
+    mkdirSync(real, { recursive: true })
+    mkdirSync(join(empty, 'chromium'), { recursive: true })
+    writeFileSync(join(real, 'chromium'), 'binary')
+    assert.equal(findExecutable(null, 'chromium', { platform: 'linux', env: { PATH: `${empty}::${real}` } }),
+      join(real, 'chromium'))
+    assert.equal(findExecutable(null, 'chromium', { platform: 'linux', env: { PATH: '' } }), null)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

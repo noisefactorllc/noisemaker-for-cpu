@@ -144,14 +144,19 @@ export async function listenWithFallback(server) {
 }
 
 export async function serve(rootDir, { safari = false, requests = [] } = {}) {
+  // Normalize the served root once: a trailing separator or a relative root
+  // would otherwise never prefix-match a resolved request path, turning every
+  // request into a 403.
+  const baseDir = resolve(rootDir)
+  const insidePrefix = baseDir.endsWith(sep) ? baseDir : baseDir + sep
   const server = createServer(async (req, res) => {
       const requestURL = new URL(req.url, 'http://127.0.0.1')
       const finish = (status) => { requests.push({ path: requestURL.pathname, status }) }
       try {
         let pathname = decodeURIComponent(requestURL.pathname)
         if (pathname.endsWith('/')) pathname += 'index.html'
-        const resolved = normalize(join(rootDir, pathname))
-        if (resolved !== rootDir && !resolved.startsWith(rootDir + sep)) {
+        const resolved = normalize(join(baseDir, pathname))
+        if (resolved !== baseDir && !resolved.startsWith(insidePrefix)) {
           res.writeHead(403).end()
           finish(403)
           return
