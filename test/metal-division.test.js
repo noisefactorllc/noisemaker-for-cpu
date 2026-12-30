@@ -61,6 +61,19 @@ test('the reciprocal band data rebuilds the captured 2-bit table', () => {
   assert.equal(createHash('sha256').update(table).digest('hex'), METAL_RECIPROCAL.tableSha256)
 })
 
+test('a truncated or padded reciprocal bitstream is rejected, not silently decoded', () => {
+  const source = new Uint8Array(Buffer.from(METAL_RECIPROCAL.bits.replace(/\s+/g, ''), 'base64'))
+  const encode = (bytes) => Buffer.from(bytes).toString('base64')
+  assert.equal(source.length, (METAL_RECIPROCAL.bandBits + 7) >> 3, 'the capture is byte-exact')
+  // A short stream makes every missing bit read as `undefined`, i.e. "does not
+  // deviate", while `bit` still reaches bandBits, so the count guard stays green.
+  for (const bytes of [source.slice(0, -1), source.slice(0, -100), Buffer.concat([source, Buffer.alloc(1)])]) {
+    assert.throws(() => decodeReciprocalDeviations({ ...METAL_RECIPROCAL, bits: encode(bytes) }), /corrupt/)
+  }
+  assert.throws(() => decodeReciprocalDeviations({ ...METAL_RECIPROCAL, bandBits: METAL_RECIPROCAL.bandBits + 1 }), /corrupt/)
+  assert.doesNotThrow(() => decodeReciprocalDeviations())
+})
+
 test('the Metal reciprocal of 41 is one ulp above the correctly rounded value', () => {
   assert.equal(toBits(metalReciprocal(41)), toBits(1 / 41) + 1)
   assert.equal(toBits(metalReciprocal(-41)), toBits(-1 / 41) + 1)

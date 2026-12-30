@@ -36,6 +36,14 @@ function decodeBase64(text) {
 // Expand the band bitstream into one bit per mantissa.
 export function decodeReciprocalDeviations(data = METAL_RECIPROCAL) {
   const stream = decodeBase64(data.bits)
+  // The bitstream holds exactly one bit per band mantissa, zero-padded to a byte.
+  // A short stream would silently read `undefined` as a non-deviating mantissa
+  // (dropping real deviations without changing the count check below), and a
+  // long one would smuggle unaccounted bits past it, so pin the length first.
+  const expectedBytes = (data.bandBits + 7) >> 3
+  if (!Number.isInteger(data.bandBits) || data.bandBits < 0 || stream.length !== expectedBytes) {
+    throw new Error(`Metal reciprocal data is corrupt: ${stream.length} bytes for ${data.bandBits} band bits`)
+  }
   const set = new Uint8Array(MANTISSAS >> 3)
   let bit = 0
   let count = 0
