@@ -98,12 +98,74 @@ test('compiling non-finite boolean and member arguments emits no diagnostics', (
   const warnings = []
   const original = console.warn
   console.warn = (...parts) => warnings.push(parts.join(' '))
+  const compiled = []
   try {
-    for (const { source } of allPrograms()) compileDsl(source, registry())
+    for (const { source } of allPrograms()) compiled.push(compileDsl(source, registry()))
   } finally {
     console.warn = original
   }
+  assert.equal(compiled.length, 36)
+  // The plan's diagnostics are the contract surface, not just console output.
+  for (const plan of compiled) assert.deepEqual(plan.diagnostics, [])
   assert.deepEqual(warnings, [])
+})
+
+test('float parameters fall back to the default with one S002 per argument', () => {
+  const floatProgram = (args) => `search synth\nnoise(${args}).write(o0)\nrender(o0)`
+  const plan = compileDsl(floatProgram('scaleX: 1 / 0'), registry())
+  const step = plan.chains.flatMap((chain) => chain.steps).find((item) => item.definition?.id === 'synth/noise')
+  assert.equal(step.params.scaleX, 75)
+  assert.deepEqual(plan.diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'scaleX' in noise() (got Infinity, requires a finite number)",
+  }])
+
+  // A let-cloned non-finite Number reaches the same warning, reported as null.
+  const bound = compileDsl('search synth\nlet x = 0 / 0\nnoise(scaleY: x).write(o0)\nrender(o0)', registry())
+  assert.deepEqual(bound.diagnostics.map((entry) => entry.message),
+    ["Argument out of range for 'scaleY' in noise() (got null, requires a finite number)"])
+
+  // Two non-finite arguments warn once each, in argument order.
+  const two = compileDsl(floatProgram('scaleX: 1 / 0, scaleY: -1 / 0'), registry())
+  assert.deepEqual(two.diagnostics.map((entry) => entry.message), [
+    "Argument out of range for 'scaleX' in noise() (got Infinity, requires a finite number)",
+    "Argument out of range for 'scaleY' in noise() (got -Infinity, requires a finite number)",
+  ])
+})
+
+test('int parameters reject non-finite arguments with a located S016', () => {
+  const cases = [
+    { source: 'search synth\nnoise(octaves: 1 / 0).write(o0)\nrender(o0)', line: 2, column: 16, got: 'Infinity' },
+    { source: 'search synth\nnoise(octaves: 0 / 0).write(o0)\nrender(o0)', line: 2, column: 16, got: 'NaN' },
+    { source: 'search synth\n  noise(octaves: -1 / 0).write(o0)\nrender(o0)', line: 2, column: 18, got: '-Infinity' },
+    // A let-cloned value is JSON-normalized to null before the int check.
+    { source: 'search synth\nlet x = 1 / 0\nnoise(octaves: x).write(o0)\nrender(o0)', line: 3, column: 16, got: 'null' },
+  ]
+  for (const { source, line, column, got } of cases) {
+    assert.throws(
+      () => compileDsl(source, registry()),
+      (error) => {
+        assert.equal(error.code, 'S016', source)
+        assert.equal(error.line, line, source)
+        assert.equal(error.column, column, source)
+        assert.equal(
+          error.message,
+          `<dsl>:${line}:${column}: Integer parameter 'octaves' in noise() requires a finite number (got ${got})`,
+          source,
+        )
+        return true
+      },
+    )
+  }
+})
+
+test('the diagnostic record shape stays frozen and location-free', () => {
+  const plan = compileDsl('search synth\nnoise(scaleX: 1 / 0).write(o0)\nrender(o0)', registry())
+  const [entry] = plan.diagnostics
+  assert.deepEqual(Object.keys(entry).sort(), ['code', 'message', 'severity'])
+  assert.ok(Object.isFrozen(entry))
+  assert.ok(Object.isFrozen(plan.diagnostics))
 })
 
 test('the direct JS API still rejects non-finite and null member arguments and numeric booleans', () => {
