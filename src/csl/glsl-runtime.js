@@ -647,10 +647,17 @@ export class GlslCpuRuntime {
       matrixMult,
       texture: (surface, coord) => this.#texture(surface, coord),
       textureLod: (surface, coord) => this.#texture(surface, coord),
-      textureSize: (surface) => {
+      // Same unbound-sampler contract as `texture`/`texelFetch`: a declared
+      // sampler with no pass input resolves to the backends' default texture,
+      // which is the 1x1 transparent black `#transparentBlack` reads. Reporting
+      // that size keeps `coord / textureSize(sampler, 0)` finite instead of
+      // throwing a bare property-access TypeError from generated code.
+      textureSize: (surface, lod) => {
+        // Validate before pooling so a rejected binding does not consume a slot.
+        if (surface != null && !surface.data) throw new TypeError('GLSL textureSize sampler must be a Surface')
         const out = this.alloc(2)
-        out[0] = surface.width
-        out[1] = surface.height
+        out[0] = surface == null ? 1 : surface.width
+        out[1] = surface == null ? 1 : surface.height
         return out
       },
       texelFetch: (surface, coord) => this.#texelFetch(surface, coord),
