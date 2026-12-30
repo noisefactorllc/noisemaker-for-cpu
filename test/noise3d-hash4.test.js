@@ -70,7 +70,9 @@ test('generated Noise3D hash preserves quantized uint words and final float bits
     [0, 0, 0, 0],
     [128.1, 270.5, 420.2, 419.2],
   ].map((offset) => Float32Array.from(offset))
-  for (const seed of [0, 1, 3, 42, 2554438879, 3288234145, 4294967295]) {
+  // 16777216 and 16777219 straddle 2^24, the last float32 integer boundary, so
+  // the seed term is exercised on both sides of where float32 spacing grows.
+  for (const seed of [0, 1, 3, 42, 16777216, 16777219, 2554438879, 3288234145, 4294967295]) {
     const hash = compileHash(seed)
     for (const p of points) {
       for (const k of offsets) {

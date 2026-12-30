@@ -72,6 +72,23 @@ test('a second migration directive, misplaced directive, or invalid revision is 
   assert.equal(zero.column, 11)
 })
 
+test('the revision ends at its own token, so an adjacent tail is not absorbed', () => {
+  // The revision must be its own token: a number glued to what follows on the
+  // same line is a tail diagnostic, not a revision followed by a statement, and
+  // a trailing comma does not open the next statement either.
+  const adjacentTail = parseError('search synth\nmigration 1abc\nnoise().write(o0)')
+  assert.equal(adjacentTail.code, 'P013')
+  assert.match(adjacentTail.message, /Unexpected token 'abc' in migration directive/)
+  const trailingComma = parseError('search synth\nmigration 1,\nnoise().write(o0)')
+  assert.equal(trailingComma.code, 'P013')
+  assert.match(trailingComma.message, /Unexpected token ',' in migration directive/)
+  // A comment between the keyword and the number is allowed, a CR-only line
+  // ending breaks the line like LF, and the upper bound is inclusive.
+  assert.equal(parseDsl('search synth\nmigration /* revision */ 1\nnoise().write(o0)').migration.value, 1)
+  assert.equal(parseDsl('search synth\rmigration 1\rnoise().write(o0)').migration.value, 1)
+  assert.equal(parseDsl('search synth\nmigration 4294967295\nnoise().write(o0)').migration.value, 4294967295)
+})
+
 test('migration stays an ordinary identifier in bindings and calls, and comments may precede it', () => {
   const named = compile('search synth\nlet migration = 4\nnoise(scaleX: migration).write(o0)')
   assert.equal(named.migration, null)
