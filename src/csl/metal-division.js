@@ -35,13 +35,27 @@ function decodeBase64(text) {
 
 // Expand the band bitstream into one bit per mantissa.
 export function decodeReciprocalDeviations(data = METAL_RECIPROCAL) {
-  const stream = decodeBase64(data.bits)
+  // Throwing a named TypeError keeps a malformed caller row out of the base64
+  // decoder, which otherwise reports `text.replace is not a function`.
+  if (typeof data?.bits !== 'string') throw new TypeError('Metal reciprocal data is corrupt: bits must be a base64 string')
+  // The byte length below is allocated from `bandBits`, so a row that asks for
+  // more band bits than there are mantissas is rejected before allocation.
+  if (!Number.isInteger(data.bandBits) || data.bandBits < 0 || data.bandBits > MANTISSAS) {
+    throw new Error('Metal reciprocal data is corrupt: bandBits is out of range')
+  }
+  let stream
+  try {
+    stream = decodeBase64(data.bits)
+  } catch {
+    // A non-base64 payload otherwise escapes as an atob DOMException.
+    throw new Error('Metal reciprocal data is corrupt: bits are not base64')
+  }
   // The bitstream holds exactly one bit per band mantissa, zero-padded to a byte.
   // A short stream would silently read `undefined` as a non-deviating mantissa
   // (dropping real deviations without changing the count check below), and a
   // long one would smuggle unaccounted bits past it, so pin the length first.
   const expectedBytes = (data.bandBits + 7) >> 3
-  if (!Number.isInteger(data.bandBits) || data.bandBits < 0 || stream.length !== expectedBytes) {
+  if (stream.length !== expectedBytes) {
     throw new Error(`Metal reciprocal data is corrupt: ${stream.length} bytes for ${data.bandBits} band bits`)
   }
   const set = new Uint8Array(MANTISSAS >> 3)
@@ -72,7 +86,14 @@ export function metalReciprocal(value) {
   const word = scratchBits[0]
   const exponent = (word >>> 23) & 0xff
   if (exponent === 0) return word >>> 31 ? -Infinity : Infinity
-  if (exponent === 0xff) return F32(1 / value)
+  if (exponent === 0xff) {
+    // A finite divisor can round up to infinity here (3.5e38 is past the
+    // float32 maximum), and the hardware reciprocal of an infinity is a zero.
+    // Rounding the exact reciprocal instead would leave a subnormal that the
+    // caller then multiplies with, so return the zero directly.
+    if ((word & 0x7fffff) !== 0) return NaN
+    return word >>> 31 ? -0 : 0
+  }
   const magnitude = Math.abs(scratch[0])
   const exact = 1 / magnitude
   scratch[0] = exact
