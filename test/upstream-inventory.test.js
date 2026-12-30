@@ -575,3 +575,378 @@ test('stateful and particle records carry CPU iteration metadata', () => {
   assert.equal('control' in excludedEffects, false)
   assert.equal('mesh' in excludedEffects, false)
 })
+
+// --- inventory record invariants -------------------------------------------------
+// The generators emit one record per eligible effect; a duplicate, missing, or
+// half-projected record must never reach consumers (catalog.js, parity summaries).
+// `inventoryViolations` encodes those expectations once so both the live snapshot
+// and the synthetic negative controls below are checked by the same rules.
+
+const ID_PATTERN = /^[a-z][A-Za-z0-9]*\/[A-Za-z][A-Za-z0-9]*$/
+const PASS_NAME_PATTERN = /^[A-Za-z0-9_]+$/
+const DEFINE_PATTERN = /^[A-Z][A-Z0-9_]*$/
+const UNIFORM_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
+const KNOWN_KINDS = new Set(['generator', 'filter', 'mixer'])
+const KNOWN_DOMAINS = new Set([
+  'image', 'loop-begin', 'loop-end', 'volume-filter', 'volume-generator', 'volume-renderer',
+])
+const KNOWN_PARAM_TYPES = new Set([
+  'boolean', 'color', 'float', 'geometry', 'int', 'mat3', 'member', 'palette', 'string',
+  'surface', 'vec2', 'vec3', 'vec4', 'volume',
+])
+const SIZE_DRIVERS = ['param', 'screenDivide']
+
+function sizeViolations(id, textureName, slot, spec) {
+  const problems = []
+  const where = `${id}/${textureName}.${slot}`
+  if (typeof spec === 'string') {
+    if (spec.trim() === '') problems.push(`${where} is an empty size string`)
+  } else if (typeof spec === 'number') {
+    if (!Number.isInteger(spec) || spec < 1) problems.push(`${where} is not a positive integer`)
+  } else if (spec && typeof spec === 'object' && !Array.isArray(spec)) {
+    // Exactly one driver picks the size; `power` only scales a `param` driver.
+    const drivers = SIZE_DRIVERS.filter((key) => key in spec)
+    if (drivers.length !== 1) problems.push(`${where} has ${drivers.length} size drivers`)
+    if (typeof spec.default !== 'number') problems.push(`${where} has no numeric default`)
+    const driver = drivers[0]
+    if (driver === 'param' && typeof spec.param !== 'string') problems.push(`${where}.param is not a name`)
+    if (driver === 'screenDivide' && typeof spec.screenDivide !== 'string') problems.push(`${where}.screenDivide is not a name`)
+    if ('power' in spec) {
+      if (driver !== 'param') problems.push(`${where} has power without a param driver`)
+      if (!Number.isInteger(spec.power) || spec.power < 1) problems.push(`${where}.power is not a positive integer`)
+    }
+  } else {
+    problems.push(`${where} is not a string, number, or spec object`)
+  }
+  return problems
+}
+
+function inventoryViolations(records) {
+  const problems = []
+  const seen = new Set()
+  records.forEach((record, index) => {
+    if (!record || typeof record !== 'object') {
+      problems.push(`record ${index} is not an object`)
+      return
+    }
+    const id = record.id
+    const label = typeof id === 'string' ? id : `record ${index}`
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
+      problems.push(`record ${index} has malformed id ${JSON.stringify(id)}`)
+    } else {
+      if (seen.has(id)) problems.push(`duplicate id ${id}`)
+      seen.add(id)
+      if (id !== `${record.namespace}/${record.directoryName}`) {
+        problems.push(`${id} disagrees with namespace/directoryName`)
+      }
+    }
+    for (const key of ['name', 'func', 'description']) {
+      if (typeof record[key] !== 'string' || record[key].trim() === '') {
+        problems.push(`${label} has no usable ${key}`)
+      }
+    }
+    if (!KNOWN_KINDS.has(record.kind)) problems.push(`${label} has unknown kind ${record.kind}`)
+    if (!KNOWN_DOMAINS.has(record.domain)) problems.push(`${label} has unknown domain ${record.domain}`)
+    if (!Array.isArray(record.tags)) problems.push(`${label} has no tags array`)
+    else if (record.tags.some((tag) => typeof tag !== 'string' || tag.trim() === '')) {
+      problems.push(`${label} has a malformed tag`)
+    }
+    if (record.externalTexture !== null && typeof record.externalTexture !== 'string') {
+      problems.push(`${label} has a non-string externalTexture`)
+    }
+    if (!record.textures || typeof record.textures !== 'object' || Array.isArray(record.textures)) {
+      problems.push(`${label} has no textures object`)
+    } else {
+      for (const [textureName, texture] of Object.entries(record.textures)) {
+        if (!texture || typeof texture !== 'object' || Array.isArray(texture)) {
+          problems.push(`${label} texture ${textureName} is not an object`)
+          continue
+        }
+        if (!PASS_NAME_PATTERN.test(textureName)) problems.push(`${label} has a malformed texture name ${textureName}`)
+        // A texture must carry a pixel format, or explicit dimensions to derive one.
+        if (typeof texture.format !== 'string' && !('width' in texture) && !('height' in texture)) {
+          problems.push(`${label}/${textureName} has neither format nor dimensions`)
+        }
+        for (const slot of ['width', 'height']) {
+          if (slot in texture) problems.push(...sizeViolations(label, textureName, slot, texture[slot]))
+        }
+      }
+    }
+    const params = record.params
+    if (!params || typeof params !== 'object' || Array.isArray(params)) {
+      problems.push(`${label} has no params object`)
+    } else {
+      for (const [name, param] of Object.entries(params)) {
+        if (!PASS_NAME_PATTERN.test(name)) problems.push(`${label} has a malformed param name ${name}`)
+        if (!param || typeof param !== 'object' || Array.isArray(param)) {
+          problems.push(`${label}:${name} is not a param object`)
+          continue
+        }
+        if (!KNOWN_PARAM_TYPES.has(param.type)) problems.push(`${label}:${name} has unknown type ${param.type}`)
+        if (!Object.hasOwn(param, 'default')) problems.push(`${label}:${name} lacks a default`)
+        if (param.type === 'int' && typeof param.default === 'number' && !Number.isInteger(param.default)) {
+          problems.push(`${label}:${name} has a non-integer int default`)
+        }
+        if (typeof param.min === 'number' && typeof param.max === 'number') {
+          if (param.min > param.max) problems.push(`${label}:${name} has min ${param.min} > max ${param.max}`)
+          if (typeof param.default === 'number' && (param.default < param.min || param.default > param.max)) {
+            problems.push(`${label}:${name} default ${param.default} is outside [${param.min}, ${param.max}]`)
+          }
+        }
+        if (param.define !== undefined && !DEFINE_PATTERN.test(String(param.define))) {
+          problems.push(`${label}:${name} has a malformed define ${param.define}`)
+        }
+        if (param.uniform !== undefined && !UNIFORM_PATTERN.test(String(param.uniform))) {
+          problems.push(`${label}:${name} has a malformed uniform ${param.uniform}`)
+        }
+        if (param.choices !== undefined) {
+          const entries = param.choices && typeof param.choices === 'object' && !Array.isArray(param.choices)
+            ? Object.entries(param.choices)
+            : null
+          if (entries === null) {
+            problems.push(`${label}:${name} has a non-object choices table`)
+          } else if (entries.length === 0) {
+            problems.push(`${label}:${name} has an empty choices table`)
+          } else {
+            for (const [choiceLabel, choiceValue] of entries) {
+              if (choiceValue === null) {
+                // Section headers are spelled with a trailing colon; any other null
+                // would project as an unselectable value.
+                if (!choiceLabel.endsWith(':')) {
+                  problems.push(`${label}:${name} has a null choice ${JSON.stringify(choiceLabel)}`)
+                }
+                continue
+              }
+              if (typeof choiceValue !== 'number' && typeof choiceValue !== 'string') {
+                problems.push(`${label}:${name} choice ${choiceLabel} has an unsupported value`)
+              }
+            }
+            const numeric = entries.map(([, value]) => value).filter((value) => typeof value === 'number')
+            if (numeric.length !== new Set(numeric).size) problems.push(`${label}:${name} repeats choice values`)
+          }
+        }
+      }
+    }
+    if (!Array.isArray(record.passes) || record.passes.length === 0) {
+      problems.push(`${label} has no passes`)
+    } else {
+      const passNames = new Set()
+      for (const pass of record.passes) {
+        if (!pass || typeof pass !== 'object' || Array.isArray(pass)) {
+          problems.push(`${label} has a non-object pass`)
+          continue
+        }
+        if (typeof pass.name !== 'string' || !PASS_NAME_PATTERN.test(pass.name)) {
+          problems.push(`${label} has a pass with a malformed name ${JSON.stringify(pass.name)}`)
+        } else if (passNames.has(pass.name)) {
+          problems.push(`${label} repeats the pass name ${pass.name}`)
+          passNames.add(pass.name)
+        } else {
+          passNames.add(pass.name)
+        }
+        if (typeof pass.program !== 'string' || pass.program.trim() === '') {
+          problems.push(`${label}/${pass.name} has no program`)
+        }
+        if (pass.inputs !== undefined) {
+          if (!pass.inputs || typeof pass.inputs !== 'object' || Array.isArray(pass.inputs)) {
+            problems.push(`${label}/${pass.name} has a non-object inputs map`)
+          } else {
+            for (const [slot, target] of Object.entries(pass.inputs)) {
+              if (typeof target !== 'string' || target.trim() === '') {
+                problems.push(`${label}/${pass.name} input ${slot} has no target`)
+              }
+            }
+          }
+        }
+        if (pass.drawBuffers !== undefined && (!Number.isInteger(pass.drawBuffers) || pass.drawBuffers < 1)) {
+          problems.push(`${label}/${pass.name} has an invalid drawBuffers ${pass.drawBuffers}`)
+        }
+        if (pass.repeat !== undefined && pass.repeat !== 'iterations'
+          && (!Number.isInteger(pass.repeat) || pass.repeat < 1)) {
+          problems.push(`${label}/${pass.name} has an invalid repeat ${pass.repeat}`)
+        }
+        if (pass.conditions !== undefined) {
+          if (!pass.conditions || typeof pass.conditions !== 'object' || Array.isArray(pass.conditions)) {
+            problems.push(`${label}/${pass.name} has a non-object conditions map`)
+          } else {
+            for (const [gate, list] of Object.entries(pass.conditions)) {
+              if (gate !== 'runIf' && gate !== 'skipIf') problems.push(`${label}/${pass.name} has an unknown gate ${gate}`)
+              if (!Array.isArray(list)) {
+                problems.push(`${label}/${pass.name} gate ${gate} is not an array`)
+                continue
+              }
+              for (const condition of list) {
+                if (!condition || typeof condition.uniform !== 'string') {
+                  problems.push(`${label}/${pass.name} gate ${gate} has an unnamed uniform`)
+                  continue
+                }
+                // A gate on an undeclared uniform would never match at runtime.
+                const declared = params && typeof params === 'object'
+                  && (Object.hasOwn(params, condition.uniform)
+                    || Object.values(params).some((param) => param && param.uniform === condition.uniform))
+                if (!declared) {
+                  problems.push(`${label}/${pass.name} gate ${gate} reads undefined uniform ${condition.uniform}`)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    // Iteration metadata is reciprocal: `iterated` is set exactly when the CPU-only
+    // iterationCount param was injected, so neither can drift on its own.
+    const hasIterationParam = Boolean(params) && Object.hasOwn(params, 'iterationCount')
+    if (Boolean(record.iterated) !== hasIterationParam) {
+      problems.push(`${label} iteration metadata is not reciprocal`)
+    }
+  })
+  return problems
+}
+
+test('inventory exposes one well-formed record per source effect id', () => {
+  assert.deepEqual(inventoryViolations(effectRecords), [])
+  assert.equal(effectRecords.length, EXPECTED_IDS.length)
+
+  // Ids are unique, ascending, and identical across all three projections, so a
+  // dropped or duplicated record cannot stay hidden behind a length match.
+  assert.equal(new Set(effectRecords.map((record) => record.id)).size, effectRecords.length)
+  const ids = effectRecords.map((record) => record.id)
+  assert.deepEqual(ids, [...ids].sort())
+  assert.deepEqual(eligibleEffectIds, ids)
+  assert.equal(new Set(sourceEffectIds).size, sourceEffectIds.length)
+  assert.deepEqual([...sourceEffectIds].sort(), EXPECTED_IDS)
+
+  // `excludedEffects` is empty at this pin, so subtracting it must be a no-op;
+  // a populated exclusion would subtract exactly its own keys and nothing else.
+  assert.deepEqual(Object.keys(excludedEffects), [])
+  assert.deepEqual(sourceEffectIds.filter((id) => !Object.hasOwn(excludedEffects, id)), eligibleEffectIds)
+
+  // Param-less records are legal but must still carry at least one pass.
+  assert.deepEqual(
+    effectRecords.filter((record) => Object.keys(record.params).length === 0).map((record) => record.id),
+    ['filter/normalMap', 'filter/normalize', 'render/loopEnd', 'render/meshLoader'],
+  )
+})
+
+test('inventory invariant checks flag duplicate, missing, and malformed records', () => {
+  const sample = effectRecords.find((record) => record.id === 'filter/adjust')
+  // A multi-pass record is needed to exercise the duplicate-pass-name and input cases.
+  const multiPass = effectRecords.find((record) => record.id === 'filter/relief')
+  assert.deepEqual(inventoryViolations([sample]), [])
+
+  const clones = () => JSON.parse(JSON.stringify(sample))
+  const mutated = (edit) => {
+    const record = clones()
+    edit(record)
+    return inventoryViolations([record])
+  }
+  const multiMutated = (edit) => {
+    const record = JSON.parse(JSON.stringify(multiPass))
+    edit(record)
+    return inventoryViolations([record])
+  }
+
+  // Missing id: a record that lost its identity must not pass as valid.
+  assert.match(mutated((record) => { delete record.id }).join('\n'), /malformed id undefined/)
+  assert.match(mutated((record) => { record.id = '' }).join('\n'), /malformed id ""/)
+  // Malformed id: trailing separator, empty namespace, and stray whitespace.
+  assert.match(mutated((record) => { record.id = 'filter/' }).join('\n'), /malformed id/)
+  assert.match(mutated((record) => { record.id = '/adjust' }).join('\n'), /malformed id/)
+  assert.match(mutated((record) => { record.id = 'filter/adjust ' }).join('\n'), /malformed id/)
+  // Duplicate id: the second copy must be reported against the first.
+  assert.match(mutated((record) => { record.id = 'filter/blur' }).join('\n'),
+    /disagrees with namespace\/directoryName/)
+  assert.match(inventoryViolations([clones(), clones()]).join('\n'), /duplicate id filter\/adjust/)
+  // Missing or empty descriptive fields.
+  assert.match(mutated((record) => { delete record.description }).join('\n'), /no usable description/)
+  assert.match(mutated((record) => { record.name = '  ' }).join('\n'), /no usable name/)
+  assert.match(mutated((record) => { record.kind = 'shader' }).join('\n'), /unknown kind shader/)
+  assert.match(mutated((record) => { record.domain = 'image2d' }).join('\n'), /unknown domain image2d/)
+  // Missing default, out-of-range default, and unknown param type.
+  assert.match(mutated((record) => { delete record.params.mode.default }).join('\n'), /mode lacks a default/)
+  assert.match(mutated((record) => { record.params.mode.min = 1; record.params.mode.max = 2 }).join('\n'),
+    /mode default 0 is outside \[1, 2\]/)
+  assert.match(mutated((record) => { record.params.rotation.min = 500 }).join('\n'), /min 500 > max 180/)
+  assert.match(mutated((record) => { record.params.mode.type = 'enum' }).join('\n'), /unknown type enum/)
+  assert.match(mutated((record) => { record.params.mode.define = 'lower_case' }).join('\n'), /malformed define/)
+  // Malformed choices: a null that is not a section header, and a repeated value.
+  assert.match(mutated((record) => { record.params.mode.choices.broken = null }).join('\n'),
+    /null choice "broken"/)
+  assert.match(mutated((record) => { record.params.mode.choices.hsv = 0 }).join('\n'), /repeats choice values/)
+  assert.match(mutated((record) => { record.params.mode.choices = [] }).join('\n'), /non-object choices table/)
+  // Empty pass list, duplicated pass name, unusable input target.
+  assert.match(mutated((record) => { record.passes = [] }).join('\n'), /has no passes/)
+  assert.match(multiMutated((record) => { record.passes[1].name = record.passes[0].name }).join('\n'),
+    /repeats the pass name blurH/)
+  assert.match(multiMutated((record) => { record.passes[0].inputs.inputTex = '' }).join('\n'), /has no target/)
+  assert.match(mutated((record) => { record.passes[0].drawBuffers = 0 }).join('\n'), /invalid drawBuffers 0/)
+  // A gate that reads an undeclared uniform would never fire at runtime.
+  assert.match(mutated((record) => { record.passes[0].conditions = { runIf: [{ uniform: 'ghost', equals: 1 }] } })
+    .join('\n'), /reads undefined uniform ghost/)
+  // Non-reciprocal iteration metadata: the flag without the param, and vice versa.
+  assert.match(mutated((record) => { record.iterated = true }).join('\n'), /iteration metadata is not reciprocal/)
+  assert.match(mutated((record) => {
+    record.params.iterationCount = { type: 'int', default: 60, min: 0, max: 10000, cpuOnly: true }
+  }).join('\n'), /iteration metadata is not reciprocal/)
+  // Texture without a format or dimensions, and a size with two drivers.
+  assert.match(mutated((record) => { record.textures = { scratch: {} } }).join('\n'),
+    /neither format nor dimensions/)
+
+  // Texture sizes: the driver count, the default, and `power` are separate faults.
+  // Atomic cases keep each message unambiguous (no other fault can mask it).
+  const sized = (width) => mutated((record) => {
+    record.textures = { scratch: { format: 'rgba16f', width } }
+  }).join('\n')
+  assert.match(sized({ param: 'size', screenDivide: 'zoom', default: 8 }), /has 2 size drivers/)
+  assert.match(sized({ power: 2, default: 8 }), /has 0 size drivers/)
+  assert.match(sized({ param: 'size' }), /has no numeric default/)
+  assert.doesNotMatch(sized({ param: 'size' }), /size drivers/,
+    'a single driver must not be reported as a driver-count fault')
+  assert.match(sized({ screenDivide: 'zoom', power: 2, default: 8 }), /power without a param driver/)
+  assert.match(sized({ param: 'size', power: 0, default: 8 }), /power is not a positive integer/)
+  // Boundary sizes: a 1-pixel size is the smallest legal value, not an error.
+  assert.match(sized(''), /empty size string/)
+  assert.match(sized('   '), /empty size string/)
+  assert.equal(sized(1), '', 'a 1-pixel size must be accepted')
+  assert.match(sized(0), /not a positive integer/)
+  assert.match(sized(1.5), /not a positive integer/)
+  assert.match(sized(null), /not a string, number, or spec object/)
+  assert.equal(sized({ param: 'size', power: 2, default: 8 }), '',
+    'param driver with power is the shape the live snapshot emits')
+})
+
+test('iteration metadata covers exactly the stateful and particle records', () => {
+  const flagged = effectRecords.filter((record) => record.iterated === true)
+  const parameterized = effectRecords.filter((record) => Object.hasOwn(record.params, 'iterationCount'))
+  assert.deepEqual(flagged.map((record) => record.id), parameterized.map((record) => record.id))
+  assert.equal(flagged.length, EXPECTED_ITERATED.length)
+
+  for (const record of flagged) {
+    assert.deepEqual(record.params.iterationCount, {
+      type: 'int', default: 60, min: 0, max: 10000, cpuOnly: true,
+    })
+    assert.equal(record.params.iterationCount.cpuOnly, true)
+  }
+  // A pass may only defer to the loop counter when the record actually iterates
+  // (the converse does not hold: stateful records iterate inside their own shaders).
+  const iteratedIds = new Set(flagged.map((record) => record.id))
+  const loopDriven = effectRecords.filter((record) => record.passes.some((pass) => pass.repeat === 'iterations'))
+  assert.deepEqual(loopDriven.map((record) => record.id),
+    ['synth/navierStokes', 'synth/reactionDiffusion', 'synth3d/reactionDiffusion3d'])
+  for (const record of loopDriven) {
+    assert.equal(iteratedIds.has(record.id), true, record.id)
+  }
+})
+
+test('inventory exports are frozen and index-aligned', () => {
+  for (const [name, value] of Object.entries({
+    sourceEffectIds, excludedEffects, effectRecords, eligibleEffectIds,
+  })) {
+    assert.equal(Object.isFrozen(value), true, name)
+  }
+  for (const [index, record] of effectRecords.entries()) {
+    assert.equal(eligibleEffectIds[index], record.id)
+  }
+  // The pinned revision is a full 40-character hex commit.
+  assert.match(UPSTREAM_REVISION, /^[0-9a-f]{40}$/)
+})
