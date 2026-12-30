@@ -80,8 +80,8 @@ export function selectCases(requested) {
 
 // Pure classification from gathered evidence; the CLI and the tests share it.
 export function classifyCase({ id, inRegistry, hasGolden, skipPolicy }) {
+  if (!sourceEffectIds.includes(id)) throw new TypeError(`classifyCase: ${id} is not an authority case`)
   if (!inRegistry) {
-    if (!sourceEffectIds.includes(id)) throw new TypeError(`classifyCase: ${id} is not an authority case`)
     return { id, verdict: 'missing', reason: MISSING_EXCLUDED }
   }
   if (!hasGolden) {
@@ -94,7 +94,10 @@ export function classifyCase({ id, inRegistry, hasGolden, skipPolicy }) {
 export function buildSummary(rendered, skipped, missing, meta) {
   const exact = rendered.filter((result) => result.exact).length
   const strict = rendered.filter((result) => !result.exact && result.pass).length
-  const near = rendered.filter((result) => result.near?.accepted === true).length
+  // `near` is the reviewed acceptance of a comparison that did NOT pass numerically;
+  // counting a passing result here too would double-count it against exact/strict and
+  // break the closure contract (exact + strict + near + fail === executed).
+  const near = rendered.filter((result) => !result.pass && result.near?.accepted === true).length
   const fail = rendered.filter((result) => !result.pass && result.near?.accepted !== true).length
   return {
     sourceRevision: UPSTREAM_REVISION,
