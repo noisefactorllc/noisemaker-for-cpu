@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 import {
-  PIN_KEY, chanceFrom, colorComponentDraw, drawU32, fnv1a32, joinKey, mix32, pickIndex, pinSeed,
-  randColorFrom, randFrom, randIntFrom, unmix32,
+  PIN_KEY, chanceFrom, colorComponentDraw, drawU32, fnv1a32, joinKey, mix32, pathSegment, pickIndex,
+  pinSeed, randColorFrom, randFrom, randIntFrom, unmix32,
 } from '../src/dsl/draws.js'
 
 const fixture = new URL('./fixtures/seeded-draws.json', import.meta.url)
@@ -201,5 +201,100 @@ test('invalid arguments throw the golden-vector errors', () => {
     assert.ok(calls[call], `known call: ${call}`)
     assert.ok(errorTypes[error], `known error: ${error}`)
     assert.throws(() => calls[call](...args.map(fromJson)), errorTypes[error], `${call}(${JSON.stringify(args)})`)
+  }
+})
+
+// The vectors hold values, not messages, so the contract's wording and its
+// diagnostic location (the caller-supplied `what`) are pinned here.
+test('the rejection messages and the caller-supplied name are the contract', () => {
+  for (const [call, args, pattern] of [
+    ['drawU32', [-1, 'k'], /seed must be an integer from 0 to 4294967295, got -1$/],
+    ['drawU32', [4294967296, 'k'], /seed must be an integer from 0 to 4294967295, got 4294967296$/],
+    ['drawU32', [1.5, 'k'], /seed must be an integer from 0 to 4294967295, got 1.5$/],
+    ['drawU32', [1, 7], /a draw key must be a string$/],
+    ['randInt', [0, 1.5, 3], /randInt\(min, max\) requires whole-number bounds, got min 1.5$/],
+    ['randInt', [0, -2147483649, 3], /randInt\(min, max\) bounds must be from -2147483648 to 2147483647, got min -2147483649$/],
+    ['randInt', [0, 0, 2147483648], /randInt\(min, max\) bounds must be from -2147483648 to 2147483647, got max 2147483648$/],
+    ['pick', [0, 0], /pick needs at least one value$/],
+    ['chance', [0, -0.1], /chance\(p\): the probability must be between 0 and 1$/],
+    ['rand', [0, 0, 'Infinity'], /rand\(min, max\) requires numeric arguments$/],
+    ['randColor', [0, { s: 1.5 }], /randColor\(\): s must be between 0 and 1$/],
+    ['randColor', [0, { v: -0.1 }], /randColor\(\): v must be between 0 and 1$/],
+    ['randColor', [0, { h: 'NaN' }], /randColor\(\): h must be a number$/],
+  ]) {
+    assert.throws(() => calls[call](...args.map(fromJson)), pattern, `${call}(${JSON.stringify(args)})`)
+  }
+  // `what` is the third argument and reaches both rejection branches, so a
+  // per-call label survives into diagnostics instead of being hard-coded.
+  assert.throws(() => chanceFrom(0, 1.5, 'maybe(p)'), /maybe\(p\): the probability must be between 0 and 1$/)
+  assert.throws(() => chanceFrom(0, NaN, 'maybe(p)'), /maybe\(p\) requires a numeric probability$/)
+  assert.throws(() => chanceFrom(0, 1.5), /chance\(p\): the probability must be between 0 and 1$/)
+})
+
+test('chance is an exact threshold at every power-of-two boundary', () => {
+  // floor(p * 2^32) is exact and may reach 2^32, so p = 0 and p = 1 are the two
+  // ends where a uint32 comparison would break; 2^-32 is the smallest step that
+  // admits u = 0 and 2^-33 admits nothing.
+  assert.equal(chanceFrom(0, 0), false)
+  assert.equal(chanceFrom(4294967295, 0), false)
+  assert.equal(chanceFrom(0, 2 ** -33), false)
+  assert.equal(chanceFrom(0, 2 ** -32), true)
+  assert.equal(chanceFrom(1, 2 ** -32), false)
+  assert.equal(chanceFrom(4294967295, 1), true)
+  assert.equal(big.chance(4294967295, 1), true)
+  for (const p of [0, 5e-324, 2 ** -32, 0.5, 1 - 2 ** -53, 1]) {
+    for (const u of [0, 1, 2147483647, 2147483648, 4294967295]) {
+      assert.equal(chanceFrom(u, p), big.chance(u, p), `chance(${u}, ${p})`)
+      assert.equal(chanceFrom(u, p), u < Math.floor(p * 4294967296), `threshold ${u} ${p}`)
+    }
+  }
+})
+
+test('pinSeed inverts drawU32 at the uint32 ends and for samples', () => {
+  for (const u of [0, 1, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF]) {
+    const seed = pinSeed(u)
+    assert.ok(Number.isInteger(seed) && seed >= 0 && seed <= 0xFFFFFFFF, `pin seed uint32 ${u}`)
+    assert.equal(drawU32(seed, PIN_KEY), u, `round trip ${u}`)
+    assert.equal(big.draw(seed, PIN_KEY), u, `reference round trip ${u}`)
+  }
+  for (let index = 0; index < 64; index += 1) {
+    const u = mix32(index * 0x9E3779B1)
+    assert.equal(drawU32(pinSeed(u), PIN_KEY), u, `sampled round trip ${u}`)
+  }
+})
+
+test('randColor wraps any given hue into one turn and rejects a non-finite one', () => {
+  const u = 12345
+  for (const h of [0.25, 1.25, 2.25, -0.75, 1e9 + 0.25]) {
+    assert.equal(randColorFrom(u, { h, s: 1, v: 1 }), randColorFrom(u, { h: 0.25, s: 1, v: 1 }), `wrap ${h}`)
+  }
+  assert.equal(randColorFrom(u), randColorFrom(u, {}), 'an empty call and an empty object draw alike')
+  for (const h of [Infinity, -Infinity, NaN]) {
+    assert.throws(() => randColorFrom(u, { h }), /randColor\(\): h must be a number/, `h ${h}`)
+  }
+  // s and v are drawn, not wrapped: an out-of-range supplied component is an error
+  assert.throws(() => randColorFrom(u, { s: 1.0000000000000002 }), /s must be between 0 and 1/)
+})
+
+test('joinKey leaves out every empty segment and keeps a zero segment', () => {
+  assert.equal(joinKey(), '')
+  assert.equal(joinKey('', null, undefined), '')
+  assert.equal(joinKey('', null, 'a', '', undefined, 'b'), 'a/b')
+  assert.equal(joinKey('a', null, 'b'), 'a/b')
+  // a numeric zero is a segment; only undefined, null and '' are dropped
+  assert.equal(joinKey(0, 'a'), '0/a')
+  assert.equal(big.joinKey([0, 'a']), '0/a', 'reference zero segment')
+  // the segment constructors are the only source of key shapes, and the
+  // fixtures' keys use exactly these prefixes
+  assert.deepEqual(
+    [pathSegment.named('min'), pathSegment.arg(2), pathSegment.component(1), pathSegment.operand(0)],
+    ['k:min', 'a2', 'c1', 'o0'],
+  )
+  assert.ok(Object.isFrozen(pathSegment))
+  assert.equal(joinKey('use@use_1', pathSegment.arg(1), pathSegment.component(0)), 'use@use_1/a1/c0')
+  // the vectors cover lengths 1..56 only, so the vector count itself must be
+  // a plain index; a fractional or non-finite length is rejected at the source
+  for (const length of [0, -1, 1.5, NaN, Infinity]) {
+    assert.throws(() => pickIndex(0, length), /pick needs at least one value/, `length ${length}`)
   }
 })
