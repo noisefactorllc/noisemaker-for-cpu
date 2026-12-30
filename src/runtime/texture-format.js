@@ -48,7 +48,14 @@ export function quantizeTexture(surface, format = 'rgba16f') {
     const scale = 1 / 255
     for (let index = 0; index < data.length; index += 1) {
       const value = data[index]
-      data[index] = value <= 0 ? 0 : value >= 1 ? 1 : Math.round(value * 255) * scale
+      // Mirrors the byte exporters in `surface.js` and `cpu-frame-export.js`: a unorm
+      // attachment maps NaN to zero, and only finite values saturate. Without the
+      // finiteness guard `+Infinity` would quantize to 1 but export as byte 0.
+      data[index] = !Number.isFinite(value) || value <= 0
+        ? 0
+        : value >= 1
+          ? 1
+          : Math.round(value * 255) * scale
     }
   } else if (format === 'rgba32f' || format === 'rgba32float') {
     // Surfaces already store Float32 data; full-precision formats are an explicit no-op.
