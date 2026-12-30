@@ -180,6 +180,30 @@ test('CpuFrameExportAdapter directly handles createSlot, begin, poll, read, and 
   assert.throws(() => adapter.read(slot), /not usable/)
 })
 
+test('CpuFrameExportAdapter rejects a source whose data length cannot fill its reusable slot', () => {
+  const adapter = new api.CpuFrameExportAdapter()
+  const slot = adapter.createSlot(0, { width: 2, height: 1, format: 'rgba8unorm', colorSpace: 'srgb', alphaMode: 'straight', fps: 60 })
+  adapter.begin(slot, floatResult(2, 1, [1, 1, 1, 1, 1, 1, 1, 1]))
+  assert.deepEqual([...adapter.read(slot).data], [255, 255, 255, 255, 255, 255, 255, 255])
+
+  // A short surface would leave the previous frame's tail bytes in the reused buffer, so it is rejected
+  // instead of exporting a frame that mixes two renders.
+  assert.throws(
+    () => adapter.begin(slot, { width: 2, height: 1, surface: { data: new Float32Array([0, 0, 0, 1]) } }),
+    /source data length 4 does not match the configured extent 8/,
+  )
+  // An oversized surface is rejected too rather than being silently truncated to the configured extent.
+  assert.throws(
+    () => adapter.begin(slot, { width: 2, height: 1, surface: { data: new Float32Array(12).fill(1) } }),
+    /source data length 12 does not match the configured extent 8/,
+  )
+  assert.equal(adapter.poll(slot), false)
+
+  // A rejected frame leaves the slot not ready, and the next good frame still fills every byte.
+  adapter.begin(slot, floatResult(2, 1, [0, 0.5, 1, 1, 1, 0, 0, 1]))
+  assert.deepEqual([...adapter.read(slot).data], [0, 128, 255, 255, 255, 0, 0, 255])
+})
+
 test('FrameExportQueue handles re-entrant close during configure while preserving backendLost semantics', () => {
   const events = []
   let queue

@@ -57,6 +57,11 @@ export class CpuFrameExportAdapter {
     }
     const source = result.surface.data
     const data = slot.data
+    // The slot buffer is reused, so a source shorter than the configured extent would leave the
+    // previous frame's bytes in the tail and export a frame that mixes two renders.
+    if (source.length !== data.length) {
+      throw new TypeError(`CPU frame export source data length ${source.length} does not match the configured extent ${slot.width * slot.height * 4}`)
+    }
     const alphaMode = slot.alphaMode
     if (slot.colorSpace === 'display-p3') {
       const gamut = this._gamutOf ? this._gamutOf(result) : (result.gamut ?? null)
