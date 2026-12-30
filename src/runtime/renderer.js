@@ -3,7 +3,7 @@ import { extractShadersPragma, resolveLegacyEdition } from '../dsl/shaders-pragm
 import { defaultLegacyShadersProvider } from '../effects/legacy-1x.js'
 import { bindCanonicalKernel } from '../csl/glsl-kernel.js'
 import { BufferPool } from './buffer-pool.js'
-import { blendPassOutput, runPass, runPassAsync } from './pass-runner.js'
+import { blendPassOutput, runPass, runPassAsync, viewportSpan } from './pass-runner.js'
 import { RenderResult } from './render-result.js'
 import { FrameExportQueue } from './frame-export.js'
 import { CpuFrameExportAdapter } from './cpu-frame-export.js'
@@ -939,10 +939,11 @@ export class CpuRenderer {
     const context = { uv, fragCoord, resolution, time: Math.fround(time), seed: Math.fround(seed), uniforms, textures }
     let tiles = 0
 
-    const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
-    const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
-    const colStart = viewport ? Math.max(0, viewport.x) : 0
-    const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+    // Share `runPass`'s clamping so MRT and single-output passes agree on the
+    // exact texel span a viewport covers (fractional, starving, or empty).
+    const { rowStart, rowEnd, colStart, colEnd } = viewport
+      ? viewportSpan(viewport, width, height)
+      : { rowStart: 0, rowEnd: height, colStart: 0, colEnd: width }
 
     for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
       const yEnd = Math.min(yStart + tileRows, rowEnd)
@@ -988,10 +989,9 @@ export class CpuRenderer {
     const context = { uv, fragCoord, resolution, time: Math.fround(time), seed: Math.fround(seed), uniforms, textures }
     let tiles = 0
 
-    const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
-    const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
-    const colStart = viewport ? Math.max(0, viewport.x) : 0
-    const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+    const { rowStart, rowEnd, colStart, colEnd } = viewport
+      ? viewportSpan(viewport, width, height)
+      : { rowStart: 0, rowEnd: height, colStart: 0, colEnd: width }
 
     for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
       const yEnd = Math.min(yStart + tileRows, rowEnd)

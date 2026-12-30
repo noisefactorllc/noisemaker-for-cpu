@@ -14,6 +14,26 @@ function resolveBlendFactor(factor) {
   }
 }
 
+const EMPTY_SPAN = Object.freeze({ colStart: 0, colEnd: 0, rowStart: 0, rowEnd: 0 })
+
+// Resolve a viewport box to the integer texel span a GL viewport would
+// rasterize: origins round down and reaches round up, so a fractional box
+// covers every texel it touches and never lands between texels. A non-finite
+// box covers nothing, and so does a zero-area box: rounding must never grow an
+// empty rectangle into a texel. Rows are measured from the top of the surface,
+// so the box is flipped exactly as `runPass` flips it.
+export function viewportSpan(viewport, width, height) {
+  for (const edge of [viewport.x, viewport.y, viewport.w, viewport.h]) {
+    if (!Number.isFinite(edge)) return EMPTY_SPAN
+  }
+  if (!(viewport.w > 0) || !(viewport.h > 0)) return EMPTY_SPAN
+  const colStart = Math.max(0, Math.floor(viewport.x))
+  const colEnd = Math.min(width, Math.ceil(viewport.x + viewport.w))
+  const rowStart = Math.max(0, Math.floor(height - viewport.y - viewport.h))
+  const rowEnd = Math.min(height, Math.ceil(height - viewport.y))
+  return { colStart, colEnd, rowStart, rowEnd }
+}
+
 // Canonical passes render into fresh surfaces. Blend the fragment output with
 // the previous contents of this attachment before rounding to its format.
 // `viewport` restricts blending to the rectangle a GL viewport would rasterize:
@@ -28,10 +48,9 @@ export function blendPassOutput(blend, destination, previous, viewport = null) {
   const backdrop = previous?.width === destination.width && previous.height === destination.height ? previous.data : null
   const height = destination.height
   const width = destination.width
-  const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
-  const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
-  const colStart = viewport ? Math.max(0, viewport.x) : 0
-  const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+  const { rowStart, rowEnd, colStart, colEnd } = viewport
+    ? viewportSpan(viewport, width, height)
+    : { rowStart: 0, rowEnd: height, colStart: 0, colEnd: width }
   for (let y = rowStart; y < rowEnd; y += 1) {
     for (let x = colStart; x < colEnd; x += 1) {
       const pixel = (y * width + x) * 4
@@ -77,10 +96,9 @@ export function runPass(options) {
   const data = destination.data
   let tiles = 0
 
-  const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
-  const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
-  const colStart = viewport ? Math.max(0, viewport.x) : 0
-  const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+  const { rowStart, rowEnd, colStart, colEnd } = viewport
+    ? viewportSpan(viewport, width, height)
+    : { rowStart: 0, rowEnd: height, colStart: 0, colEnd: width }
 
   for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
     const yEnd = Math.min(yStart + tileRows, rowEnd)
@@ -144,10 +162,9 @@ export async function runPassAsync(options) {
   const data = destination.data
   let tiles = 0
 
-  const rowStart = viewport ? Math.max(0, height - viewport.y - viewport.h) : 0
-  const rowEnd = viewport ? Math.min(height, height - viewport.y) : height
-  const colStart = viewport ? Math.max(0, viewport.x) : 0
-  const colEnd = viewport ? Math.min(width, viewport.x + viewport.w) : width
+  const { rowStart, rowEnd, colStart, colEnd } = viewport
+    ? viewportSpan(viewport, width, height)
+    : { rowStart: 0, rowEnd: height, colStart: 0, colEnd: width }
 
   for (let yStart = rowStart; yStart < rowEnd; yStart += tileRows) {
     const yEnd = Math.min(yStart + tileRows, rowEnd)
