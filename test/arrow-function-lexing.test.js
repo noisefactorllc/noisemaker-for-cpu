@@ -154,3 +154,81 @@ test('a multi-line body reports the line and column of the offending delimiter',
   assert.equal(mismatched.line, 2)
   assert.equal(mismatched.column, 10)
 })
+
+test('a body span excludes the spacing before whatever ends it', () => {
+  // The body has no marker of its own where the scan stops, so its span must
+  // stop after its last token instead of running to the terminator: otherwise
+  // the CR of a CRLF line ending, or the blanks before a newline, sit inside it.
+  const lf = 'let f = () => 1\r\nlet g = 2\n'
+  assert.equal(arrowOf(lf).token.bodyEnd, 'let f = () => 1'.length)
+  assert.equal(arrowOf(lf).body, '1')
+  assert.equal(arrowOf('let f = () => 1').body, '1')
+  assert.equal(arrowOf('let f = () => (time)   \n').body, '(time)')
+  assert.doesNotThrow(() => parseDsl(lf))
+  // A `,`, `;` or enclosing closer ends the body the same way, so the blanks
+  // before it are not body text either.
+  const atCloser = (source) => arrowOf(source).body
+  assert.equal(atCloser('noise(scaleX: () => time   , scaleY: 2)\n'), 'time')
+  assert.equal(atCloser('noise(scaleX: () => time  ).write(o0)\n'), 'time')
+  assert.equal(atCloser('let f = () => time   ; let g = 1\n'), 'time')
+  assert.equal(atCloser('let a = [() => 1   , 2]\n'), '1')
+  assert.equal(atCloser('let o = {a: () => 1   }\n'), '1')
+})
+
+test('a lone CR ends a body like any other line ending', () => {
+  // 2.x source may use a lone CR as its only line ending, so the scan must stop
+  // there: otherwise the body runs on into the next line's tokens.
+  const cr = 'let f = () => 1\rlet g = 2\r'
+  assert.equal(arrowOf(cr).token.bodyEnd, 'let f = () => 1'.length)
+  assert.equal(arrowOf(cr).body, '1')
+  // The tokens after the body are still lexed, exactly as the LF form lexes.
+  const lexemes = (source) => tokenizeDsl(source).map((token) => token.lexeme)
+  assert.deepEqual(lexemes(cr), lexemes('let f = () => 1\nlet g = 2\n'))
+  assert.doesNotThrow(() => parseDsl(cr))
+  // A CR directly after the arrow is an empty body, the same as a newline.
+  assert.equal(rejection('let f = () => \rlet g = 2\r').code, 'L001')
+  assert.equal(rejection('noise(scaleX: () => \r).write(o0)\r').code, 'L001')
+})
+
+test('a body that is only a comment has no expression and is L001', () => {
+  // Comments are skipped by the scan, so neither form supplies the token the
+  // body needs; the error still points at the arrow, not at the comment.
+  for (const source of [
+    'let f = () => /* c */\n',
+    'let f = () => // c\n',
+    'noise(scaleX: () => /* c */).write(o0)\n',
+  ]) {
+    const error = rejection(source)
+    assert.equal(error.code, 'L001', source)
+    assert.equal(error.line, 1, source)
+    // The error names the arrow token itself, wherever it sits on the line.
+    assert.equal(error.column, source.indexOf('=>') + 1, source)
+  }
+})
+
+test('a trailing comment after a body is not part of the expression', () => {
+  // The comment supplies no token, but it must not push the body past its
+  // expression or make the body look empty.
+  assert.equal(arrowOf('let f = () => 1 /* c */\n').body, '1 /* c */')
+  assert.equal(arrowOf('let f = () => 1 // c\r\n').body, '1 // c')
+  assert.doesNotThrow(() => parseDsl('noise(scaleX: () => time /* , ) */).write(o0)\n'))
+})
+
+test('an escaped quote does not close a string and leave the body early', () => {
+  // The `\\` before the quote escapes it, so the comma and closer inside the
+  // literal stay in the body and the `+ 1` is still part of it.
+  assert.equal(arrowOf("let f = () => 'a\\',b' + 1\n").body, "'a\\',b' + 1")
+  assert.equal(arrowOf('let f = () => "a\\\r\nb" + 1\n').body, '"a\\\r\nb" + 1')
+  // A string literal that is the whole body ends at the literal's own quote.
+  assert.equal(arrowOf('let f = () => "a)b"\n').body, '"a)b"')
+})
+
+test('a body holding a nested arrow ends at the enclosing delimiter', () => {
+  // Both arrows are lexed, and each one's body stops at the first top-level
+  // closer: the inner body at the call's `)`, the outer body at the same `)`.
+  const source = 'noise(scaleX: () => () => 1).write(o0)\n'
+  const arrows = tokenizeDsl(source).filter((entry) => entry.type === 'punctuation' && entry.lexeme === '=>')
+  assert.equal(arrows.length, 2)
+  assert.equal(source.slice(arrows[0].index + 2, arrows[0].bodyEnd).trim(), '() => 1')
+  assert.equal(source.slice(arrows[1].index + 2, arrows[1].bodyEnd).trim(), '1')
+})

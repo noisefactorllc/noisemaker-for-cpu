@@ -45,7 +45,11 @@ export function tokenizeDsl(source, options = {}) {
     // and an error after it must name the line its character is on.
     let scanLine = line
     let scanColumn = column
-    let end = -1
+    // Where the body's last token or comment stops. Spacing after it is not
+    // body text, so the span ends here whatever stopped the walk, rather than
+    // at the character the walk stopped on (a CRLF's `\r` or the blanks before
+    // a `,` would otherwise stay in the span).
+    let lastSignificant = cursor
     let sawToken = false
     const here = () => ({ sourceName, line: scanLine, column: scanColumn, index: cursor })
     // Moves over one character of the body, keeping the scan's position exact.
@@ -60,13 +64,16 @@ export function tokenizeDsl(source, options = {}) {
     }
     while (cursor < source.length) {
       const char = source[cursor]
-      if (char === '\n') break
+      // A lone CR ends the body like LF does: CR-only line endings are valid
+      // DSL input, so `() => 1\r` must not run the body into the next line.
+      if (char === '\n' || char === '\r') break
       if (/\s/.test(char)) {
         walk()
         continue
       }
       if (char === '/' && source[cursor + 1] === '/') {
         while (cursor < source.length && source[cursor] !== '\n' && source[cursor] !== '\r') walk()
+        lastSignificant = cursor
         continue
       }
       if (char === '/' && source[cursor + 1] === '*') {
@@ -75,6 +82,7 @@ export function tokenizeDsl(source, options = {}) {
         while (cursor < source.length && !(source[cursor] === '*' && source[cursor + 1] === '/')) walk()
         if (cursor >= source.length) throw new DslError('Unterminated block comment', location, 'L003')
         walk(2)
+        lastSignificant = cursor
         continue
       }
       // At depth 0 any closer belongs to whatever encloses the arrow — a call's
@@ -82,7 +90,6 @@ export function tokenizeDsl(source, options = {}) {
       // of counting as a mismatch. Only a closer that the body itself opened can
       // be mismatched, and those are at depth > 0.
       if (stack.length === 0 && (char === ',' || char === ';' || char === ')' || char === ']' || char === '}')) {
-        end = cursor
         break
       }
       if (char === '"' && source[cursor + 1] === '"' && source[cursor + 2] === '"') {
@@ -91,6 +98,7 @@ export function tokenizeDsl(source, options = {}) {
         if (close < 0) throw new DslError('Unterminated string', location, 'L002')
         const length = close + 3 - cursor
         walk(length)
+        lastSignificant = cursor
         sawToken = true
         continue
       }
@@ -111,6 +119,7 @@ export function tokenizeDsl(source, options = {}) {
         }
         if (cursor >= source.length) throw new DslError('Unterminated string', location, 'L002')
         walk()
+        lastSignificant = cursor
         sawToken = true
         continue
       }
@@ -123,6 +132,7 @@ export function tokenizeDsl(source, options = {}) {
       }
       sawToken = true
       walk()
+      lastSignificant = cursor
     }
     // A body that ends (a newline or the end of input) with one of its own
     // delimiters still open never gets the closer it owes.
@@ -130,7 +140,7 @@ export function tokenizeDsl(source, options = {}) {
     // Only an arrow written as `() => ...` has a body to check; a bare `=>`
     // (which upstream never produces from a valid program) keeps lexing.
     if (!sawToken && requiresBody) throw new DslError('Expected a scalar function expression', arrow, 'L001')
-    return end < 0 ? cursor : end
+    return lastSignificant
   }
 
   const push = (type, lexeme, location, value = undefined) => {
