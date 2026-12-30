@@ -170,7 +170,11 @@ export class SimulationClock {
       return result
     }
 
-    const sameTime = t <= this._lastTime && this._lastTime - t <= STEP_EPSILON / this._n
+    // Compare the times at the same tolerance the grid step uses, so a render
+    // within one tolerance of the last keeps its step instead of reading as a
+    // one-step backward jump.
+    const tolerance = STEP_EPSILON / this._n
+    const sameTime = t <= this._lastTime && t >= this._lastTime - tolerance
     const loops = !sameTime && t < this._lastTime ? this._loops + 1 : this._loops
     const target = sameTime
       ? this._loops * this._n + this._gridStep(this._lastTime)

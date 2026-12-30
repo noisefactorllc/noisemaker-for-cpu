@@ -105,6 +105,35 @@ test('a render at the same time runs no step', () => {
   assert.deepEqual(clock.advance(0.25 - 1e-12).steps, [])
 })
 
+test('a render within one tolerance of the last keeps its step instead of stepping backward', () => {
+  // The tolerance is expressed in steps, so the boundary is reachable exactly:
+  // `last - STEP_EPSILON / N`. At that time the grid step is the same one, and
+  // the render must run no step rather than re-anchor on a one-step jump.
+  for (const L of [10, 7.32, 3.3]) {
+    const n = stepsPerLoop(L)
+    const tolerance = STEP_EPSILON / n
+    for (const base of [0.25, 1 / 3, 0.9]) {
+      const clock = new SimulationClock(L)
+      clock.advance(base)
+      const step = clock.lastStep
+      const repeat = clock.advance(base - tolerance)
+      const at = `L = ${L}, base = ${base}`
+      assert.deepEqual(repeat.steps, [], at)
+      assert.equal(repeat.discontinuity, false, at)
+      assert.equal(repeat.deltaTime, 0, at)
+      assert.equal(clock.lastStep, step, at)
+      assert.equal(clock.startPending, false, at)
+    }
+  }
+  // Outside the tolerance the same backward render is a real jump: it re-anchors
+  // and runs the one step it lands on.
+  const clock = new SimulationClock(10)
+  clock.advance(0.9)
+  const jumped = clock.advance(0.9 - 2 * (STEP_EPSILON / 600))
+  assert.equal(jumped.discontinuity, true)
+  assert.deepEqual(jumped.steps, [539])
+})
+
 test('seek moves the clock without stepping and leaves a fresh start pending', () => {
   const clock = new SimulationClock(10)
   clock.advance(0.1)
