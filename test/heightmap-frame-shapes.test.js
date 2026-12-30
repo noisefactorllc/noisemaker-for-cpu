@@ -18,6 +18,10 @@ const frameShapes = [
   { width: 128, height: 128, posZ: -40 },
   { width: 256, height: 128, posZ: -40 },
   { width: 128, height: 256, posZ: -120 },
+  // Odd, non-power-of-two frames: an even split of width - 1 is impossible, so
+  // the centering tolerance is the only thing keeping the bound symmetric.
+  { width: 127, height: 65, posZ: -40 },
+  { width: 65, height: 127, posZ: -120 },
 ]
 
 test('seen from above, the terrain is centered with empty margins and keeps the frame proportions', () => {
