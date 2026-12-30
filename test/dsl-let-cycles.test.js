@@ -64,6 +64,39 @@ const ACCEPTED_CASES = [
   'let a = 2\nlet b = noise(scaleX: a)\nlet a = b(scaleY: 3)\nlet d = b()',
 ]
 
+// A self-reference in a keyword other than the first closes the same cycle, and
+// a ring of lets reports one closed path whose members are lets of the ring.
+// The walk names only lets it reaches through a name still in force: a let
+// already substituted into the value (upstream substitutes at declaration) is
+// expanded inline and adds no member, so the path may be shorter than the ring
+// and which member it starts at is the compiler's choice.
+test('later keyword self-references and let rings report closed cycle paths', () => {
+  for (const [body, members, ring] of [
+    ['let a = noise(scaleX: 2, scaleY: a)', ['a'], ['a']],
+    ['let a = pick(noise(scaleX: b), solid())\nlet b = pick(noise(scaleX: c), solid())\nlet c = pick(noise(scaleX: a), solid())', ['a', 'b', 'c'], ['b', 'c']],
+    ['let b = noise(scaleX: c)\nlet c = noise(scaleX: d)\nlet d = pick(b, solid())', ['b', 'c', 'd'], ['d', 'b', 'c']],
+  ]) {
+    assert.throws(() => compileDsl(wrapProgram(body), registry), (error) => {
+      assert.equal(error.code, 'S001', body)
+      assert.ok(error.message.includes('Automation cycle detected: '), body)
+      const marker = 'Automation cycle detected: '
+      const path = error.message.slice(error.message.indexOf(marker) + marker.length).split(' -> ')
+      // Closed, no repeated member inside the ring, nothing outside the ring's
+      // lets, and the let reported at its declaration closes the walk.
+      assert.ok(path.length >= 2, body)
+      assert.equal(path[0], path.at(-1), body)
+      const walked = path.slice(0, -1)
+      assert.equal(new Set(walked).size, walked.length, body)
+      for (const name of walked) assert.ok(members.includes(name), `${name} in ${body}`)
+      // The walk is a subpath of the ring, in ring order.
+      const order = ring.indexOf(walked[0])
+      assert.notEqual(order, -1, body)
+      assert.deepEqual(walked, [...ring.slice(order), ...ring.slice(0, order)], body)
+      return true
+    }, body)
+  }
+})
+
 test('partial and call lets refuse declaration-time self-references and indirect cycles', () => {
   for (const [body, cycle] of CYCLIC_CASES) {
     assert.throws(
@@ -105,6 +138,106 @@ test('cycle diagnostics name the code S001 and point at the argument that closes
 test('non-cyclic partial lets, shadowed rebindings, overridden kwargs, and array literals stay accepted', () => {
   for (const body of ACCEPTED_CASES) {
     assert.ok(compileDsl(wrapProgram(body), registry), body)
+  }
+})
+
+// A let already substituted into an earlier value is expanded inline, so a ring
+// containing one reports the closed subpath it can still walk, which may be
+// shorter than the written ring. These pin that a mixed ring stays refused and
+// still reports a closed walk of ring lets starting at the last-declared member,
+// rather than a truncated or empty one.
+test('mixed and all-let rings stay refused with a closed walk from the last-declared let', () => {
+  for (const body of [
+    'let a = pick(noise(scaleX: b), solid())\nlet b = pick(noise(scaleX: c), solid())\nlet c = pick(noise(scaleX: a), solid())',
+    'let a = noise(scaleX: b)\nlet b = noise(scaleX: c)\nlet c = noise(scaleX: a)',
+    'let a = pick(noise(scaleX: b), solid())\nlet b = pick(noise(scaleX: a), solid())',
+    'let b = noise(scaleX: c)\nlet c = noise(scaleX: b)\nlet a = pick(c, solid())',
+  ]) {
+    const declared = [...body.matchAll(/^let (\w+)/gm)].map((match) => match[1])
+    assert.throws(() => compileDsl(wrapProgram(body), registry), (error) => {
+      assert.equal(error.code, 'S001', body)
+      const marker = 'Automation cycle detected: '
+      assert.ok(error.message.includes(marker), body)
+      const path = error.message.slice(error.message.indexOf(marker) + marker.length).split(' -> ')
+      // Closed, and every member is a let of the program.
+      assert.ok(path.length >= 2, body)
+      assert.equal(path[0], path.at(-1), body)
+      const walked = path.slice(0, -1)
+      // Nothing repeats inside the walk, and it names only declared lets.
+      assert.equal(new Set(walked).size, walked.length, body)
+      for (const name of walked) assert.ok(declared.includes(name), `${name} in ${body}`)
+      // The walk opens at whichever member was declared last, so a let that was
+      // already substituted inline cannot be named after it.
+      const lastDeclared = walked.reduce((best, name) => (declared.indexOf(name) > declared.indexOf(best) ? name : best))
+      assert.equal(walked[0], lastDeclared, `${path.join(' -> ')} in ${body}`)
+      return true
+    }, body)
+  }
+})
+
+// The cycle walk is iterative, so a let declared after many thousand unrelated
+// lets is still reached without exhausting the stack, and the reported location
+// is the closing identifier rather than the declaration.
+test('a cycle declared after thousands of lets is still reported at its argument', () => {
+  const filler = Array.from({ length: 2000 }, (_, index) => `let v${index} = noise(scaleX: ${index})`)
+  assert.throws(
+    () => compileDsl(wrapProgram([...filler, 'let c = noise(scaleX: c)'].join('\n')), registry),
+    (error) => error.code === 'S001' && error.message.includes('Automation cycle detected: c -> c'),
+  )
+
+  // A long acyclic let chain resolves without a cycle or a stack overflow.
+  const depth = 2000
+  const chain = Array.from({ length: depth }, (_, index) => `let v${index} = noise(scaleX: v${index + 1})`)
+  const plan = compileDsl(wrapProgram([...chain, `let v${depth} = noise(scaleX: 2)`].join('\n')), registry)
+  assert.deepEqual(plan.diagnostics, [])
+})
+
+// The depth of the let graph, not only the number of statements before a short
+// cycle, must not decide the outcome: a ring or a backward-declared acyclic
+// chain of this depth used to exhaust the JavaScript stack and escape as a
+// RangeError instead of the contract's S001 or acceptance. Depth is well past
+// the ~3000 lets a recursive walk survived.
+test('cycles and acyclic chains thousands of lets deep keep the S001 contract', () => {
+  const depth = 6000
+  const ring = Array.from({ length: depth }, (_, index) => `let v${index} = noise(scaleX: v${(index + 1) % depth})`)
+
+  assert.throws(
+    () => compileDsl(wrapProgram(ring.join('\n')), registry),
+    (error) => {
+      assert.equal(error.code, 'S001')
+      assert.ok(error.message.includes('Automation cycle detected: '), error.message.slice(0, 80))
+      const marker = 'Automation cycle detected: '
+      const path = error.message.slice(error.message.indexOf(marker) + marker.length).split(' -> ')
+      assert.equal(path[0], path.at(-1))
+      const walked = path.slice(0, -1)
+      assert.equal(new Set(walked).size, walked.length)
+      assert.equal(walked.length, depth)
+      // Ring order, starting at the let whose declaration closed the walk.
+      const start = Number(walked[0].slice(1))
+      assert.deepEqual(walked, Array.from({ length: depth }, (_, index) => `v${(start + index) % depth}`))
+      return true
+    },
+  )
+
+  // The same depth reading backward: each let names an already declared one.
+  const backward = [
+    `let v${depth} = noise(scaleX: 2)`,
+    ...Array.from({ length: depth }, (_, index) => `let v${depth - 1 - index} = noise(scaleX: v${depth - index})`),
+  ]
+  const plan = compileDsl(wrapProgram(backward.join('\n')), registry)
+  assert.deepEqual(plan.diagnostics, [])
+})
+
+// Spurious reports would show up as S001 anywhere else, so the accepted set must
+// stay accepted regardless of the order the lets are declared in.
+test('acyclic lets stay accepted in either declaration order', () => {
+  for (const body of [
+    'let b = noise(scaleX: 2)\nlet a = pick(b, solid())',
+    'let a = pick(noise(scaleX: 2), solid())\nlet b = noise(scaleX: 3)',
+    'let b = noise(scaleX: 2)\nlet a = b(scaleY: 3)\nlet d = a()',
+  ]) {
+    const plan = compileDsl(wrapProgram(body), registry)
+    assert.deepEqual(plan.diagnostics, [], body)
   }
 })
 

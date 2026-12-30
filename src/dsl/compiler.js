@@ -2501,63 +2501,84 @@ function markLetClonedArrays(value, bindings) {
 // Check a let's authored expression for declaration-time cycles, matching
 // upstream's declareVar -> substitute(clone(v.expr), [v.name]) resolution stack
 // without drawing or compiling deferred effects.
+// The walk is an explicit depth-first stack rather than recursion: a program may
+// declare a ring (or a backward-declared chain) thousands of lets deep, and a
+// recursive walk would exhaust the JavaScript stack and surface a RangeError
+// where the contract promises S001 (or acceptance) for any program that fits in
+// memory. Frames carry their own immutable `resolving` list, exactly as the
+// recursive form passed `[...resolving, name]`.
 function checkLetCycles(value, bindings, resolving, inExpanded = false) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return
-  if (value.kind === 'identifier') {
-    const bound = bindings.boundOf(value)
-    // Inside an already-declared let, an identifier bound when that let was
-    // declared has already been substituted in upstream's AST, so it expands
-    // inline under the same resolving stack rather than naming a symbol. That
-    // holds when the let holding the identifier is reused, too: a chosen effect
-    // copied into a later `let a = b` carries b's arguments, whose identifiers
-    // name the bindings in force where b was written (`let a = 1` above), not
-    // the name now being declared.
-    if (bound) {
-      if (bound.kind === 'partial') checkLetCycles(bound.call, bindings, resolving, true)
-      else if (bound.kind === 'chainLet') checkLetCycles(bound.chain, bindings, resolving, true)
-      else if (bound.kind === 'value') checkLetCycles(bound.resolved ? bound.value : bound.expr, bindings, resolving, true)
-      return
+  const stack = [{ value, resolving, inExpanded }]
+  while (stack.length > 0) {
+    const frame = stack.pop()
+    const current = frame.value
+    // The recursive walk returned without visiting these, so no frame is pushed.
+    if (!current || typeof current !== 'object' || Array.isArray(current)) continue
+    if (current.kind === 'identifier') {
+      const bound = bindings.boundOf(current)
+      // Inside an already-declared let, an identifier bound when that let was
+      // declared has already been substituted in upstream's AST, so it expands
+      // inline under the same resolving stack rather than naming a symbol. That
+      // holds when the let holding the identifier is reused, too: a chosen effect
+      // copied into a later `let a = b` carries b's arguments, whose identifiers
+      // name the bindings in force where b was written (`let a = 1` above), not
+      // the name now being declared.
+      if (bound) {
+        if (bound.kind === 'partial') stack.push({ value: bound.call, resolving: frame.resolving, inExpanded: true })
+        else if (bound.kind === 'chainLet') stack.push({ value: bound.chain, resolving: frame.resolving, inExpanded: true })
+        else if (bound.kind === 'value') stack.push({ value: bound.resolved ? bound.value : bound.expr, resolving: frame.resolving, inExpanded: true })
+        continue
+      }
+      if (frame.resolving.includes(current.name)) {
+        const start = frame.resolving.indexOf(current.name)
+        const cycle = [...frame.resolving.slice(start), current.name]
+        throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, current.loc, 'S001')
+      }
+      const binding = bound ?? bindings.get(current.name)
+      if (!binding) continue
+      const next = [...frame.resolving, current.name]
+      if (binding.kind === 'partial') stack.push({ value: binding.call, resolving: next, inExpanded: true })
+      else if (binding.kind === 'chainLet') stack.push({ value: binding.chain, resolving: next, inExpanded: true })
+      // A bare alias substitutes the name it stands for, so `let a = noise` then
+      // `let noise = a` closes a cycle on the effect's own name.
+      else if (binding.kind === 'alias') stack.push({ value: { kind: 'identifier', name: binding.name, loc: current.loc }, resolving: next, inExpanded: frame.inExpanded })
+      else if (binding.kind === 'value') stack.push({ value: binding.resolved ? binding.value : binding.expr, resolving: next, inExpanded: true })
+      continue
     }
-    if (resolving.includes(value.name)) {
-      const start = resolving.indexOf(value.name)
-      const cycle = [...resolving.slice(start), value.name]
-      throw new DslError(`Automation cycle detected: ${cycle.join(' -> ')}`, value.loc, 'S001')
+    if (current.kind === 'Chain') {
+      const children = []
+      for (const entry of current.calls) {
+        if (entry.kind !== 'Call') continue
+        const definition = VALUE_CALLS.has(entry.name) || isRandomCall(entry) ? null : elementDefinition(entry, bindings)
+        for (const arg of lastOfEachName(entry.args, definition)) children.push(arg.value)
+      }
+      pushCycleFrames(stack, children, frame)
+      continue
     }
-    const binding = bound ?? bindings.get(value.name)
-    if (!binding) return
-    const next = [...resolving, value.name]
-    if (binding.kind === 'partial') checkLetCycles(binding.call, bindings, next, true)
-    else if (binding.kind === 'chainLet') checkLetCycles(binding.chain, bindings, next, true)
-    // A bare alias substitutes the name it stands for, so `let a = noise` then
-    // `let noise = a` closes a cycle on the effect's own name.
-    else if (binding.kind === 'alias') checkLetCycles({ kind: 'identifier', name: binding.name, loc: value.loc }, bindings, next, inExpanded)
-    else if (binding.kind === 'value') checkLetCycles(binding.resolved ? binding.value : binding.expr, bindings, next, true)
-    return
-  }
-  if (value.kind === 'Chain') {
-    for (const entry of value.calls) {
-      if (entry.kind !== 'Call') continue
-      const definition = VALUE_CALLS.has(entry.name) || isRandomCall(entry) ? null : elementDefinition(entry, bindings)
-      for (const arg of lastOfEachName(entry.args, definition)) checkLetCycles(arg.value, bindings, resolving, inExpanded)
+    if (current.kind === 'Call') {
+      const definition = VALUE_CALLS.has(current.name) || isRandomCall(current) ? null : elementDefinition(current, bindings)
+      pushCycleFrames(stack, lastOfEachName(current.args, definition).map((arg) => arg.value), frame)
+      continue
     }
-    return
+    if (current.kind === 'binary') {
+      pushCycleFrames(stack, [current.left, current.right], frame)
+      continue
+    }
+    if (current.kind === 'unary') {
+      pushCycleFrames(stack, [current.argument], frame)
+      continue
+    }
+    if (current.kind === 'vector') pushCycleFrames(stack, current.values, frame)
   }
-  if (value.kind === 'Call') {
-    const definition = VALUE_CALLS.has(value.name) || isRandomCall(value) ? null : elementDefinition(value, bindings)
-    for (const arg of lastOfEachName(value.args, definition)) checkLetCycles(arg.value, bindings, resolving, inExpanded)
-    return
-  }
-  if (value.kind === 'binary') {
-    checkLetCycles(value.left, bindings, resolving, inExpanded)
-    checkLetCycles(value.right, bindings, resolving, inExpanded)
-    return
-  }
-  if (value.kind === 'unary') {
-    checkLetCycles(value.argument, bindings, resolving, inExpanded)
-    return
-  }
-  if (value.kind === 'vector') {
-    for (const item of value.values) checkLetCycles(item, bindings, resolving, inExpanded)
+}
+
+// Reversed so the stack pops siblings left to right, which is the order the
+// recursive walk visited them and therefore which cycle it reports first.
+function pushCycleFrames(stack, values, frame) {
+  for (let index = values.length - 1; index >= 0; index -= 1) {
+    const value = values[index]
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue
+    stack.push({ value, resolving: frame.resolving, inExpanded: frame.inExpanded })
   }
 }
 
