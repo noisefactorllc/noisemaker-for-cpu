@@ -43,6 +43,26 @@ export function decodeReciprocalDeviations(data = METAL_RECIPROCAL) {
   if (!Number.isInteger(data.bandBits) || data.bandBits < 0 || data.bandBits > MANTISSAS) {
     throw new Error('Metal reciprocal data is corrupt: bandBits is out of range')
   }
+  // Only the sum of the two totals is compared with the bit count below, so a
+  // row whose halves are fractional, negative or otherwise not counts (0.5 and
+  // 868173.5, or -1 and 868175) passes every check and hands back a table that
+  // no capture ever measured. The generator writes both rows as plain counts.
+  if (!Number.isInteger(data.positiveDeviations) || data.positiveDeviations < 0
+    || !Number.isInteger(data.negativeDeviations) || data.negativeDeviations < 0) {
+    throw new Error('Metal reciprocal data is corrupt: deviation totals are not counts')
+  }
+  // A reversed or non-finite band selects no mantissa, so every count below
+  // agrees with the empty stream and the decode would hand back an all-zero
+  // table instead of failing. Pin the interval before walking it.
+  if (!Number.isFinite(data.bandLow) || !Number.isFinite(data.bandHigh) || data.bandLow > data.bandHigh) {
+    throw new Error('Metal reciprocal data is corrupt: band limits are not an interval')
+  }
+  // The limits are positions on the float32 grid, and inReciprocalBand compares
+  // them against a fraction in [0, 1): a band parked outside that range selects
+  // nothing, which again reads as a clean empty stream.
+  if (data.bandLow < 0 || data.bandHigh > 1) {
+    throw new Error('Metal reciprocal data is corrupt: band limits are off the grid')
+  }
   let stream
   try {
     stream = decodeBase64(data.bits)
@@ -57,6 +77,14 @@ export function decodeReciprocalDeviations(data = METAL_RECIPROCAL) {
   const expectedBytes = (data.bandBits + 7) >> 3
   if (stream.length !== expectedBytes) {
     throw new Error(`Metal reciprocal data is corrupt: ${stream.length} bytes for ${data.bandBits} band bits`)
+  }
+  // The walk stops at bandBits, so the trailing bits of the last byte are
+  // outside the count: a stream with them set decodes to the same table as the
+  // capture and no row disagrees. The generator zero-fills the last byte, so a
+  // set pad bit means the stream was not the one it wrote.
+  const padBits = expectedBytes * 8 - data.bandBits
+  if (padBits > 0 && (stream[expectedBytes - 1] >> (8 - padBits)) !== 0) {
+    throw new Error(`Metal reciprocal data is corrupt: ${padBits} pad bits are not clear`)
   }
   const set = new Uint8Array(MANTISSAS >> 3)
   let bit = 0
