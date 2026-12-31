@@ -162,3 +162,42 @@ test('GAP-069 S016 positional int location points at the offending argument', ()
     },
   )
 })
+
+test('GAP-069 S002 int window is closed: its own bounds are silent, half a step past them warns', () => {
+  // Both edges of noise()'s declared octaves window [1, 8] pass unchanged.
+  for (const edge of [1, 8]) {
+    const compiled = compileProgram(`noise(octaves: ${edge}).write(o0)`)
+    assert.equal(compiled.chains[0].steps[0].params.octaves, edge)
+    assert.deepEqual(compiled.diagnostics, [])
+  }
+  // A half-step inside rounds onto the edge with no warning; a half-step past
+  // it rounds out and reports the rounded value it clamped from.
+  assert.deepEqual(compileProgram('noise(octaves: 7.5).write(o0)').diagnostics, [])
+  assert.deepEqual(compileProgram('noise(octaves: 8.5).write(o0)').diagnostics, [{
+    code: 'S002',
+    severity: 'warning',
+    message: "Argument out of range for 'octaves' in noise() (got 9, clamped to 8)",
+  }])
+  // A let-cloned int is JSON-normalized to null before the finite check, so it
+  // reaches S016 as `got null` at the argument's own column, while the same
+  // expression inline keeps its Infinity.
+  for (const [body, line, got] of [
+    ['let k = 0 / 0\nnoise(octaves: k).write(o0)', 4, 'null'],
+    ['noise(octaves: 1 / 0).write(o0)', 3, 'Infinity'],
+  ]) {
+    assert.throws(
+      () => compileProgram(body),
+      (error) => {
+        assert.equal(error.code, 'S016', body)
+        assert.equal(error.line, line, body)
+        assert.equal(error.column, 16, body)
+        assert.equal(
+          error.message,
+          `<dsl>:${line}:16: Integer parameter 'octaves' in noise() requires a finite number (got ${got})`,
+          body,
+        )
+        return true
+      },
+    )
+  }
+})

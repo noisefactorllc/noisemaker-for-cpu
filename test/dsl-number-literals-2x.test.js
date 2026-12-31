@@ -5,6 +5,7 @@ import { compileDsl } from '../src/dsl/compiler.js'
 import { parseDsl } from '../src/dsl/parser.js'
 import { tokenizeDsl } from '../src/dsl/tokenize.js'
 import { createDefaultRegistry } from '../src/effects/catalog.js'
+import { coerceDiscreteInt, coerceEvaluatedDiscreteInt } from '../src/dsl/discrete-int.js'
 
 const registry = createDefaultRegistry()
 
@@ -150,4 +151,55 @@ test('a malformed directive number is rejected at its tail column', () => {
   assert.equal(plan.migration, 2)
   assert.equal(plan.gamut, 'p3')
   assert.equal(parseDsl('search synth\nseed 4294967295\nnoise().write(o0)').seed.value, 4294967295)
+})
+
+// The directive windows are inclusive uint32 bounds: `seed 0` and
+// `seed 4294967295` are the smallest and largest accepted values, one past
+// either end is P011/P013 rather than a truncated or wrapped number.
+test('seed and migration admit the inclusive uint32 boundary only', () => {
+  const directive = (line) => parseDsl(`search synth\n${line}\nnoise().write(o0)`)
+
+  assert.equal(directive('seed 0').seed.value, 0)
+  assert.equal(directive('seed 4294967295').seed.value, 4294967295)
+  assert.equal(directive('migration 1').migration.value, 1)
+  assert.equal(directive('migration 4294967295').migration.value, 4294967295)
+  // Leading zeros are still digits, so the lexeme carries the whole value.
+  assert.equal(directive('seed 0004294967295').seed.value, 4294967295)
+
+  for (const [line, code] of [
+    ['seed 4294967296', 'P011'],
+    ['seed -1', 'P011'],
+    ['seed 1.5', 'P011'],
+    ['migration 0', 'P013'],
+    ['migration 4294967296', 'P013'],
+  ]) {
+    assert.throws(() => directive(line), (error) => error.code === code, line)
+  }
+})
+
+// The integer coercion of a number literal sits on the same closed 2^24 window:
+// the largest admissible raw value survives, the next half-integer past it is
+// S016 rather than a silently snapped NaN, and a missing/`null` bounds object
+// declares no window instead of throwing a TypeError out of destructuring.
+test('integer coercion bounds the literal at 2^24 and tolerates a null window', () => {
+  assert.deepEqual(coerceDiscreteInt(16777215, {}), { ok: true, rounded: 16777215, value: 16777215, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(16777215.5), { ok: false, reason: 'out-of-precision' })
+  assert.deepEqual(coerceDiscreteInt(-16777215.4), { ok: true, rounded: -16777215, value: -16777215, outOfRange: false })
+  assert.deepEqual(coerceDiscreteInt(-16777215.6), { ok: false, reason: 'out-of-precision' })
+  for (const bounds of [undefined, null, 0, 'x', [], () => ({})]) {
+    assert.deepEqual(coerceDiscreteInt(3, bounds), { ok: true, rounded: 3, value: 3, outOfRange: false })
+    assert.deepEqual(coerceEvaluatedDiscreteInt(3, bounds), { ok: true, rounded: 3, value: 3, outOfRange: false })
+  }
+  // Halfway values round toward +Infinity on both paths, and -0 is canonicalized.
+  assert.equal(coerceDiscreteInt(-2.5).value, -2)
+  assert.equal(coerceDiscreteInt(-0).value, 0)
+  assert.equal(coerceEvaluatedDiscreteInt(-0.4, { min: -0 }).value, 0)
+  // A raw value diverges only toward its own side of the window.
+  assert.deepEqual(coerceDiscreteInt(1000, { min: 5, max: 1 }),
+    { ok: true, rounded: 1000, value: 1, outOfRange: true })
+  assert.deepEqual(coerceDiscreteInt(-1000, { min: 5, max: 1 }),
+    { ok: true, rounded: -1000, value: 1, outOfRange: true })
+  // The declared-argument path rejects before clamping: an out-of-precision
+  // literal never becomes a clamp target, even with an admissible window.
+  assert.deepEqual(coerceDiscreteInt(1e9, { min: 0, max: 8 }), { ok: false, reason: 'out-of-precision' })
 })

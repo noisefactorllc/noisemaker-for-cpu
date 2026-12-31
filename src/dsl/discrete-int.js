@@ -23,7 +23,11 @@ export function isValidDiscreteIntBound(value) {
 // ignored rather than snapped or substituted: snapping would silently rewrite
 // the declared window, and clamping to a bound the author never declared can
 // move a value that already satisfies the remaining bound.
-function discreteBounds({ min, max } = {}) {
+function discreteBounds(bounds) {
+  // `null` declares no window at all, exactly like an absent argument; the
+  // default parameter alone would destructure it and throw a TypeError instead
+  // of coercing the value.
+  const { min, max } = bounds ?? {}
   return {
     min: isValidDiscreteIntBound(min) ? min : undefined,
     max: isValidDiscreteIntBound(max) ? max : undefined,
@@ -38,7 +42,8 @@ export function coerceEvaluatedDiscreteInt(raw, bounds) {
   return coerceInteger(raw, discreteBounds(bounds), true)
 }
 
-function coerceInteger(raw, { min, max } = {}, validateClampedResult) {
+function coerceInteger(raw, bounds, validateClampedResult) {
+  const { min, max } = bounds ?? {}
   if (typeof raw !== 'number' || !Number.isFinite(raw)) {
     return { ok: false, reason: 'non-finite' }
   }
