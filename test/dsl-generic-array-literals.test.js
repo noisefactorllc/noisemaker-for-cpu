@@ -184,6 +184,63 @@ test('GAP-092 inline chain clone history, repeated let uses, and controls remain
     { code: 'S002', severity: 'warning', message: "Array element must be a number for 'scaleX' in noise()" },
   ])
 
+  // Trailing comma, line comment and blank lines before `]` are all allowed and
+  // contribute no element: only the authored 1 survives, with no diagnostic.
+  const commented = compileProgram('noise(scaleX: [1, // c\n]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(commented, 'synth/noise', 'scaleX'), [1])
+  assert.deepEqual(commented.diagnostics, [])
+  const blankLines = compileProgram('noise(scaleX: [\n\t1,\n\n]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(blankLines, 'synth/noise', 'scaleX'), [1])
+  assert.deepEqual(blankLines.diagnostics, [])
+
+  // An authored -0 element keeps its sign with no diagnostic; a stacked unary
+  // sign still folds to the plain number.
+  const negativeZero = compileProgram('noise(scaleX: [-0]).write(o0)', 'synth')
+  assert.ok(Object.is(stepParam(negativeZero, 'synth/noise', 'scaleX')[0], -0))
+  assert.deepEqual(negativeZero.diagnostics, [])
+  for (const [arg, expected] of [['[+1]', [1]], ['[--1]', [1]], ['[- 1]', [-1]]]) {
+    const folded = compileProgram(`noise(scaleX: ${arg}).write(o0)`, 'synth')
+    assert.deepEqual(stepParam(folded, 'synth/noise', 'scaleX'), expected, arg)
+    assert.deepEqual(folded.diagnostics, [], arg)
+  }
+
+  // An empty array literal on a fixed-width vector parameter reaches the plan
+  // as an empty array with no diagnostic; only the direct JavaScript API
+  // rejects it for arity (asserted below with /must be a vec2/).
+  const emptyVec2 = compileProgram('media(imageSize: []).write(o0)', 'synth')
+  assert.deepEqual(stepParam(emptyVec2, 'synth/media', 'imageSize'), [])
+  assert.deepEqual(emptyVec2.diagnostics, [])
+
+  // A nested array literal is not an authored Number: the outer slot reports
+  // one S002 per nested array and substitutes 0, and an inner bool element is
+  // never reported because the inner array is not flattened.
+  const nested = compileProgram('noise(scaleX: [[1], [2, true]]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(nested, 'synth/noise', 'scaleX'), [0, 0])
+  assert.deepEqual(nested.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'scaleX' in noise()" },
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'scaleX' in noise()" },
+  ])
+
+  // An empty slot between commas, a leading comma and an object literal inside
+  // an array stay located parse errors: no plan is produced at all.
+  for (const [literal, at] of [['[1,,2]', '3:18'], ['[,1]', '3:16'], ['[{a: 1}]', '3:16']]) {
+    assert.throws(
+      () => compileProgram(`noise(scaleX: ${literal}).write(o0)`, 'synth'),
+      (error) => error.code === undefined && error.message === `<dsl>:${at}: Expected DSL value`,
+      literal,
+    )
+  }
+  // `1e3` is not a number token in this grammar, so the array keeps its `]`
+  // owed closer (P002) at end of input.
+  assert.throws(
+    () => compileProgram('noise(scaleX: [1e3]).write(o0)', 'synth'),
+    (error) => error.code === 'P002' && error.message === '<dsl>:3:17: Expected "]"',
+  )
+  assert.throws(
+    () => compileProgram('noise(scaleX: [1, 2).write(o0)', 'synth'),
+    (error) => error.code === 'P001' && error.message === '<dsl>:3:20: Expected "]"',
+  )
+
   // Unknown parameter passed an array literal still fails with S001 (not S002)
   assert.throws(
     () => compileProgram('noise(bogus: [true]).write(o0)', 'synth'),
