@@ -11,7 +11,7 @@ import { defaultLegacyShadersProvider } from '../effects/legacy-1x.js'
 import { EffectRegistry } from '../effects/registry.js'
 import { ALIAS_EOL_DATE, isStarterDefinition } from '../effects/definition.js'
 import { isAutomationValue } from '../runtime/automation.js'
-import { CAMERA_FIELDS, defaultProgramCamera } from '../runtime/camera-contract.js'
+import { CAMERA_FIELDS, defaultProgramCamera, hasFiniteProjection, preservesInverseViewProjection } from '../runtime/camera-contract.js'
 import { assignPlanStateScopes } from '../runtime/state-scope.js'
 import { isParameterStateName } from '../runtime/state-parameter.js'
 
@@ -3266,6 +3266,9 @@ function compileProgramCameraCall(call, bindings) {
   if (literal('fov') && !(fields.fov > 0 && fields.fov <= 179)) {
     throw new DslError('fov must be between 0 and 179 degrees', locOf('fov'), 'S001')
   }
+  if (literal('fov') && !hasFiniteProjection(fields.fov)) {
+    throw new DslError('fov must be large enough for a finite projection', locOf('fov'), 'S001')
+  }
   if (literal('height') && !(fields.height > 0)) {
     throw new DslError('height must be greater than zero', locOf('height'), 'S001')
   }
@@ -3277,6 +3280,26 @@ function compileProgramCameraCall(call, bindings) {
   }
   if (literal('near') && literal('far') && !(fields.far > fields.near)) {
     throw new DslError('far must be greater than near', locOf(kwargs.has('far') ? 'far' : 'near'), 'S001')
+  }
+  // The probe builds a real float32 projection*view from the statement's own
+  // pos/target/up, so it can only speak for fields that are concrete numbers:
+  // an automation-driven field (e.g. a `camera(pos: vec3(osc(...), 0, 0))`
+  // statement) is still an automation object here and would make every matrix
+  // non-finite, refusing a camera that renders fine. A field above the float32
+  // range (`far: 1e308`) narrows to Infinity and collapses the same probe, but
+  // that is the runtime contract's call, not the compiler's: skip the probe and
+  // let validateProgramCamera report the precise reason (float32 overflow vs. a
+  // singular near/far pair).
+  const concrete = (name) => {
+    if (bound.includes(name)) return false
+    const value = fields[name]
+    return CAMERA_FIELDS[name].type === 'vec3'
+      ? value.every((component) => Number.isFinite(Math.fround(component)))
+      : Number.isFinite(Math.fround(value))
+  }
+  const probeable = ['pos', 'target', 'up', 'fov', 'height', 'near', 'far'].every(concrete)
+  if (literal('near') && literal('far') && probeable && !preservesInverseViewProjection(fields)) {
+    throw new DslError('near must be large enough relative to far for an invertible view-projection', locOf(kwargs.has('near') ? 'near' : 'far'), 'S001')
   }
   if (literal('pos') && literal('target') &&
       [0, 1, 2].every((i) => Math.fround(fields.pos[i]) === Math.fround(fields.target[i]))) {

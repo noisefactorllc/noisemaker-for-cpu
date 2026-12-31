@@ -72,7 +72,13 @@ export const mat4 = {
     if (far != null && far !== Infinity) {
       const inv = 1 / (near - far)
       out[10] = (far + near) * inv
-      out[14] = 2 * far * near * inv
+      // `2 * far` alone overflows to Infinity for a large-but-finite far
+      // (e.g. 1e308), so `out[14]` became -Infinity even though far, near and
+      // the matrix were otherwise valid. Carry far through the bounded
+      // `far * inv` ratio instead: `2 * near * (far / (near - far))`. Same
+      // -0.2 * (far - near) / ... value, and bit-identical in float32 for
+      // ordinary cameras.
+      out[14] = 2 * near * (far * inv)
     } else {
       out[10] = -1
       out[14] = -2 * near
@@ -90,7 +96,9 @@ export const mat4 = {
     out[9] = (top + bottom) * tb
     out[10] = (far + near) * nf
     out[11] = -1
-    out[14] = 2 * far * near * nf
+    // Same large-but-finite far overflow as mat4.perspective: fold `2 * far`
+    // into the bounded `far * nf` ratio (`2 * near * (far / (near - far))`).
+    out[14] = 2 * near * (far * nf)
     return out
   },
   lookAt(out, eye, center, up) {

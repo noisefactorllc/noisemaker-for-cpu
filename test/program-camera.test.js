@@ -9,6 +9,14 @@ import { createDefaultRegistry } from '../src/effects/catalog.js'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
+import {
+  ProgramCamera,
+  defaultProgramCamera,
+  preservesInverseViewProjection,
+  validateProgramCamera,
+} from '../src/runtime/camera-contract.js'
+import { perspectiveMatrix } from '../src/runtime/camera-math.js'
+import { ViewContext } from '../src/runtime/view-context.js'
 
 const defaultRegistry = createDefaultRegistry()
 
@@ -282,6 +290,176 @@ test('camera statement enforces keyword, shape, range, and pos != target rules w
     const plan = compileProgram(body)
     assert.equal(plan.camera.source, 'statement', body)
   }
+})
+
+// `mat4.perspective` computed the `[14]` term as `2 * far * near * inv`; the
+// leading `2 * far` product overflows to Infinity for a large-but-finite far,
+// so an otherwise valid camera produced a -Infinity projection term. Far is
+// now folded into the bounded `far / (near - far)` ratio, and the camera
+// contract refuses a far that no longer survives the float32 VIEW_GLOBALS
+// upload (e.g. 1e308) up front instead of letting the kernel throw later.
+test('a large finite far keeps every projection term finite and out-of-range fars are refused up front', () => {
+  const env = createCameraProbeEnv()
+  // Decimals only: the tokenizer has no exponent notation and `Number('1e309')`
+  // is Infinity, rejected as a non-finite literal.
+  const literal = (zeros) => `1${'0'.repeat(zeros)}`
+  const program = (zeros) => [
+    'search probe',
+    `camera(far: ${literal(zeros)})`,
+    'glslCamera().write(o0)',
+    'render(o0)',
+  ].join('\n')
+
+  // 1e308 is inside the float32 VIEW_GLOBALS range as a double but not as a
+  // float32; 3.4e38 still narrows, so it must render with finite matrices.
+  const result = env.renderer.render(program(38), { width: 4, height: 4, time: 0 })
+  const bindings = env.lastGlslBindings
+  assert.equal(bindings.viewFar, Math.fround(1e38))
+  for (const name of ['viewMatrix', 'projectionMatrix', 'inverseViewProjection']) {
+    assert.equal(bindings[name].length, 16, `${name} length`)
+    assert.ok(bindings[name].every(Number.isFinite), `${name} must be finite: ${bindings[name]}`)
+  }
+  assert.equal(result.surface.data.every(Number.isFinite), true)
+  // Far only scales [10]/[14] through the `far / (near - far)` ratio, so the
+  // bound term keeps the ordinary -0.2 shape (near 0.1, far >> near).
+  assert.ok(Math.abs(bindings.projectionMatrix[14] + 0.2) < 1e-6, `projectionMatrix[14] = ${bindings.projectionMatrix[14]}`)
+
+  // The contract refuses a field that would narrow to Infinity, and the render
+  // path surfaces it as a camera refusal rather than a kernel TypeError.
+  const fields = defaultProgramCamera()
+  fields.far = 1e308
+  assert.throws(() => validateProgramCamera(fields), /must fit in a float32/)
+  fields.far = 1000
+  fields.pos = [1e308, 0, 5]
+  assert.throws(() => validateProgramCamera(fields), /camera\.pos must fit in a float32/)
+
+  // The matrix builders themselves must also stay finite at the double extreme,
+  // where `2 * far` alone overflows; these are called with raw field values.
+  const direct = defaultProgramCamera()
+  direct.far = 1e308
+  const matrix = new Float32Array(16)
+  perspectiveMatrix(matrix, direct.fov, 1.5, direct.near, direct.far)
+  assert.ok(matrix.every(Number.isFinite), `perspective[14] = ${matrix[14]}`)
+  assert.ok(Math.abs(matrix[14] + 0.2) < 1e-6, `perspective[14] = ${matrix[14]}`)
+  assert.throws(
+    () => env.renderer.render(program(308), { width: 4, height: 4, time: 0 }),
+    (error) => error instanceof RangeError && error.code === 'ERR_CAMERA_REFUSED' && /float32/.test(error.message),
+  )
+})
+
+// The compile-time invertibility probe builds a real float32 projection, so it
+// only holds for fields that are concrete numbers at compile time. An
+// automation-driven field (`fov: osc(...)`) is still an automation object when
+// the statement is compiled; feeding it to the probe made every matrix
+// non-finite and refused a camera that renders fine once time is known. The
+// probe must also stay out of the float32-overflow case so the runtime can
+// report the precise reason instead of a singular-pair guess.
+test('compile-time invertibility probe skips automation-driven and float32-overflowing fields', () => {
+  // Automation fov/height with literal near/far must compile, not be refused.
+  const animated = compileProgram(
+    'camera(pos: [0, 1.5, 5], target: [0, 0, 0], fov: osc(type: oscKind.saw), height: 4, near: 0.25, far: 250)\nsolid().write(o0)',
+  )
+  assert.equal(animated.camera.source, 'statement')
+  assert.deepEqual(animated.camera.bound, ['fov'])
+
+  // A literal near/far pair that really is singular is still refused at compile time.
+  const error = compileFailure('search synth\ncamera(near: 1.0000000000000001, far: 1)\nsolid().write(o0)')
+  assert.match(error.message, /far must be greater than near/)
+
+  // A far above the float32 range is not a singular pair; the contract reports
+  // the overflow specifically, and the probe stays quiet so that reason survives.
+  const overflow = defaultProgramCamera()
+  overflow.far = 1e308
+  assert.throws(() => validateProgramCamera(overflow), /camera\.far must fit in a float32/)
+
+  // Validation order: the float32 reason is reported, never the probe's message.
+  overflow.far = 1000
+  overflow.near = Number('1e-40')
+  assert.throws(() => validateProgramCamera(overflow), /invertible view-projection/)
+})
+
+// The runtime inverts `projection * view`, not the projection alone: for
+// near 1e-7/far 100 the float32 projection still inverts cleanly while
+// `projection * view` at the default eye [0, 0, 5] does not, so a
+// projection-only probe accepted a camera whose inverseViewProjection
+// ViewContext.latch zero-fills. The contract must refuse it instead of
+// rendering nine-to-sixteen zeroed inverse matrices.
+test('the invertibility probe covers projection*view, so a near that only collapses the view product is refused', () => {
+  // near 1e-7/far 100 at the default eye: singular only once view is applied.
+  const fields = defaultProgramCamera()
+  fields.near = 1e-7
+  fields.far = 100
+  assert.throws(
+    () => validateProgramCamera(fields),
+    (error) => error instanceof RangeError && !error.code && /camera\.near is too small relative to camera\.far for an invertible view-projection/.test(error.message),
+  )
+  // The same near/far pair at a closer eye keeps a usable inverse, so the
+  // refusal is about the whole product, not a near/far magnitude threshold.
+  fields.pos = [0, 0, 0.5]
+  assert.doesNotThrow(() => validateProgramCamera(fields))
+
+  // End to end: the renderer refuses with ERR_CAMERA_REFUSED and runs no pass.
+  const env = createCameraProbeEnv()
+  const program = 'search synth\ncamera(near: 0.0000001, far: 100)\nsolid().write(o0)'
+  // A DSL literal that small is refused at compile time, before any render.
+  assert.match(compileFailure(program).message, /invertible view-projection/)
+
+  // An automation drafter can still land on that near at render time; the
+  // runtime contract catches it and nothing executes.
+  const callsBefore = env.glslRenderCalls
+  const oscillated = [
+    'search probe',
+    'camera(near: 0.0000001, far: 100, pos: vec3(osc(type: oscKind.saw), 0, 5))',
+    'glslCamera().write(o0)',
+    'render(o0)',
+  ].join('\n')
+  assert.throws(
+    () => env.renderer.render(oscillated, { width: 4, height: 4, time: 0 }),
+    (error) => error instanceof RangeError && error.code === 'ERR_CAMERA_REFUSED' && /invertible view-projection/.test(error.message),
+  )
+  assert.equal(env.glslRenderCalls, callsBefore, 'refused render runs zero passes')
+})
+
+// Aspect is part of the matrix `latch` inverts, so the probe must cover it.
+// This camera inverts at 1:1 in float32 and collapses to sixteen zeros at
+// 16:9; with an aspect-1-only probe it was accepted and the renderer uploaded
+// a zeroed inverseViewProjection - the exact bypass the guard above closes.
+test('the invertibility probe covers frame aspect, so a camera that only collapses at 16:9 is refused', () => {
+  const fields = { ...defaultProgramCamera() }
+  fields.fov = 85.55845792844967
+  fields.near = 2.02437119674791e-8
+  fields.far = 524.9215674171114
+  fields.pos = [-52.1, 13.7, 88.2]
+  fields.target = [4, -2, 7]
+
+  // First establish the aspect dependence in the real latch output, so the
+  // refusal below is pinned to an observable matrix and not to the probe.
+  // `validateProgramCamera` (correctly) refuses these fields, so the state is
+  // installed directly: this is exactly the camera the old aspect-1 probe let
+  // through to `latch`.
+  const unvalidated = new ProgramCamera()
+  unvalidated._state = fields
+  const square = new ViewContext(unvalidated).latch(1, 1).matrices('webgl2', 'perspective').inverseViewProjection
+  assert.ok(square.some((value) => value !== 0), 'this camera is invertible at 1:1')
+  const wide = new ViewContext(unvalidated).latch(16, 9).matrices('webgl2', 'perspective').inverseViewProjection
+  assert.ok(wide.every((value) => value === 0), 'latch zero-fills this camera at 16:9')
+
+  assert.equal(preservesInverseViewProjection(fields), false)
+  assert.throws(
+    () => validateProgramCamera(fields),
+    (error) => error instanceof RangeError && !error.code && /invertible view-projection/.test(error.message),
+  )
+
+  // An ordinary aspect keeps a healthy camera accepted, so the sweep is not a
+  // blanket aspect restriction. The default camera inverts at every probe aspect.
+  const sane = defaultProgramCamera()
+  for (const aspect of [1 / 4, 9 / 16, 1, 16 / 9, 4]) {
+    const inverse = new ViewContext(new ProgramCamera(sane))
+      .latch(Math.round(aspect * 100), 100)
+      .matrices('webgl2', 'perspective').inverseViewProjection
+    assert.ok(inverse.some((value) => value !== 0), `default camera invertible at aspect ${aspect}`)
+  }
+  assert.doesNotThrow(() => validateProgramCamera(sane))
 })
 
 test('midi() and audio() in camera fields warn and leave defaults, while top-level vec3 binding is rejected', (t) => {

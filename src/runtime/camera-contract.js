@@ -1,5 +1,5 @@
 // Shared program camera contract ported from upstream shaders/src/scene/camera-contract.js.
-import { lookAtMatrix, orthographicMatrix, perspectiveMatrix } from './camera-math.js'
+import { degToRad, lookAtMatrix, mat4, orthographicMatrix, perspectiveMatrix } from './camera-math.js'
 
 export const WORLD = Object.freeze({
   handedness: 'right',
@@ -57,6 +57,71 @@ export function defaultProgramCamera() {
   return camera
 }
 
+export function hasFiniteProjection(fov) {
+  // A positive-but-subnormal fov (e.g. 1e-37) narrows tan(fov/2) below the
+  // float32 floor, so `1/tan` overflows to Infinity and every projection
+  // matrix — plus the inverse view-projection — comes out non-finite.
+  return Number.isFinite(Math.fround(1 / Math.tan(degToRad(fov) * 0.5)))
+}
+
+// The CPU view builds `viewProjection = projection * view` in float32 and then
+// inverts it. For a near that is small relative to far (e.g. near 1e-10, far
+// 1000) the float32 `(far + near) / (near - far)` term rounds to exactly -1
+// and the perspective matrix collapses to a singular one: `mat4.invert`
+// returns null and ViewContext silently fills `inverseViewProjection` with
+// zeros, leaving every world-space reconstruction at the origin. Testing
+// `near + far > far` instead is unsound in both directions - it accepts
+// near 1e-10/far 1000, which is singular, and rejects near 0.0001/far 1e4,
+// which inverts cleanly.
+//
+// Probe the matrix the renderer actually inverts: `projection * view` built
+// from the camera's own pos/target/up. Inverting the projection alone is not
+// equivalent - for near 1e-7/far 100 the float32 projection inverts cleanly
+// while `projection * view` at the default eye does not, so a projection-only
+// probe waved through a camera whose inverse view-projection is all zeros.
+//
+// Aspect is part of the probe, not a constant: `latch` divides by
+// `width / height`, so the float32 `f / aspect` term and the whole elimination
+// differ from one frame size to the next. Probing aspect 1 alone misses
+// cameras that invert at 1:1 but collapse at 16:9 - fov 85.55845792844967,
+// near 2.02437119674791e-8, far 524.9215674171114, pos [-52.1, 13.7, 88.2]
+// inverts at 1:1 and yields sixteen zeros at 16:9 - and accepting those
+// re-opens the exact zeroed-inverse upload this guard exists to close. Sweep a
+// fixed set spanning the aspect ratios `latch` can see; it is not a per-frame
+// check (the renderer re-latches at the real size), it is a bound that refuses
+// a camera whose inverse is fragile enough to depend on the frame aspect.
+const PROBE_ASPECTS = Object.freeze([1 / 4, 9 / 16, 1, 16 / 9, 4])
+const VIEW_PROBE = new Float32Array(16)
+const VIEW_PROJECTION_PROBE = new Float32Array(16)
+const VIEW_PROJECTION_INVERSE = new Float32Array(16)
+
+function probeProjection(out, camera, aspect, orthographic) {
+  if (orthographic) {
+    orthographicMatrix(out, camera.height, aspect, camera.near, camera.far)
+  } else {
+    perspectiveMatrix(out, camera.fov, aspect, camera.near, camera.far)
+  }
+  return out
+}
+
+export function preservesInverseViewProjection(camera) {
+  // ViewContext always latches both projection sets and inverts both the
+  // perspective and the orthographic view-projection; `writeGlobals` picks one.
+  lookAtMatrix(VIEW_PROBE, camera.pos, camera.target, camera.up)
+  if (!VIEW_PROBE.every(Number.isFinite)) return false
+  for (const aspect of PROBE_ASPECTS) {
+    for (const orthographic of [false, true]) {
+      const projection = probeProjection(VIEW_PROJECTION_PROBE, camera, aspect, orthographic)
+      if (!projection.every(Number.isFinite)) return false
+      mat4.multiply(VIEW_PROJECTION_PROBE, projection, VIEW_PROBE)
+      if (!VIEW_PROJECTION_PROBE.every(Number.isFinite)) return false
+      if (!mat4.invert(VIEW_PROJECTION_INVERSE, VIEW_PROJECTION_PROBE)) return false
+      if (!VIEW_PROJECTION_INVERSE.every(Number.isFinite)) return false
+    }
+  }
+  return true
+}
+
 export function validateProgramCamera(camera) {
   if (camera === null || typeof camera !== 'object' || Array.isArray(camera)) {
     throw new TypeError('camera must be an object')
@@ -80,6 +145,12 @@ export function validateProgramCamera(camera) {
   if (!(camera.fov > 0 && camera.fov <= 179)) {
     throw new RangeError(`camera.fov must be greater than 0 and at most 179 degrees (got ${camera.fov})`)
   }
+  // A positive-but-subnormal fov (e.g. 1e-37) narrows tan(fov/2) below the
+  // float32 floor, so `1/tan` overflows to Infinity and every projection
+  // matrix — plus the inverse view-projection — comes out non-finite.
+  if (!hasFiniteProjection(camera.fov)) {
+    throw new RangeError(`camera.fov must be large enough for a finite projection (got ${camera.fov})`)
+  }
   if (!(camera.height > 0)) {
     throw new RangeError(`camera.height must be greater than 0 (got ${camera.height})`)
   }
@@ -88,6 +159,27 @@ export function validateProgramCamera(camera) {
   }
   if (!(camera.far > camera.near)) {
     throw new RangeError(`camera.far must be greater than camera.near (got ${camera.far})`)
+  }
+  // VIEW_GLOBALS are uploaded as float32 (viewNear/viewFar/viewTanHalfFov/…),
+  // so a finite double above the float32 range (e.g. far 1e308) would narrow to
+  // Infinity and the kernel would refuse the frame with a TypeError instead of
+  // the camera being refused up front with ERR_CAMERA_REFUSED. Reject any field
+  // that does not survive the narrowing at this boundary. This runs before the
+  // invertibility probe, whose float32 matrix would otherwise report the same
+  // field as a singular near/far pair and mask the specific reason.
+  for (const [name, spec] of Object.entries(CAMERA_FIELDS)) {
+    const narrow = (value) => Number.isFinite(Math.fround(value))
+    const finite32 = spec.type === 'vec3' ? camera[name].every(narrow) : narrow(camera[name])
+    if (!finite32) {
+      throw new RangeError(`camera.${name} must fit in a float32 (got ${camera[name]})`)
+    }
+  }
+  // `near` so small relative to `far` that the float32 projection collapses to
+  // a singular matrix leaves the inverse view-projection zeroed out; the CPU
+  // path would then silently upload sixteen zeros instead of refusing the
+  // frame.
+  if (!preservesInverseViewProjection(camera)) {
+    throw new RangeError(`camera.near is too small relative to camera.far for an invertible view-projection (got near ${camera.near}, far ${camera.far})`)
   }
   return camera
 }
