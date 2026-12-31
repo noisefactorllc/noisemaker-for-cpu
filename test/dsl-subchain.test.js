@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { compileDsl } from '../src/dsl/compiler.js'
+import { parseDsl } from '../src/dsl/parser.js'
 import { createDefaultRegistry, kernelFactories, kernels } from '../src/effects/catalog.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
 import { loadReferenceCompiler } from '../scripts/upstream/reference-compiler.js'
@@ -113,6 +114,58 @@ test('the CLI renders a subchain program to the same PNG as the flattened chain'
 test('a subchain that the authority rejects still fails', () => {
   const registry = createDefaultRegistry()
   for (const [source, error] of REJECTED) assert.throws(() => compileDsl(source, registry), error, source)
+})
+
+// A subchain block written in a part is expanded at each `use()` of that part,
+// so its argument warnings are reported once per expansion: two uses report the
+// block's warning twice (test/dsl-subchain-diagnostics.test.js pins the same
+// contract as GAP-095). Each report repeats the block's own text, so a second
+// use cannot change which argument is named.
+const WARNED_PART = 'search synth, filter\npart p {\n  .subchain(name: "s", name: "d", color: "red") { .invert() }\n}\n'
+const warningCodes = (source, registry) => compileDsl(source, registry).diagnostics.map((entry) => entry.code)
+const stepIds = (program) => program.chains.map((chain) => chain.steps.map((step) => step.definition?.id ?? step.kind))
+
+test('a subchain block in a part reports its argument warnings once per expansion', () => {
+  const registry = createDefaultRegistry()
+  const once = compileDsl(`${WARNED_PART}noise().use(p).write(o0)\nrender(o0)\n`, registry)
+  assert.deepEqual(once.diagnostics.map((entry) => entry.code), ['P009', 'P008'])
+  const twice = compileDsl(`${WARNED_PART}noise().use(p).use(p).write(o0)\nrender(o0)\n`, registry)
+  assert.deepEqual(twice.diagnostics.map((entry) => entry.code), ['P009', 'P008', 'P009', 'P008'])
+  // The second expansion compiles as well, so the repeated warning is not the
+  // only trace of the second use.
+  assert.deepEqual(stepIds(once), [['synth/noise', 'filter/invert', 'write']])
+  assert.deepEqual(stepIds(twice), [['synth/noise', 'filter/invert', 'filter/invert', 'write']])
+  // Two chains that each use the part report the block once per chain.
+  const twoChains = compileDsl(`${WARNED_PART}noise().use(p).write(o0)\nnoise(seed: 2).use(p).write(o1)\nrender(o0)\n`, registry)
+  assert.deepEqual(twoChains.diagnostics.map((entry) => entry.code), ['P009', 'P008', 'P009', 'P008'])
+  // A part no chain uses is never expanded, so its block reports nothing.
+  assert.deepEqual(warningCodes(`${WARNED_PART}noise().write(o0)\nrender(o0)\n`, registry), [])
+  // Every report is a complete warning, never a bare code.
+  for (const entry of twice.diagnostics) {
+    assert.equal(entry.severity, 'warning')
+    assert.match(entry.message, /subchain argument/)
+  }
+})
+
+test('a subchain argument warning names its own key, keeps the last duplicate, and a clean block owns none', () => {
+  const registry = createDefaultRegistry()
+  const unknown = parseDsl('search synth, filter\nnoise().subchain(color: "red") { .invert() }.write(o0)\n').chains[0].calls[1]
+  assert.deepEqual(unknown.diagnostics.map((entry) => [entry.code, entry.severity]), [['P008', 'warning']])
+  // The location is the argument's own `color:` token, not its value or the ')'.
+  assert.match(unknown.diagnostics[0].message, /'color' at line 2 col 18/)
+  assert.equal(unknown.name, null)
+  // A duplicate key keeps the last value and reports one P009, no unknown key.
+  const duplicate = parseDsl('search synth, filter\nnoise().subchain(name: "a", name: "b", id: "i") { .invert() }.write(o0)\n').chains[0].calls[1]
+  assert.deepEqual(duplicate.diagnostics.map((entry) => entry.code), ['P009'])
+  assert.equal(duplicate.name, 'b')
+  assert.equal(duplicate.id, 'i')
+  // Only a block with warnings owns a `diagnostics` array, and it is frozen; a
+  // clean block has no such own property to iterate.
+  const clean = parseDsl('search synth, filter\nnoise().subchain(name: "a") { .invert() }.write(o0)\n').chains[0].calls[1]
+  assert.equal(Object.hasOwn(clean, 'diagnostics'), false)
+  assert.equal(Object.hasOwn(unknown, 'diagnostics'), true)
+  assert.equal(Object.isFrozen(unknown.diagnostics), true)
+  assert.deepEqual(warningCodes('search synth, filter\nnoise().subchain(name: "a", id: "b") { .invert() }.write(o0)\nrender(o0)\n', registry), [])
 })
 
 test('the pinned authority accepts and rejects the same subchain programs and writes text that the port renders when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
