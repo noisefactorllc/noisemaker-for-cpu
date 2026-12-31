@@ -96,6 +96,238 @@ test('a clear-and-deposit surface carries no earlier deposit across steps and cl
   }
 })
 
+test('a zero-step iteration count runs no passes and passes the ordinary input through', async () => {
+  // Boundary of the iteration contract: `iterationCount: 0` is a legal value (every iterated
+  // effect declares `min: 0`), and a zero-step group must keep its ordinary input rather than
+  // emit an empty/black surface or run the group body once.
+  let tickRuns = 0
+  const effect = new EffectDefinition({
+    namespace: 'synth',
+    func: 'zeroStepProbe',
+    kind: 'generator',
+    iterated: true,
+    params: { iterationCount: { type: 'int', default: 4, min: 0, max: 120 } },
+    passes: [
+      { name: 'tick', program: 'tick', inputs: { src: 'inputTex' }, outputs: { fragColor: 'outputTex' } },
+    ],
+  })
+  const registry = createDefaultRegistry()
+  registry.register(effect)
+  const factories = new Map(kernelFactories)
+  factories.set('synth/zeroStepProbe:tick', () => (_ctx, out) => {
+    tickRuns += 1
+    out[0] = 1; out[1] = 0; out[2] = 0; out[3] = 1
+  })
+  const renderer = new CpuRenderer({ registry, kernels, kernelFactories: factories })
+  const stepSource = (n) => `search synth\nnoise(seed: 3).zeroStepProbe(iterationCount: ${n}).write(o0)`
+  const options = { width: 2, height: 2, seed: 1 }
+  const plain = Array.from(renderer.render('search synth\nnoise(seed: 3).write(o0)', options).surface.data)
+
+  const zero = renderer.render(stepSource(0), options)
+  assert.equal(tickRuns, 0, 'sync: iterationCount 0 runs no group pass')
+  assert.deepEqual(Array.from(zero.surface.data), plain, 'sync: iterationCount 0 forwards the input unchanged')
+
+  tickRuns = 0
+  const zeroAsync = await renderer.renderAsync(stepSource(0), options)
+  assert.equal(tickRuns, 0, 'async: iterationCount 0 runs no group pass')
+  assert.deepEqual(Array.from(zeroAsync.surface.data), plain, 'async: iterationCount 0 forwards the input unchanged')
+
+  // A zero-step group that opens the chain has no input to forward, so the documented bypass
+  // falls back to a zeroed screen-sized surface instead of borrowing the previous render's frame
+  // or emitting the group body's output. No test above reaches that branch: every other zero-step
+  // chain is fed by a generator, so it only ever clones its input.
+  tickRuns = 0
+  const headless = renderer.render('search synth\nzeroStepProbe(iterationCount: 0).write(o0)', options)
+  assert.equal(tickRuns, 0, 'a chain-opening zero-step group runs no pass')
+  assert.equal(headless.surface.width, 2, 'a chain-opening zero-step group still exposes the render width')
+  assert.equal(headless.surface.height, 2, 'a chain-opening zero-step group still exposes the render height')
+  assert.deepEqual(Array.from(headless.surface.data), new Array(16).fill(0), 'a chain-opening zero-step group emits a zeroed surface')
+  tickRuns = 0
+  const headlessAsync = await renderer.renderAsync('search synth\nzeroStepProbe(iterationCount: 0).write(o0)', options)
+  assert.equal(tickRuns, 0, 'async: a chain-opening zero-step group runs no pass')
+  assert.deepEqual(Array.from(headlessAsync.surface.data), new Array(16).fill(0), 'async: a chain-opening zero-step group emits a zeroed surface')
+
+  // State isolation: the zero-step render must not leave resources behind that change the
+  // next stepped render on the same renderer instance (2x2 = 4 pixels per step).
+  tickRuns = 0
+  const one = renderer.render(stepSource(1), options)
+  assert.equal(tickRuns, 4, 'one-step render runs the group body once per pixel')
+  assert.deepEqual(Array.from(one.surface.data), [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1])
+})
+
+test('the step count rounds half-up, clamps to the declared window, and never runs a negative count', async () => {
+  // Boundary values of the same iteration contract as the zero-step test above: the count is a
+  // discrete integer, so fractional DSL values must round half-up rather than truncate (0.6 is one
+  // step, not zero), negatives take the zero-step bypass instead of running the body backwards, and
+  // an over-max count clamps to the effect's declared `max` rather than running the raw value.
+  let tickRuns = 0
+  const registry = createDefaultRegistry()
+  registry.register(new EffectDefinition({
+    namespace: 'synth',
+    func: 'stepCountProbe',
+    kind: 'generator',
+    iterated: true,
+    params: { iterationCount: { type: 'int', default: 4, min: 0, max: 120 } },
+    passes: [
+      { name: 'tick', program: 'tick', inputs: { src: 'inputTex' }, outputs: { fragColor: 'outputTex' } },
+    ],
+  }))
+  const factories = new Map(kernelFactories)
+  factories.set('synth/stepCountProbe:tick', () => (_ctx, out) => {
+    tickRuns += 1
+    out[0] = 1; out[1] = 0; out[2] = 0; out[3] = 1
+  })
+  const renderer = new CpuRenderer({ registry, kernels, kernelFactories: factories })
+  const options = { width: 2, height: 2, seed: 1 } // 4 pixels per step
+  const steps = (n) => {
+    tickRuns = 0
+    renderer.render(`search synth\nnoise(seed: 3).stepCountProbe(iterationCount: ${n}).write(o0)`, options)
+    assert.equal(tickRuns % 4, 0, `iterationCount ${n} runs whole pixel passes`)
+    return tickRuns / 4
+  }
+
+  assert.equal(steps(0), 0, 'iterationCount 0 runs no step')
+  assert.equal(steps(0.4), 0, 'iterationCount 0.4 rounds down to 0')
+  assert.equal(steps(0.5), 1, 'iterationCount 0.5 rounds half-up to 1')
+  assert.equal(steps(0.6), 1, 'iterationCount 0.6 rounds up to 1 rather than truncating to 0')
+  assert.equal(steps(2.4), 2, 'iterationCount 2.4 rounds down to 2')
+  assert.equal(steps(2.6), 3, 'iterationCount 2.6 rounds up to 3')
+  for (const negative of [-1, -5, -120]) {
+    assert.equal(steps(negative), 0, `iterationCount ${negative} takes the no-op bypass`)
+  }
+  assert.equal(steps(120), 120, 'iterationCount at max runs exactly that many steps')
+  assert.equal(steps(121), 120, 'iterationCount above max clamps to the declared max')
+
+  // Rounding must also hold on the async path, which has its own copy of the group loop.
+  tickRuns = 0
+  await renderer.renderAsync('search synth\nnoise(seed: 3).stepCountProbe(iterationCount: 2.6).write(o0)', options)
+  assert.equal(tickRuns / 4, 3, 'async: iterationCount 2.6 rounds up to 3')
+
+  // No step count, legal or clamped, may strand pooled surfaces.
+  assert.equal(renderer.pool.stats().inUse, 0, 'every rendered step count returns its surfaces to the pool')
+})
+
+test('a zero-step loop region is a no-op at the start, middle, and tail of a chain', async () => {
+  // The `loopBegin`/`loopEnd` accumulator is chain-scoped and inherited across loop regions, so a
+  // zero-step region must neither allocate over nor consume an accumulator an earlier region
+  // produced. The region body is a probe that adds 0.1 per step and counts kernel invocations, so
+  // "no steps ran" is observable directly instead of inferred from pixels: an unquantized base in
+  // front of the loop keeps the per-step change visible (a quantizing step such as posterize makes
+  // N=0, N=1 and N=3 renditions byte-identical, which would hide a wrongly executed region).
+  let stepRuns = 0
+  let stepFrames = []
+  const registry = createDefaultRegistry()
+  registry.register(new EffectDefinition({
+    namespace: 'synth',
+    func: 'loopStepProbe',
+    kind: 'filter',
+    params: {},
+    passes: [
+      { name: 'tick', program: 'tick', inputs: { src: 'inputTex' }, outputs: { fragColor: 'outputTex' } },
+    ],
+  }))
+  const factories = new Map(kernelFactories)
+  factories.set('synth/loopStepProbe:tick', ($bindings, runtime) => {
+    stepFrames.push($bindings.frame)
+    return (ctx, out) => {
+      stepRuns += 1
+      runtime.beginPixel(ctx)
+      const c = runtime.stdlib.texture($bindings.src, ctx.uv)
+      out[0] = c[0] + 0.1; out[1] = c[1] + 0.1; out[2] = c[2] + 0.1; out[3] = c[3]
+    }
+  })
+  const renderer = new CpuRenderer({ registry, kernels, kernelFactories: factories })
+  const options = { width: 4, height: 4, seed: 1, time: 0.25 } // 16 pixels per step
+  const pixels = 16
+  const base = 'search synth, filter, render\nsolid(color: 0.4)'
+  const region = (n) => `.loopBegin(alpha: 50, iterationCount: ${n}).loopStepProbe().loopEnd()`
+  const run = (source) => {
+    stepRuns = 0
+    stepFrames = []
+    const result = renderer.render(source, options)
+    return { pixels: Array.from(result.surface.data), passes: result.stats.passes, stepRuns, frames: stepFrames }
+  }
+
+  const plain = run(`${base}.write(o0)`)
+  const zero = run(`${base}${region(0)}.write(o0)`)
+  const two = run(`${base}${region(2)}.write(o0)`)
+
+  // A stepped region really does execute its body, so the assertions below can tell the two apart.
+  assert.equal(two.stepRuns, 2 * pixels, 'a two-step loop region runs its body twice per pixel')
+  assert.deepEqual(two.frames, [0, 1], 'a two-step loop region binds the step index in ascending order from 0')
+  assert.notDeepEqual(two.pixels, plain.pixels, 'a stepped loop region changes the image')
+  assert.ok(two.passes > plain.passes, 'a stepped loop region adds passes to the render')
+
+  // Every render restarts the step index, so a render does not inherit the previous render's order.
+  const twoAgain = run(`${base}${region(2)}.write(o0)`)
+  assert.deepEqual(twoAgain.frames, [0, 1], 'a repeated render restarts the step index at 0')
+  assert.deepEqual(twoAgain.pixels, two.pixels, 'a repeated render reproduces the stepped image')
+
+  assert.equal(zero.stepRuns, 0, 'a zero-step loop region runs no body pass')
+  assert.deepEqual(zero.frames, [], 'a zero-step loop region binds no step index')
+  assert.equal(zero.passes, plain.passes, 'a zero-step loop region adds no passes')
+  assert.deepEqual(zero.pixels, plain.pixels, 'a leading zero-step loop region leaves the image untouched')
+
+  // Placement: before and after a stepped region, the zero-step region must not disturb the
+  // accumulator that region produces or hand back.
+  const twoThenZero = run(`${base}${region(2)}${region(0)}.write(o0)`)
+  assert.equal(twoThenZero.stepRuns, 2 * pixels, 'a trailing zero-step region runs no body pass')
+  assert.deepEqual(twoThenZero.pixels, two.pixels, 'a zero-step region after a stepped region neither replays nor resets the accumulator')
+
+  const zeroThenTwo = run(`${base}${region(0)}${region(2)}.write(o0)`)
+  assert.equal(zeroThenTwo.stepRuns, 2 * pixels, 'a leading zero-step region runs no body pass')
+  assert.deepEqual(zeroThenTwo.pixels, two.pixels, 'a leading zero-step region does not consume the accumulator the next region builds')
+
+  // Middle placement is the case the chain-scoped accumulator makes distinct, and it only shows
+  // up when something between the two stepped regions makes the inherited accumulator differ from
+  // the current image. `loopBegin` reads `max(input, accum * intensity)`, so when a region is
+  // entered with accum == input (every chain above) zeroing the accumulator is algebraically
+  // invisible: a stepped→zero-step→stepped chain that matches a two-stepped baseline there proves
+  // nothing. `filter/tint` (multiply) inside the chain decouples the two surfaces, so a zero-step
+  // region that clears, releases, or re-zeroes the surface handed to it via finishGroupResources
+  // darkens the image instead of forwarding it untouched.
+  const dim = '.tint(color: [0.5, 0.5, 0.5], alpha: 1, mode: 1)'
+  const twiceDimmed = run(`${base}${region(2)}${dim}${region(2)}.write(o0)`)
+  assert.equal(twiceDimmed.stepRuns, 2 * 2 * pixels, 'two stepped regions run their body twice per pixel each')
+  assert.deepEqual(twiceDimmed.frames, [0, 1, 0, 1], 'each loop region restarts the step index at 0')
+  assert.notDeepEqual(twiceDimmed.pixels, two.pixels, 'a second loop region keeps accumulating past the first')
+
+  const steppedZeroStepped = run(`${base}${region(2)}${dim}${region(0)}${region(2)}.write(o0)`)
+  assert.equal(steppedZeroStepped.stepRuns, 2 * 2 * pixels, 'a middle zero-step region runs no body pass')
+  assert.deepEqual(steppedZeroStepped.frames, [0, 1, 0, 1], 'a middle zero-step region binds no step index')
+  assert.equal(steppedZeroStepped.passes, twiceDimmed.passes, 'a middle zero-step region adds no passes')
+  assert.deepEqual(steppedZeroStepped.pixels, twiceDimmed.pixels, 'a middle zero-step region neither clears nor resets the accumulator inherited from the region before it')
+
+  // Same middle chain on the async path, whose group loop is a separate copy.
+  stepRuns = 0
+  stepFrames = []
+  const steppedZeroSteppedAsync = await renderer.renderAsync(`${base}${region(2)}${dim}${region(0)}${region(2)}.write(o0)`, options)
+  assert.equal(stepRuns, 2 * 2 * pixels, 'async: a middle zero-step region runs no body pass')
+  assert.deepEqual(stepFrames, [0, 1, 0, 1], 'async: a middle zero-step region binds no step index')
+  assert.deepEqual(Array.from(steppedZeroSteppedAsync.surface.data), twiceDimmed.pixels, 'async: a middle zero-step region preserves the inherited accumulator')
+
+  // Async path has its own copy of the group loop; both the no-op and the stepped case must match.
+  stepRuns = 0
+  const zeroAsync = await renderer.renderAsync(`${base}${region(0)}.write(o0)`, options)
+  assert.equal(stepRuns, 0, 'async: a zero-step loop region runs no body pass')
+  assert.equal(zeroAsync.stats.passes, plain.passes, 'async: a zero-step loop region adds no passes')
+  assert.deepEqual(Array.from(zeroAsync.surface.data), plain.pixels, 'async: a zero-step loop region is a no-op')
+
+  stepRuns = 0
+  const twoAsync = await renderer.renderAsync(`${base}${region(2)}.write(o0)`, options)
+  assert.equal(stepRuns, 2 * pixels, 'async: a two-step loop region runs its body twice per pixel')
+  assert.deepEqual(Array.from(twoAsync.surface.data), two.pixels, 'async: two-step loop region matches the sync result')
+
+  stepRuns = 0
+  stepFrames = []
+  const zeroThenTwoAsync = await renderer.renderAsync(`${base}${region(0)}${region(2)}.write(o0)`, options)
+  assert.equal(stepRuns, 2 * pixels, 'async: a leading zero-step region runs no body pass')
+  assert.deepEqual(stepFrames, [0, 1], 'async: a leading zero-step region keeps the step index order')
+  assert.deepEqual(Array.from(zeroThenTwoAsync.surface.data), two.pixels, 'async: a leading zero-step region does not disturb the following region')
+
+  assert.equal(renderer.pool.stats().inUse, 0, 'zero-step loop regions return every surface to the pool')
+})
+
 test('points/lenia density stays at single-step deposits over N steps and matches M4 authority', async () => {
   const baseRegistry = createDefaultRegistry()
   const leniaDef = baseRegistry.get('points', 'lenia')
