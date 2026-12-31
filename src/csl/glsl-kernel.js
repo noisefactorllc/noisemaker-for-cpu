@@ -204,6 +204,12 @@ export function createCanonicalBindings(options) {
     motion: new Float32Array(4),
     ...uniforms,
     ...textures,
+    // An effect that authors its own `seed` parameter lands the raw JS double on
+    // `uniforms` — the render option is inert for it — so the spreads above
+    // replace the narrowed value with a value that never went through
+    // `f32Uniform`. Re-narrow whatever `uniforms` supplied. `uniforms` may be
+    // null or absent (the spread tolerates both), so the lookup is optional.
+    seed: f32Uniform(uniforms?.seed === undefined ? seed : uniforms.seed, 'seed'),
     resolution,
     fullResolution: completeResolution,
     tileOffset: tile ?? new Float32Array(2),
