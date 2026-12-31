@@ -122,3 +122,70 @@ test('CLI measures one-sided flags against defaults and splits integer from ceil
     assert.doesNotMatch(numeric.stderr, /pixel CLI limit/, value)
   }
 })
+
+// The ceiling is compared as a product, so a narrow-by-tall frame is measured on
+// its area and not on either side: 96x172,961 fits while one extra column (which
+// crosses 16,777,216) is refused. Both shapes stay far below either per-axis
+// value, so a per-axis comparison would accept the refused one.
+test('CLI ceiling is the area on a narrow and tall frame', () => {
+  const missing = resolve('no-such-kit-input.dsl')
+  const fits = run(['render', missing, '--width', '96', '--height', '172961'])
+  assert.notEqual(fits.status, 0)
+  assert.match(fits.stderr, /ENOENT/)
+  assert.doesNotMatch(fits.stderr, /pixel CLI limit/)
+
+  const over = run(['render', missing, '--width', '97', '--height', '172961'])
+  assert.notEqual(over.status, 0)
+  assert.match(over.stderr, /render exceeds the 16,777,216 pixel CLI limit/)
+  assert.doesNotMatch(over.stderr, /ENOENT/)
+})
+
+// Every command that can allocate a frame goes through the same option check,
+// so an oversized request is refused before the effect name or input file is
+// resolved (the error names the frame, not the missing argument).
+test('CLI applies the pixel ceiling to run, generate and apply too', () => {
+  const oversized = ['--width', '4097', '--height', '4096']
+  const cases = [
+    ['run', []],
+    ['generate', []],
+    ['apply', ['blur', 'no-such-kit-input.png']],
+  ]
+  for (const [command, extra] of cases) {
+    const refused = spawnSync(process.execPath, [cli, command, ...extra, ...oversized], { encoding: 'utf8' })
+    assert.notEqual(refused.status, 0, command)
+    assert.match(refused.stderr, /render exceeds the 16,777,216 pixel CLI limit/, command)
+    assert.doesNotMatch(refused.stderr, /no-such-kit-input/, command)
+  }
+})
+
+// The ceiling is not specific to `render`: csl and animate allocate the same
+// Surface, and a huge integral width still passes the integer check, so both
+// must be refused before any input file or effect is resolved.
+test('CLI applies the pixel ceiling to csl and animate too', () => {
+  const oversized = ['--width', '4097', '--height', '4096']
+  const cases = [
+    ['csl', ['no-such-csl-input.csl']],
+    ['animate', ['solid']],
+  ]
+  for (const [command, extra] of cases) {
+    const refused = run([command, ...extra, ...oversized])
+    assert.notEqual(refused.status, 0, command)
+    assert.match(refused.stderr, /render exceeds the 16,777,216 pixel CLI limit/, command)
+    assert.doesNotMatch(refused.stderr, /no-such-csl-input|Unknown command|ENOENT/, command)
+  }
+})
+
+// JS counts 1e21 as an integer, so it survives the width check and is the
+// product check that has to stop it; a value with a separator is not a number
+// at all and is refused one check earlier.
+test('the widest integral width is stopped by the product, not by the integer check', () => {
+  const missing = resolve('no-such-kit-input.dsl')
+  const huge = run(['render', missing, '--width', '1e21', '--height', '4096'])
+  assert.match(huge.stderr, /render exceeds the 16,777,216 pixel CLI limit/)
+  assert.doesNotMatch(huge.stderr, /must be a positive integer/)
+  assert.doesNotMatch(huge.stderr, /ENOENT/)
+
+  const separator = run(['render', missing, '--width', '1_0', '--height', '4096'])
+  assert.match(separator.stderr, /width must be a positive integer/)
+  assert.doesNotMatch(separator.stderr, /pixel CLI limit/)
+})

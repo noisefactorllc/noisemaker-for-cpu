@@ -538,6 +538,25 @@ function passIsActive(pass, uniforms, frameOptions = null) {
 // zone{N}_bounds (new: per-zone bounding box the shader uses to skip a zone outside it -
 // default [0,0,1,1] never rejects, so maps without bounds render exactly as before).
 const REMAP_BOUNDS_SLOT = 267
+
+// Copies an authored vector into one vec4 slot. An array literal keeps whatever
+// arity was written, and `TypedArray#set` throws "offset is out of bounds" when
+// the source is longer than the destination, which fails the whole frame instead
+// of the one argument. A longer value contributes only its first four
+// components, copied component-wise so no per-slot temporary is allocated. Short
+// values are handed straight to `set`, which keeps the zero-fill from the
+// freshly zeroed slot and rejects a malformed (non-array) value as before.
+function setVec4(slot, value) {
+  if (!(value.length > 4)) {
+    slot.set(value)
+    return
+  }
+  slot[0] = value[0]
+  slot[1] = value[1]
+  slot[2] = value[2]
+  slot[3] = value[3]
+}
+
 function remapUniformData(uniforms, width, height) {
   const data = Array.from({ length: 275 }, () => new Float32Array(4))
   const bg = uniforms.bgColor ?? [0, 0, 0]
@@ -551,9 +570,11 @@ function remapUniformData(uniforms, width, height) {
       uniforms[`zone${zone}_alpha`] ?? 1,
     ])
     for (let pair = 0; pair < 32; pair += 1) {
-      data[10 + zone * 32 + pair].set(uniforms[`zone${zone}_v${pair}`] ?? [0, 0, 0, 0])
+      setVec4(data[10 + zone * 32 + pair], uniforms[`zone${zone}_v${pair}`] ?? [0, 0, 0, 0])
     }
-    data[REMAP_BOUNDS_SLOT + zone].set(uniforms[`zone${zone}_bounds`] ?? [0, 0, 1, 1])
+    // Same arity hazard for the authored bounding box: the slot is one vec4, so
+    // take the first four components (see setVec4).
+    setVec4(data[REMAP_BOUNDS_SLOT + zone], uniforms[`zone${zone}_bounds`] ?? [0, 0, 1, 1])
   }
   data[266][0] = width
   data[266][1] = height
