@@ -284,3 +284,100 @@ test('arithmetic operand rules match the pinned authority compiler when NM_REFER
     assert.equal(portVal, refVal, body)
   }
 })
+
+// A part body declares its lets when it expands: the body's own let shadows an
+// outer let of the same name, and a part body never writes to the outer scope.
+test('a part body keeps its own lets and does not leak them to later chains', () => {
+  const shadowed = compileDsl(`
+search synth
+let a = 7
+part p { let a = 9
+ noise(scaleX: a).write(o0) }
+use(p)
+noise(scaleX: a).write(o1)
+`, registry)
+  assert.deepEqual(shadowed.chains.map((chain) => chain.steps[0].params.scaleX), [9, 7])
+
+  const twoParts = compileDsl(`
+search synth
+part p { let a = 1
+ noise(scaleX: a).write(o0) }
+part q { let a = 2
+ noise(scaleX: a).write(o1) }
+use(p)
+use(q)
+`, registry)
+  assert.deepEqual(twoParts.chains.map((chain) => chain.steps[0].params.scaleX), [1, 2])
+
+  const twice = compileDsl(`
+search synth
+part p { let a = 4
+ noise(scaleX: a).write(o0) }
+use(p)
+use(p)
+`, registry)
+  assert.deepEqual(twice.chains.map((chain) => chain.steps[0].params.scaleX), [4, 4])
+})
+
+test('a let declared before use(p) is visible inside the part body', () => {
+  const program = compileDsl(`
+search synth
+part p { noise(scaleX: a).write(o0) }
+let a = 5
+use(p)
+`, registry)
+  assert.equal(program.chains[0].steps[0].params.scaleX, 5)
+})
+
+test('an unknown name in a part body still reports S003', () => {
+  assert.throws(
+    () => compileDsl('search synth\npart p { noise(scaleX: qq).write(o0) }\nuse(p)\nrender(o0)', registry),
+    { code: 'S003', message: /: Variable used before assignment: 'qq'$/ },
+  )
+})
+
+test('a let declared inside an if block is not readable after the block', () => {
+  assert.throws(
+    () => compileDsl('search synth\nif (true) { let q = 2 }\nnoise(scaleX: q).write(o0)\nrender(o0)', registry),
+    { code: 'S003', message: /: Variable used before assignment: 'q'$/ },
+  )
+  // The block's let is also not written back over the outer binding.
+  const outer = compileDsl('search synth\nlet a = 1\nif (true) { let a = 5 }\nnoise(scaleX: a).write(o0)\nrender(o0)', registry)
+  assert.equal(outer.chains[0].steps[0].params.scaleX, 1)
+})
+
+test('the last of consecutive duplicate lets wins for a following chain', () => {
+  const program = compileDsl('search synth\nlet a = 1\nlet a = 2\nnoise(scaleX: a).write(o0)\nrender(o0)', registry)
+  assert.equal(program.chains[0].steps[0].params.scaleX, 2)
+})
+
+test('a later reassignment does not rewrite a let that already took the earlier value', () => {
+  const numbers = compileDsl(`
+search synth
+let a = 1
+let b = a
+let a = 2
+noise(scaleX: b).write(o0)
+noise(scaleX: a).write(o1)
+`, registry)
+  assert.deepEqual(numbers.chains.map((chain) => chain.steps[0].params.scaleX), [1, 2])
+
+  // A value call copies the speed it saw, so the later reassignment leaves it alone.
+  const oscillator = compileDsl(`
+search synth
+let a = 2
+let b = osc(type: oscKind.tri, speed: a)
+let a = 9
+noise(scaleX: b).write(o0)
+`, registry)
+  const descriptor = oscillator.chains[0].steps[0].params.scaleX
+  assert.equal(descriptor.oscType, 1)
+  assert.equal(descriptor.speed, 2)
+})
+
+test('a let declared after render is still pending for the chain that reads it', () => {
+  assert.throws(
+    () => compileDsl('search synth\nnoise(scaleX: a).write(o0)\nrender(o0)\nlet a = 3', registry),
+    { code: 'S003', message: /: Variable used before assignment$/ },
+  )
+})

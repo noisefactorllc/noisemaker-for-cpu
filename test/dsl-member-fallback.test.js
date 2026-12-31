@@ -48,3 +48,47 @@ for (const [id, parameter, search, body, choice, choiceValue] of cases) {
     assert.throws(() => definition.normalizeArguments([{ name: parameter, value: 'zzz' }]), /must be one of/)
   })
 }
+
+// The boundary between a bare unquoted name and a dotted member path. A bare
+// unknown name is a hard S003; once the value is dotted the segments resolve
+// one by one and any unresolved segment falls back to the parameter default.
+for (const [id, parameter, search, body, choice, choiceValue] of cases) {
+  const source = (value, pre = '', post = '') => `search ${search}\nseed 3\n${pre}${body.replace('%', value)}\n${post}\nrender(o0)`
+  const param = (compiled) => compiled.chains.flatMap(chain => chain.steps).find(step => step.definition?.id === id).params[parameter]
+  const [namespace, name] = id.split('/')
+  const head = { 'filter/palette': 'palette', 'filter/channel': 'channel', 'synth/osc2d': 'oscType', 'filter3d/palette3d': 'palette' }[id]
+  const default_ = registry.resolve(name, [namespace]).normalizeArguments([])[parameter]
+
+  test(`${id} falls back for a dotted path with no known segment`, () => {
+    for (const value of ['nope.a.b', `${head}.zzz.deep`, `${namespace}.zzz`]) {
+      const compiled = compileDsl(source(value), registry)
+      assert.equal(param(compiled), default_, value)
+      assert.deepEqual(compiled.diagnostics, [], value)
+    }
+  })
+
+  test(`${id} keeps a member path carried by an earlier let`, () => {
+    const compiled = compileDsl(source('k', `let k = ${head}.${choice}\n`), registry)
+    assert.equal(param(compiled), choiceValue)
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+
+  test(`${id} falls back when an earlier let holds an unresolvable member path`, () => {
+    const compiled = compileDsl(source('k', `let k = ${head}.zzz\n`), registry)
+    assert.equal(param(compiled), default_)
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+
+  test(`${id} still reports S003 for a bare name a later let declares`, () => {
+    assert.throws(() => compileDsl(source('k', '', 'let k = 1'), registry),
+      { code: 'S003', message: /: Variable used before assignment: 'k'$/ })
+  })
+
+  test(`${id} does not report S003 for a dotted path whose later let is pending`, () => {
+    // The pending-name guard matches bare identifiers only, so a dotted value
+    // takes the member fallback instead of a pending-name error.
+    const compiled = compileDsl(source('k.g', '', 'let k = 1'), registry)
+    assert.equal(param(compiled), default_)
+    assert.deepEqual(compiled.diagnostics, [])
+  })
+}
