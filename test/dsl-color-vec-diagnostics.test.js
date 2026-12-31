@@ -205,6 +205,10 @@ for (const [label, body, effectId, parameter, expected, warnings, callName, deta
   ['dotted component in vec3 on grade.shadowTint', 'noise().grade(shadowTint: vec3(foo.bar, 0, 0)).write(o0)', 'filter/grade', 'shadowTint', [0, 0, 0], 1, 'grade'],
   ['infinite component in vec3 on grade.shadowTint', 'noise().grade(shadowTint: vec3(1, 2, 1/0)).write(o0)', 'filter/grade', 'shadowTint', [0.5, 0.5, 0.5], 1, 'grade', ' (got Infinity, requires a finite number)'],
   ['NaN component in vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4(0, 0, 1, 0/0)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1], 1, 'remap', ' (got NaN, requires a finite number)'],
+  // A color parameter whose registered default is a hex string is still one
+  // fallback: the constructor reports once, not once per fallback branch.
+  ['infinite component in vec4 on text.color', 'noise().text(color: vec4(1, 2, 1/0, 1)).write(o0)', 'filter/text', 'color', [1, 1, 1], 1, 'text'],
+  ['NaN component in vec3 on text.color', 'noise().text(color: vec3(0/0, 0, 0)).write(o0)', 'filter/text', 'color', [1, 1, 1], 1, 'text'],
 ]) {
   test(`non-numeric vector component (${label}) warns once per offending component`, () => {
     const compiled = compileProgram(body, search)
@@ -220,3 +224,37 @@ for (const [label, body, effectId, parameter, expected, warnings, callName, deta
     )
   })
 }
+
+// GAP-074 element coercion and warning order. A wrong-width constructor
+// replaces the whole parameter with its registered default, while a bad
+// component inside a correctly sized constructor only zeroes that slot.
+// Expectations are pinned to this checkout's compiler (src/dsl/compiler.js);
+// no upstream source is vendored here, so none is cited.
+for (const [label, body, effectId, parameter, expected, warnings, callName, detail = '', search = 'synth, filter'] of [
+  ['quoted component in vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4("x", 0, 0, 1)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 0, 1], 1, 'remap'],
+  ['nested vec2 component in vec2 on media.imageSize', 'media(imageSize: vec2(vec2(1, 2), 3)).write(o0)', 'synth/media', 'imageSize', [0, 3], 1, 'media'],
+  ['two NaN components in vec4 on remap.zone0_bounds', 'remap(zone0_bounds: vec4(0, 0, 0 / 0, 0 / 0)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1], 2, 'remap', ' (got NaN, requires a finite number)'],
+]) {
+  test(`GAP-074 element coercion (${label}) reports one S002 per bad component`, () => {
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(
+      compiled.diagnostics,
+      Array.from({ length: warnings }, () => ({
+        code: 'S002',
+        severity: 'warning',
+        message: `Argument out of range for '${parameter}' in ${callName}()${detail}`,
+      })),
+    )
+  })
+}
+
+test('GAP-074 warning order follows parameter definition order, not authored order', () => {
+  const compiled = compileProgram('media(imageSize: vec2(0 / 0, 8), bgColor: 123).write(o0)')
+  assert.deepEqual(stepParam(compiled, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(stepParam(compiled, 'synth/media', 'bgColor'), [0, 0, 0])
+  assert.deepEqual(compiled.diagnostics.map((entry) => entry.message), [
+    "Argument out of range for 'bgColor' in media()",
+    "Argument out of range for 'imageSize' in media() (got NaN, requires a finite number)",
+  ])
+})

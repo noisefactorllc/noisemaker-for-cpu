@@ -169,3 +169,64 @@ test('GAP-078 controls: valid hex/vector/randColor, S001 string literals, S003 p
   const remap = registry.resolve('remap', ['synth'])
   assert.throws(() => remap.normalizeArguments([{ name: 'zone0_bounds', value: 123 }]), /must be a vec4/)
 })
+
+// Non-finite components: once the fallback has fired for a color constructor,
+// that constructor reports once for the whole tuple (no value detail), whether
+// or not the registered default is itself a tuple; a numeric vector or array
+// literal reports one per offending component with its value. Every case falls
+// back to the registered default exactly once. Expected text and values come
+// from this checkout's compiler; no upstream tree is vendored here.
+const NAN_GOT = ' (got NaN, requires a finite number)'
+const INF_GOT = ' (got Infinity, requires a finite number)'
+const NULL_GOT = ' (got null, requires a finite number)'
+
+for (const [label, body, effectId, parameter, expected, details, search = 'synth, filter'] of [
+  ['inline NaN on vec2 media.imageSize', 'media(imageSize: vec2(0 / 0, 8)).write(o0)', 'synth/media', 'imageSize', [1024, 1024], [NAN_GOT]],
+  ['cloned Infinity on vec2 media.imageSize', 'let size = vec2(1 / 0, 8)\nmedia(imageSize: size).write(o0)', 'synth/media', 'imageSize', [1024, 1024], [NULL_GOT]],
+  ['inline NaN on vec4 remap.zone0_bounds', 'remap(zone0_bounds: vec4(0, 0, 0 / 0, 1)).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1], [NAN_GOT]],
+  ['inline Infinity in array literal on vec4 remap.zone0_bounds', 'remap(zone0_bounds: [0, 0, 1 / 0, 1]).write(o0)', 'synth/remap', 'zone0_bounds', [0, 0, 1, 1], [INF_GOT]],
+  ['inline NaN in array literal on color solid.color includes the value', 'solid(color: [1, 0 / 0, 0]).write(o0)', 'synth/solid', 'color', [0.5, 0.5, 0.5], [NAN_GOT]],
+  ['vec4 NaN on color media.bgColor reports without a value', 'media(bgColor: vec4(1, 0 / 0, 0, 1)).write(o0)', 'synth/media', 'bgColor', [0, 0, 0], ['']],
+]) {
+  test(`GAP-078 non-finite component (${label}) falls back to the default`, () => {
+    const callName = effectId.split('/')[1]
+    const compiled = compileProgram(body, search)
+    assert.deepEqual(stepParam(compiled, effectId, parameter), expected)
+    assert.deepEqual(compiled.diagnostics, details.map((detail) => ({
+      code: 'S002',
+      severity: 'warning',
+      message: `Argument out of range for '${parameter}' in ${callName}()${detail}`,
+    })))
+  })
+}
+
+test('GAP-078 non-finite components report once per color tuple but once per vec component', () => {
+  const messages = (body) => compileProgram(body).diagnostics.map((entry) => entry.message)
+  assert.deepEqual(messages('solid(color: vec3(0 / 0, 0, 1 / 0)).write(o0)'), [
+    "Argument out of range for 'color' in solid()",
+  ])
+  // text.color's registered default is the string '#ffffff', so this case guards
+  // against the fallback being reported by a second branch after substitution.
+  assert.deepEqual(messages('noise().text(color: vec3(0 / 0, 0, 1 / 0)).write(o0)'), [
+    "Argument out of range for 'color' in text()",
+  ])
+  assert.deepEqual(messages('noise().text(color: vec4(1 / 0, 1 / 0, 0, 1)).write(o0)'), [
+    "Argument out of range for 'color' in text()",
+  ])
+  assert.deepEqual(messages('media(imageSize: vec2(0 / 0, 1 / 0)).write(o0)'), [
+    `Argument out of range for 'imageSize' in media()${NAN_GOT}`,
+    `Argument out of range for 'imageSize' in media()${INF_GOT}`,
+  ])
+})
+
+test('GAP-078 array literals keep the authored length at the compiler boundary', () => {
+  // Array literals are not length-gated by the compiler, so the authored tuple
+  // reaches the step as written. This is the pinned behaviour of the sibling
+  // array-literal suites; the effect validator still rejects such a tuple, so
+  // the tests only pin what the compiler emits.
+  const compiled = compileProgram('media(imageSize: [1, 2, 3]).write(o0)')
+  assert.deepEqual(stepParam(compiled, 'synth/media', 'imageSize'), [1, 2, 3])
+  assert.deepEqual(compiled.diagnostics, [])
+  const media = registry.resolve('media', ['synth'])
+  assert.throws(() => media.normalizeArguments([{ name: 'imageSize', value: [1, 2, 3] }]), /must be a vec2/)
+})

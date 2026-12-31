@@ -736,6 +736,9 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
     const param = definition?.params[name]
     const value = arg.value
     let resolved
+    // Set when the non-finite color constructor branch below has already
+    // reported S002 and substituted the registered default.
+    let colorFallbackApplied = false
     const valueMeta = { fromString: false, fromBareIdent: false, fromRead3d: false, fromLet: false, tupleType: param?.type, choices,
       audioInput: definition?.namespace === 'vj' && param?.ui?.category === 'audio' }
     if (value?.kind === 'identifier' && !value.name.includes('.') &&
@@ -813,6 +816,11 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
         message: `Argument out of range for '${name}' in ${call.name}()`,
       }))
       resolved = param.default
+      // The fallback is already reported and already applied, so the color
+      // branch below must validate the authored value, not the substituted
+      // default: a default that is not a tuple (a color parameter written as a
+      // hex string) would otherwise report the same fallback a second time.
+      colorFallbackApplied = true
     } else if (matchingVector) {
       resolved = resolved.map((item, index) => {
         if (typeof item === 'number') return tupleNumber(item, valueMeta.fromLet || clonedComponents?.[index])
@@ -1013,7 +1021,7 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
         resolved = [...resolved, 1]
       } else if (typeof resolved === 'string' && valueMeta.fromBareIdent) {
         resolved = param.default
-      } else if (resolved !== undefined && !isAutomationValue(resolved) && !(
+      } else if (!colorFallbackApplied && resolved !== undefined && !isAutomationValue(resolved) && !(
           Array.isArray(resolved) &&
           (resolved.kind !== 'vector' || (
             resolved.length === resolved.vectorWidth &&
