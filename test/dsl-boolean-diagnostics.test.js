@@ -171,3 +171,45 @@ test('GAP-073 two dotted boolean arguments report one S002 each, in argument ord
     { code: 'S002', severity: 'warning', message: "Argument out of range for 'ridges' in noise()" },
   ])
 })
+
+// GAP-073 boundary: a boolean coerces on a numeric parameter too (true -> 1),
+// and a repeated boolean argument keeps the last value with no diagnostic.
+test('GAP-073 a boolean coerces on a numeric parameter and a repeated argument keeps the last value', () => {
+  const coerced = compileProgram('noise(scaleX: true).write(o0)')
+  assert.equal(coerced.chains[0].steps[0].params.scaleX, 1)
+  assert.deepEqual(coerced.diagnostics, [])
+
+  const repeated = compileProgram('noise(wrap: 1, wrap: 0).write(o0)')
+  assert.equal(repeated.chains[0].steps[0].params.wrap, false)
+  assert.deepEqual(repeated.diagnostics, [])
+})
+
+// GAP-073 boundary: an array literal on a boolean parameter is handled before
+// the parameter-type checks (upstream validator.js ArrayLiteral early branch),
+// so each non-number element reports its own S002 and is replaced by 0.
+test('GAP-073 an array literal on a boolean parameter reports one S002 per element', () => {
+  const compiled = compileProgram('noise(wrap: [1, foo.bar]).write(o0)')
+  assert.deepEqual(compiled.chains[0].steps[0].params.wrap, [1, 0])
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'wrap' in noise()" },
+  ])
+})
+
+test('GAP-073 an empty array literal on a boolean parameter is accepted unchanged', () => {
+  const compiled = compileProgram('noise(wrap: []).write(o0)')
+  assert.deepEqual(compiled.chains[0].steps[0].params.wrap, [])
+  assert.deepEqual(compiled.diagnostics, [])
+})
+
+// GAP-073 boundary: an automation value is out of range for a boolean, so it
+// falls back to the parameter default (true for wrap, false for ridges).
+test('GAP-073 an osc() automation on a boolean parameter falls back to its default', () => {
+  const compiled = compileProgram('noise(wrap: osc(), ridges: osc()).write(o0)')
+  const { params } = compiled.chains[0].steps[0]
+  assert.equal(params.wrap, true)
+  assert.equal(params.ridges, false)
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'wrap' in noise()" },
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'ridges' in noise()" },
+  ])
+})

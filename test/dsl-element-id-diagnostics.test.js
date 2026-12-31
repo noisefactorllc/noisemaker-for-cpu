@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import { compileDsl } from '../src/dsl/compiler.js'
 import { createDefaultRegistry } from '../src/effects/catalog.js'
+import { elementIdentity } from '../src/runtime/element-state-keys.js'
 
 const registry = createDefaultRegistry()
 
@@ -296,4 +297,71 @@ test('GAP-085 S010 a skipped element still keeps its id against a later one', ()
   const compiled = compileProgram('noise(_id: "a", _skip: true).write(o0)\nnoise(_id: "a").write(o1)')
   assert.deepEqual(compiled.diagnostics, [s010('a')])
   assert.deepEqual(compiled.chains.map(({ steps }) => steps[0].idDuplicate), [undefined, true])
+})
+
+// GAP-085 boundary: a `subchain(id:)` scope is not part of an element's
+// instance identity — only enclosing `use` key names are — so the same
+// `_id:` inside two `subchain(id:)` blocks of separate chains collides (one
+// S010 on the later element) and both keep the bare `_id:` as their identity.
+test('GAP-085 S010 collides inside a subchain scope repeated across chains', () => {
+  const compiled = compileProgram(
+    'noise().subchain(id: "s") { .invert(_id: "x") }.write(o0)\n'
+    + 'noise().subchain(id: "s") { .invert(_id: "x") }.write(o1)',
+  )
+  assert.deepEqual(compiled.diagnostics, [s010('x')])
+  assert.deepEqual(
+    compiled.chains.map(({ steps }) => steps.filter((step) => step._id === 'x').map((step) => step.idDuplicate ?? false)),
+    [[false], [true]],
+  )
+  assert.deepEqual(
+    compiled.chains.map(({ steps }) => steps.filter((step) => step._id === 'x').map((step) => elementIdentity(step))),
+    [['x'], ['x']],
+  )
+})
+
+// GAP-085 boundary: `idScope` joins `use` key names only, so two different
+// parts under one use key that both hold one `_id:` do not collide: each
+// carries `<useKey>/<id>` and keys its own state.
+test('GAP-085 one _id: in two different parts under one use key stays distinct', () => {
+  const compiled = compileProgram(
+    'part a {\n  noise(_id: "x")\n}\n'
+    + 'part b {\n  invert(_id: "x")\n}\n'
+    + 'use(a, _id: "u").use(b, _id: "u").write(o0)',
+  )
+  assert.deepEqual(compiled.diagnostics, [])
+  assert.deepEqual(
+    compiled.chains.flatMap(({ steps }) => steps.filter((step) => step._id === 'x').map((step) => elementIdentity(step))),
+    ['u/x', 'use_2/x'],
+  )
+})
+
+// GAP-085 boundary: an element `_id:` that equals its own `use` key still
+// nests, giving `u/u` rather than colliding with the use key name.
+test('GAP-085 an element _id: equal to its use key still nests', () => {
+  const compiled = compileProgram('part p {\n  noise(_id: "u")\n}\nuse(p, _id: "u").write(o0)')
+  assert.deepEqual(compiled.diagnostics, [])
+  assert.deepEqual(
+    compiled.chains.map(({ steps }) => elementIdentity(steps.find((step) => step._id === 'u'))),
+    ['u/u'],
+  )
+})
+
+// GAP-085 boundary: an element id inside a part is per instance — distinct
+// `use` keys keep distinct identities with no S010, and a repeated use key is
+// itself de-duplicated so the second instance never claims the first's identity.
+test('GAP-085 part element identities stay distinct per use and per repeated use id', () => {
+  const part = 'part p {\n  noise(_id: "e")\n}\n'
+  const distinct = compileProgram(`${part}use(p, _id: "u1").write(o0)\nuse(p, _id: "u2").write(o1)`)
+  assert.deepEqual(distinct.diagnostics, [])
+  assert.deepEqual(
+    distinct.chains.map(({ steps }) => elementIdentity(steps.find((step) => step._id === 'e'))),
+    ['u1/e', 'u2/e'],
+  )
+
+  const repeated = compileProgram(`${part}use(p, _id: "u").write(o0)\nuse(p, _id: "u").write(o1)`)
+  assert.deepEqual(repeated.diagnostics, [])
+  assert.deepEqual(
+    repeated.chains.map(({ steps }) => elementIdentity(steps.find((step) => step._id === 'e'))),
+    ['u/e', 'use_2/e'],
+  )
 })
