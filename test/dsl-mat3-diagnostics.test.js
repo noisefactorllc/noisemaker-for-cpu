@@ -523,3 +523,52 @@ test('GAP-083 mat3 negative zero survives in place, direct and let-bound', () =>
     assert.throws(() => compileProgram(body), /Expected number/)
   }
 })
+
+// Finiteness and counting bounds the matrix above leaves open: a mat3 literal
+// only warns about a non-finite slot (it does not fall back to the whole
+// identity), and each such slot is reported once, in source order.
+test('GAP-083 mat3 non-finite slots warn per slot in source order', () => {
+  const compiled = compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: [0 / 0, 1 / 0, -1 / 0, 0, 1, 0, 0, 0, 1]).write(o0)')
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'cubeBasis' in renderCubemap3d() (got NaN, requires a finite number)" },
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'cubeBasis' in renderCubemap3d() (got Infinity, requires a finite number)" },
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'cubeBasis' in renderCubemap3d() (got -Infinity, requires a finite number)" },
+  ])
+  // Unlike the automation fallback, one bad slot does not replace the matrix.
+  assert.deepEqual(stepParam(compiled, 'render/renderCubemap3d', 'cubeBasis'), IDENTITY_MAT3)
+  // The surface variant reports identically, so the two paths stay in step.
+  const surface = compileProgram('cellularAutomata3d().renderCubemapSurface(cubeBasis: [1 / 0, 0, 0, 0, 1, 0, 0, 0, 1]).write(o0)')
+  assert.deepEqual(surface.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'cubeBasis' in renderCubemapSurface() (got Infinity, requires a finite number)" },
+  ])
+})
+
+// A short literal keeps every slot it has; a longer one keeps its length, and a
+// non-finite slot is still read and reported wherever it sits -- a 10th element
+// included -- so the finiteness walk is not bounded by the nine matrix slots.
+test('GAP-083 mat3 over-long and short literals keep the finiteness gate', () => {
+  const short = compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: [0, 0, -1 / 0]).write(o0)')
+  assert.deepEqual(stepParam(short, 'render/renderCubemap3d', 'cubeBasis'), IDENTITY_MAT3)
+  assert.equal(short.diagnostics.length, 1)
+  const long = compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1 / 0]).write(o0)')
+  assert.deepEqual(stepParam(long, 'render/renderCubemap3d', 'cubeBasis'), IDENTITY_MAT3)
+  assert.deepEqual(long.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'cubeBasis' in renderCubemap3d() (got Infinity, requires a finite number)" },
+  ])
+  // A finite over-long literal is accepted silently and kept at its own length.
+  const finite = compileProgram('cellularAutomata3d().renderCubemap3d(cubeBasis: [1, 0, 0, 0, 1, 0, 0, 0, 1, 2]).write(o0)')
+  assert.deepEqual(finite.diagnostics, [])
+  assert.deepEqual(stepParam(finite, 'render/renderCubemap3d', 'cubeBasis'), [...IDENTITY_MAT3, 2])
+})
+
+// An unknown parameter whose name collides with an Object.prototype member must
+// still be reported as unknown, on the parameter's own column.
+test('GAP-083 mat3 prototype-named parameter is reported as unknown', () => {
+  for (const name of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+    assert.throws(
+      () => compileProgram(`cellularAutomata3d().renderCubemap3d(${name}: 1).write(o0)`),
+      (error) => error.code === 'S001' && error.message.endsWith(`: Unknown parameter "${name}" for render/renderCubemap3d; accepted: volumeSize, filtering, threshold, invert, cubeBasis, bgColor, bgAlpha`),
+      name,
+    )
+  }
+})

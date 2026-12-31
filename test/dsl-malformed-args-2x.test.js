@@ -119,3 +119,57 @@ test('a malformed subchain argument is a located parse error', () => {
   // Column of the ')' that closes the subchain argument list.
   rejects('noise(1).subchain(name: "a", id:) { .invert() }', ')', 20)
 })
+
+// Whitespace is not a value: an empty argument stays an error however the
+// author spaced it, and the reported position stays exact across line endings.
+// Every malformed list above is written on one line with no blanks, so a blank
+// or a line break inside the slot was untested. Only CRLF and LF advance lines
+// (test/dsl_line_endings.test.js); a lone CR is one column of whitespace.
+test('a blank or line break inside an empty argument keeps its located error', () => {
+  rejects('noise( ,1)', ',')
+  rejects('noise( ,,1)', ',', 7)
+  rejects('noise(1,2, ,,3)', ',', 11)
+
+  // A break inside the slot moves the report to the next line and its column 1;
+  // LF and CRLF agree, and the column is counted from the start of that line.
+  const slot = (eol) => {
+    try {
+      compileDsl(program('noise((' + eol + ',1)'), registry)
+    } catch (error) {
+      return [error.line, error.column]
+    }
+    return assert.fail('expected a rejection')
+  }
+  assert.deepEqual(slot('\n'), [BODY_LINE + 1, 1])
+  assert.deepEqual(slot('\r\n'), [BODY_LINE + 1, 1])
+  const cr = rejection('noise(\r,,1)')
+  assert.deepEqual([cr.line, cr.column], [BODY_LINE, 8], 'a lone CR advances a column, never the line')
+})
+
+test('a well-formed multi-line argument list equals its single-line form', () => {
+  const plain = params('noise(seed: 3, octaves: 4, scaleX: 75)')
+  for (const eol of ['\n', '\r\n']) {
+    const call = 'noise(' + eol + '  seed: 3,' + eol + '  octaves: 4,' + eol + '  scaleX: 75,' + eol + '  )'
+    assert.deepEqual(params(call), plain, JSON.stringify(eol))
+  }
+})
+
+// The value-nesting budget covers argument lists and array literals alike, and
+// an over-deep list is a located DslError instead of a stack overflow.
+test('deeply nested array literals stop at the nesting budget, not the stack', () => {
+  const deep = (depth) => 'noise(' + '['.repeat(depth) + '1' + ']'.repeat(depth) + ')'
+  const inner = (depth) => params(deep(depth))[0].type
+  // One row past the budget: the innermost row is walked as an unusable element.
+  assert.deepEqual(inner(511), [0])
+  assert.throws(() => compileDsl(program(deep(512)), registry), (error) => {
+    assert.ok(error instanceof DslError && !(error instanceof RangeError))
+    assert.deepEqual([error.line, error.column], [BODY_LINE, 518])
+    assert.match(error.message, /: Nesting exceeds the maximum depth of 512$/)
+    return true
+  })
+  assert.throws(() => compileDsl(program(deep(2000)), registry), (error) => {
+    assert.ok(error instanceof DslError && !(error instanceof RangeError))
+    assert.match(error.message, /Nesting exceeds the maximum depth of 512$/)
+    return true
+  })
+})
