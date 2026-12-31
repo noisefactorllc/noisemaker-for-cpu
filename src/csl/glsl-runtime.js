@@ -59,10 +59,14 @@ function metalReduceQuarterTurn(value) {
   return { q, t }
 }
 
+// The lowering consumes float32 operands only. Canonicalize on entry so the
+// result (including sin's signed zero) cannot depend on the float64 tail of the
+// input: `metalSin(-1e-46)` rounds to a float32 -0 operand, not to +0.
 function metalQuarterTurnSin(value) {
-  if (!Number.isFinite(value)) return Number.NaN
-  if (value === 0) return value
-  const { q, t } = metalReduceQuarterTurn(value)
+  const x = F32(value)
+  if (!Number.isFinite(x)) return Number.NaN
+  if (x === 0) return x
+  const { q, t } = metalReduceQuarterTurn(x)
   const quad = ((q % 4) + 4) % 4
   const ys = Math.abs(t)
   let mag
@@ -78,9 +82,10 @@ function metalQuarterTurnSin(value) {
 }
 
 function metalCosProduct(value) {
-  if (!Number.isFinite(value)) return Number.NaN
-  if (value === 0) return 1
-  const { q, t } = metalReduceQuarterTurn(value)
+  const x = F32(value)
+  if (!Number.isFinite(x)) return Number.NaN
+  if (x === 0) return 1
+  const { q, t } = metalReduceQuarterTurn(x)
   const quad = ((q % 4) + 4) % 4
   const ys = Math.abs(t)
   let mag
@@ -109,8 +114,16 @@ function metalCosineWeight(value) {
 function metalRotateMat2Vec2(matrix, uv) {
   const vx = F32(uv[0])
   const vy = F32(uv[1])
-  uv[0] = fma32(F32(matrix[0]), vx, F32(F32(matrix[2]) * vy))
-  uv[1] = fma32(F32(matrix[3]), vy, F32(F32(matrix[1]) * vx))
+  // Snapshot every matrix component before writing the destination. The matrix
+  // is read-only, so a destination that shares storage with it (a pooled buffer
+  // reused as both) must still see the original coefficients, not the ones the
+  // first assignment just overwrote.
+  const m0 = F32(matrix[0])
+  const m1 = F32(matrix[1])
+  const m2 = F32(matrix[2])
+  const m3 = F32(matrix[3])
+  uv[0] = fma32(m0, vx, F32(m2 * vy))
+  uv[1] = fma32(m3, vy, F32(m1 * vx))
   return uv
 }
 
