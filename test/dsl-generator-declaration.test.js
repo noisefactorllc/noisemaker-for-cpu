@@ -66,3 +66,74 @@ test('a call of a chain let is S001, a bare generator statement is S006', () => 
     return true
   })
 })
+
+// A generator chain that ends anywhere but a write is S006, whether it is a
+// rebinding to a bare effect, a chain spanning lines, an if/maybe block, or a
+// skipped starter: the terminal step is what decides, not how it was written.
+test('a bare generator chain at a top-level statement is S006', () => {
+  for (const body of ['noise()', 'noise().blur()', 'noise()\n.blur()', 'noise() // trailing',
+    'let n = noise\nn()', 'noise(_skip: true)']) {
+    assert.throws(() => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nrender(o0)`, registry),
+      (error) => error.code === 'S006' && /Generator chain must end with write\(oN\)/.test(error.message), body)
+  }
+})
+
+test('a generator chain that reaches a write is not S006', () => {
+  for (const body of ['noise().write(o0)', 'noise()\n.blur()\n.write(o0)', 'let n = noise\nn().write(o0)',
+    'noise(_skip: true).write(o0)', 'noise().write(o0).write(o1)']) {
+    assert.doesNotThrow(() => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nrender(o0)`, registry), body)
+  }
+})
+
+// A let of a generator is a declaration, not a chain: it takes no write of its
+// own, so it is never S006. Only the statement that uses it is.
+test('a let that holds a generator chain is not S006', () => {
+  for (const body of ['let a = noise()', 'let a = noise().blur()',
+    'let a = noise()\nlet b = a\nlet c = b', 'let a = noise(_skip: true)']) {
+    assert.doesNotThrow(() => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nrender(o0)`, registry), body)
+  }
+  // Using a single-effect let at a statement is what needs the write; a chain
+  // let stays S001 when called, as it does anywhere else.
+  assert.throws(() => compileDsl(`search synth, filter, mixer\nseed 7\nlet a = noise()\na()\nrender(o0)`, registry),
+    (error) => error.code === 'S006')
+  assert.throws(() => compileDsl(`search synth, filter, mixer\nseed 7\nlet a = noise().blur()\na()\nrender(o0)`, registry),
+    (error) => error.code === 'S001')
+})
+
+// A saved generator call copied with its own arguments (`let c = a()` then
+// `let d = c(octaves: 2)`) is a declaration too, and the write that follows it
+// is what closes the chain.
+test('a copied generator call is a declaration, not an S006 chain', () => {
+  const body = 'let a = noise().noise()\nlet c = a()\nlet a = noise\nlet d = c(octaves: 2)\nd().write(o0)'
+  assert.doesNotThrow(() => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nrender(o0)`, registry))
+  assert.throws(() => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nd()\nrender(o0)`, registry),
+    (error) => error.code === 'S006')
+})
+
+test('a generator chain inside an if or maybe block without a write is S006', () => {
+  for (const body of ['if (1) {\nnoise()\n}', 'maybe (1) {\nnoise()\n}',
+    'if (1) {\nnoise().write(o0)\n} else {\nnoise()\n}']) {
+    assert.throws(() => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nrender(o0)`, registry),
+      (error) => error.code === 'S006', body)
+  }
+})
+
+// The declaration rule holds wherever the copy is written, not only at a top
+// level statement: a copy inside an if, a maybe or a part is still a
+// declaration and needs no write of its own, while calling it there without a
+// write is S006 exactly as calling a let of the effect directly is.
+test('a copied generator call is a declaration inside a block or a part', () => {
+  const head = 'let a = noise().noise()\nlet c = a()\nlet a = noise\n'
+  const run = (body) => compileDsl(`search synth, filter, mixer\nseed 7\n${body}\nrender(o0)`, registry)
+  for (const body of [`${head}if (1) {\nlet d = c(octaves: 2)\n}`,
+    `${head}maybe (1) {\nlet d = c(octaves: 2)\n}`,
+    `${head}part p {\nlet d = c(octaves: 2)\n}\nuse(p)`,
+    `${head}part p {\nlet d = c(octaves: 2)\nd().write(o0)\n}\nuse(p)`]) {
+    assert.doesNotThrow(() => run(body), body)
+  }
+  // The statement call is what needs the write, in a block or beside one.
+  for (const body of [`${head}let d = c(octaves: 2)\nd()`,
+    `${head}if (1) {\nlet d = c(octaves: 2)\nd()\n}`]) {
+    assert.throws(() => run(body), (error) => error.code === 'S006', body)
+  }
+})

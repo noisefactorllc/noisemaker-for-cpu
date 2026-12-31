@@ -2739,12 +2739,29 @@ function declareBinding(binding, bindings, savedStamp = null) {
     const own = call
     if (previous?.kind === 'partial') call = mergePartial(previous.call, call)
     if (previous?.kind === 'alias') call = { ...call, name: previous.name }
-    const definition = bindings.registry.resolve(call.name, call.namespace ? [call.namespace] : bindings.search)
+    // A call of a let that holds a saved call (`let d = c(octaves: 2)`) is a
+    // copy of it with its own options: like `let d = c`, it looks the callee up
+    // where the copy is written and draws the rebinding under this let's key,
+    // reusing the occurrence the saved call stamped. A written argument is what
+    // makes it a copy of the saved call; a bare `c()` names no element of its
+    // own and stays a call of a non-callable let (S001).
+    let copy = null
+    if (own.args.length > 0 && previous?.kind === 'partial' && !previous.element && previous.call?.name) {
+      const rebound = bindings.get(previous.call.name)
+      if (rebound?.kind === 'alias' && previous.unresolved) copy = { held: previous, call: { ...call, name: rebound.name } }
+      else if (rebound?.kind === 'partial' && rebound !== previous) copy = { held: rebound, call: mergePartial(rebound.call, call) }
+      if (copy) copy.id = validId(findLast(own.args, (arg) => arg.name === '_id')?.value)
+    }
+    const emitted = copy ? copy.call : call
+    const definition = bindings.registry.resolve(emitted.name, emitted.namespace ? [emitted.namespace] : bindings.search)
     // The arguments this let writes, with only the last of a keyword written
     // twice (upstream keeps one). The merge above keeps these same nodes.
+    // A copy's arguments are checked here like any other let's: they are bound,
+    // refused when they hold a random call (S013) or another let's chosen
+    // effect, and their chains are counted where the copy is written.
     const written = lastOfEachName(own.args, definition)
     written.forEach((arg) => bindCalls(arg.value, bindings))
-    checkLetCycles(call, bindings, [binding.name])
+    checkLetCycles(emitted, bindings, [binding.name])
     if (written.some((arg) => randomInLetValue(arg.value, bindings))) {
       throw new DslError(`Random calls in an effect held by a let are not supported yet: '${binding.name}'`, binding.loc, 'S013')
     }
@@ -2752,38 +2769,51 @@ function declareBinding(binding, bindings, savedStamp = null) {
       throw new DslError(`A let that holds an effect cannot take another let's chosen effect yet: '${binding.name}'`, binding.loc)
     }
     // A let names its element as a body does: an `_id:` written in the let,
-    // else its occurrence name.
-    const op = definition ? drawOperation(call, definition, bindings) : null
-    const drawFunc = op ? (op.includes('.') ? op.split('.').at(-1) : op) : null
-    let ownName = null
+    // else its occurrence name. A copy reuses the saved call's occurrence and
+    // its own written label, which names the element as on any let.
     const writtenId = validId(findLast(own.args, (arg) => arg.name === '_id')?.value)
-    if (previous?.kind === 'partial') ownName = writtenId ?? previous.ownName
-    else if (definition) {
-      const occurrence = bindings.nextOccurrence(drawFunc)
-      ownName = writtenId ?? occurrence
+    let op
+    let ownName = null
+    if (copy) {
+      op = definition ? drawOperation(emitted, definition, bindings) : copy.held.op
+      ownName = copy.id ?? copy.held.ownName ?? copy.held.unresolved?.occurrence ?? null
+    } else {
+      op = definition ? drawOperation(emitted, definition, bindings) : null
+      const drawFunc = op ? (op.includes('.') ? op.split('.').at(-1) : op) : null
+      if (previous?.kind === 'partial') ownName = writtenId ?? previous.ownName
+      else if (definition) {
+        const occurrence = bindings.nextOccurrence(drawFunc)
+        ownName = writtenId ?? occurrence
+      }
     }
     const element = op && ownName ? `${op}@${ownName}` : null
-    let letKey = element ? bindings.letKey(binding.name, 'effect') : null
+    let letKey = element || copy ? bindings.letKey(binding.name, 'effect') : null
     // Even a call whose callee is still unknown counts as a declaration.
     // Keep its stamp so a texture can resolve the name later without taking
     // another occurrence or changing the saved call at a statement.
     let unresolved = null
     if (!element) {
       const counted = bindings.letKey(binding.name, 'effect')
-      if (savedStamp) {
+      if (copy) {
+        unresolved = copy.held.unresolved ? { ...copy.held.unresolved } : null
+      } else if (savedStamp) {
         unresolved = { ...savedStamp }
       } else {
         // A label replaces the generated name but still consumes the occurrence.
         const occurrence = previous?.unresolved?.occurrence ?? bindings.nextOccurrence(own.name)
         unresolved = { letKey: counted, occurrence: writtenId ?? occurrence }
       }
-      letKey = null
+      if (!copy) letKey = null
     }
     const key = element ? joinKey(letKey, element) : null
     countLetValues(written, bindings)
-    bindings.markLetIds(call)
-    markLetClonedArrays(call, bindings)
-    bindings.set(binding.name, { kind: 'partial', call, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), body: bindings.partScope(), unresolved })
+    bindings.markLetIds(emitted)
+    markLetClonedArrays(emitted, bindings)
+    // A copy names its element under its own let key, counted in the key scope
+    // the copy is written in, so its body is that scope: inheriting the saved
+    // let's scope would prefix the use's scope a second time when the copy is
+    // written inside a part instance.
+    bindings.set(binding.name, { ...(copy ? copy.held : {}), kind: 'partial', call: emitted, key, element, op, ownName, letKey, ownNames: new Set(ownName ? [ownName] : []), body: bindings.partScope(), unresolved })
     return
   }
   const alias = aliasBinding(binding.value, bindings)
@@ -2824,13 +2854,17 @@ function declareBinding(binding, bindings, savedStamp = null) {
       // stands for the call it holds, so a copy of it declares that call again
       // rather than a second partial that names no element.
       if (!alias.element) {
+        // The copy's own arguments are kept over the call it was saved from,
+        // so `let d = c(octaves: 2)` draws the saved element with those options
+        // at a statement as well as at a texture argument.
+        const saved = binding.value?.kind === 'Call' ? mergePartial(alias.call, binding.value) : alias.call
         const callee = alias.call.name ? bindings.get(alias.call.name) : null
         // When the callee's name was rebound bare (`let a = noise`), the copy
         // keeps the call the let saved and draws it under the let it was saved
         // in, reusing the occurrence stamped there rather than taking a new
         // one: `let d = c` draws `let:c/<op>@a_1/seed/inherit`.
         if (callee?.kind === 'alias' && alias.unresolved) {
-          const call = { ...alias.call, name: callee.name }
+          const call = { ...saved, name: callee.name }
           const definition = bindings.registry.resolve(call.name, call.namespace ? [call.namespace] : bindings.search)
           const op = definition ? drawOperation(call, definition, bindings) : alias.op
           // The copy is still a let of this name, counted in declaration order.
@@ -2843,7 +2877,7 @@ function declareBinding(binding, bindings, savedStamp = null) {
           return
         }
         // Count the new let, but reuse the saved call's occurrence.
-        declareBinding({ ...binding, value: alias.call }, bindings, alias.unresolved)
+        declareBinding({ ...binding, value: saved }, bindings, alias.unresolved)
         return
       }
       // A plain copy is still a let of this name, counted in declaration
