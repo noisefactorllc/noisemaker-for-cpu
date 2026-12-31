@@ -30,6 +30,8 @@ for (const [label, body, effectId, callName, parameter, expected, search = 'synt
   ['s0 on noise.wrap', 'noise(wrap: s0).write(o0)', 'synth/noise', 'noise', 'wrap', true],
   ['vol0 on noise.wrap', 'noise(wrap: vol0).write(o0)', 'synth/noise', 'noise', 'wrap', true],
   ['read3d(vol0) on noise.wrap', 'noise(wrap: read3d(vol0)).write(o0)', 'synth/noise', 'noise', 'wrap', true],
+  ['read3d(vol0, geo0) on noise.wrap', 'noise(wrap: read3d(vol0, geo0)).write(o0)', 'synth/noise', 'noise', 'wrap', true],
+  ['pick selects read3d(vol0, geo0) on noise.wrap', 'noise(wrap: pick(read3d(vol0, geo0))).write(o0)', 'synth/noise', 'noise', 'wrap', true],
   ['let-bound hex on noise.wrap', 'let c = #ff0000\nnoise(wrap: c).write(o0)', 'synth/noise', 'noise', 'wrap', true],
   ['let-bound vec2 on noise.wrap', 'let v = vec2(1, 2)\nnoise(wrap: v).write(o0)', 'synth/noise', 'noise', 'wrap', true],
   [
@@ -95,6 +97,10 @@ for (const [label, body, effectId, parameter, expected, search = 'synth, filter'
   ['o0 on member channel.channel', 'noise().channel(channel: o0).write(o0)', 'filter/channel', 'channel', 0],
   ['vol0 on member channel.channel', 'noise().channel(channel: vol0).write(o0)', 'filter/channel', 'channel', 0],
   ['read3d(vol0) on member channel.channel', 'noise().channel(channel: read3d(vol0)).write(o0)', 'filter/channel', 'channel', 0],
+  ['read3d(vol0, geo0) on member channel.channel', 'noise().channel(channel: read3d(vol0, geo0)).write(o0)', 'filter/channel', 'channel', 0],
+  ['pick selects read3d(vol0, geo0) on member channel.channel', 'noise().channel(channel: pick(read3d(vol0, geo0))).write(o0)', 'filter/channel', 'channel', 0],
+  ['read3d(vol0, geo0) on member palette.index', 'noise().palette(index: read3d(vol0, geo0)).write(o0)', 'filter/palette', 'index', 7],
+  ['pick selects read3d(vol0, geo0) on member palette.index', 'noise().palette(index: pick(read3d(vol0, geo0))).write(o0)', 'filter/palette', 'index', 7],
   ['let-bound hex on member channel.channel', 'let c = #ff0000\nnoise().channel(channel: c).write(o0)', 'filter/channel', 'channel', 0],
   [
     'part use override hex on member channel.channel',

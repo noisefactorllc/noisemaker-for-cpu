@@ -304,6 +304,93 @@ for (const [label, body, search, check] of [
   })
 }
 
+// A two-argument read3d(vol0, geo0) in a value position nulls a volume or a
+// geometry parameter. That outcome has to survive the value passing through
+// pick() (the only branch is taken) and through a let holding such a pick: a
+// pick option's meta is copied onto the whole call, so a lost read3dHasGeo
+// leaked the reference string into the slot instead of null.
+for (const [label, body, parameter] of [
+  ['pick of a two-argument read3d on seedVol', `cellularAutomata3d(seedVol: pick(read3d(vol1, geo1))).write3d(vol0, geo0)${VOL_TAIL}`, 'seedVol'],
+  ['pick of a two-argument read3d on seedGeo', `cellularAutomata3d(seedGeo: pick(read3d(geo1, geo1))).write3d(vol0, geo0)${VOL_TAIL}`, 'seedGeo'],
+  ['let-bound pick of a two-argument read3d on seedVol', `let r = pick(read3d(vol1, geo1))\ncellularAutomata3d(seedVol: r).write3d(vol0, geo0)${VOL_TAIL}`, 'seedVol'],
+  ['nested pick of a two-argument read3d on seedVol', `cellularAutomata3d(seedVol: pick(pick(read3d(vol1, geo1)))).write3d(vol0, geo0)${VOL_TAIL}`, 'seedVol'],
+]) {
+  test(`GAP-075 picked two-argument read3d value nulls ${parameter} (${label})`, () => {
+    const compiled = compileProgram(body)
+    assert.deepEqual(compiled.diagnostics, [], body)
+    assert.equal(compiled.chains[0].steps[0].params[parameter], null, body)
+  })
+}
+
+test('GAP-075 controls: a picked one-argument read3d keeps its reference and a void read3d is still S001', () => {
+  assert.equal(compileProgram(`cellularAutomata3d(seedVol: pick(read3d(vol1))).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.seedVol, 'vol1')
+  assert.equal(compileProgram(`cellularAutomata3d(seedVol: pick("vol0", read3d(vol2))).write3d(vol0, geo0)${VOL_TAIL}`).chains[0].steps[0].params.seedVol, 'vol2')
+  for (const body of [
+    `cellularAutomata3d(seedVol: pick(read3d(zzz))).write3d(vol0, geo0)${VOL_TAIL}`,
+    `cellularAutomata3d(seedVol: read3d(zzz)).write3d(vol0, geo0)${VOL_TAIL}`,
+  ]) {
+    assert.throws(
+      () => compileProgram(body),
+      (error) => error.code === 'S001' && error.message.endsWith(": Invalid volume reference 'zzz' in read3d() for 'seedVol' - expected vol0-vol7"),
+      body,
+    )
+  }
+})
+
+// A `read()/read3d()` passed as a value is not a chain element, so its `_id:`
+// is rejected with S001 where a surface, volume or geometry parameter takes the
+// value (upstream rejectValueId). pick() stands for the option it chose, so the
+// rejection has to survive the wrapping and a let holding the pick; the column
+// is the `_id:` value, which only pick() moves.
+for (const [label, body, line, column] of [
+  ['direct read3d(vol0, geo0, _id:) on seedVol', 'cellularAutomata3d(seedVol: read3d(vol0, geo0, _id: "bad")).write3d(vol0, geo0)' + VOL_TAIL, 3, 53],
+  ['pick of read3d(vol0, geo0, _id:) on seedVol', 'cellularAutomata3d(seedVol: pick(read3d(vol0, geo0, _id: "bad"))).write3d(vol0, geo0)' + VOL_TAIL, 3, 58],
+  ['let-bound pick of read3d(vol0, geo0, _id:) on seedVol', 'let r = pick(read3d(vol0, geo0, _id: "bad"))\ncellularAutomata3d(seedVol: r).write3d(vol0, geo0)' + VOL_TAIL, 3, 38],
+  ['direct read3d(geo0, _id:) on seedGeo', 'cellularAutomata3d(seedGeo: read3d(geo0, _id: "bad")).write3d(vol0, geo0)' + VOL_TAIL, 3, 47],
+  ['pick of read3d(geo0, _id:) on seedGeo', 'cellularAutomata3d(seedGeo: pick(read3d(geo0, _id: "bad"))).write3d(vol0, geo0)' + VOL_TAIL, 3, 52],
+  ['nested pick of read3d(vol0, geo0, _id:) on seedVol', 'cellularAutomata3d(seedVol: pick(pick(read3d(vol0, geo0, _id: "bad")))).write3d(vol0, geo0)' + VOL_TAIL, 3, 63],
+]) {
+  test(`GAP-094 a value _id: stays S001 through pick() and lets (${label})`, () => {
+    assert.throws(
+      () => compileProgram(body),
+      (error) => {
+        assert.equal(error.code, 'S001', body)
+        assert.equal(error.line, line, body)
+        assert.equal(error.column, column, body)
+        assert.ok(error.message.endsWith(": _id: names a chain element, and a 'read()' or 'read3d()' passed as a value is not one"), error.message)
+        return true
+      },
+      body,
+    )
+  })
+}
+
+// GAP-094 rejects the value `_id:` only where a surface, volume or geometry
+// parameter takes the value; a non-reference parameter keeps its own fallback,
+// so pick() must not widen that either. Both readings are compared against the
+// same program without the `_id:` to prove the warning and the fallback are the
+// plain read3d() ones, not a new outcome.
+for (const [label, withId, withoutId] of [
+  [
+    'pick of read3d(vol0, geo0, _id:) on an int parameter',
+    'noise(seed: pick(read3d(vol0, geo0, _id: "bad"))).write(o0)',
+    'noise(seed: pick(read3d(vol0, geo0))).write(o0)',
+  ],
+  [
+    'let-bound read3d(vol0, geo0, _id:) on an int parameter',
+    'let r = read3d(vol0, geo0, _id: "bad")\nnoise(seed: r).write(o0)',
+    'let r = read3d(vol0, geo0)\nnoise(seed: r).write(o0)',
+  ],
+]) {
+  test(`GAP-094 a value _id: keeps its fallback on a non-reference parameter (${label})`, () => {
+    const marked = compileProgram(withId, 'synth')
+    const plain = compileProgram(withoutId, 'synth')
+    assert.deepEqual(marked.diagnostics, plain.diagnostics, withId)
+    assert.deepEqual(marked.diagnostics.map((entry) => entry.code), ['S002'], withId)
+    assert.equal(marked.chains[0].steps[0].params.seed, plain.chains[0].steps[0].params.seed, withId)
+  })
+}
+
 test('GAP-075 controls: valid surface/volume/geometry references, unselected pick branches, and S003 let rules remain intact', () => {
   const texO1 = compileProgram('noise().write(o1)\nnoise().blendMode(blendTex: o1).write(o0)', 'synth, mixer').chains[1].steps[1].params.blendTex
   assert.equal(texO1.kind, 'surface')

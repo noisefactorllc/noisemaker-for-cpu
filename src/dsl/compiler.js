@@ -444,6 +444,13 @@ function evaluateValue(value, bindings, oscDepth = 0, resolving = [], at = null,
           meta.fromString = Boolean(chosenMeta?.fromString)
           meta.fromBareIdent = Boolean(chosenMeta?.fromBareIdent)
           meta.fromRead3d = Boolean(chosenMeta?.fromRead3d)
+          // A picked two-argument read3d(vol0, geo0) is the same value as the
+          // direct form, so its volume/geometry null outcome must survive pick().
+          meta.read3dHasGeo = Boolean(chosenMeta?.read3dHasGeo)
+          // The same holds for a `read()/read3d()` `_id:` the option carries:
+          // narrowing it to the direct form's S001 keeps pick() from accepting
+          // a value the bare form rejects.
+          meta.valueId = chosenMeta?.valueId
           meta.fromLet = Boolean(chosenMeta?.fromLet)
           meta.fromAuthoredNumber = Boolean(chosenMeta?.fromAuthoredNumber)
         }
@@ -2883,6 +2890,7 @@ function declareBinding(binding, bindings, savedStamp = null) {
     entry.fromString = innerMeta.fromString
     entry.fromBareIdent = innerMeta.fromBareIdent
     entry.fromRead3d = innerMeta.fromRead3d
+    entry.read3dHasGeo = innerMeta.read3dHasGeo
     entry.valueId = innerMeta.valueId
     entry.resolved = true
     // An effect the let chose is compiled where the let is used, uncounted.
