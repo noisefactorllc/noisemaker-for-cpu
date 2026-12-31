@@ -37,6 +37,30 @@ test('the seed directive refuses a second directive, a bad value and a late posi
   }
 })
 
+// A seed of 0 is a seed: `drawContext` keeps it and only an absent directive
+// drops inheritance, so a range-end directive or `_seed:` must reach the draws
+// as itself rather than be read as "no seed".
+test('a seed directive of 0 or 4294967295 reaches the draws as itself', () => {
+  for (const seed of [0, 4294967295]) {
+    const draws = []
+    compile(`search synth\nseed ${seed}\nnoise().write(o0)`, { onDraw: (draw) => draws.push(draw.seed) })
+    assert.deepEqual(draws, [seed])
+  }
+})
+
+// A `_seed:` scope is a value too, so 0 opens a scope and seeds the body from
+// 0 while the call it is written on still draws from the program seed 11.
+test('a part use with _seed: 0 seeds its body from 0, not from the program seed', () => {
+  const use = (arg) => {
+    const draws = []
+    compile(`search synth\nseed 11\npart p {\n  noise()\n}\nnoise().use(p${arg}).write(o0)`,
+      { onDraw: (draw) => draws.push(draw.seed) })
+    return draws
+  }
+  assert.deepEqual(use(''), [11, 11])
+  assert.deepEqual(use(', _seed: 0'), [11, 0])
+})
+
 test('seed stays an ordinary name everywhere else', () => {
   const compiled = compile('search synth\nlet seed = 7\nnoise(seed: seed).write(o0)')
   assert.equal(noiseParams(compiled).seed, 7)
