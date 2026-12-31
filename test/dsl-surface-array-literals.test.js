@@ -236,6 +236,48 @@ test('GAP-084 repeated let uses, definition-order warnings, and deprecated surfa
   )
 })
 
+test('GAP-084 nested and adjacent array literals warn once per outer element', () => {
+  // A nested literal is one element: it collapses to 0 and warns once, not once
+  // per inner element. An empty nested literal is still an element, so it warns.
+  const single = compileProgram('noise().blendMode(blendTex: [[1]]).write(o0)', 'synth, mixer')
+  assert.deepEqual(stepParam(single, 'mixer/blendMode', 'blendTex'), [0])
+  assert.deepEqual(single.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'blendTex' in blendMode()" },
+  ])
+
+  const pair = compileProgram('noise().blendMode(blendTex: [[], [1]]).write(o0)', 'synth, mixer')
+  assert.deepEqual(stepParam(pair, 'mixer/blendMode', 'blendTex'), [0, 0])
+  assert.deepEqual(
+    pair.diagnostics,
+    Array.from({ length: 2 }, () => ({
+      code: 'S002',
+      severity: 'warning',
+      message: "Array element must be a number for 'blendTex' in blendMode()",
+    })),
+  )
+
+  // Two literal branches of one pick: the chosen branch is compiled once, so a
+  // boolean element yields exactly one warning.
+  const picked = compileProgram('noise().blendMode(blendTex: pick([true], [false])).write(o0)', 'synth, mixer')
+  assert.deepEqual(stepParam(picked, 'mixer/blendMode', 'blendTex'), [0])
+  assert.deepEqual(picked.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'blendTex' in blendMode()" },
+  ])
+
+  // -0 survives a direct literal with no warning (Object.is keeps the sign).
+  const negativeZero = compileProgram('noise().blendMode(blendTex: [-0]).write(o0)', 'synth, mixer')
+  assert.equal(Object.is(stepParam(negativeZero, 'mixer/blendMode', 'blendTex')[0], -0), true)
+  assert.deepEqual(negativeZero.diagnostics, [])
+
+  // The same count holds through a let binding: cloning the array does not walk
+  // the nested literal again, so the outer element still warns exactly once.
+  const cloned = compileProgram('let a = [[1], 2]\nnoise().blendMode(blendTex: a).write(o0)', 'synth, mixer')
+  assert.deepEqual(stepParam(cloned, 'mixer/blendMode', 'blendTex'), [0, 2])
+  assert.deepEqual(cloned.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Array element must be a number for 'blendTex' in blendMode()" },
+  ])
+})
+
 test('GAP-084 controls: valid surfaces, color fallbacks, non-array rejections, and strict JS API remain intact', () => {
   // Valid surface references and unselected pick branches
   const directRef = compileProgram('noise().blendMode(blendTex: read(o1)).write(o0)', 'synth, mixer')

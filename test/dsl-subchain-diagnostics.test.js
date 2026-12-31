@@ -122,3 +122,104 @@ test('GAP-095 controls: valid subchains, trailing comma, unused parts, and unuse
     assert.deepEqual(warningSummary(source), [], source)
   }
 })
+
+// The reported line/column is the argument's own 'key:' token, located from the
+// source, so a newline or tab gap before a keyword still names that keyword and
+// a preceding block comment costs only its own characters.
+for (const [label, source, expected] of [
+  [
+    'multiline unknown key',
+    'search synth, filter\nnoise().subchain(\n  foo: "x"\n) { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 3 col 3. Valid keys: name, id. The value is discarded."],
+  ],
+  [
+    'multiline duplicate key',
+    'search synth, filter\nnoise().subchain(name: "a",\n  name: "b"\n) { .invert() }.write(o0)',
+    ["P009:warning:Duplicate subchain argument 'name' at line 3 col 3. The last value wins."],
+  ],
+  [
+    'multiline missing comma',
+    'search synth, filter\nnoise().subchain(name: "a"\n  id: "b"\n) { .invert() }.write(o0)',
+    ["P010:warning:Missing ',' between subchain arguments at line 3 col 3"],
+  ],
+  [
+    'missing comma across a CRLF line end',
+    'search synth, filter\r\nnoise().subchain(name: "a"\r\n  id: "b"\r\n) { .invert() }.write(o0)',
+    ["P010:warning:Missing ',' between subchain arguments at line 3 col 3"],
+  ],
+  [
+    'block comment before an unknown key',
+    'search synth, filter\nnoise().subchain(/*c*/ foo: "x") { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 2 col 24. Valid keys: name, id. The value is discarded."],
+  ],
+  [
+    'block comment after a comma before an unknown key',
+    'search synth, filter\nnoise().subchain(name: "a", /* c */ foo: "x") { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 2 col 37. Valid keys: name, id. The value is discarded."],
+  ],
+  [
+    'tab indent before an unknown key',
+    'search synth, filter\nnoise().subchain(\tfoo: "x") { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 2 col 19. Valid keys: name, id. The value is discarded."],
+  ],
+  [
+    'line comment between arguments before an unknown key',
+    'search synth, filter\nnoise().subchain(name: "a", // c\n  foo: "x") { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 3 col 3. Valid keys: name, id. The value is discarded."],
+  ],
+  [
+    'block comment spanning lines before an unknown key',
+    'search synth, filter\nnoise().subchain(/*\n x\n*/ foo: "x") { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 4 col 4. Valid keys: name, id. The value is discarded."],
+  ],
+  [
+    'triple-quoted multi-line value before an unknown key',
+    'search synth, filter\nnoise().subchain(name: """a\nb""", foo: "x") { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 3 col 7. Valid keys: name, id. The value is discarded."],
+  ],
+  // Line counting advances on LF only (test/dsl_line_endings.test.js): a lone CR
+  // is ordinary whitespace worth one column, so a CR-only program reports the
+  // key's offset on line 1, not the visual line its text appears on.
+  [
+    'lone CR line endings keep LF-only line counting',
+    'search synth, filter\rnoise().subchain(\r  foo: "x"\r) { .invert() }.write(o0)',
+    ["P008:warning:Unknown subchain argument 'foo' at line 1 col 42. Valid keys: name, id. The value is discarded."],
+  ],
+]) {
+  test(`GAP-095 subchain argument location (${label})`, () => {
+    assert.deepEqual(warningSummary(source), expected)
+  })
+}
+
+// A key is a string token whose lexeme is its value, so a quote escape inside the
+// last value shifts the blamed token only by its own source cost: P010 names the
+// second key, P008 names the unknown key that follows an escaped value.
+test('GAP-095 escaped key values keep the argument token location', () => {
+  assert.deepEqual(
+    warningSummary('search synth, filter\nnoise().subchain(name: "a\\"b" id: "c") { .invert() }.write(o0)'),
+    ["P010:warning:Missing ',' between subchain arguments at line 2 col 31"],
+  )
+  assert.deepEqual(
+    warningSummary('search synth, filter\nnoise().subchain(foo: "ab", bar: "a\\"b") { .invert() }.write(o0)'),
+    [
+      "P008:warning:Unknown subchain argument 'foo' at line 2 col 18. Valid keys: name, id. The value is discarded.",
+      "P008:warning:Unknown subchain argument 'bar' at line 2 col 29. Valid keys: name, id. The value is discarded.",
+    ],
+  )
+  // Unknown words are discarded, not sorted: each occurrence keeps source order,
+  // and a duplicate between them is still located at its own key.
+  assert.deepEqual(
+    warningSummary('search synth, filter\nnoise().subchain(bar: "x", foo: "y") { .invert() }.write(o0)'),
+    [
+      "P008:warning:Unknown subchain argument 'bar' at line 2 col 18. Valid keys: name, id. The value is discarded.",
+      "P008:warning:Unknown subchain argument 'foo' at line 2 col 28. Valid keys: name, id. The value is discarded.",
+    ],
+  )
+  assert.deepEqual(
+    warningSummary('search synth, filter\nnoise().subchain(foo: "x", name: "a", name: "b") { .invert() }.write(o0)'),
+    [
+      "P008:warning:Unknown subchain argument 'foo' at line 2 col 18. Valid keys: name, id. The value is discarded.",
+      "P009:warning:Duplicate subchain argument 'name' at line 2 col 39. The last value wins.",
+    ],
+  )
+})
