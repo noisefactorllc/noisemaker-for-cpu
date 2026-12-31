@@ -8,8 +8,18 @@ export function compareRgba8(actual, expected, tolerance = 2) {
   let totalError = 0
   let differingChannels = 0
   let channelsOverTolerance = 0
+  let nonFiniteChannels = 0
   for (let index = 0; index < actual.length; index += 1) {
     const error = Math.abs(actual[index] - expected[index])
+    // A NaN or infinite sample came from an unset or diverged render. NaN
+    // compares false against the tolerance, so it would otherwise be counted
+    // as differing and then silently pass the gate.
+    if (!Number.isFinite(error)) {
+      nonFiniteChannels += 1
+      channelsOverTolerance += 1
+      differingChannels += 1
+      continue
+    }
     if (error !== 0) differingChannels += 1
     if (error > tolerance) channelsOverTolerance += 1
     if (error > maxError) maxError = error

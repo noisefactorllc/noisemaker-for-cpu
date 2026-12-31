@@ -340,6 +340,14 @@ function normalizeValue(param, value, name, options) {
   return cloneValue(value)
 }
 
+// A deprecated alias for `name`, or null. Only the alias table's own keys
+// count: inherited Object.prototype members (`constructor`, `toString`, ...)
+// are not aliases, so a declared parameter carrying one of those names keeps
+// its own name instead of being rewritten to an inherited function.
+function aliasTarget(paramAliases, name) {
+  return paramAliases && Object.hasOwn(paramAliases, name) ? paramAliases[name] : null
+}
+
 export class EffectDefinition {
   constructor(spec) {
     if (spec?.format !== undefined) {
@@ -423,6 +431,14 @@ export class EffectDefinition {
       const param = this.params[name]
       if ('default' in param) setValue(name, normalizeValue(param, param.default, name, options))
     }
+    // A hole or a non-object entry has no name/value to read; report it as the
+    // malformed argument it is instead of failing on a property dereference.
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index]
+      if (arg === null || typeof arg !== 'object') {
+        throw new TypeError(`Argument ${index + 1} for ${this.id} must be an object with name and value`)
+      }
+    }
     const named = args.length > 0 && args[0].name !== null
     // Deprecated aliases resolve exactly as upstream's resolveParamAliases: an
     // alias present without its canonical name migrates the value; with both
@@ -430,14 +446,22 @@ export class EffectDefinition {
     // named arguments participate, matching upstream's kwarg-only resolution.
     const canonicalSupplied = new Set()
     const aliasWarned = new Set()
+    // A repeated target keeps its last supply, as a canonical name does; the
+    // compiler's resolveParamAliases applies the same rule, so a definition
+    // and the DSL cannot disagree about which duplicate value wins.
+    const lastAliasIndex = new Map()
     if (named) {
       for (const arg of args) {
         if (arg.value !== undefined && arg.name !== null) canonicalSupplied.add(arg.name)
       }
+      for (let index = 0; index < args.length; index += 1) {
+        const target = aliasTarget(this.paramAliases, args[index].name)
+        if (target !== null && args[index].value !== undefined) lastAliasIndex.set(target, index)
+      }
     }
     for (let index = 0; index < args.length; index += 1) {
       const suppliedName = named ? args[index].name : this.paramNames[index]
-      const name = named ? (this.paramAliases?.[suppliedName] ?? suppliedName) : suppliedName
+      const name = named ? (aliasTarget(this.paramAliases, suppliedName) ?? suppliedName) : suppliedName
       // Own keys only: inherited Object.prototype members (__proto__,
       // constructor, toString, ...) are not parameters.
       if (!name || !Object.hasOwn(this.params, name)) {
@@ -452,9 +476,11 @@ export class EffectDefinition {
           if (args[index].value !== undefined && !aliasWarned.has(suppliedName)) {
             aliasWarned.add(suppliedName)
             console.warn(`param '${suppliedName}' is deprecated, use '${name}' instead. Aliases will be removed on ${ALIAS_EOL_DATE}.`)
-            if (!canonicalSupplied.has(name)) {
-              setValue(name, normalizeValue(this.params[name], args[index].value, name, options))
-            }
+          }
+          // Last supply wins, and an alias yields to the canonical name even
+          // when the canonical name comes first.
+          if (args[index].value !== undefined && !canonicalSupplied.has(name) && lastAliasIndex.get(name) === index) {
+            setValue(name, normalizeValue(this.params[name], args[index].value, name, options))
           }
           continue
         }

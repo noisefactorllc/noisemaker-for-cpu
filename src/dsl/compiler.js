@@ -717,7 +717,7 @@ function resolveArgs(args, bindings, call, definition, elementKey, migration) {
   const resolvedArgs = args.map((arg) => {
     const diagnosticStart = bindings.diagnostics.length
     const written = arg.name ?? definition?.paramNames[positional++]
-    const name = definition?.paramAliases?.[written] ?? written
+    const name = paramAliasOf(definition, written) ?? written
     const choices = parameterChoices(definition?.params[name], bindings)
     const ownChoice = arg.value?.kind === 'identifier' && choiceValue(choices, arg.value.name) !== undefined
     const chain = ownChoice ? arg.value : boundExpression(arg.value, bindings)
@@ -1684,7 +1684,7 @@ function effectArguments(call, definition, bindings) {
   if (call.argMode === 'mixed') {
     const positional = args.filter((arg) => arg.name === null)
     const named = args.filter((arg) => arg.name !== null)
-    const canonicalOf = (arg) => definition.paramAliases?.[arg.name] ?? arg.name
+    const canonicalOf = (arg) => paramAliasOf(definition, arg.name) ?? arg.name
     const namedByCanonical = new Map()
     const extraNamed = []
     const paramSet = new Set(definition.paramNames)
@@ -1753,7 +1753,7 @@ function effectArguments(call, definition, bindings) {
   if (call.argMode === 'merged') {
     // Discard overridden values before resolving them or compiling inline chains.
     const named = args.filter(arg => arg.name !== null)
-    const overridden = new Set(named.map(arg => definition.paramAliases?.[arg.name] ?? arg.name))
+    const overridden = new Set(named.map(arg => paramAliasOf(definition, arg.name) ?? arg.name))
     return positional.map((arg, index) => copyArg(arg, { name: definition.paramNames[index] }))
       .filter(arg => !overridden.has(arg.name)).concat(named)
   }
@@ -2134,7 +2134,7 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
       // A deprecated alias records its canonical name, as upstream's
       // post-resolution `seen` set does.
       const name = arg.name ?? definition.paramNames[argumentIndex]
-      return [definition.paramAliases?.[name] ?? name]
+      return [paramAliasOf(definition, name) ?? name]
     }))])
     // With a seed directive, an effect seed the program does not set inherits:
     // a draw over the parameter's whole-number range.
@@ -2293,27 +2293,39 @@ function lastOfEachName(args) {
   return args.filter((arg, index) => arg.name === null || last.get(arg.name) === index)
 }
 
+// A deprecated alias for `name`, or null. Only the alias table's own keys
+// count: inherited Object.prototype members (`constructor`, `toString`, ...)
+// are not aliases, so a declared parameter carrying one of those names keeps
+// its own name instead of being rewritten to `function Object() { ... }`.
+function paramAliasOf(definition, name) {
+  const aliases = definition?.paramAliases
+  if (!aliases || !Object.hasOwn(aliases, name)) return null
+  return aliases[name]
+}
+
 // Resolve deprecated parameter aliases on a compiled call (upstream
 // resolveParamAliases): when both a canonical parameter and a deprecated alias
 // are present, the canonical parameter always wins regardless of source order.
 function resolveCallParamAliases(args, definition) {
   const aliases = definition?.paramAliases
   if (!aliases) return args
+  const isAlias = (name) => Object.hasOwn(aliases, name)
+  const targetOf = (name) => paramAliasOf(definition, name) ?? name
   const canonicalSupplied = new Set()
   for (const arg of args) {
-    if (arg.name !== null && !(arg.name in aliases)) canonicalSupplied.add(arg.name)
+    if (arg.name !== null && !isAlias(arg.name)) canonicalSupplied.add(arg.name)
   }
   const last = new Map()
   args.forEach((arg, index) => {
     if (arg.name === null) return
-    const target = aliases[arg.name] ?? arg.name
-    if (arg.name in aliases && canonicalSupplied.has(target)) return
+    const target = targetOf(arg.name)
+    if (isAlias(arg.name) && canonicalSupplied.has(target)) return
     last.set(target, index)
   })
   return args.filter((arg, index) => {
     if (arg.name === null) return true
-    const target = aliases[arg.name] ?? arg.name
-    if (arg.name in aliases && canonicalSupplied.has(target)) return false
+    const target = targetOf(arg.name)
+    if (isAlias(arg.name) && canonicalSupplied.has(target)) return false
     return last.get(target) === index
   })
 }
