@@ -11,6 +11,78 @@ const SHADERS_VERSION_RE = /^1(?:\.(?:0|[1-9][0-9]*)){0,2}$/
 // parse, 513 is a located syntax error at the construct that overflows.
 const MAX_VALUE_NESTING = 512
 
+// Names that are a live signal rather than a `let`: the state values the
+// runtime exposes and the scene iterator the member references are written
+// against. W26 D25.4 signal builders (`map(x, inMin, inMax, outMin, outMax,
+// clamp:)`, `snoise(x, y, z, seed: N)`) take a signal expression, so
+// `map(time, 0, 1, -2, 2)`, `map(i / 4, 0, 1, 0.2, 1.0, clamp: true)` and
+// `snoise(x, y, z, seed: 42)` are canonical 2.x source, written without an
+// `expr()` wrapper. A bare state or iterator name is therefore an arithmetic
+// operand, like a member reference (`i.index / 2`): the operation is kept
+// deferred rather than folded or refused. A `let` name is not on this list and
+// stays refused (`n + 1` is `Expected number`), which is the rule
+// test/dsl-let-order.test.js pins.
+//
+// The list is the compiler's closed STATE_VALUES set (compiler.js: the names
+// that reach the runtime as state, `time`/`frame`/`mouse`/`resolution`/`seed`/
+// `a`..`b2`/`a1`/`a2`/`u1`..`u4`/`s1`/`s2`/`deltaTime`) plus `i`, the iterator
+// the scene grammar writes `i.index`/`i.count` against. `index` and `count` are
+// deliberately absent: only those dotted members exist (the compiler has no
+// bare state of either name), so `map(index / 4, ...)` and `map(count / 4, ...)`
+// keep refusing `index`/`count` rather than inventing a signal for them.
+// A name declared by any `let` shadows the signal and stays refused; see
+// collectLetNames/Parser.letNames.
+const SIGNAL_NAMES = new Set(['time', 'frame', 'mouse', 'resolution', 'seed',
+  'a', 'a1', 'a2', 'u1', 'u2', 'u3', 'u4', 's1', 's2', 'b1', 'b2', 'deltaTime',
+  'i'])
+
+// Every name the program declares with `let`, in one pass over the token
+// stream: `let` is a reserved keyword (tokenize.js KEYWORDS), so `let` followed
+// by an identifier is a declaration wherever it is written — top level, part
+// body, control-flow body. The set is program-wide on purpose, so a `let` that
+// shadows a state or iterator name shadows it for every signal builder in the
+// source, in either statement order (`let a = 2` then `map(a / 2, ...)`, and
+// `map(a / 2, ...)` then `let a = 2`, are both refused). The direction it can
+// err in is refusing a name the source also binds somewhere, never accepting a
+// signal name the source rebound; a program that binds `a` and reads the audio
+// state `a` is ambiguous source and stays refused as it was before this rule.
+function collectLetNames(tokens) {
+  const names = new Set()
+  for (let index = 0; index + 1 < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (token.type === 'keyword' && token.lexeme === 'let' && tokens[index + 1].type === 'identifier') {
+      names.add(tokens[index + 1].lexeme)
+    }
+  }
+  return names
+}
+
+// The signal builders whose argument list takes a signal expression. Only
+// their arguments widen the arithmetic operand rule below; every other call
+// keeps the grammar's scalar-operand rule.
+const SIGNAL_BUILDERS = new Set(['map', 'snoise'])
+
+function isSignalName(node) {
+  return node?.kind === 'identifier' && !node.name.includes('.') && SIGNAL_NAMES.has(node.name)
+}
+
+// Whether a value already holds a live signal, so a larger expression built
+// over it is not foldable either. A live signal inside a signal-builder
+// argument reaches here as an unresolved identifier (`cos(time)` keeps the
+// call), so the operand rule has to look inside calls, vectors and array
+// literals and not only at the top node.
+function holdsSignal(node, letNames) {
+  if (node == null || typeof node !== 'object') return false
+  if (isSignalName(node)) return !letNames.has(node.name)
+  if (Array.isArray(node)) return node.some((element) => holdsSignal(element, letNames))
+  if (node.kind === 'binary') return holdsSignal(node.left, letNames) || holdsSignal(node.right, letNames)
+  if (node.kind === 'unary') return holdsSignal(node.argument, letNames)
+  if (node.kind === 'Call' || node.kind === 'Chain' || node.kind === 'Subchain' || node.kind === 'vector') {
+    return (node.args ?? node.calls ?? node.values ?? []).some((entry) => holdsSignal(entry?.value ?? entry, letNames))
+  }
+  return false
+}
+
 // A dotted name is a member reference (`i.index`, the per-instance iterator
 // members of the scene-composition grammar), never a folded literal, so
 // arithmetic on one is kept as an operation: `1.7 * cos(i.index / i.count)`.
@@ -118,6 +190,15 @@ class Parser {
     // operators, argument lists) are open right now. One budget, one counter:
     // an enclosing call is a construct like any other.
     this.valueNesting = 0
+    // How many signal-builder argument lists (map(), snoise()) are open right
+    // now. Inside one, a bare state or iterator name is a signal expression,
+    // so it is a valid arithmetic operand (see parseValueExpression).
+    this.signalBuilderDepth = 0
+    // Every name the program binds with `let` (see collectLetNames). A `let`
+    // shadows a state or iterator name (`let a = 2`, `let i = 4`,
+    // `let time = 2`), so a signal operand that names one stays refused as it
+    // was before this rule existed.
+    this.letNames = collectLetNames(tokens)
     this.parsingPartLetExpression = false
     this.partLetExpressionStart = null
   }
@@ -529,6 +610,10 @@ class Parser {
       this.parsingPartLetExpression = previousPartLetExpression
       this.partLetExpressionStart = previousPartLetExpressionStart
     }
+    // The program-wide set already holds this name (collectLetNames), so a
+    // self-reference (`let i = i`) is shadowed too and every later signal
+    // builder sees it.
+    this.letNames.add(name.lexeme)
     this.match(';')
     return { kind: 'Binding', name: name.lexeme, value, loc: location(start) }
   }
@@ -991,6 +1076,18 @@ class Parser {
   }
 
   parseCallArguments(name) {
+    // A signal builder's arguments are signal expressions, not scalars, so a
+    // bare state or iterator name in them is an arithmetic operand (a `let`
+    // name stays refused, as everywhere else).
+    if (SIGNAL_BUILDERS.has(name.lexeme)) this.signalBuilderDepth += 1
+    try {
+      return this.parseOwnCallArguments(name)
+    } finally {
+      if (SIGNAL_BUILDERS.has(name.lexeme)) this.signalBuilderDepth -= 1
+    }
+  }
+
+  parseOwnCallArguments(name) {
     const args = []
     let mode = null
     // Upstream's parseCall accepts mixed positional and keyword arguments in
@@ -1055,6 +1152,19 @@ class Parser {
     return { ...inner, namespace: namespace.name }
   }
 
+  // Inside a signal builder's arguments a bare state (`time`) or scene iterator
+  // (`i`) name is a signal expression, so an operation over one is kept
+  // deferred like a member reference; outside one the operand rule is
+  // unchanged, and a `let` name is never a signal. A part body is not an
+  // exception: `part ring { let p = map(time / 4, 0, 1) }` is the same signal
+  // expression as the top-level form, so the rule does not consult
+  // `parsingPartLetExpression` (that flag only steers a chain-tail `.`).
+  signalOperandOpen() { return this.signalBuilderDepth > 0 }
+
+  isSignalOperand(...nodes) {
+    return this.signalOperandOpen() && nodes.some((node) => holdsSignal(node, this.letNames))
+  }
+
   parseValueExpression(minPrecedence = 0, functionBody = false) {
     let left = this.parseValueUnary(functionBody)
     const precedence = functionBody ? FUNCTION_PRECEDENCE : VALUE_PRECEDENCE
@@ -1062,7 +1172,7 @@ class Parser {
       const operator = this.tokens[this.current++]
       const opLoc = location(operator)
       const right = this.bounded(operator, () => this.parseValueExpression(precedence[operator.lexeme] + 1, functionBody))
-      if (functionBody || isDeferred(left) || isDeferred(right)) {
+      if (functionBody || isDeferred(left) || isDeferred(right) || this.isSignalOperand(left, right)) {
         left = { kind: 'binary', operator: operator.lexeme, left, right, loc: opLoc }
         continue
       }
@@ -1088,7 +1198,10 @@ class Parser {
       const operator = this.previous()
       const opLoc = location(operator)
       const argument = this.bounded(operator, () => this.parseValueUnary(functionBody))
-      if (functionBody || (operator.lexeme === '-' && isDeferred(argument))) {
+      // A signal operand (`-i` inside a signal builder) is deferred like a
+      // member reference, so the unary keeps the operation rather than folding
+      // its operand to a number.
+      if (functionBody || (operator.lexeme === '-' && (isDeferred(argument) || this.isSignalOperand(argument)))) {
         return { kind: 'unary', operator: operator.lexeme, argument, loc: opLoc }
       }
       return operator.lexeme === '-' ? -toNumber(argument, opLoc) : argument
