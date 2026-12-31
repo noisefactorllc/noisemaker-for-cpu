@@ -232,3 +232,66 @@ test('a closed block comment keeps separating elif and else branches', () => {
   const source = 'search synth\nif (1) {\nnoise().write(o1)\n}\n/* a * b */\nelse {\nnoise().write(o2)\n}\nrender(o0)'
   assert.throws(() => parseDsl(source), (error) => error.name === 'DslError' && error.line === 6 && error.column === 1)
 })
+
+// The scalar arrow body has its own scanner, so an unclosed `/*` inside it is a
+// second path to L003 and must report the same opener position.
+test('an unclosed /* inside a scalar arrow body reports L003 at its own opener', () => {
+  for (const source of [
+    'let f = () => 1 /* open',
+    'let f = () => 1 /*',
+    'let f = () /* open',
+    'let f = () => /* open',
+    'let f = () => 1 /* a\nb',
+    'let f = () => 1 /* a */ /* open',
+  ]) {
+    const label = JSON.stringify(source)
+    const error = caught(() => tokenizeDsl(source, { sourceName: 'arrow.dsl' }))
+    assert.equal(error.code, 'L003', label)
+    const opener = source.lastIndexOf('/*')
+    assert.deepEqual([error.line, error.column], [source.slice(0, opener).split('\n').length, opener - source.slice(0, opener).lastIndexOf('\n')], `${label}: ${error.message}`)
+    assert.equal(error.message, `arrow.dsl:${error.line}:${error.column}: Unterminated block comment`, label)
+  }
+})
+
+test('an unclosed /* is located on the same characters under LF, CRLF and CR', () => {
+  // Only LF advances a line, so the same source retargeted to another line
+  // ending may move the reported line/column but never the opener it names.
+  const lf = '// a\n// b\n/* open'
+  const locate = (source) => caught(() => tokenizeDsl(source, { sourceName: 'eol.dsl' }))
+  const expected = locate(lf)
+  assert.equal(expected.code, 'L003')
+  assert.deepEqual([expected.line, expected.column], [3, 1])
+  const crlf = locate(lf.replace(/\n/g, '\r\n'))
+  assert.deepEqual([crlf.line, crlf.column, crlf.message], [3, 1, expected.message])
+  const cr = lf.replace(/\n/g, '\r')
+  const crOnly = locate(cr)
+  // The lone CRs are one column each, so the opener sits on line 1 at the
+  // offset of its `/` and the rest of the message is unchanged.
+  assert.deepEqual([crOnly.line, crOnly.column], [1, cr.lastIndexOf('/*') + 1])
+  assert.equal(crOnly.message, 'eol.dsl:1:11: Unterminated block comment')
+})
+
+test('an unclosed /* in an arrow body keeps its position under any line ending', () => {
+  // The arrow body scan sees a CR as a body-ending line break, but the opener
+  // is always before it, so all three line endings name the same coordinates.
+  for (const lf of ['let f = () => 1 /* open', 'let f = () => 1 /* a\nb', 'let f = () => 1 /* a */ /* open']) {
+    const at = (source) => {
+      const error = caught(() => tokenizeDsl(source, { sourceName: 'arrow-eol.dsl' }))
+      return [error.code, error.line, error.column, error.message]
+    }
+    const expected = at(lf)
+    assert.equal(expected[0], 'L003', JSON.stringify(lf))
+    assert.deepEqual(at(lf.replace(/\n/g, '\r\n')), expected, `${JSON.stringify(lf)}: CRLF`)
+    assert.deepEqual(at(lf.replace(/\n/g, '\r')), expected, `${JSON.stringify(lf)}: CR`)
+  }
+})
+
+test('a closed block comment inside a scalar arrow body does not end the body early', () => {
+  const source = 'let f = () => 1 /* a\nb */ \nlet g = 2'
+  const arrow = tokenizeDsl(source).find((token) => token.lexeme === '=>')
+  // The body runs past the newline inside the comment and stops at its last
+  // token, so the span is exactly the body text, not a bound either side of it.
+  assert.equal(source.slice(arrow.index + 2, arrow.bodyEnd).trim(), '1 /* a\nb */')
+  const trailing = tokenizeDsl('let f = () => 1 /* a */ + 2').filter((token) => token.type !== 'eof').map((token) => token.lexeme)
+  assert.deepEqual(trailing, ['let', 'f', '=', '(', ')', '=>', '1', '+', '2'])
+})

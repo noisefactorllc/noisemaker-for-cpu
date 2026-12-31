@@ -146,6 +146,61 @@ for (const [label, body] of [
   })
 }
 
+test('GAP-079 vec2 per-component S002 keeps component order in a three-element literal', () => {
+  // The walk covers every element, so a bad third component still reports after
+  // the two before it and the tuple falls back once.
+  const compiled = compileProgram('media(imageSize: [1/0, 1, -1/0]).write(o0)', 'synth')
+  assert.deepEqual(stepParam(compiled, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(
+    compiled.diagnostics.map((diagnostic) => diagnostic.message),
+    [
+      "Argument out of range for 'imageSize' in media() (got Infinity, requires a finite number)",
+      "Argument out of range for 'imageSize' in media() (got -Infinity, requires a finite number)",
+    ],
+  )
+})
+
+test('GAP-079 a cloned tuple of the wrong width is one S002, not a per-component walk', () => {
+  // A vec3 bound through a let no longer matches the vec2 parameter, so it takes
+  // the non-scalar fallback: one message naming the parameter, no component
+  // detail, and the registered default.
+  const compiled = compileProgram('let sz = vec3(1/0, 1, -1/0)\nmedia(imageSize: sz).write(o0)', 'synth')
+  assert.deepEqual(stepParam(compiled, 'synth/media', 'imageSize'), [1024, 1024])
+  assert.deepEqual(compiled.diagnostics, [
+    { code: 'S002', severity: 'warning', message: "Argument out of range for 'imageSize' in media()" },
+  ])
+})
+
+test('GAP-079 sibling parameter diagnostics follow definition order, not source order', () => {
+  // rotation is declared before imageSize, so its warning precedes the imageSize
+  // one even when imageSize is written first.
+  for (const body of [
+    'media(imageSize: [1/0, 1], rotation: 2/0).write(o0)',
+    'media(rotation: 2/0, imageSize: [1/0, 1]).write(o0)',
+  ]) {
+    const compiled = compileProgram(body, 'synth')
+    assert.deepEqual(
+      compiled.diagnostics.map((diagnostic) => /for '([^']+)'/.exec(diagnostic.message)[1]),
+      ['rotation', 'imageSize'],
+      body,
+    )
+  }
+})
+
+test('GAP-079 a -0 vec2 component is finite, so it stays logged and unreported', () => {
+  // -0 is finite: it must not trip the S002 gate or fall back, and the authored
+  // component is kept as written rather than normalized to +0. A deepEqual
+  // against [1, 0] could not say this: it distinguishes the two zeros itself.
+  for (const body of ['media(imageSize: [1, -0]).write(o0)', 'let sz = vec2(1, -0)\nmedia(imageSize: sz).write(o0)']) {
+    const compiled = compileProgram(body, 'synth')
+    const value = stepParam(compiled, 'synth/media', 'imageSize')
+    assert.equal(value.length, 2)
+    assert.equal(value[0], 1)
+    assert.equal(Object.is(value[1], -0), true, body)
+    assert.deepEqual(compiled.diagnostics, [])
+  }
+})
+
 test('GAP-079 controls: valid surface/vec2 args, S001/S003 rejections, non-fallback forms, and strict JS API remain intact', () => {
   assert.equal(stepParam(compileProgram('noise().blendMode(blendTex: o0).write(o0)'), 'mixer/blendMode', 'blendTex').name, 'o0')
   assert.equal(stepParam(compileProgram('noise().blendMode(blendTex: read(o1)).write(o0)'), 'mixer/blendMode', 'blendTex').name, 'o1')
