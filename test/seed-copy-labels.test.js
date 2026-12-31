@@ -59,6 +59,92 @@ test('a label written at the copy call site makes a distinct element', () => {
   )
 })
 
+test('a copy of a copy reuses the label once, so a second use is S011', () => {
+  // `let c = b` copies the same saved element again: the label the let wrote is
+  // still one `_id:`, reported at that label as it is for a single copy.
+  assert.throws(
+    () => compileDsl(source('let a = noise(_id: "k")\nlet b = a\nlet c = b\nb().write(o1)\nc().write(o0)'), registry),
+    (error) => error.code === 'S011' && error.line === 3 && error.column === 20,
+  )
+})
+
+test('a copy in a part keeps its defined label once per instance', () => {
+  // The copy keeps the label `a` wrote, so each part instance owns it: one
+  // element per instance, no duplicate, and no S011 across instances.
+  const compiled = compileDsl(
+    source('part p {\n  let a = noise(_id: "k")\n  let b = a\n  b().write(o0)\n}\nuse(p, _id: "u1")\nuse(p, _id: "u2")'),
+    registry,
+  )
+  assert.deepEqual(
+    effects(compiled).map((step) => [step._id, step.stateKey, step.params.seed]),
+    [['k', 'id_u1/k@synth.noise', 38], ['k', 'id_u2/k@synth.noise', 87]],
+  )
+  assert.deepEqual(compiled.diagnostics, [])
+})
+
+test('a copy keeps the seed it drew when its source is redeclared', () => {
+  // `let b = a` captures `a`'s element where the copy is written: the seed the
+  // let drew (28 at `_id: "k"`) stays with the copy after `let a` is written
+  // again, so the later `b()` does not take `a#2`'s seed.
+  const before = compileDsl(source('let a = noise(_id: "k")\nlet b = a\nb().write(o0)'), registry)
+  const [captured] = effects(before)
+  assert.deepEqual([captured._id, captured.stateKey, captured.params.seed], ['k', 'id_k@synth.noise', 28])
+
+  const after = compileDsl(
+    source('let a = noise(_id: "k")\nlet b = a\nlet a = noise(_id: "g")\nb().write(o0)'),
+    registry,
+  )
+  const [later] = effects(after)
+  assert.deepEqual([later._id, later.stateKey, later.params.seed], ['k', 'id_k@synth.noise', 28])
+  assert.deepEqual(after.diagnostics, [])
+
+  // Control: a label written at the copy call site is drawn where the copy is
+  // used, so it keeps 54 before the redeclaration and after it.
+  const labelled = (body) => compileDsl(source(body), registry)
+  const [controlBefore] = effects(labelled('let a = noise(_id: "k")\nlet b = a\nb(_id: "z").write(o0)'))
+  const [controlAfter] = effects(labelled('let a = noise(_id: "k")\nlet b = a\nlet a = noise(_id: "g")\nb(_id: "z").write(o0)'))
+  assert.deepEqual([controlBefore._id, controlBefore.params.seed], ['z', 54])
+  assert.deepEqual([controlAfter._id, controlAfter.params.seed], ['z', 54])
+})
+
+test('a label written in the copy\'s own value survives its source\'s redeclaration', () => {
+  // `let b = a(_id: "z")` is a copy that names its element where the copy is
+  // written, so the element belongs to `b`'s key and keeps its own seed. The
+  // captured value is read on its own first, then the same program with
+  // `let a` written again, so each number is asserted separately rather than
+  // through a before/after pair that could hide a shared value.
+  const withCopy = 'let a = noise(_id: "k")\nlet b = a(_id: "z")\nb().write(o0)'
+  const reassigned = 'let a = noise(_id: "k")\nlet b = a(_id: "z")\nlet a = noise(_id: "g")\nb().write(o0)'
+
+  const drawn = (body) => compileDsl(source(body), registry)
+
+  const captured = drawn(withCopy)
+  const [beforeCopy] = effects(captured)
+  assert.deepEqual([beforeCopy._id, beforeCopy.stateKey], ['z', 'id_z@synth.noise'])
+  assert.equal(beforeCopy.params.seed, 78)
+  assert.deepEqual(beforeCopy.inheritedSeeds, ['seed'])
+  assert.ok(!beforeCopy.idDuplicate)
+  assert.deepEqual(captured.diagnostics, [])
+
+  const later = drawn(reassigned)
+  const [afterCopy] = effects(later)
+  assert.deepEqual([afterCopy._id, afterCopy.stateKey], ['z', 'id_z@synth.noise'])
+  // The copy keeps the seed it drew, not `a#2`'s seed for `_id: "g"` (55).
+  assert.equal(afterCopy.params.seed, 78)
+  assert.deepEqual(afterCopy.inheritedSeeds, ['seed'])
+  assert.ok(!afterCopy.idDuplicate)
+  assert.deepEqual(later.diagnostics, [])
+
+  // Control: a label of its own, written where the copy is called, is drawn
+  // there and is independent of the source's seed both before and after the
+  // redeclaration.
+  const [controlBefore] = effects(drawn('let a = noise(_id: "k")\nlet b = a(_id: "z")\nb(_id: "y").write(o0)'))
+  const [controlAfter] = effects(drawn('let a = noise(_id: "k")\nlet b = a(_id: "z")\nlet a = noise(_id: "g")\nb(_id: "y").write(o0)'))
+  assert.deepEqual([controlBefore._id, controlBefore.params.seed], ['y', 37])
+  assert.deepEqual([controlAfter._id, controlAfter.params.seed], ['y', 37])
+  assert.notEqual(controlBefore.params.seed, beforeCopy.params.seed)
+})
+
 test('the duplicate guard applies to a copied call', () => {
   const compiled = compileDsl(
     source('let a = noise()\nlet b = a\nb(_id: "z").write(o0)\nb(_id: "z").write(o1)'),
