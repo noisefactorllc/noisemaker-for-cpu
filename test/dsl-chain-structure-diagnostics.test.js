@@ -30,6 +30,10 @@ for (const [label, body, code, pattern] of [
   ['unknown effect inside inline chain', 'noise().blendMode(tex: nosuch()).write(o0)', 'S001', /Unknown effect "nosuch"/],
   ['unknown named parameter on effect', 'noise(bogus: 1).write(o0)', 'S001', /Unknown parameter "bogus"/],
   ['unknown named parameter in mixed call', 'noise(10, bogus: 1).write(o0)', 'S001', /Unknown parameter "bogus"/],
+  ['subchain with an empty body', 'noise().subchain() { }.write(o0)', 'P006', /Expected "\."/],
+  ['2D generator inside a multiline subchain under shaders 1', 'shaders 1\nnoise().subchain() {\n  .noise()\n}.write(o0)', 'S005', /Generator synth\/noise must begin a chain/],
+  ['2D generator inside a multiline maybe tail under shaders 1', 'shaders 1\nnoise().maybe(1) {\n  .noise()\n}.write(o0)', 'S005', /Generator synth\/noise must begin a chain/],
+  ['read() inside a multiline maybe tail', 'noise().write(o1)\nnoise().maybe(1) {\n  .read(o1)\n}.write(o0)', 'S001', /read\(surface\) must begin a chain/],
 ]) {
   test(`GAP-088 ${code} (${label})`, () => {
     assert.throws(
@@ -108,6 +112,12 @@ for (const [label, body, expected] of [
   }],
   ['part chain missing write(), indented', 'part p {\n  .tint()\n}\n    noise().use(p)', {
     code: 'S006', message: 'Chain must have explicit write()', line: 6, column: 5, token: 'noise',
+  }],
+  ['2D generator in an indented subchain body under shaders 1', 'shaders 1\nnoise().subchain() {\n    .noise()\n}.write(o0)', {
+    code: 'S005', message: 'Generator synth/noise must begin a chain', line: 5, column: 6, token: 'noise',
+  }],
+  ['read() in an indented maybe tail', 'noise().write(o1)\nnoise().maybe(1) {\n    .read(o1)\n}.write(o0)', {
+    code: 'S001', message: 'read(surface) must begin a chain', line: 5, column: 6, token: 'read',
   }],
 ]) {
   test(`chain placement span (${label})`, () => {

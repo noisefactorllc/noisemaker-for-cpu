@@ -246,6 +246,27 @@ for (const [label, body, expected] of [
   ['unary plus argument, four-space indent', '    noise(scaleX: +zzz).write(o0)', {
     code: 'S003', name: 'zzz', line: 3, column: 20,
   }],
+  ['inside if/else branch, no indent', 'if (1) { noise(scaleX: zzz).write(o0) } else { noise().write(o1) }', {
+    code: 'S003', name: 'zzz', line: 3, column: 24,
+  }],
+  // Body contexts that the matrix above does not reach: a subchain block, a
+  // maybe tail and the else branch each hold their own statement list, and a
+  // bare effect name in a value position is a name the effect table also owns.
+  ['inside subchain body, two-space indent', 'noise().subchain() {\n  .noise(scaleX: zzz)\n}.write(o0)', {
+    code: 'S003', name: 'zzz', line: 4, column: 18,
+  }],
+  ['inside maybe tail, two-space indent', 'noise().maybe(1) {\n  .noise(scaleX: zzz)\n}.write(o0)', {
+    code: 'S003', name: 'zzz', line: 4, column: 18,
+  }],
+  ['inside else branch, four-space indent', 'if (0) {\n    noise().write(o0)\n} else {\n    noise(scaleX: zzz).write(o0)\n}', {
+    code: 'S003', name: 'zzz', line: 6, column: 19,
+  }],
+  ['bare effect name in a value position', 'noise(scaleX: noise).write(o0)', {
+    code: 'S003', name: 'noise', line: 3, column: 15,
+  }],
+  ['undeclared name that a later let declares', 'noise(scaleX: zzz).write(o0)\nlet zzz = 2', {
+    code: 'S003', name: 'zzz', line: 3, column: 15,
+  }],
 ]) {
   test(`bare identifier span (${label})`, () => {
     assertBareIdentifierSpan(body, expected)
