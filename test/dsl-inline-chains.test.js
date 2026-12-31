@@ -224,8 +224,15 @@ test('a 2D replacement drops the volume a later volume renderer needs', () => {
   ))
 })
 
-test('the pinned authority accepts the case programs and chain arguments and rejects the same failures when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
+test('the pinned case programs match the manifest digests and, when NM_REFERENCE_ROOT is available, the reference verdicts', async () => {
+  // Offline the pinned manifest still carries a digest for every case program, so
+  // the recorded bytes can be checked against the pin without a checkout.
+  const manifestDigests = new Map(manifest.entries.map((entry) => [entry.path, entry.sha256]))
+  for (const { path, content } of fixture.cases) {
+    assert.equal(manifestDigests.get(path), createHash('sha256').update(content).digest('hex'), path)
+  }
   const root = process.env.NM_REFERENCE_ROOT
+  if (!root) return
   const reference = await loadReferenceCompiler(root)
   for (const { path, content } of fixture.cases) {
     const live = join(root, path)
@@ -235,4 +242,82 @@ test('the pinned authority accepts the case programs and chain arguments and rej
   }
   for (const pair of PAIRS) for (const source of pair) assert.equal(reference.compile(source).accepted, true, source)
   for (const [source] of REJECTED) assert.equal(reference.compile(source).accepted, false, source)
+})
+
+// Hidden surfaces come from one program-wide counter. A nested argument is
+// compiled before the argument that holds it, so the innermost surface takes
+// the lower number, and two arguments of one call are numbered left to right.
+// Both properties are what keeps sibling temporaries from colliding.
+test('hidden chain-argument surfaces are numbered uniquely in compile order', () => {
+  const registry = createDefaultRegistry()
+  const surfaces = (source) => {
+    const found = []
+    const walk = (chains) => {
+      for (const chain of chains) {
+        for (const step of chain.steps) {
+          for (const inline of step.inlineChains ?? []) {
+            found.push(inline.surface)
+            walk([inline.chain])
+          }
+        }
+      }
+    }
+    walk(compileDsl(source, registry).chains)
+    return found
+  }
+
+  const nested = surfaces('search synth, filter, mixer\nnoise(seed: 1).blendMode(blendTex: solid(color: #ff0000).blendMode(blendTex: noise(seed: 2).invert(), mode: add), mode: screen).write(o0)\nrender(o0)\n')
+  assert.deepEqual(nested, ['inline:1', 'inline:0'])
+  assert.equal(new Set(nested).size, nested.length)
+
+  const siblings = surfaces('search synth, mixer\nnoise(seed: 1).alphaMask(blendTex: solid(color: #ff0000), baseTex: solid(color: #0000ff)).write(o0)\nrender(o0)\n')
+  assert.deepEqual(siblings, ['inline:0', 'inline:1'])
+  assert.equal(new Set(siblings).size, siblings.length)
+
+  // The counter belongs to the program, not to one statement: a second statement
+  // continues the numbering, so surfaces across statements never collide either.
+  const statements = surfaces('search synth, mixer\nnoise(seed: 1).alphaMask(blendTex: solid(color: #ff0000)).write(o0)\nnoise(seed: 2).alphaMask(blendTex: solid(color: #0000ff)).write(o1)\nrender(o0)\n')
+  assert.deepEqual(statements, ['inline:0', 'inline:1'])
+  assert.equal(new Set(statements).size, statements.length)
+})
+
+// A volume or geometry reference is resolved on its own names only. read3d and
+// write3d accept a bare identifier that begins no chain, so a name inherited from
+// Object.prototype is the case that reaches volumeTargetName(): it must be refused
+// as a surface rather than bound to an inherited property. Each program below
+// compiles through to a chain when the Object.hasOwn(Object.prototype, name) guard
+// is removed, binding the inherited name as the volume/geometry, so the test fails
+// on the missing diagnostic instead of passing for an unrelated reason. `kind` is
+// refused by RESERVED_TARGET_NAMES on the same path as a second pin.
+test('a volume or geometry name that shadows an inherited or reserved property is refused', () => {
+  const registry = createDefaultRegistry()
+  for (const name of ['hasOwnProperty', '__proto__', 'constructor', 'kind']) {
+    assert.throws(
+      () => compileDsl(`search synth, synth3d, render\nread3d(${name}, geo0).render3d().write(o0)\nrender(o0)\n`, registry),
+      new RegExp(`Expected surface reference - '${name}' is not a volume or geometry target`),
+      name,
+    )
+    assert.throws(
+      () => compileDsl(`search synth, synth3d, render\nnoise3d(volumeSize: x16).write3d(vol0, ${name}).render3d().write(o0)\nrender(o0)\n`, registry),
+      new RegExp(`Expected surface reference - '${name}' is not a volume or geometry target`),
+      name,
+    )
+    assert.throws(
+      () => compileDsl(`search synth, synth3d, render\nread3d(vol0, ${name}).render3d().write(o0)\nrender(o0)\n`, registry),
+      new RegExp(`Expected surface reference - '${name}' is not a volume or geometry target`),
+      name,
+    )
+  }
+  // Control: a real surface name on the same paths compiles, so each refusal above
+  // comes from the name and not from the shape of the program.
+  const ok = compileDsl('search synth, synth3d, render\nnoise3d(volumeSize: x16).write3d(vol0, geo0).render3d().write(o0)\nrender(o0)\n', registry)
+  assert.deepEqual(
+    ok.chains[0].steps.map((step) => step.kind),
+    ['effect', 'write3d', 'effect', 'write'],
+  )
+  const read = compileDsl('search synth, synth3d, render\nread3d(vol0, geo0).render3d().write(o0)\nrender(o0)\n', registry)
+  assert.deepEqual(
+    read.chains[0].steps.map((step) => [step.kind, step.volume ?? null, step.geometry ?? null]),
+    [['read3d', 'vol0', 'geo0'], ['effect', null, null], ['write', null, null]],
+  )
 })
