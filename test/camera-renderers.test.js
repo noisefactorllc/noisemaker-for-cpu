@@ -188,3 +188,78 @@ test('pointsBillboardRender uses fullResolution for pixelToNdc on quarter-res de
   assert.ok(resQuarter.pixels > 0 && resQuarter.pixels < 120,
     `quarter-res defocus footprint must scale against fullResolution, covered ${resQuarter.pixels} pixels`)
 })
+
+// Defocus deposits are split into a sharp layer and a blur layer whose per-particle weights are
+// complementary (1 - w and w). A focal distance must therefore hand a particle off from one layer
+// to the other without ever leaving both empty, or the particle silently disappears at that depth.
+function defocusLayerEnergy({ focalDistance, blurLayer, aperture = 8, blendMode = 0 }) {
+  const xyzTex = new Surface(1, 1)
+  xyzTex.data.set([0, 0, 0, 1]) // world origin -> depth 2 under the camera at z=2
+  const rgbaTex = new Surface(1, 1)
+  rgbaTex.data.set([1, 1, 1, 1])
+  const spriteMeanTex = new Surface(5, 5)
+  spriteMeanTex.data.fill(1)
+  const destination = new Surface(16, 16)
+  const { pixels } = pointsBillboardRenderDepositAdapter({
+    pass: { name: 'deposit_defocus', program: 'deposit', blend: true },
+    uniforms: {
+      density: 100,
+      viewMode: 2,
+      blendMode,
+      blurLayer,
+      shapeMode: 1,
+      depositOpacity: 100,
+      pointSize: 4,
+      sizeVariation: 0,
+      rotationVar: 0,
+      seed: 0,
+      rotation: [0, 0, 0],
+      translation: [0, 0, 0],
+      zoom: 1,
+      aperture,
+      focalDistance,
+    },
+    inputs: { xyzTex, rgbaTex, spriteTex: new Surface(1, 1), spriteMeanTex },
+    destination,
+  })
+  let energy = 0
+  for (let i = 3; i < destination.data.length; i += 4) energy += destination.data[i]
+  return { pixels, energy }
+}
+
+test('pointsBillboardRender hands particles between the defocus layers without dropping them', () => {
+  // Sweep from in front of the focus plane, through it, and behind it.
+  for (const focalDistance of [4, 3, 2, 1, 0.5, 0, -2]) {
+    const sharp = defocusLayerEnergy({ focalDistance, blurLayer: 0 })
+    const blur = defocusLayerEnergy({ focalDistance, blurLayer: 1 })
+    assert.ok(sharp.energy >= 0 && blur.energy >= 0, `focal ${focalDistance}: layer energy must stay non-negative`)
+    assert.ok(
+      sharp.energy + blur.energy > 0,
+      `focal ${focalDistance}: a particle inside the frame must draw in at least one defocus layer`,
+    )
+    assert.ok(
+      Math.max(sharp.pixels, blur.pixels) <= sharp.pixels + blur.pixels,
+      `focal ${focalDistance}: layers must partition coverage, never cancel it`,
+    )
+  }
+
+  // Far from the focus plane the wide blur footprint fully replaces the sharp one ...
+  const deepSharp = defocusLayerEnergy({ focalDistance: 0, blurLayer: 0 })
+  const deepBlur = defocusLayerEnergy({ focalDistance: 0, blurLayer: 1 })
+  assert.equal(deepSharp.pixels, 0, 'the sharp layer must be fully suppressed at maximum defocus')
+  assert.ok(deepBlur.pixels > 0 && deepBlur.pixels <= 16 * 16, 'the blur layer must cover the frame at maximum defocus')
+  assert.ok(deepBlur.pixels > defocusLayerEnergy({ focalDistance: 2, blurLayer: 1 }).pixels,
+    'a defocused particle must spread wider than an in-focus one')
+
+  // ... and near the focus plane the blur layer draws nothing, so focus stays crisp.
+  const nearBlur = defocusLayerEnergy({ focalDistance: 3, blurLayer: 1 })
+  const nearSharp = defocusLayerEnergy({ focalDistance: 3, blurLayer: 0 })
+  assert.equal(nearBlur.pixels, 0, 'the blur layer must stay empty near the focus plane')
+  assert.ok(nearSharp.pixels > 0, 'the sharp layer must draw near the focus plane')
+
+  // Both layers stay off when their pass conditions are not met (aperture 0, or a non-additive blend).
+  assert.deepEqual(defocusLayerEnergy({ focalDistance: 0, blurLayer: 1, aperture: 0 }), { pixels: 0, energy: 0 })
+  assert.deepEqual(defocusLayerEnergy({ focalDistance: 0, blurLayer: 1, blendMode: 1 }), { pixels: 0, energy: 0 })
+  // The sharp layer is not gated the same way: it still draws with no aperture.
+  assert.ok(defocusLayerEnergy({ focalDistance: 3, blurLayer: 0, aperture: 0 }).pixels > 0)
+})
