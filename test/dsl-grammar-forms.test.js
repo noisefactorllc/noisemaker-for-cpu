@@ -194,6 +194,14 @@ test('from() resolves the call in the named namespace only and demands a bare na
     ['from("filter", invert(seed: 3))', /Unknown effect "from" in search namespaces synth, filter/],
     ['from(o0, invert(seed: 3))', /Unknown effect "from" in search namespaces synth, filter/],
   ]) assert.throws(() => compileDsl(wraps(call), registry), message, call)
+  // A let does not make from() a variable: the call still resolves the call
+  // inside the named namespace, and the let substitutes only in value positions.
+  const shadowed = 'search synth, filter\nlet from = 5\nnoise().from(filter, invert()).write(o0)\nrender(o0)\n'
+  assert.deepEqual(
+    compileDsl(shadowed, registry).chains[0].steps.map((step) => step.definition?.id ?? step.kind),
+    ['synth/noise', 'filter/invert', 'write'],
+  )
+  assert.equal(stepParams('search synth, filter\nlet from = 5\nnoise(scaleX: from).write(o0)\nrender(o0)\n', 'synth/noise').scaleX, 5)
 })
 
 test('the pinned authority accepts and rejects the same programs and writes text that the port renders when NM_REFERENCE_ROOT is available', { skip: !process.env.NM_REFERENCE_ROOT }, async () => {
@@ -229,6 +237,23 @@ test('read3d named form accepts either name order and needs both names', () => {
   }
   for (const call of ['read3d(tex3d: vol0)', 'read3d(geo: geo0)']) {
     assert.throws(() => compileDsl(program(call), registry), /Unknown effect "read3d" in search namespaces synth3d, render/, call)
+  }
+  // Named arguments reach the same vol0-vol7/geo0-geo7 family check as the
+  // positional form, so the last slot binds and one past it is reported.
+  const named = compileDsl(program('read3d(tex3d: vol7, geo: geo7)'), registry)
+  assert.deepEqual([named.chains[1].steps[0].volume, named.chains[1].steps[0].geometry], ['vol7', 'geo7'])
+  // A repeated name keeps its last argument, while an unknown name is ignored.
+  const volume = (call) => {
+    const [start] = compileDsl(program(call), registry).chains[1].steps
+    return [start.volume, start.geometry]
+  }
+  assert.deepEqual(volume('read3d(tex3d: vol0, tex3d: vol1, geo: geo0)'), ['vol1', 'geo0'])
+  assert.deepEqual(volume('read3d(tex3d: vol0, geo: geo0, extra: vol1)'), ['vol0', 'geo0'])
+  for (const call of ['read3d(tex3d: vol0, geo: 5)', 'read3d(tex3d: vol0, geo: geo0, vol1, geo1)']) {
+    assert.throws(() => compileDsl(program(call), registry), /Unknown effect "read3d" in search namespaces synth3d, render/, call)
+  }
+  for (const call of ['read3d(tex3d: vol8, geo: geo0)', 'read3d(tex3d: vol0, geo: geo8)']) {
+    assert.throws(() => compileDsl(program(call), registry), /Expected surface reference/, call)
   }
 })
 
