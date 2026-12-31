@@ -76,6 +76,42 @@ test('a nested texture argument keeps the let in force where it was written', ()
   assert.deepEqual(steps[1].inlineChains[0].chain.steps.map((step) => step.params.seed), [83])
 })
 
+// The parity above holds at the boundaries too: a rebinding let that writes a
+// label or a keyword next to the captured argument still compiles to the same
+// outline and the same draws as the same program naming it `d`.
+test('a labelled or keyword-bearing rebinding let keeps the outer draws of a distinct name', () => {
+  for (const written of ['blendMode(blendTex: c(), _id: "z")', 'blendMode(blendTex: c(), mix: 0.5)']) {
+    const header = 'search synth, mixer\nseed 7\nlet c = noise()\n'
+    const tail = '\nnoise().NAME().noise().write(o0)\nrender(o0)'
+    const shadow = compile(header + `let c = ${written}` + tail.replace('NAME', 'c'))
+    const other = compile(header + `let d = ${written}` + tail.replace('NAME', 'd'))
+    assert.deepEqual(outline(shadow.compiled), outline(other.compiled), written)
+    assert.deepEqual(shadow.draws, other.draws, written)
+    assert.deepEqual(shadow.compiled.chains[0].steps.map((step) => step.params?.seed), [22, undefined, 61, undefined], written)
+    assert.deepEqual(shadow.compiled.chains[0].steps[1].inlineChains[0].chain.steps.map((step) => step.params.seed), [83], written)
+  }
+})
+
+// The parity holds at the seed directive's boundaries as well: the lowest and
+// highest accepted seeds and a program with no directive at all compile the
+// shadowed and distinct forms alike, so the captured argument never reads the
+// rebinding's draw.
+test('the shadowing parity holds at the seed directive boundaries', () => {
+  for (const [header, seeds, inlineSeed] of [
+    ['search synth, mixer\nseed 0', [82, undefined, 60, undefined], 96],
+    ['search synth, mixer\nseed 4294967295', [45, undefined, 28, undefined], 83],
+    ['search synth, mixer', [1, undefined, 1, undefined], 1],
+  ]) {
+    const body = (name) => `${header}\nlet c = noise()\nlet ${name} = blendMode(blendTex: c())\nnoise().${name}().noise().write(o0)\nrender(o0)`
+    const shadow = compile(body('c'))
+    const other = compile(body('d'))
+    assert.deepEqual(outline(shadow.compiled), outline(other.compiled), header)
+    assert.deepEqual(shadow.draws, other.draws, header)
+    assert.deepEqual(shadow.compiled.chains[0].steps.map((step) => step.params?.seed), seeds, header)
+    assert.deepEqual(shadow.compiled.chains[0].steps[1].inlineChains[0].chain.steps.map((step) => step.params.seed), [inlineSeed], header)
+  }
+})
+
 test('the distinct-name program names the same bindings', () => {
   const { compiled, draws } = compile(distinct)
   const steps = compiled.chains[0].steps
