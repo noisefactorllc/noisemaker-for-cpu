@@ -21,7 +21,7 @@ import {
   kernelFactories,
   renderToCanvasAsync,
 } from '../../src/index.js'
-import { buildDsl, stateDefault, namespaceOf, funcOf } from './pipeline.js'
+import { buildDsl, namespaceOf, funcOf, currentValue, pickerEntries } from './pipeline.js'
 import { widgetKindForParam, createControl } from './control-factory.js'
 
 const has = (tag) => typeof customElements !== 'undefined' && Boolean(customElements.get(tag))
@@ -29,11 +29,12 @@ const $ = (id) => document.getElementById(id)
 
 const registry = createDefaultRegistry()
 const renderer = new CpuRenderer({ registry, kernels, kernelFactories })
-// Retain legacy runtime support without generating new programs with retired effects.
-const retiredEffects = new Set(['filter/bc', 'filter/hs', 'filter/colorspace'])
-const effects = registry.list().filter(effect => !retiredEffects.has(effect.id))
-const generators = effects.filter((e) => e.kind === 'generator')
-const filterEffects = effects.filter((e) => e.kind === 'filter')
+// Retain legacy runtime support without generating new programs with retired
+// effects. The demo renders one 2-D image, so only image-domain entries can
+// drive it: synth3d/* generators write a volume and filter3d/* filters demand
+// one, and either makes the compiled program throw instead of rendering.
+// pickerEntries() owns that rule so the smoke test can assert the real set.
+const { generators, filters: filterEffects } = pickerEntries(registry)
 
 const state = {
   generator: { id: 'synth/noise', values: {} },
@@ -136,7 +137,7 @@ function buildControls(def, values) {
     if (name === 'seed') continue // render-level seed drives all effect seeds
     const spec = def.params[name]
     if (widgetKindForParam(spec) === 'omit') continue // surface inputs -> code view
-    const current = name in values ? values[name] : stateDefault(spec)
+    const current = currentValue(values, name, spec)
     const { element } = createControl(name, spec, current, (v) => {
       values[name] = v
       commitPipeline()
