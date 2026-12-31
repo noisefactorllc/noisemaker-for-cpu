@@ -1862,7 +1862,13 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     // substitutes the alias's name).
     // Upstream follows it for an effect passed as a value; a statement element
     // calls the alias's effect itself.
-    for (let hops = 0; target?.kind === 'alias' && hops < 16; hops += 1) {
+    // The number of hops is the length of the let chain itself, so the walk is
+    // bounded by the bindings it has already visited, not by a fixed count. A
+    // chain that reaches back to a binding it came from stops there instead of
+    // resolving forever.
+    const aliasSeen = new Set()
+    while (target?.kind === 'alias' && !aliasSeen.has(target)) {
+      aliasSeen.add(target)
       call = { ...call, name: target.name }
       const next = inline ? bindings.get(target.name) : null
       target = next && next !== target ? next : null

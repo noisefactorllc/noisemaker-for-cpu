@@ -95,3 +95,48 @@ test('a rebind after a real element still copies the element', () => {
   assert.equal(all[0].seed, 22)
   assert.equal(all[2].seed, 83)
 })
+
+// A called alias written where its name is already rebound: every hop has to be
+// followed at the call, because the names on the way are rebound to effects of
+// their own. Stopping at the first or second hop draws a different effect and,
+// with it, a different inherited seed.
+const ALIAS_HEADER = 'search synth, mixer\nseed 7\n'
+
+test('a called texture alias follows every hop to the effect the names hold', () => {
+  const { textures } = held(`${ALIAS_HEADER}let noise = perlin\nlet perlin = cell\n`
+    + 'noise().blendMode(blendTex: noise()).write(o0)\nrender(o0)')
+  assert.equal(textures.length, 1)
+  assert.equal(textures[0].definition.func, 'cell')
+  assert.equal(textures[0].params.seed, 97)
+})
+
+test('a called texture alias follows a three-hop chain of rebound names', () => {
+  const { textures } = held(`${ALIAS_HEADER}let noise = perlin\nlet perlin = solid\nlet solid = cell\n`
+    + 'noise().blendMode(blendTex: noise()).write(o0)\nrender(o0)')
+  assert.equal(textures.length, 1)
+  assert.equal(textures[0].definition.func, 'cell')
+  assert.equal(textures[0].params.seed, 97)
+})
+
+// The chain is followed as far as the lets reach. A fixed hop budget would
+// stop early on a long chain and draw whatever effect sat at the cut-off.
+test('a chain longer than any fixed hop budget reaches its last effect', () => {
+  const names = ['noise', 'perlin', 'cell', 'solid', 'gradient', 'julia', 'mandala', 'polygon',
+    'roll', 'shape', 'spectrum', 'newton', 'gabor', 'curl', 'osc2d', 'pattern', 'remap']
+  let lets = 'let v = noise\n'
+  for (let i = 0; i < names.length - 1; i += 1) lets += `let ${names[i]} = ${names[i + 1]}\n`
+  const { textures } = held(`${ALIAS_HEADER}${lets}`
+    + 'noise().blendMode(blendTex: v()).write(o0)\nrender(o0)')
+  assert.equal(textures.length, 1)
+  assert.equal(textures[0].definition.func, 'remap')
+})
+
+test('a hop written before the rebind is followed to the rebound name', () => {
+  // `v` names `noise` as it was, then noise, perlin and solid each become the
+  // next effect; the texture is the last of them.
+  const { textures } = held(`${ALIAS_HEADER}let v = noise\nlet noise = perlin\nlet perlin = solid\nlet solid = cell\n`
+    + 'noise().blendMode(blendTex: v()).write(o0)\nrender(o0)')
+  assert.equal(textures.length, 1)
+  assert.equal(textures[0].definition.func, 'cell')
+  assert.equal(textures[0].params.seed, 97)
+})

@@ -112,6 +112,17 @@ test('a plain copy of a partial counts its inline argument chain once', () => {
   )
 })
 
+// A copy of a copy (`let c = b`) clones the same call again. Neither copy may
+// count the argument chain, so a use of `c` reaches a's one element exactly as
+// a use of `a` does, and the surrounding seeds stay where they were.
+test('a copy of a copy counts its inline argument chain once', () => {
+  const direct = compileSource(`${COPY_HEADER}noise().a().noise().write(o0)\nrender(o0)`)
+  const twoCopies = compileSource(`${COPY_HEADER}let b = a\nlet c = b\nnoise().c().noise().write(o0)\nrender(o0)`)
+  assert.deepEqual(twoCopies.outer, direct.outer)
+  assert.deepEqual(twoCopies.inline, direct.inline)
+  assert.deepEqual(twoCopies.draws, direct.draws)
+})
+
 // A call-site argument written on the copy still overrides a's, and it does not
 // count the cloned argument again.
 test('a copy of a partial keeps call-site overrides', () => {
