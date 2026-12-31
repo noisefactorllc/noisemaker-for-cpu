@@ -148,6 +148,23 @@ for (const [label, body, message] of [
   })
 }
 
+// GAP-072 contract for parameters declared `type: 'string'` without a choice
+// table (`text.style`): still a quoted-literal-only parameter, but the message
+// reports the AST kind rather than falling through to a choice diagnostic.
+for (const [label, body, kind] of [
+  ['bare identifier on style', 'noise().text(style: zzz).write(o0)', 'Ident'],
+  ['number on style', 'noise().text(style: 1).write(o0)', 'Number'],
+  ['member path on style', 'noise().text(style: foo.bar).write(o0)', 'Member'],
+  ['color on style', 'noise().text(style: #ff0000).write(o0)', 'Color'],
+  ['vec2 call on style', 'noise().text(style: vec2(1, 2)).write(o0)', 'Call'],
+  ['source ref on style', 'noise().text(style: s0).write(o0)', 'SourceRef'],
+  ['oscillator on style', 'noise().text(style: osc()).write(o0)', 'Oscillator'],
+]) {
+  test(`GAP-072 unconstrained string parameter (${label}) reports S001 got ${kind}`, () => {
+    assertAuthorityS001(body, `String parameter 'style' requires a quoted string literal, got ${kind}`)
+  })
+}
+
 for (const [label, body, parameter] of [
   ['direct valid-spelling string on oscType', 'osc2d(oscType: "sine").write(o0)', 'oscType'],
   ['direct unknown string on oscType', 'osc2d(oscType: "zzz").write(o0)', 'oscType'],
@@ -212,3 +229,50 @@ test('GAP-072 controls: quoted strings, valid bare choices, enum paths, choices(
   assert.doesNotThrow(() => compileProgram('noise().text(font: pick(choices(text, font))).write(o0)'))
   assert.doesNotThrow(() => compileProgram('noise().text(justify: pick(choices(text, justify))).write(o0)'))
 })
+
+// GAP-072 location contract: the message above already pins the text, but not
+// where the caret lands. A quoted-literal S001 points at the offending value
+// node - the identifier, the reference, or the callee - never at the parameter
+// name or the opening parenthesis of the call. A part override is the one
+// exception: it is reported at the value node inside the part body it fills.
+function assertS001Location(body, token, at = null, search = 'synth, filter') {
+  const source = `search ${search}\nseed 3\n${body}\nrender(o0)`
+  const lines = source.split('\n')
+  const line = lines.findIndex((text) => text.includes(token)) + 1
+  const expected = at ?? [line, lines[line - 1].indexOf(token) + 1]
+  assert.throws(
+    () => compileDsl(source, registry),
+    (error) => {
+      assert.equal(error.code, 'S001', `${body}: expected S001, got ${error.code ?? 'none'} (${error.message})`)
+      assert.deepEqual(
+        [error.line, error.column],
+        expected,
+        `${body}: expected ${expected[0]}:${expected[1]} on "${token}", got ${error.line}:${error.column} (${error.message})`,
+      )
+      return true
+    },
+    body,
+  )
+}
+
+for (const [label, body, token, at] of [
+  ['bare identifier on text', 'noise().text(text: zzz).write(o0)', 'zzz'],
+  ['later argument on the same line', 'noise().text(text: "ok", justify: zzz).write(o0)', 'zzz'],
+  ['argument written on a following line', 'noise().text(\n  text: "ok",\n  justify: zzz\n).write(o0)', 'zzz'],
+  ['parenthesised value', 'noise().text(justify: (zzz)).write(o0)', 'zzz'],
+  ['parenthesised value on style', 'noise().text(style: (zzz)).write(o0)', 'zzz'],
+  ['source reference on style', 'noise().text(style: s0).write(o0)', 's0'],
+  ['bare choice on font', 'noise().text(font: zzz).write(o0)', 'zzz'],
+  [
+    'part use override reports the filled value in the part body',
+    'part p {\n  let k = "hi"\n  text(text: k)\n}\nnoise().use(p, k: zzz).write(o0)',
+    'k',
+    [5, 14],
+  ],
+  ['read() points at its target', 'noise().text(text: read(o1)).write(o0)', 'o1'],
+  ['read3d() points at its target', 'noise().text(text: read3d(vol0)).write(o0)', 'vol0'],
+]) {
+  test(`GAP-072 string parameter (${label}) points at the value node`, () => {
+    assertS001Location(body, token, at)
+  })
+}
