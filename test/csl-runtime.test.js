@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { CslRuntime } from '../src/csl/runtime.js'
+import { compileCsl } from '../src/csl/compiler.js'
 
 test('CSL hot helpers avoid per-operation closure and argument-array allocation', () => {
   for (const name of ['unary', 'binary', 'componentWise']) {
@@ -104,6 +105,78 @@ test('CSL assignIndex rejects a target that cannot hold the index and keeps in-r
     name: 'TypeError',
     message: /assignIndex needs a vector target/,
   })
+})
+
+function kernelContext(time, uniforms = {}) {
+  return {
+    uv: new Float32Array([0.1 * time, 0.7]),
+    fragCoord: new Float32Array([time, time]),
+    resolution: new Float32Array([2, 3]),
+    time,
+    seed: time,
+    uniforms,
+    textures: {},
+  }
+}
+
+function runInput(compiled, time, uniforms) {
+  const out = new Float32Array(4)
+  compiled.runPixel(kernelContext(time, uniforms), out)
+  return [...out]
+}
+
+// One compiled program is reused for every pixel of a frame and every frame of a
+// render, so its temporaries are recycled between calls. Every output channel must
+// match a program compiled and run in isolation for the same input, and an earlier
+// result must not drift when a later pixel runs with different inputs. The inputs
+// include the boundaries where a stale pool slot or a leaked uniform mutation would
+// first show: NaN, Infinity, -0.5 and a non-finite product.
+test('CSL compiled program is deterministic across repeated runs and leaves earlier results intact', () => {
+  const source = `
+    uniform float amt = 0.5;
+    uniform vec4 tint = vec4(1.0);
+    const float base = 2.0;
+    vec2 scale(vec2 p) { return p * base + amt; }
+    vec4 main() {
+      vec2 p = vec2(time, amt);
+      float scaled = scale(p).x;
+      vec2 q = scaled > 0.0 ? p : vec2(0.0);
+      vec4 c = vec4(0.0);
+      c = tint;
+      c.rgb = c.bgr * q.x;
+      float acc = 0.0;
+      for (int i = 0; i < 3; i++) { acc += q.y; }
+      return vec4(c.r, acc, c.b, 1.0);
+    }`
+  const inputs = [
+    [0.25, { amt: 0.25, tint: new Float32Array([1, 2, 3, 4]) }],
+    [Number.NaN, { amt: 0.5, tint: new Float32Array([1, 2, 3, 4]) }],
+    [Number.POSITIVE_INFINITY, { amt: 0.5, tint: new Float32Array([1, 2, 3, 4]) }],
+    [-0.5, { amt: -1, tint: new Float32Array([0, 0, 0, 0]) }],
+    [1e12, { amt: 1, tint: new Float32Array([4, 3, 2, 1]) }],
+  ]
+
+  const compiled = compileCsl(source, { sourceName: 'repeated' })
+  // The first result is written to a buffer that is *kept* and re-read after the
+  // later runs, so a run that reused and clobbered that slot would be caught even
+  // if every fresh-buffer comparison happened to agree.
+  const firstOut = new Float32Array(4)
+  compiled.runPixel(kernelContext(inputs[0][0], inputs[0][1]), firstOut)
+  const first = [...firstOut]
+  const shared = [first, ...inputs.slice(1).map(([time, uniforms]) => runInput(compiled, time, uniforms))]
+
+  for (const [index, [time, uniforms]] of inputs.entries()) {
+    const isolated = compileCsl(source, { sourceName: `isolated-${index}` })
+    assert.deepEqual(shared[index], runInput(isolated, time, uniforms), `run ${index} must match an isolated execution`)
+  }
+
+  const hostTint = new Float32Array([1, 2, 3, 4])
+  runInput(compiled, 0.75, { amt: 3, tint: hostTint })
+  assert.deepEqual([...hostTint], [1, 2, 3, 4], 'a repeated run must not write through the host uniform buffer')
+
+  assert.deepEqual([...firstOut], first, 'later runs must not overwrite the retained first output buffer')
+  assert.deepEqual(runInput(compiled, ...inputs[0]), first, 'the first input must reproduce its original result')
+  assert.deepEqual(runInput(compiled, ...inputs[3]), shared[3], 'a middle input must reproduce its result after a replay')
 })
 
 // Integer division by zero has no int result. `4 / 0` used to yield Infinity,

@@ -109,6 +109,139 @@ function alwaysReturns(statement) {
   }
 }
 
+// Globals are checked against the whole global scope before codegen runs, so
+// name lookup cannot police declaration order. Codegen emits each default
+// inline, before the declaring name is bound, so a default may only read
+// globals declared above it. Returning the uniforms and constants in source
+// order lets codegen emit them that way and lets it report a forward read as a
+// compile diagnostic instead of reaching a `const` in its temporal dead zone.
+function globalOrder(ast) {
+  return [...ast.uniforms, ...ast.constants]
+    .map((node, order) => ({ node, order }))
+    .sort((left, right) => {
+      const a = Number.isInteger(left.node.loc?.index) ? left.node.loc.index : Infinity
+      const b = Number.isInteger(right.node.loc?.index) ? right.node.loc.index : Infinity
+      return a === b ? left.order - right.order : a - b
+    })
+    .map(({ node }) => node)
+}
+
+function walkNodes(root, visit) {
+  // A typed identifier carries a `binding` back into the scope graph and a call
+  // node carries the resolved `signature` (which points at the whole declaring
+  // function), so this walk has to remember what it has seen or it re-enters a
+  // cycle forever. Those two keys are resolution artifacts, not syntax, so they
+  // are skipped: descending into a signature made a global's initializer look as
+  // if it read every name in the called function's body.
+  const seen = new Set()
+  const pending = [root]
+  while (pending.length > 0) {
+    const node = pending.pop()
+    if (!node || typeof node !== 'object' || seen.has(node)) continue
+    seen.add(node)
+    if (Array.isArray(node)) {
+      pending.push(...node)
+      continue
+    }
+    if (typeof node.kind === 'string') visit(node)
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'binding' || key === 'signature' || key === 'loc') continue
+      if (value && typeof value === 'object') pending.push(value)
+    }
+  }
+}
+
+// A global default that reaches a function body resolves lazily: the body is
+// only walked when it is called, so a body naming a global declared below the
+// caller was accepted and then threw a raw ReferenceError at render time. The
+// same holds one call deeper, so the direct reads are closed over the call graph
+// before ordering is judged.
+function globalReads(ast, order) {
+  const rank = new Map(order.map((node, index) => [node.name, index]))
+  // `ast.functionMap` is only installed after this check runs, so the declared
+  // names come from the AST here; using the map dropped every edge and a read one
+  // call deeper slipped through to a raw render-time ReferenceError.
+  const declared = new Set(ast.functions.map((fn) => fn.name))
+  const direct = new Map()
+  const calls = new Map()
+  for (const fn of ast.functions) {
+    const names = new Set()
+    walkNodes(fn.body, (node) => {
+      if (isGlobalRead(node, rank)) names.add(node.name)
+    })
+    const callees = new Set(collectCalls(fn.body).filter((name) => declared.has(name)))
+    direct.set(fn.name, names)
+    calls.set(fn.name, callees)
+  }
+  const reach = (name, seen = new Set()) => {
+    if (seen.has(name)) return new Set()
+    seen.add(name)
+    const out = new Set(direct.get(name) ?? [])
+    for (const callee of calls.get(name) ?? []) for (const inherited of reach(callee, seen)) out.add(inherited)
+    return out
+  }
+  return { rank, reach }
+}
+
+// A callee is resolved while typing: `callKind` says whether the call reaches a
+// user function (`user`, with the declaring `signature`) or a builtin, cast or
+// vector constructor. Matching the callee by spelling instead followed whatever
+// user function shared that name, so `abs(-2.0)` in a default inherited the body
+// of an unused `float abs() { return late; }` and was rejected as a forward
+// reference to `late` although the call never reaches it.
+function collectCalls(root) {
+  const names = []
+  walkNodes(root, (node) => {
+    if (node.kind !== 'CallExpression' || node.callKind !== 'user') return
+    const name = node.signature?.node?.name
+    if (typeof name === 'string') names.push(name)
+  })
+  return names
+}
+
+// A parameter or local of the same name shadows a global, so the resolved
+// binding — not the spelling — decides whether a body reads the global. Keying
+// on the name alone rejected legal programs such as
+// `float f(float k) { return k; }` with a `k` global declared further down,
+// because the body's `k` is the parameter, not the global.
+function isGlobalRead(node, rank) {
+  if (node.kind !== 'Identifier' || !rank.has(node.name)) return false
+  return node.binding?.kind === 'uniform' || node.binding?.kind === 'constant'
+}
+
+// A default is emitted inline, so it can only read globals already emitted. This
+// reports that as a located compile diagnostic; without it the read landed on a
+// `const` past its temporal dead zone and surfaced as a raw render-time
+// ReferenceError, or silently as zero before globals were ordered by kind.
+function assertGlobalOrder(ast, order) {
+  const { rank, reach } = globalReads(ast, order)
+  for (const [index, node] of order.entries()) {
+    if (!node.initializer) continue
+    const owner = node.kind === 'UniformDeclaration' ? 'uniform' : 'constant'
+    walkNodes(node.initializer, (child) => {
+      // Spelling alone is not a read: a builtin callee such as `abs` in
+      // `abs(-2.0)` is never typed, so it carries no binding. Matching it by
+      // name rejected legal programs that shadow a builtin with a later global.
+      if (!isGlobalRead(child, rank)) return
+      // `>=` also catches a default that reads its own name: that name is bound
+      // only after its initializer, so it is a forward read of itself.
+      if (rank.get(child.name) >= index) {
+        throw new CslError(`Cannot initialize ${owner} "${node.name}" with forward reference "${child.name}"`, child.loc)
+      }
+    })
+    for (const callee of collectCalls(node.initializer)) {
+      for (const name of reach(callee)) {
+        if (rank.get(name) >= index) {
+          throw new CslError(
+            `Cannot initialize ${owner} "${node.name}" with forward reference "${name}" reached through "${callee}"`,
+            node.loc,
+          )
+        }
+      }
+    }
+  }
+}
+
 export function checkCsl(ast) {
   const globalScope = new Scope()
   const functions = new Map()
@@ -400,6 +533,10 @@ export function checkCsl(ast) {
     }
   }
 
+  // Both passes resolve against the whole global scope, so name lookup is not
+  // what enforces declaration order; codegen is. A global only sees globals it
+  // has already emitted, which is why the two passes must not require a
+  // particular kind ordering — see the sort in codegen.
   for (const uniform of ast.uniforms) {
     if (uniform.initializer) {
       const actual = checkExpression(uniform.initializer, globalScope)
@@ -431,6 +568,9 @@ export function checkCsl(ast) {
   if (main.returnType !== 'vec4') throw new CslError('main must return vec4', main.node.loc)
   if (main.params.length !== 0) throw new CslError('main must not declare parameters', main.node.loc)
 
+  const order = globalOrder(ast)
+  assertGlobalOrder(ast, order)
+  ast.globalOrder = order
   ast.typed = true
   ast.uniformMap = uniforms
   ast.functionMap = functions

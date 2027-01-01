@@ -70,19 +70,23 @@ test('own uniform values still win, including zero, and explicit undefined falls
   assert.deepEqual(render(source, inherited), [0.75, 0, 0, 1])
 })
 
-// Uniform defaults are inlined into the declaration, so they may only read
-// uniforms declared above them. A self-reference used to emit a `const` read
-// inside its own temporal dead zone (ReferenceError at render time) and a
-// forward reference emitted an unbound name that evaluated to zero.
-test('uniform initializers may not depend on themselves or a later uniform', () => {
+// Global defaults are inlined into their own declaration, so a default may only
+// read globals declared above it. A self-reference used to emit a `const` read
+// inside its own temporal dead zone (ReferenceError at render time), a forward
+// reference emitted an unbound name that evaluated to zero, and a constant that
+// read a later global slipped through as a raw ReferenceError. All three are now
+// a located diagnostic; a global declared earlier is legal and keeps working.
+test('global initializers may not depend on themselves or a later global', () => {
   for (const [source, line] of [
     ['uniform float a = a;\nvec4 main() { return vec4(a, 0.0, 0.0, 1.0); }', 1],
     ['uniform float a = b;\nuniform float b = 0.5;\nvec4 main() { return vec4(a, 0.0, 0.0, 1.0); }', 1],
-    ['const float k = 2.0;\nuniform float a = k;\nvec4 main() { return vec4(a, 0.0, 0.0, 1.0); }', 2],
+    ['uniform float a = k;\nconst float k = 2.0;\nvec4 main() { return vec4(a, 0.0, 0.0, 1.0); }', 1],
+    ['const float j = k;\nconst float k = 2.0;\nvec4 main() { return vec4(j, 0.0, 0.0, 1.0); }', 1],
+    ['float getv() { return base; }\nconst float scaled = getv();\nconst float base = 3.0;\nvec4 main() { return vec4(scaled, 0.0, 0.0, 1.0); }', 2],
   ]) {
     assert.throws(
       () => compileCsl(source),
-      (error) => error instanceof CslError && /Unknown identifier/.test(error.message) && error.line === line,
+      (error) => error instanceof CslError && /initialized|Cannot initialize|forward reference/.test(error.message) && error.line === line,
       source.split('\n')[0],
     )
   }
@@ -91,21 +95,31 @@ test('uniform initializers may not depend on themselves or a later uniform', () 
   assert.deepEqual(render(chained), [0.5, 0, 0, 1])
   assert.deepEqual(render(chained, { a: 0.25 }), [0.25, 0, 0, 1])
   assert.deepEqual(render(chained, { b: 0.125 }), [0.125, 0, 0, 1])
+  // A constant declared above a uniform is a legal default for it.
+  const ordered = 'const float base = 3.0;\nuniform float amt = base * 2.0;\nvec4 main() { return vec4(amt, 0.0, 0.0, 1.0); }'
+  assert.deepEqual(render(ordered), [6, 0, 0, 1])
+  assert.deepEqual(render(ordered, { amt: 7 }), [7, 0, 0, 1])
 })
 
 // JSON.stringify renders Infinity as null, so an overflowing literal used to be
-// emitted as Math.fround(null): the kernel read back 0 instead of failing.
+// emitted as Math.fround(null): the kernel read back 0 instead of failing. The
+// parser rejects a literal past the finite double range and codegen rejects a
+// non-finite resolved value, so accept either located message.
+function isNonFiniteLiteralError(error) {
+  return error instanceof CslError && /is not finite|is out of range/.test(error.message) && Number.isInteger(error.line)
+}
+
 test('non-finite numeric literals are rejected at compile time with a CslError', () => {
   for (const literal of ['1e999', '-1e999', '1e400']) {
     assert.throws(
       () => compileCsl(`vec4 main() { return vec4(${literal}, 0.0, 0.0, 1.0); }`),
-      (error) => error instanceof CslError && /is not finite/.test(error.message),
+      isNonFiniteLiteralError,
       `literal ${literal}`,
     )
   }
   assert.throws(
     () => compileCsl('uniform float u = 1e999;\nvec4 main() { return vec4(u, 0.0, 0.0, 1.0); }'),
-    (error) => error instanceof CslError && /is not finite/.test(error.message),
+    isNonFiniteLiteralError,
   )
   // Finite literals still compile, including one that only overflows float32.
   assert.deepEqual(render('vec4 main() { return vec4(1e39, 0.5, 0.0, 1.0); }'), [Infinity, 0.5, 0, 1])

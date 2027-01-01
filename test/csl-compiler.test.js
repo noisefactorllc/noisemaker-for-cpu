@@ -5,6 +5,7 @@ import { compileCsl, clearCslCache, CSL_CACHE_ENTRY_LIMIT } from '../src/csl/com
 import { generateKernelSource } from '../src/csl/codegen.js'
 import { parseCsl } from '../src/csl/parser.js'
 import { checkCsl } from '../src/csl/types.js'
+import { CslError } from '../src/csl/error.js'
 
 function context(overrides = {}) {
   return {
@@ -212,4 +213,162 @@ test('clearCslCache releases every cached compilation', () => {
   const first = compileCsl(source)
   clearCslCache()
   assert.notEqual(compileCsl(source), first)
+})
+
+// A plain vector assignment bound the target to the source's pooled temporary,
+// so `a = b; a.x = 5.0` wrote through to `b` while `vec2 a = b` (which copies)
+// did not. A uniform read is a host Float32Array, so the write also reached the
+// caller's buffer and made one pixel's render depend on the last one.
+test('CSL compiler keeps vector assignment by value, like declaration', () => {
+  assert.deepEqual(
+    run(`vec4 main() { vec2 a = vec2(1.0, 2.0); vec2 b = vec2(3.0, 4.0); a = b; a.x = 5.0; return vec4(a.x, a.y, b.x, b.y); }`),
+    [5, 4, 3, 4],
+  )
+  assert.deepEqual(
+    run(`vec4 main() { vec2 a = vec2(1.0, 2.0); vec2 b = vec2(3.0, 4.0); a = b; b.y = 9.0; return vec4(a.x, a.y, b.x, b.y); }`),
+    [3, 4, 3, 9],
+  )
+  // Assignment to a scalar target still shares nothing, and stays unboxed.
+  assert.deepEqual(
+    run(`vec4 main() { float a = 1.0; float b = 2.0; a = b; a += 3.0; return vec4(a, b, 0.0, 1.0); }`),
+    [5, 2, 0, 1],
+  )
+})
+
+test('CSL compiler never writes through a uniform into the host buffer', () => {
+  for (const body of ['vec4 v = tint; v.y = 9.0; return tint;', 'vec4 v = vec4(0.0); v = tint; v.y = 9.0; return tint;']) {
+    const tint = new Float32Array([1, 2, 3, 4])
+    assert.deepEqual(run(`uniform vec4 tint; vec4 main() { ${body} }`, { uniforms: { tint } }), [1, 2, 3, 4], body)
+    assert.deepEqual([...tint], [1, 2, 3, 4], `${body} must not mutate the caller's Float32Array`)
+  }
+})
+
+// Globals used to be emitted uniforms-first, so a uniform default reading a
+// constant declared above it was rejected as a forward reference, and a
+// constant reading a later uniform got a raw ReferenceError at render time.
+test('CSL compiler orders global defaults by source position, not by kind', () => {
+  assert.deepEqual(
+    run(`const float base = 3.0; uniform float amt = base * 2.0; vec4 main() { return vec4(amt); }`),
+    [6, 6, 6, 6],
+  )
+  assert.deepEqual(
+    run(`const float base = 3.0; uniform float amt = base * 2.0; vec4 main() { return vec4(amt); }`, { uniforms: { amt: 7 } }),
+    [7, 7, 7, 7],
+  )
+  assert.deepEqual(
+    run(`uniform float amt = 3.0; const float scaled = amt * 2.0; vec4 main() { return vec4(scaled); }`),
+    [6, 6, 6, 6],
+  )
+})
+
+// The read can hide behind a call, which `checkCsl` only walked when it ran: the
+// kernel then threw a bare `ReferenceError: Cannot access '$c3_k' before
+// initialization` instead of a located compile diagnostic.
+test('CSL compiler reports a forward global read reached through a function', () => {
+  const cases = [
+    ['const float a = b;\nconst float b = 2.0;\nvec4 main() { return vec4(a); }', 'a', 'b'],
+    ['float g() { return k; }\nuniform float a = g();\nconst float k = 2.0;\nvec4 main() { return vec4(a); }', 'a', 'k'],
+    ['float g() { return x; }\nconst float x = g() + 1.0;\nvec4 main() { return vec4(x); }', 'x', 'x'],
+  ]
+  for (const [source, declared, referenced] of cases) {
+    assert.throws(
+      () => compileCsl(source),
+      (error) => error instanceof CslError
+        && new RegExp(`Cannot initialize (uniform|constant) "${declared}" with forward reference "${referenced}"`).test(error.message)
+        && Number.isInteger(error.line),
+      source,
+    )
+  }
+  // A read of a global declared above the default stays legal through a call.
+  assert.deepEqual(
+    run(`const float k = 2.0; float g() { return k; } uniform float a = g(); vec4 main() { return vec4(a); }`),
+    [2, 2, 2, 2],
+  )
+})
+
+// The forward-reference walk matched identifiers by spelling, so a builtin callee
+// that a later global happens to share a name with was read as a forward read and
+// rejected. GLSL resolves the call against the builtin, so these must compile and
+// still evaluate the builtin for the earlier default.
+test('CSL compiler accepts a builtin call shadowed by a later global', () => {
+  assert.deepEqual(
+    run(`uniform float amt = abs(-2.0); uniform float abs = 1.0; vec4 main() { return vec4(amt); }`),
+    [2, 2, 2, 2],
+  )
+  assert.deepEqual(
+    run(`const float amt = min(3.0, 7.0); const float min = 1.0; vec4 main() { return vec4(amt); }`),
+    [3, 3, 3, 3],
+  )
+  assert.deepEqual(
+    run(`uniform float amt = length(vec2(3.0, 4.0)); uniform float length = 1.0; vec4 main() { return vec4(amt); }`),
+    [5, 5, 5, 5],
+  )
+  // Only the callee spelling is exempt; a real read of the later global still fails.
+  assert.throws(
+    () => compileCsl(`uniform float amt = 1.0 + abs; uniform float abs = 1.0; vec4 main() { return vec4(amt); }`),
+    (error) => error instanceof CslError
+      && /Cannot initialize uniform "amt" with forward reference "abs"/.test(error.message),
+  )
+})
+
+// The same name can be both a builtin and an unused user function. The call is
+// resolved against the builtin while typing (`callKind` is `builtin`, no
+// signature), so walking the callee by spelling made the default inherit the
+// unused function's body and reject a global it never reads. The user-call
+// control keeps the genuine transitive rejection and the legal earlier read.
+test('CSL compiler resolves a callee to the builtin, not a same-named user function', () => {
+  assert.deepEqual(
+    run(`float abs() { return late; }
+      uniform float amt = abs(-2.0);
+      const float late = 9.0;
+      vec4 main() { return vec4(amt); }`),
+    [2, 2, 2, 2],
+  )
+  // Also legal: a same-named user function whose body reads an earlier global.
+  // The default's call is still the builtin (`abs(-2.0)` is 2, not 9), so the
+  // dependency walk must not attribute the body's read to this default either.
+  assert.deepEqual(
+    run(`const float late = 9.0;
+      float abs() { return late; }
+      uniform float amt = abs(-2.0);
+      vec4 main() { return vec4(amt); }`),
+    [2, 2, 2, 2],
+  )
+  // Control: a real user call into a body that reads a later global still fails.
+  assert.throws(
+    () => compileCsl(`float peek() { return late; }
+      uniform float amt = peek();
+      const float late = 9.0;
+      vec4 main() { return vec4(amt); }`),
+    (error) => error instanceof CslError
+      && /Cannot initialize uniform "amt" with forward reference "late" reached through "peek"/.test(error.message)
+      && error.line === 2,
+  )
+  // Control: the diagnostic must name the call that actually reaches the read,
+  // even when a same-named builtin is in play elsewhere in the default.
+  assert.throws(
+    () => compileCsl(`float peek() { return late; }
+      uniform float amt = abs(-2.0) + peek();
+      const float late = 9.0;
+      vec4 main() { return vec4(amt); }`),
+    (error) => error instanceof CslError
+      && /forward reference "late" reached through "peek"/.test(error.message),
+  )
+})
+
+// One compiled kernel is reused for every pixel, so a mutation that escaped into
+// a pooled temporary or the host uniform made render N depend on render N-1.
+test('CSL re-rendering the same kernel is byte-identical and leaves uniforms intact', () => {
+  const compiled = compileCsl(`uniform vec4 tint; vec4 main() { vec4 v = tint; v.y = 9.0; v = vec4(v.x, v.y, 0.0, 1.0); return v; }`)
+  const tint = new Float32Array([1, 2, 3, 4])
+  const frames = []
+  for (let index = 0; index < 3; index += 1) {
+    const out = new Float32Array(4)
+    compiled.runPixel(context({ uniforms: { tint } }), out)
+    frames.push([...out])
+  }
+  assert.deepEqual(frames[0], [1, 9, 0, 1])
+  assert.deepEqual(frames[1], frames[0])
+  assert.deepEqual(frames[2], frames[0])
+  assert.deepEqual([...tint], [1, 2, 3, 4])
 })

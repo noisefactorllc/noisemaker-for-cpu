@@ -131,7 +131,14 @@ export function generateKernelSource(ast, options = {}) {
     const right = emitExpression(node.right, scope)
     const baseOperator = node.operator === '=' ? null : node.operator[0]
     if (target.kind === 'identifier') {
-      if (!baseOperator) return `(${target.code} = ${right})`
+      // `a = b` bound `a` to `b`'s pooled temporary, so a later `a.x = ...` wrote
+      // through to `b` — and to the host Float32Array when `b` came from a
+      // uniform. Declarations already copy; a plain vector assignment has to as
+      // well, or the two forms disagree about value semantics.
+      if (!baseOperator) {
+        const width = typeWidth(node.resolvedType)
+        return width > 1 ? `(${target.code} = $rt.copy(${right}, ${width}))` : `(${target.code} = ${right})`
+      }
       if (baseOperator === '/' && node.resolvedType === 'int') return `(${target.code} = $rt.intDivide(${target.code}, ${right}))`
       return `(${target.code} = $rt.binary(${q(baseOperator)}, ${target.code}, ${right}, ${typeWidth(node.resolvedType)}))`
     }
@@ -191,29 +198,40 @@ export function generateKernelSource(ast, options = {}) {
     }
   }
 
-  const uniformLines = []
-  for (const uniform of ast.uniforms) {
-    if (uniform.type === 'sampler2D') {
-      const name = root.define(uniform.name, 'u')
-      uniformLines.push(`const ${name} = $textures[${q(uniform.name)}];`)
-    } else {
-      // The default is inlined into the declaration, so it is emitted before the
-      // uniform's own name is bound: a self-reference used to reach that `const`
-      // in its temporal dead zone (ReferenceError at render time) and a
-      // forward-reference to a later uniform silently produced zero.
-      const fallback = uniform.initializer ? emitExpression(uniform.initializer, root) : defaultValue(uniform.type)
-      const name = root.define(uniform.name, 'u')
+  // A global's default is inlined into its own declaration, so it may only read
+  // globals declared above it in the source. Emitting every uniform and then
+  // every constant ordered them by kind instead, which rejected a legal
+  // `const float base = 3.0; uniform float amt = base * 2.0;` while admitting a
+  // constant that read a later uniform and blew up as a render-time
+  // ReferenceError. `checkCsl` hands over the source-ordered globals and has
+  // already turned a forward read into a located diagnostic; a direct caller
+  // gets the same order here. `define` follows it, so a name is bound before it
+  // is emitted.
+  const declarations = ast.globalOrder ?? [...ast.uniforms, ...ast.constants]
+    .map((node, order) => ({ node, order }))
+    .sort((left, right) => {
+      const a = Number.isInteger(left.node.loc?.index) ? left.node.loc.index : Infinity
+      const b = Number.isInteger(right.node.loc?.index) ? right.node.loc.index : Infinity
+      return a === b ? left.order - right.order : a - b
+    })
+    .map(({ node }) => node)
+
+  const globalLines = declarations.map((node) => {
+    if (node.kind === 'UniformDeclaration' && node.type === 'sampler2D') {
+      const name = root.define(node.name, 'u')
+      return `const ${name} = $textures[${q(node.name)}];`
+    }
+    if (node.kind === 'UniformDeclaration') {
+      const fallback = node.initializer ? emitExpression(node.initializer, root) : defaultValue(node.type)
+      const name = root.define(node.name, 'u')
       // Own-property check: `$uniforms[name] === undefined` also matches inherited
       // Object.prototype members ("toString", "constructor"), leaking non-numbers
       // into the kernel instead of using the declared default. An explicit
       // `undefined` still falls back, as before.
-      uniformLines.push(`const ${name} = Object.hasOwn($uniforms, ${q(uniform.name)}) && $uniforms[${q(uniform.name)}] !== undefined ? $uniforms[${q(uniform.name)}] : ${fallback};`)
+      return `const ${name} = Object.hasOwn($uniforms, ${q(node.name)}) && $uniforms[${q(node.name)}] !== undefined ? $uniforms[${q(node.name)}] : ${fallback};`
     }
-  }
-
-  const constantLines = ast.constants.map((constant) => {
-    const name = root.define(constant.name, 'c')
-    return `const ${name} = ${emitExpression(constant.initializer, root)};`
+    const name = root.define(node.name, 'c')
+    return `const ${name} = ${emitExpression(node.initializer, root)};`
   })
 
   const functionLines = ast.functions.map((fn) => {
@@ -233,7 +251,7 @@ export function generateKernelSource(ast, options = {}) {
   const $uniforms = $ctx.uniforms || $empty;
   const $textures = $ctx.textures || $empty;
   let $loopCount = 0;
-${indent([...uniformLines, ...constantLines, ...functionLines].join('\n'))}
+${indent([...globalLines, ...functionLines].join('\n'))}
   const $color = ${mainName}();
   $out[0] = Math.fround($color[0]);
   $out[1] = Math.fround($color[1]);
