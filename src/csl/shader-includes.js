@@ -9,6 +9,20 @@
 export const SHARED_DIRECTORY = 'shared/'
 export const INCLUDE_DIGEST_DOMAIN = 'nm-include-v1\0'
 
+// Deepest `#include` nesting an expansion honours. A chain at or below the limit
+// expands fully; one link past it is diagnosed rather than recursed into, so an
+// unbounded chain cannot exhaust the call stack.
+export const MAX_INCLUDE_DEPTH = 1000
+
+// A lone surrogate has no UTF-8 encoding, and TextEncoder substitutes U+FFFD for
+// it, so two different texts would otherwise share one encoding.
+const LONE_SURROGATE_RE = /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF]))|(?:(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/
+
+function isWellFormedText(value) {
+    if (typeof value.isWellFormed === 'function') return value.isWellFormed()
+    return !LONE_SURROGATE_RE.test(value)
+}
+
 const INCLUDE_LINE_RE = /^[ \t]*#include[ \t]+"(shared\/[^"]+)"[ \t]*$/
 const ANY_INCLUDE_START_RE = /^[ \t]*#include(?:\b|[^A-Za-z0-9_]|$)/
 const GLSL_VERSION_RE = /^[ \t]*#version(?:\b|$)/
@@ -322,11 +336,25 @@ export function resolveStageIncludes({
                 continue
             }
             const depText = decodeUtf8(rawBytes)
-            if (depText === null) {
+            // A string body skips the decoder, so it must be checked for lone
+            // surrogates here: splicing one in would frame it as U+FFFD.
+            if (depText === null || !isWellFormedText(depText)) {
                 diagnostics.push(diagnostic(
                     'invalid-encoding',
                     target,
                     `${target} must be valid UTF-8`,
+                ))
+                continue
+            }
+            // `stack` holds the authored stage plus every include on the current
+            // path, so its length is the nesting depth this line would reach.
+            // The cut include is not marked reachable: its text is absent from
+            // `expanded`, so counting it would hide the truncation.
+            if (stack.length > MAX_INCLUDE_DEPTH) {
+                diagnostics.push(diagnostic(
+                    'include-depth-limit',
+                    currentPath,
+                    `${currentPath}:${line.lineNumber}: include nesting exceeds the limit of ${MAX_INCLUDE_DEPTH} (${target})`,
                 ))
                 continue
             }
@@ -370,7 +398,11 @@ export function resolvePackageIncludes({
             diagnostics.push(diagnostic('missing-include', dep, `declared include ${dep} is missing from the package`))
             continue
         }
-        if (decodeUtf8(fileMap.get(dep)) === null) {
+        // A string body never reaches the decoder, so the well-formed check has
+        // to happen here too: otherwise an unreached include with a lone
+        // surrogate is reported only once a stage actually splices it.
+        const text = decodeUtf8(fileMap.get(dep))
+        if (text === null || !isWellFormedText(text)) {
             diagnostics.push(diagnostic('invalid-encoding', dep, `${dep} must be valid UTF-8`))
         }
     }
@@ -387,18 +419,52 @@ export function resolvePackageIncludes({
     }
 
     // 3. Expand every authored stage across all languages.
-    for (const entry of stageEntries) {
-        const res = resolveStageIncludes({
-            stagePath: entry.stagePath,
-            source: entry.source,
-            language: entry.language,
-            declaredIncludes,
-            fileMap,
-        })
-        diagnostics.push(...res.diagnostics)
-        expandedByStagePath.set(entry.stagePath, res.expanded)
-        reachableByStagePath.set(entry.stagePath, res.reachable)
-        for (const dep of res.reachable) reachedAny.add(dep)
+    // `stageEntries` is a descriptor array; anything else (an object, a Set, a
+    // number) would otherwise be walked as "no stages" and every stage would
+    // silently vanish instead of reporting a malformed package.
+    const stagedPaths = new Set()
+    if (!Array.isArray(stageEntries)) {
+        diagnostics.push(diagnostic(
+            'invalid-value',
+            'stageEntries',
+            `stageEntries must be an array of stage entries, received ${stageEntries === null ? 'null' : typeof stageEntries}`,
+        ))
+    } else {
+        for (let i = 0; i < stageEntries.length; i++) {
+            const entry = stageEntries[i]
+            const itemPath = `stageEntries.${i}`
+            // A missing or non-string key made the expansion maps collide: two
+            // stages without a `stagePath` both landed under `undefined`, so the
+            // later one replaced the earlier expansion with no diagnostic.
+            if (typeof entry?.stagePath !== 'string' || entry.stagePath.length === 0) {
+                diagnostics.push(diagnostic(
+                    'invalid-value',
+                    itemPath,
+                    `${itemPath} must be an object with a non-empty stagePath`,
+                ))
+                continue
+            }
+            if (stagedPaths.has(entry.stagePath)) {
+                diagnostics.push(diagnostic(
+                    'duplicate-stage',
+                    itemPath,
+                    `${itemPath}: ${entry.stagePath} is declared as more than one stage entry`,
+                ))
+                continue
+            }
+            stagedPaths.add(entry.stagePath)
+            const res = resolveStageIncludes({
+                stagePath: entry.stagePath,
+                source: entry.source,
+                language: entry.language,
+                declaredIncludes,
+                fileMap,
+            })
+            diagnostics.push(...res.diagnostics)
+            expandedByStagePath.set(entry.stagePath, res.expanded)
+            reachableByStagePath.set(entry.stagePath, res.reachable)
+            for (const dep of res.reachable) reachedAny.add(dep)
+        }
     }
 
     // 4. Every declared include must be reachable from at least one authored stage.
@@ -511,17 +577,52 @@ function u64be(length) {
  *           for dep in sorted(reachable): frame(depPath) || frame(depBytes))
  * where frame(x) = u64be(x.byteLength) || x.
  */
+// `TextEncoder` substitutes U+FFFD for a lone surrogate, so an ill-formed text
+// and its replacement-character twin would frame to identical bytes. Every text
+// that reaches the digest is a string (or decodable bytes) whose UTF-16 must be
+// well formed; anything else is a caller bug and must not be silently coerced.
+function wellFormedText(value, label) {
+    if (typeof value !== 'string') {
+        throw new TypeError(`${label} must be a string, received ${value === null ? 'null' : typeof value}`)
+    }
+    if (!isWellFormedText(value)) {
+        throw new TypeError(`${label} must be well-formed UTF-16; a lone surrogate has no UTF-8 encoding`)
+    }
+    return value
+}
+
 export function computeStageIncludeDigest({ stagePath, sourceBytes, reachableIncludes = [], fileMap = new Map() }) {
+    const path = wellFormedText(stagePath, 'stagePath')
+    let stageRaw
+    if (typeof sourceBytes === 'string') {
+        stageRaw = encodeUtf8(wellFormedText(sourceBytes, 'sourceBytes'))
+    } else if (sourceBytes instanceof Uint8Array) {
+        stageRaw = sourceBytes
+    } else {
+        throw new TypeError(`sourceBytes must be a string or a Uint8Array, received ${sourceBytes === null ? 'null' : typeof sourceBytes}`)
+    }
+
     const chunks = [ENCODER.encode(INCLUDE_DIGEST_DOMAIN)]
-    const stagePathBytes = encodeUtf8(stagePath)
-    const stageRaw = encodeUtf8(sourceBytes)
+    const stagePathBytes = encodeUtf8(path)
     chunks.push(u64be(stagePathBytes.byteLength), stagePathBytes)
     chunks.push(u64be(stageRaw.byteLength), stageRaw)
 
     const sortedDeps = [...new Set(reachableIncludes)].sort(compareUtf8Bytes)
-    for (const depPath of sortedDeps) {
-        const depPathBytes = encodeUtf8(depPath)
-        const depRaw = encodeUtf8(fileMap.get(depPath) ?? new Uint8Array(0))
+    for (const dep of sortedDeps) {
+        const depPathBytes = encodeUtf8(wellFormedText(dep, 'reachableIncludes entry'))
+        const body = fileMap.get(dep)
+        let depRaw
+        if (typeof body === 'string') {
+            depRaw = encodeUtf8(wellFormedText(body, `${dep} body`))
+        } else if (body instanceof Uint8Array) {
+            depRaw = body
+        } else if (body === undefined) {
+            // An absent body is legal here (reachability is checked elsewhere) and
+            // frames as zero bytes; any other value would coerce to text.
+            depRaw = new Uint8Array(0)
+        } else {
+            throw new TypeError(`${dep} body must be a string or a Uint8Array, received ${body === null ? 'null' : typeof body}`)
+        }
         chunks.push(u64be(depPathBytes.byteLength), depPathBytes)
         chunks.push(u64be(depRaw.byteLength), depRaw)
     }
