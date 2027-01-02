@@ -91,4 +91,23 @@ for (const [id, parameter, search, body, choice, choiceValue] of cases) {
     assert.equal(param(compiled), default_)
     assert.deepEqual(compiled.diagnostics, [])
   })
+
+  test(`${id} falls back for a dotted path over a let that holds no member path`, () => {
+    // The dots still make every segment miss, so the value falls back, while
+    // the same name without dots keeps the number the let bound.
+    const dotted = compileDsl(source('k.g', 'let k = 2\n'), registry)
+    assert.equal(param(dotted), default_)
+    assert.deepEqual(dotted.diagnostics, [])
+    assert.equal(param(compileDsl(source('k', 'let k = 2\n'), registry)), 2)
+  })
+
+  test(`${id} falls back when a let and the dotted path each hold half a member path`, () => {
+    // Both halves are dotted and both resolve, but the path only counts when a
+    // single segment list names the namespace and the member together.
+    for (const value of [`${head}.mid`, `mid.${choice}`]) {
+      const compiled = compileDsl(source(value, `let mid = ${head}.${choice}\n`), registry)
+      assert.equal(param(compiled), default_, value)
+      assert.deepEqual(compiled.diagnostics, [], value)
+    }
+  })
 }
