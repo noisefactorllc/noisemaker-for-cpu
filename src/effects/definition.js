@@ -175,7 +175,7 @@ const STARTER_PIPELINE_INPUTS = new Set([
 
 function consumesPipelineInput(passes, textures) {
   return passes.some((pass) =>
-    pass.inputs && Object.values(pass.inputs).some((val) =>
+    pass && typeof pass === 'object' && pass.inputs && Object.values(pass.inputs).some((val) =>
       STARTER_PIPELINE_INPUTS.has(val) ||
       (typeof val === 'string' && val.startsWith('global_') && !Object.hasOwn(textures ?? {}, val)),
     ),
@@ -187,7 +187,16 @@ export function isStarterDefinition(definition) {
   if (typeof definition.starter === 'boolean') return definition.starter
   if (definition.kind === 'generator') return true
   if (definition.kind !== 'mixer') return false
-  const passes = definition.passes ?? []
+  // A portable v2 definition carries its passes as a name-keyed map; normalize it
+  // the same way EffectDefinition does so the derived verdict matches `starter`.
+  // Anything else (absent, a number, a string) is not a set of passes that can
+  // pull a pipeline input: treat it as empty instead of throwing out of
+  // `passes.some`, because this verdict is derived for untrusted definitions.
+  const passes = Array.isArray(definition.passes)
+    ? definition.passes
+    : (definition.format === PORTABLE_FORMAT && definition.passes && typeof definition.passes === 'object'
+      ? Object.entries(definition.passes).map(([name, pass]) => ({ name, ...pass }))
+      : [])
   if (passes.length === 0) return true
   return !consumesPipelineInput(passes, definition.textures)
 }
@@ -422,7 +431,10 @@ export class EffectDefinition {
     // Deprecated parameter names, mirroring upstream's `paramAliases`
     // (shaders/src/lang/paramAliases.js): named arguments using an old name
     // resolve to the new name, and a directly supplied new-name value wins.
-    this.paramAliases = spec.paramAliases ? { ...spec.paramAliases } : null
+    // Frozen like the rest of the shared metadata: the map rewrites argument
+    // names at compile time, so leaving it mutable would let any caller retarget
+    // a later compile by editing a catalog definition in place.
+    this.paramAliases = spec.paramAliases ? Object.freeze({ ...spec.paramAliases }) : null
     Object.freeze(this)
   }
 

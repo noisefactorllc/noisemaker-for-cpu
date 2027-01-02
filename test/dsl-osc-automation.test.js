@@ -71,6 +71,119 @@ test('evaluateAutomation keeps the 0..1 oscillator contract and depth guard', ()
   assert.ok(Number.isFinite(deepValue) && deepValue >= 0 && deepValue <= 1)
 })
 
+// Every oscillator kind is a loop: its value depends only on time modulo the
+// period implied by `speed`, and the closed-form/quadrature integrals that
+// resolve a modulated rate must not drift away from the peak-to-peak window
+// across the whole upstream kind range. Both properties are what let a render
+// seek to any frame and stay byte-stable, so they are pinned here rather than
+// left to the sampled oracle.
+test('every oscillator kind stays inside its declared window and loops on its period', () => {
+  for (let oscType = 0; oscType <= 6; oscType++) {
+    for (const speed of [1, 2, -1, 0.5]) {
+      const config = { type: 'Oscillator', oscType, min: 0, max: 1, speed, offset: 0, seed: 1 }
+      // Kinds 0..5 are waves at `speed` cycles per unit time. Kind 6 (noise2d)
+      // wraps speed *inside* the loop, so its period is 1 regardless of speed --
+      // sampling it at 1/|speed| is exactly the seek that must not drift.
+      const period = oscType === 6 ? 1 : Math.abs(1 / speed)
+      for (const time of [0, 0.13, 0.5, 0.77]) {
+        assert.ok(Number.isFinite(evaluateAutomation(config, time)), `kind ${oscType} finite at ${time}`)
+        assert.ok(
+          Math.abs(evaluateAutomation(config, time) - evaluateAutomation(config, time + period)) < 1e-9,
+          `kind ${oscType} speed ${speed} repeats after period ${period} at time ${time}`,
+        )
+      }
+    }
+    // A non-unit window and an offset must scale and shift the same 0..1 wave
+    // without leaving it: the value is a map of the raw oscillator, not a clamp.
+    for (const seed of [1, 16, 9999]) {
+      for (const time of [0, 0.25, 0.5, 0.999999, 1]) {
+        const value = evaluateAutomation(
+          { type: 'Oscillator', oscType, min: -2, max: 3, speed: 2.5, offset: 0.3, seed }, time)
+        assert.ok(value >= -2 - 1e-12 && value <= 3 + 1e-12, `kind ${oscType} seed ${seed} inside -2..3 at ${time}`)
+      }
+    }
+  }
+})
+
+// The depth guard collapses a nest that is too deep or self-referential to the
+// range floor, so an unresolvable graph still yields a value the consumer's
+// window admits instead of NaN or a number outside it. A cycle reaches the
+// same floor because the stack guard refuses to re-enter the same config.
+test('a self-referential or over-deep graph collapses to the range floor', () => {
+  const oscill = (extra) => ({ type: 'Oscillator', oscType: 0, min: 0, max: 1, speed: 1, offset: 0, seed: 1, ...extra })
+  const cyclic = oscill({})
+  cyclic.speed = cyclic
+  assert.equal(evaluateAutomation(cyclic, 0.5, { min: 0.25, max: 0.75 }), 0.25)
+  let deep = oscill({})
+  for (let i = 0; i < 9; i++) deep = oscill({ speed: deep })
+  const value = evaluateAutomation(deep, 0.5, { min: 0.25, max: 0.75 })
+  assert.ok(Number.isFinite(value) && value >= 0.25 && value <= 0.75, `deep value ${value} stays in the window`)
+})
+
+// A rate modulator pinned to a constant rate must reproduce the literal-rate
+// closed form: `osc(speed: osc(kind, 0.525, 0.525))` resolves the inner value to
+// unit 0.525, which the speed window maps back to exactly 1. The quadrature path
+// therefore has to agree with the closed form it is a generalization of, to
+// within quadrature error (observably 5.7e-15), across every exactly-integrable
+// kind, rate and offset. The depth guard's own boundary is pinned too: depth 8
+// still evaluates, depth 9 collapses to the range floor.
+test('a constant rate modulator reproduces the literal-rate closed form', () => {
+  const osc = (extra) => ({ type: 'Oscillator', oscType: 0, min: 0, max: 1, speed: 1, offset: 0, seed: 1, ...extra })
+  // Inverse of AUTOMATION_FIELD_RANGES.oscillatorSpeed (-20..20).
+  const unitFor = (rate) => (rate + 20) / 40
+  let worst = 0
+  for (const kind of [0, 1, 2, 3, 4]) {
+    for (const rate of [1, 2, -3, 0.5, 7.25]) {
+      for (const offset of [0, 0.3]) {
+        const viaLiteral = osc({ oscType: kind, speed: rate, offset })
+        const viaModulator = osc({ oscType: kind, offset, speed: osc({ oscType: 2, min: unitFor(rate), max: unitFor(rate) }) })
+        for (const time of [0, 0.09, 0.25, 0.5, 0.77, 1]) {
+          worst = Math.max(worst, Math.abs(evaluateAutomation(viaModulator, time) - evaluateAutomation(viaLiteral, time)))
+        }
+      }
+    }
+  }
+  assert.ok(worst < 1e-12, `constant-rate modulation tracks the closed form (worst drift ${worst})`)
+  // The depth guard admits depth 8 and collapses depth 9 to the range floor.
+  const window = { min: 0.25, max: 0.75 }
+  assert.notEqual(evaluateAutomation(osc({}), 0.5, window, 8), 0.25)
+  assert.equal(evaluateAutomation(osc({}), 0.5, window, 9), 0.25)
+})
+
+// An integer uniform is exact by contract: a value that cannot be represented
+// exactly in 32-bit float range is refused, never rounded into a neighbouring
+// integer. The boundary is |n| < 2^24 in both directions, ties round toward
+// +Infinity, and the resolved value is clamped to the consumer's own window.
+test('int automation refuses the precision boundary and rounds exactly inside it', () => {
+  const at = (value) => resolveAutomationUniform(
+    { type: 'Oscillator', oscType: 0, min: value, max: value, speed: 1, offset: 0, seed: 1 }, 0.25, { type: 'int' })
+  assert.throws(() => at(2 ** 24), RangeError, 'the limit itself is out of precision')
+  assert.throws(() => at(-(2 ** 24)), RangeError, 'the negative limit is out of precision')
+  assert.throws(() => at(2 ** 24 - 0.4), RangeError, 'a value rounding onto the limit is refused too')
+  assert.equal(at(2 ** 24 - 1), 2 ** 24 - 1)
+  // Ties round toward +Infinity, and -0 is canonicalized to +0 so the uniform
+  // never carries a negative zero into a shader comparison.
+  assert.equal(at(2.5), 3)
+  assert.equal(at(-1.5), -1)
+  const zero = resolveAutomationUniform(
+    { type: 'Oscillator', oscType: 0, min: -0.4, max: -0.4, speed: 1, offset: 0, seed: 1 }, 0.25, { type: 'int' })
+  assert.equal(Object.is(zero, -0), false)
+  const clamped = resolveAutomationUniform(
+    { type: 'Oscillator', oscType: 0, min: 300, max: 300, speed: 1, offset: 0, seed: 1 }, 0.25, { type: 'int', min: 0, max: 255 })
+  assert.equal(clamped, 255)
+})
+
+// A non-finite frame time cannot produce an exact integer, so the integer path
+// reports it instead of binding NaN (or a rounded guess) to the uniform. The
+// renderer already rejects a non-finite `time`; this pins the module contract
+// the renderer relies on when it is used directly.
+test('a non-finite time is refused for an integer uniform rather than bound as NaN', () => {
+  const config = { type: 'Oscillator', oscType: 0, min: 0, max: 1, speed: 1, offset: 0, seed: 1 }
+  for (const time of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.throws(() => resolveAutomationUniform(config, time, { type: 'int' }), RangeError, `int at time ${time}`)
+  }
+})
+
 function automationFixture() {
   const definitions = [
     new EffectDefinition({
