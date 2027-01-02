@@ -344,8 +344,15 @@ function normalizeValue(param, value, name, options) {
 // count: inherited Object.prototype members (`constructor`, `toString`, ...)
 // are not aliases, so a declared parameter carrying one of those names keeps
 // its own name instead of being rewritten to an inherited function.
-function aliasTarget(paramAliases, name) {
-  return paramAliases && Object.hasOwn(paramAliases, name) ? paramAliases[name] : null
+// Only a non-empty string target names another parameter; a numeric, undefined
+// or empty target names nothing, leaving the supplied name as written, exactly
+// as the DSL compiler's paramAliasOf decides it. A name the definition also
+// declares is that parameter, not an alias, so it keeps its own slot.
+function aliasTarget(paramAliases, name, params) {
+  if (!paramAliases || !Object.hasOwn(paramAliases, name)) return null
+  if (params && Object.hasOwn(params, name)) return null
+  const target = paramAliases[name]
+  return typeof target === 'string' && target !== '' ? target : null
 }
 
 export class EffectDefinition {
@@ -450,18 +457,21 @@ export class EffectDefinition {
     // compiler's resolveParamAliases applies the same rule, so a definition
     // and the DSL cannot disagree about which duplicate value wins.
     const lastAliasIndex = new Map()
+    // Resolved once so the canonical-wins and deprecation-warning paths agree
+    // with the name each argument actually binds to.
+    const boundName = (suppliedName) => aliasTarget(this.paramAliases, suppliedName, this.params) ?? suppliedName
     if (named) {
       for (const arg of args) {
         if (arg.value !== undefined && arg.name !== null) canonicalSupplied.add(arg.name)
       }
       for (let index = 0; index < args.length; index += 1) {
-        const target = aliasTarget(this.paramAliases, args[index].name)
+        const target = args[index].name === null ? null : aliasTarget(this.paramAliases, args[index].name, this.params)
         if (target !== null && args[index].value !== undefined) lastAliasIndex.set(target, index)
       }
     }
     for (let index = 0; index < args.length; index += 1) {
       const suppliedName = named ? args[index].name : this.paramNames[index]
-      const name = named ? (aliasTarget(this.paramAliases, suppliedName) ?? suppliedName) : suppliedName
+      const name = named ? boundName(suppliedName) : suppliedName
       // Own keys only: inherited Object.prototype members (__proto__,
       // constructor, toString, ...) are not parameters.
       if (!name || !Object.hasOwn(this.params, name)) {

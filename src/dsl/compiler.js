@@ -1982,7 +1982,10 @@ function compileChain(chain, bindings, { inline = false, keyBase = null, count =
     }
     if (definition?.paramAliases) {
       const suppliedNames = new Set(call.args.filter((arg) => arg.name !== null).map((arg) => arg.name))
-      for (const [oldName, newName] of Object.entries(definition.paramAliases)) {
+      for (const oldName of Object.keys(definition.paramAliases)) {
+        // Only a usable (non-empty string) target names a rename; see paramAliasOf.
+        const newName = paramAliasOf(definition, oldName)
+        if (newName === null || oldName === newName) continue
         if (suppliedNames.has(oldName)) {
           bindings.diagnostics.push(Object.freeze({
             code: 'S007',
@@ -2311,10 +2314,19 @@ function lastOfEachName(args) {
 // count: inherited Object.prototype members (`constructor`, `toString`, ...)
 // are not aliases, so a declared parameter carrying one of those names keeps
 // its own name instead of being rewritten to `function Object() { ... }`.
+// A table entry only names another parameter when its target is a non-empty
+// string: a numeric, undefined or empty target names nothing, so the supplied
+// name stays as written instead of being rewritten to `undefined`/`5` (which
+// would both mis-report the deprecation and hide a declared parameter).
+// A name the definition also declares is that parameter, not an alias: renaming
+// it would make the declared parameter unsettable (its value would land on the
+// alias target and its own slot would keep the default).
 function paramAliasOf(definition, name) {
   const aliases = definition?.paramAliases
   if (!aliases || !Object.hasOwn(aliases, name)) return null
-  return aliases[name]
+  if (Object.hasOwn(definition.params ?? {}, name)) return null
+  const target = aliases[name]
+  return typeof target === 'string' && target !== '' ? target : null
 }
 
 // Resolve deprecated parameter aliases on a compiled call (upstream
@@ -2323,7 +2335,11 @@ function paramAliasOf(definition, name) {
 function resolveCallParamAliases(args, definition) {
   const aliases = definition?.paramAliases
   if (!aliases) return args
-  const isAlias = (name) => Object.hasOwn(aliases, name)
+  // Only a usable rename counts as an alias: a table key that names a declared
+  // parameter (or an unusable target) is that parameter itself, so it belongs
+  // in canonicalSupplied and must never be displaced by another alias
+  // pointing at it.
+  const isAlias = (name) => paramAliasOf(definition, name) !== null
   const targetOf = (name) => paramAliasOf(definition, name) ?? name
   const canonicalSupplied = new Set()
   for (const arg of args) {
