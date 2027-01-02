@@ -4,6 +4,7 @@ import test from 'node:test'
 import { EffectDefinition } from '../src/effects/definition.js'
 import { EffectRegistry } from '../src/effects/registry.js'
 import { CpuRenderer } from '../src/runtime/renderer.js'
+import { viewportSpan } from '../src/runtime/pass-runner.js'
 
 function fillFactory($bindings, runtime) {
   return function fillKernel(context, out) {
@@ -322,6 +323,26 @@ function fixture() {
         { name: 'outside', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: 96, y: 96, w: 16, h: 16 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
       ],
     }),
+    // A viewport that overhangs the attachment's right edge by more than its own
+    // width: the reach must clamp to the attachment edge, so the box paints only
+    // columns 6..7 and leaves everything left of it on the base fill.
+    new EffectDefinition({
+      namespace: 'filter', func: 'viewportOverhang', kind: 'filter',
+      passes: [
+        { name: 'base', program: 'fill', uniforms: { value: 0 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'overhang', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: 6, y: 0, w: 16, h: 4 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+    }),
+    // A viewport whose origin sits left of the attachment and whose width reaches
+    // back inside it: the left edge must clamp to 0 rather than clipping the box
+    // away, so the full frame width is painted over the presented rows.
+    new EffectDefinition({
+      namespace: 'filter', func: 'viewportUnderhang', kind: 'filter',
+      passes: [
+        { name: 'base', program: 'fill', uniforms: { value: 0 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+        { name: 'underhang', program: 'fill', uniforms: { value: 1 }, clear: false, viewport: { x: -6, y: 0, w: 16, h: 4 }, inputs: {}, outputs: { fragColor: 'outputTex' } },
+      ],
+    }),
     // A null viewport origin resolves to 0,0 like an omitted one
     new EffectDefinition({
       namespace: 'filter', func: 'viewportNullOrigin', kind: 'filter', params: {},
@@ -414,6 +435,8 @@ function fixture() {
       ['filter/viewportScale:copy', copyFactory],
       ['filter/viewportBox:fill', fillFactory],
       ['filter/viewportNullOrigin:fill', fillFactory],
+      ['filter/viewportOverhang:fill', fillFactory],
+      ['filter/viewportUnderhang:fill', fillFactory],
       ['filter/viewportOutside:fill', fillFactory],
       ['test/blendClear:red', constantFactory(1, 0)],
       ['test/blendClear:green', constantFactory(0, 1)],
@@ -577,6 +600,41 @@ test('a null viewport origin resolves to 0,0', () => {
   assert.deepEqual(at(0, 0), [0, 0, 0, 1])
 })
 
+test('viewportSpan clamps both origins to the attachment and never returns a negative start', () => {
+  // Every clipping edge of the shared viewport resolver: the renderer reaches the
+  // same texels through `viewportSpan`, so a span that starts left of zero or runs
+  // past the attachment would walk outside the surface's pixel buffer.
+  const span = (viewport) => viewportSpan(viewport, 8, 8)
+
+  // A box that starts left of the attachment clamps its start to column 0 and keeps
+  // the whole visible width, rather than starting at a negative column.
+  assert.deepEqual(span({ x: -6, y: 0, w: 16, h: 4 }), { colStart: 0, colEnd: 8, rowStart: 4, rowEnd: 8 })
+  // A box reaching past the right edge clamps its end to the attachment width.
+  assert.deepEqual(span({ x: 6, y: 0, w: 16, h: 4 }), { colStart: 6, colEnd: 8, rowStart: 4, rowEnd: 8 })
+  // A box entirely left of or past the attachment collapses instead of running backwards.
+  for (const viewport of [{ x: -20, y: 0, w: 16, h: 4 }, { x: 100, y: 0, w: 16, h: 4 }]) {
+    const resolved = span(viewport)
+    assert.ok(resolved.colStart >= 0, `colStart ${resolved.colStart} is not negative`)
+    assert.ok(resolved.colEnd <= 8, `colEnd ${resolved.colEnd} stays inside the attachment`)
+  }
+  // The vertical edges clamp the same way, measured from the top of the surface.
+  assert.deepEqual(span({ x: 0, y: -6, w: 4, h: 16 }), { colStart: 0, colEnd: 4, rowStart: 0, rowEnd: 8 })
+  assert.deepEqual(span({ x: 0, y: 6, w: 4, h: 16 }), { colStart: 0, colEnd: 4, rowStart: 0, rowEnd: 2 })
+
+  // A zero-area box covers nothing: rounding must not grow an empty rectangle into a texel.
+  for (const viewport of [{ x: 0, y: 0, w: 0, h: 4 }, { x: 0, y: 0, w: 4, h: 0 }]) {
+    assert.deepEqual(span(viewport), { colStart: 0, colEnd: 0, rowStart: 0, rowEnd: 0 })
+  }
+  // Origins round down and reaches round up, so a fractional box covers every texel it touches.
+  assert.deepEqual(span({ x: 1.5, y: 0, w: 2.25, h: 4 }), { colStart: 1, colEnd: 4, rowStart: 4, rowEnd: 8 })
+  // A non-finite edge covers nothing rather than propagating NaN into the pixel loop.
+  for (const edge of ['x', 'y', 'w', 'h']) {
+    const viewport = { x: 0, y: 0, w: 4, h: 4 }
+    viewport[edge] = Number.NaN
+    assert.deepEqual(span(viewport), { colStart: 0, colEnd: 0, rowStart: 0, rowEnd: 0 }, `NaN ${edge}`)
+  }
+})
+
 test('a viewport fully outside the attachment rasterizes zero texels and reports zero pixels', async () => {
   const program = 'search filter\nviewportOutside().write(o0)\nrender(o0)'
   for (const result of [
@@ -589,6 +647,43 @@ test('a viewport fully outside the attachment rasterizes zero texels and reports
     for (const [x, y] of [[0, 0], [63, 0], [0, 63], [63, 63], [32, 32]]) {
       assert.deepEqual(pixelAt(result.surface, x, y), [0, 0, 0, 1])
     }
+  }
+})
+
+test('a viewport overhanging the attachment edge clamps to the edge and paints nothing outside', async () => {
+  const program = 'search filter\nviewportOverhang().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(program, { width: 8, height: 8 }),
+    await fixture().renderAsync(program, { width: 8, height: 8 }),
+  ]) {
+    // Box { x: 6, y: 0, w: 16, h: 4 } reaches column 22 but the frame is 8 wide, so the
+    // clamped span is columns 6..7 over presented rows 4..7 — 2 * 4 = 8 texels.
+    assert.equal(result.stats.passes, 2)
+    assert.equal(result.stats.pixels, 64 + 8)
+    assert.deepEqual(pixelAt(result.surface, 6, 7), [1, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 7, 4), [1, 0, 0, 1])
+    // The overhang must not wrap around to the left edge or grow a row.
+    assert.deepEqual(pixelAt(result.surface, 0, 7), [0, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 5, 7), [0, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 7, 3), [0, 0, 0, 1])
+  }
+})
+
+test('a viewport running off the left edge clamps to column 0 and still paints its visible span', async () => {
+  const program = 'search filter\nviewportUnderhang().write(o0)\nrender(o0)'
+  for (const result of [
+    fixture().render(program, { width: 8, height: 8 }),
+    await fixture().renderAsync(program, { width: 8, height: 8 }),
+  ]) {
+    // Box { x: -6, y: 0, w: 16, h: 4 } starts six columns left of the frame; the
+    // visible span is columns 0..7 over presented rows 4..7 — 8 * 4 = 32 texels.
+    assert.equal(result.stats.passes, 2)
+    assert.equal(result.stats.pixels, 64 + 32)
+    assert.deepEqual(pixelAt(result.surface, 0, 7), [1, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 7, 4), [1, 0, 0, 1])
+    // Rows outside the box must keep the base fill.
+    assert.deepEqual(pixelAt(result.surface, 0, 3), [0, 0, 0, 1])
+    assert.deepEqual(pixelAt(result.surface, 7, 3), [0, 0, 0, 1])
   }
 })
 
